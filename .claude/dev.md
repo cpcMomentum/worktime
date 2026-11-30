@@ -2,10 +2,10 @@
 
 ## 1. Technology Stack
 
-**Siehe `techstack.md` für den vollständigen, standardmäßig zu verwendenden TechStack.**
+**Siehe `techstack.md` für den vollständigen TechStack.** Die Datei ist nicht im Repo: Lokal verweist `.claude/techstack.md` auf die gemeinsame Tech-Stack-Datei aller cpcMomentum-Nextcloud-Apps.
 
 Wichtigste Prinzipien:
-- Containerisierung (Docker) ist EMPFOHLEN, aber nicht fuer alle Projekte zwingend (siehe techstack.md Sektion "Infrastruktur")
+- Containerisierung (Docker) ist EMPFOHLEN, aber nicht fuer alle Projekte zwingend (siehe techstack.md Abschnitt "Build & Deployment")
 - Dependency Versions muessen immer gepinned sein (NO `:latest` tags)
 - State-of-the-art Libraries fuer Auth verwenden (NO custom auth logic)
 
@@ -20,7 +20,7 @@ Wichtigste Prinzipien:
 
 ### Plugins (Anthropic Marketplace)
 
-Diese Plugins werden bei `/ai-first-dev:setup` installiert. Welche Plugins benoetigt werden, haengt vom **Tech-Stack** ab (siehe `techstack.md` Sektion "Plugins").
+Diese Plugins werden bei `/ai-first-dev:setup` installiert. Welche Plugins benoetigt werden, haengt vom **Tech-Stack** ab.
 
 **Core-Plugins (immer):**
 
