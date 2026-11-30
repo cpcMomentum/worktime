@@ -23,7 +23,7 @@ npm-debug.log*
 .env
 .env.local
 
-# Claude Code: lokale Secrets (z.B. NC_APPSTORE_TOKEN), siehe .claude/techstack.md
+# Claude Code: lokale Secrets (z.B. NC_APPSTORE_TOKEN)
 .claude/settings.local.json
 
 # Composer (vendor/ and composer.lock are committed for deployment)
@@ -49,3 +49,6 @@ appinfo/*.crt
 CLAUDE.md
 docs/
 sessions/
+
+# Claude Code: Tech-Stack-Beschreibung, lokal mit der gemeinsamen Datei aller Apps verlinkt
+.claude/techstack.md
