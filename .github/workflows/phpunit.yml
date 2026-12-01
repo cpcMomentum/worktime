@@ -61,7 +61,7 @@ jobs:
           tools: composer:v2
 
       # Leitet die ocp-Versionen aus info.xml ab und filtert nach der PHP-Untergrenze
-      - uses: cpcMomentum/nc-app-tooling/.github/actions/ocp-versionen@v1.17.0
+      - uses: cpcMomentum/nc-app-tooling/.github/actions/ocp-versionen@v1.25.0
         id: derive
         with:
           php-version: ${{ matrix.php-version }}
