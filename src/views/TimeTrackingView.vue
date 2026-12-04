@@ -212,6 +212,7 @@ import { showSuccess, showError } from '@nextcloud/dialogs'
 import { confirmAction } from '../utils/errorHandler.js'
 import { getCurrentYear, getCurrentMonth, getMonthDays, getToday, formatDateISO, getLocale, parseISODate } from '../utils/dateUtils.js'
 import { findScrollContainer } from '../utils/scrollToDay.js'
+import { buildAbsenceByDate } from '../utils/absenceByDate.js'
 import { getAbsenceTypeLabel } from '../utils/formatters.js'
 import MonthPicker from '../components/MonthPicker.vue'
 import YearPicker from '../components/YearPicker.vue'
@@ -383,28 +384,8 @@ export default {
             }
         },
         absenceByDate() {
-            const map = {}
             const { year, month } = this.selectedMonth
-            for (const absence of this.reportAbsences) {
-                if (!absence.startDate || !absence.endDate) continue
-                const [sy, sm, sd] = absence.startDate.split('-').map(Number)
-                const [ey, em, ed] = absence.endDate.split('-').map(Number)
-                const start = new Date(sy, sm - 1, sd)
-                const end = new Date(ey, em - 1, ed)
-                const typeName = getAbsenceTypeLabel(absence.type)
-                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-                    if (d.getFullYear() !== year || (d.getMonth() + 1) !== month) continue
-                    map[formatDateISO(d)] = {
-                        type: absence.type || '',
-                        typeName,
-                        status: absence.status,
-                        scope: absence.scope || 1,
-                        // #625: stundenweise Krank-Minuten (null = ganz/halb via scope).
-                        absenceMinutes: absence.absenceMinutes ?? null,
-                    }
-                }
-            }
-            return map
+            return buildAbsenceByDate(this.reportAbsences, year, month, this.statistics?.workingDayValues, getAbsenceTypeLabel)
         },
         days() {
             const { year, month } = this.selectedMonth

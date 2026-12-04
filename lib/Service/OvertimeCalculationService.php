@@ -147,6 +147,7 @@ class OvertimeCalculationService {
                 'absenceDays' => 0, 'adjustedTargetMinutes' => 0, 'actualMinutes' => 0,
                 'overtimeMinutes' => 0, 'entryCount' => $entryCount,
                 'paidAbsenceByDay' => [],
+                'workingDayValues' => [],
             ];
         }
 
@@ -239,6 +240,7 @@ class OvertimeCalculationService {
             'overtimeMinutes' => $overtimeMinutes,
             'entryCount' => $entryCount,
             'paidAbsenceByDay' => $paidAbsenceByDay,
+            'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $endDate, $holidays),
         ];
     }
 
@@ -331,6 +333,7 @@ class OvertimeCalculationService {
                 'entryCount' => 0,
                 'isFutureMonth' => true,
                 'paidAbsenceByDay' => [],
+                'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
             ];
         }
 
@@ -537,6 +540,8 @@ class OvertimeCalculationService {
             'isFutureMonth' => false,
             // Gutschrift je Tag (Y-m-d => Minuten); die Summe ist paidAbsenceMinutes (#833).
             'paidAbsenceByDay' => $paidAbsenceByDay,
+            // Arbeitstag-Wert je Datum (Y-m-d => 1.0/0.5), Basis der Abwesenheitsanzeige.
+            'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
         ];
     }
 
@@ -569,6 +574,7 @@ class OvertimeCalculationService {
             'entryCount' => 0,
             'isFutureMonth' => false,
             'paidAbsenceByDay' => [],
+            'workingDayValues' => [],
         ];
     }
 

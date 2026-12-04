@@ -225,6 +225,25 @@ class ArchiveService {
             'overtimeMinutes' => $overtimeMinutes,
             'overtimeHours' => round($overtimeMinutes / 60, 2),
             'entryCount' => count($timeEntries),
+            'workingDayValues' => $this->workingDayValuesWithinEmployment($employee, $startDate, $endDate, $holidays),
         ];
+    }
+
+    /**
+     * @return array<string, float>
+     */
+    private function workingDayValuesWithinEmployment(Employee $employee, DateTime $start, DateTime $end, array $holidays): array {
+        $entryDate = $employee->getEntryDate();
+        $exitDate = $employee->getExitDate();
+        if ($entryDate !== null && $start < $entryDate) {
+            $start = clone $entryDate;
+        }
+        if ($exitDate !== null && $end > $exitDate) {
+            $end = clone $exitDate;
+        }
+        if ($start > $end) {
+            return [];
+        }
+        return $this->workScheduleService->getWorkingDayValues($employee->getId(), $start, $end, $holidays);
     }
 }
