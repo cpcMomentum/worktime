@@ -903,6 +903,9 @@ OC.L10N.register(
     "Maximale tägliche Arbeitszeit ist %s Stunden (siehe Verwaltung)" : "Maximální denní pracovní doba je %s hodin (viz Správa)",
     "Hauptnavigation" : "Hlavní navigace",
     "Auswählen" : "Vybrat",
-    "Deine Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)" : "Tvoje záznamy o časech pro %1$s byly zamítnuty (důvod: %2$s)"
+    "Deine Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)" : "Tvoje záznamy o časech pro %1$s byly zamítnuty (důvod: %2$s)",
+    "Ungültiges Zeitformat. Erwartet wird HH:MM." : "Neplatný formát času. Očekává se HH:MM.",
+    "Die Pause muss zwischen 0 und %d Minuten liegen." : "Přestávka musí být mezi 0 a %d minutami.",
+    "Die Vertretung muss eine andere Person sein." : "Zástupce musí být jiná osoba."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

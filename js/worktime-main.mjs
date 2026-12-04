@@ -2770,7 +2770,10 @@ function Z(e) {
 		if (n && typeof n == "object") {
 			let e = [];
 			for (let r in n) Array.isArray(n[r]) ? e.push(...n[r]) : typeof n[r] == "string" && e.push(n[r]);
-			if (e.length > 0) throw Error(e.join(". "));
+			if (e.length > 0) {
+				let n = Error(e.join(". "));
+				throw n.userMessage = n.message, n;
+			}
 		}
 		let r = e.response.data, i = r?.error || r?.message || R("worktime", "Ein Fehler ist aufgetreten"), a = Error(i);
 		throw r?.code && (a.code = r.code), r?.suggested && (a.suggested = r.suggested), a;
@@ -21430,14 +21433,14 @@ var Wk = {
 			this.savingWorkTimes = !0, this.workTimesSaved = !1;
 			try {
 				await this.updateMyDefaults({
-					defaultStartTime: this.form.defaultStartTime || null,
-					defaultEndTime: this.form.defaultEndTime || null,
+					defaultStartTime: this.form.defaultStartTime || "",
+					defaultEndTime: this.form.defaultEndTime || "",
 					defaultBreakMinutes: this.form.defaultBreakMinutes === "" || this.form.defaultBreakMinutes === null ? 0 : Number(this.form.defaultBreakMinutes)
 				}), this.originalValues.defaultStartTime = this.form.defaultStartTime, this.originalValues.defaultEndTime = this.form.defaultEndTime, this.originalValues.defaultBreakMinutes = this.form.defaultBreakMinutes, this.workTimesSaved = !0, setTimeout(() => {
 					this.workTimesSaved = !1;
 				}, 2e3);
 			} catch (e) {
-				console.error("Failed to save work times:", e), qt(t("worktime", "Fehler beim Speichern"));
+				console.error("Failed to save work times:", e), qt(e.userMessage || t("worktime", "Fehler beim Speichern"));
 			} finally {
 				this.savingWorkTimes = !1;
 			}
@@ -21449,7 +21452,7 @@ var Wk = {
 					this.visibilitySaved = !1;
 				}, 2e3);
 			} catch (e) {
-				console.error("Failed to save visibility:", e), qt(t("worktime", "Fehler beim Speichern")), this.form.absenceVisibility = this.originalValues.absenceVisibility;
+				console.error("Failed to save visibility:", e), qt(e.userMessage || t("worktime", "Fehler beim Speichern")), this.form.absenceVisibility = this.originalValues.absenceVisibility;
 			} finally {
 				this.savingVisibility = !1;
 			}
@@ -21461,7 +21464,7 @@ var Wk = {
 					this.detailSaved = !1;
 				}, 2e3);
 			} catch (e) {
-				console.error("Failed to save detail:", e), qt(t("worktime", "Fehler beim Speichern")), this.form.absenceDetail = this.originalValues.absenceDetail;
+				console.error("Failed to save detail:", e), qt(e.userMessage || t("worktime", "Fehler beim Speichern")), this.form.absenceDetail = this.originalValues.absenceDetail;
 			} finally {
 				this.savingDetail = !1;
 			}
@@ -21473,7 +21476,7 @@ var Wk = {
 					this.deputySaved = !1;
 				}, 2e3);
 			} catch (e) {
-				console.error("Failed to save deputy:", e), qt(t("worktime", "Fehler beim Speichern"));
+				console.error("Failed to save deputy:", e), qt(e.userMessage || t("worktime", "Fehler beim Speichern"));
 			} finally {
 				this.savingDeputy = !1;
 			}
@@ -21690,7 +21693,7 @@ function wA(e, r, i, a, o, s) {
 		])
 	]);
 }
-var TA = /*#__PURE__*/ Y(Wk, [["render", wA], ["__scopeId", "data-v-bd8390cc"]]), EA = {
+var TA = /*#__PURE__*/ Y(Wk, [["render", wA], ["__scopeId", "data-v-64a87d56"]]), EA = {
 	name: "AccountIcon",
 	emits: ["click"],
 	props: {
