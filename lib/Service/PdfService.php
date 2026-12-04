@@ -121,7 +121,7 @@ class PdfService {
         $this->addHeader($pdf, $employee, $periodLabel, $startDate);
 
         // Time entries table
-        $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? []);
+        $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? [], $statistics['workingDayValues'] ?? null);
 
         // Absences section
         if (!empty($absences)) {
@@ -404,14 +404,14 @@ class PdfService {
     /**
      * Add time entries table
      */
-    private function addTimeEntriesTable(TCPDF $pdf, array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $dayCredits = []): void {
+    private function addTimeEntriesTable(TCPDF $pdf, array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $dayCredits = [], ?array $workingDayValues = null): void {
         // Project id -> name lookup (including inactive projects for historical entries).
         $projectNames = [];
         foreach ($this->projectMapper->findAll() as $project) {
             $projectNames[$project->getId()] = $project->getName();
         }
 
-        $rows = $this->buildDayRowsBetween($timeEntries, $absences, $holidays, $startDate, $endDate, $projectNames, $dayCredits);
+        $rows = $this->buildDayRowsBetween($timeEntries, $absences, $holidays, $startDate, $endDate, $projectNames, $dayCredits, $workingDayValues);
 
         // Table header
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
@@ -476,18 +476,17 @@ class PdfService {
      * @param Holiday[] $holidays
      * @param array<int, string> $projectNames id => name
      * @param array<string, int> $dayCredits Y-m-d => dem Ist gutgeschriebene Minuten (#833)
+     * @param array<string, float>|null $workingDayValues Y-m-d => Arbeitstag-Wert; null = Mo-Fr ohne Feiertag
      * @return list<array{date: string, day: string, start: string, end: string, break: string, work: string, project: string, note: string, fill: bool}>
      */
-    private function buildDayRowsBetween(array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $projectNames, array $dayCredits = []): array {
+    private function buildDayRowsBetween(array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $projectNames, array $dayCredits = [], ?array $workingDayValues = null): array {
         // Holiday lookup
         $holidayDates = [];
         foreach ($holidays as $holiday) {
             $holidayDates[$holiday->getDate()->format('Y-m-d')] = $holiday->getName();
         }
 
-        // Absence lookup per calendar day: expand each absence's start–end range
-        // to individual dates. Rejected/cancelled absences are ignored — they
-        // did not actually happen.
+        // Only working days carry the absence; rejected/cancelled ones did not happen.
         $absencesByDate = [];
         foreach ($absences as $absence) {
             if (in_array($absence->getStatus(), [Absence::STATUS_REJECTED, Absence::STATUS_CANCELLED], true)) {
@@ -496,7 +495,13 @@ class PdfService {
             $cursor = clone $absence->getStartDate();
             $absenceEnd = $absence->getEndDate();
             while ($cursor <= $absenceEnd) {
-                $absencesByDate[$cursor->format('Y-m-d')] = $absence;
+                $key = $cursor->format('Y-m-d');
+                $isAbsenceDay = $workingDayValues !== null
+                    ? ($workingDayValues[$key] ?? 0) > 0
+                    : (int)$cursor->format('N') <= 5 && !isset($holidayDates[$key]);
+                if ($isAbsenceDay) {
+                    $absencesByDate[$key] = $absence;
+                }
                 $cursor->modify('+1 day');
             }
         }

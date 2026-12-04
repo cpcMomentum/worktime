@@ -581,4 +581,38 @@ class WorkScheduleServiceTest extends TestCase {
 
         $this->assertEqualsWithDelta(0.0, $days, 0.0001);
     }
+
+    /** Mo–Do-Profil: freier Freitag, ganzer Feiertag (Fr 25.12.) und halber Feiertag (Do 24.12.). */
+    public function testGetWorkingDayValuesPerDate(): void {
+        $this->mapper->method('findByEmployeeAndDateRange')->willReturn([$this->scheduleAt('2020-01-01', 24, 4)]);
+
+        $values = $this->service->getWorkingDayValues(1, new DateTime('2026-12-21'), new DateTime('2026-12-28'), $this->christmas2026(0.5));
+
+        $this->assertEqualsWithDelta(1.0, $values['2026-12-21'], 0.0001);
+        $this->assertEqualsWithDelta(1.0, $values['2026-12-23'], 0.0001);
+        $this->assertEqualsWithDelta(0.5, $values['2026-12-24'], 0.0001);
+        $this->assertArrayNotHasKey('2026-12-25', $values);
+        $this->assertArrayNotHasKey('2026-12-26', $values);
+        $this->assertArrayNotHasKey('2026-12-27', $values);
+        $this->assertEqualsWithDelta(1.0, $values['2026-12-28'], 0.0001);
+    }
+
+    public function testGetWorkingDayValuesDropsFreeWeekday(): void {
+        $this->mapper->method('findByEmployeeAndDateRange')->willReturn([$this->scheduleAt('2020-01-01', 24, 4)]);
+
+        $values = $this->service->getWorkingDayValues(1, new DateTime('2026-11-02'), new DateTime('2026-11-08'), []);
+
+        $this->assertSame(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'], array_keys($values));
+    }
+
+    public function testWorkingDayValuesSumEqualsCountWorkingDays(): void {
+        $this->mapper->method('findByEmployeeAndDateRange')->willReturn([$this->scheduleAt('2020-01-01', 30, 5)]);
+        $start = new DateTime('2026-12-01');
+        $end = new DateTime('2026-12-31');
+        $holidays = $this->christmas2026(0.5);
+
+        $values = $this->service->getWorkingDayValues(1, $start, $end, $holidays);
+
+        $this->assertEqualsWithDelta($this->service->countWorkingDays(1, $start, $end, $holidays), array_sum($values), 0.0001);
+    }
 }
