@@ -9,9 +9,9 @@ use OCA\WorkTime\Service\ArchiveService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\HolidayService;
+use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\TimeEntryService;
-use OCA\WorkTime\Service\WorkScheduleService;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\L10N\IFactory;
@@ -47,7 +47,7 @@ class ArchiveLanguageTest extends TestCase {
             $this->createMock(TimeEntryService::class),
             $this->createMock(AbsenceService::class),
             $this->createMock(HolidayService::class),
-            $this->createMock(WorkScheduleService::class),
+            $this->createMock(OvertimeCalculationService::class),
             $this->createMock(PdfService::class),
             $factory,
             $config,
