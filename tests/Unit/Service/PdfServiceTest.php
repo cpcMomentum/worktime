@@ -266,6 +266,80 @@ class PdfServiceTest extends TestCase {
         $this->assertSame('-', $byDay['22.06.2026'][0]['start']);
     }
 
+    /**
+     * @param array<string, float>|null $workingDayValues
+     * @return array<string, string> d.m.Y => note of the first row
+     */
+    private function notesForRange(array $absences, array $holidays, string $start, string $end, ?array $workingDayValues): array {
+        $rows = $this->buildDayRowsBetween->invoke(
+            $this->service, [], $absences, $holidays, new DateTime($start), new DateTime($end), [], [], $workingDayValues
+        );
+        return array_column($rows, 'note', 'date');
+    }
+
+    /** @return array<string, float> Mo 15.06. bis So 21.06.2026, Mittwoch ganzer und Donnerstag halber Feiertag */
+    private function weekValues(float $friday = 1.0): array {
+        return [
+            '2026-06-15' => 1.0, '2026-06-16' => 1.0, '2026-06-17' => 0.0, '2026-06-18' => 0.5,
+            '2026-06-19' => $friday, '2026-06-20' => 0.0, '2026-06-21' => 0.0,
+        ];
+    }
+
+    public function testVacationOverWeekendSkipsWeekendAndFullHoliday(): void {
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-15', '2026-06-21', Absence::STATUS_APPROVED)];
+        $holidays = [$this->holiday('2026-06-17', 'Testfeiertag')];
+
+        $notes = $this->notesForRange($vacation, $holidays, '2026-06-15', '2026-06-21', $this->weekValues());
+
+        $this->assertSame('Urlaub', $notes['15.06.2026']);
+        $this->assertSame('Urlaub', $notes['16.06.2026']);
+        $this->assertSame('Feiertag: Testfeiertag', $notes['17.06.2026']);
+        $this->assertSame('Urlaub', $notes['19.06.2026']);
+        $this->assertSame('', $notes['20.06.2026']);
+        $this->assertSame('', $notes['21.06.2026']);
+    }
+
+    public function testVacationOnHalfHolidayStaysMarked(): void {
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-15', '2026-06-21', Absence::STATUS_APPROVED)];
+        $holidays = [$this->holiday('2026-06-18', 'Heiligabend')];
+
+        $notes = $this->notesForRange($vacation, $holidays, '2026-06-15', '2026-06-21', $this->weekValues());
+
+        $this->assertSame('Urlaub', $notes['18.06.2026']);
+    }
+
+    public function testVacationSkipsScheduleFreeWeekday(): void {
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-15', '2026-06-21', Absence::STATUS_APPROVED)];
+
+        $notes = $this->notesForRange($vacation, [], '2026-06-15', '2026-06-21', $this->weekValues(0.0));
+
+        $this->assertSame('Urlaub', $notes['16.06.2026']);
+        $this->assertSame('', $notes['19.06.2026']);
+    }
+
+    public function testSickLeaveFollowsTheSameRule(): void {
+        $sick = [$this->absence(Absence::TYPE_SICK, '2026-06-19', '2026-06-21', Absence::STATUS_APPROVED)];
+
+        $notes = $this->notesForRange($sick, [], '2026-06-15', '2026-06-21', $this->weekValues());
+
+        $this->assertNotSame('', $notes['19.06.2026']);
+        $this->assertSame('', $notes['20.06.2026']);
+        $this->assertSame('', $notes['21.06.2026']);
+    }
+
+    public function testWithoutWorkingDayMapAbsenceFallsBackToWeekdaysWithoutHolidays(): void {
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-15', '2026-06-21', Absence::STATUS_APPROVED)];
+        $holidays = [$this->holiday('2026-06-17', 'Testfeiertag')];
+
+        $notes = $this->notesForRange($vacation, $holidays, '2026-06-15', '2026-06-21', null);
+
+        $this->assertSame('Urlaub', $notes['16.06.2026']);
+        $this->assertSame('Feiertag: Testfeiertag', $notes['17.06.2026']);
+        $this->assertSame('Urlaub', $notes['19.06.2026']);
+        $this->assertSame('', $notes['20.06.2026']);
+        $this->assertSame('', $notes['21.06.2026']);
+    }
+
     public function testHolidayShowsLabel(): void {
         $holidays = [$this->holiday('2026-06-18', 'Testfeiertag')];
 
@@ -320,6 +394,20 @@ class PdfServiceTest extends TestCase {
         foreach (['Arbeitszeitnachweis', 'Zusammenfassung', 'Arbeitstage', 'Mitarbeiter', 'Bemerkung', 'Urlaub', 'Genehmigt', 'Std.', 'Tage', 'Uhr'] as $german) {
             $this->assertStringNotContainsString($german, $text);
         }
+    }
+
+    public function testMonthlyReportUsesTheWorkingDayValuesOfTheStatistics(): void {
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-15', '2026-06-15', Absence::STATUS_APPROVED)];
+        $generate = fn (array $stats): int => substr_count($this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], $vacation, [], $stats
+        )), 'Urlaub');
+
+        $empty = $generate($this->stats() + ['workingDayValues' => []]);
+        $marked = $generate($this->stats() + ['workingDayValues' => ['2026-06-15' => 1.0]]);
+        $fallback = $generate($this->stats());
+
+        $this->assertSame($empty + 1, $marked, 'Karte mit Wert für den Tag markiert die Tageszeile');
+        $this->assertSame($marked, $fallback, 'Ohne Karte gilt Mo-Fr, der Montag bleibt markiert');
     }
 
     public function testGermanStaysTheDefaultLanguage(): void {
