@@ -435,6 +435,90 @@ class EmployeeServiceTest extends TestCase {
     }
 
     // ---------------------------------------------------------------------
+    // Default working times: partial save must not wipe them
+    // ---------------------------------------------------------------------
+
+    private function employeeWithTimes(): \OCA\WorkTime\Db\Employee {
+        $employee = $this->makeEmployee(2, '40.00', 30);
+        $employee->setDefaultStartTime(new \DateTime('07:30'));
+        $employee->setDefaultEndTime(new \DateTime('16:00'));
+        $this->employeeMapper->method('findByUserId')->with('user2')->willReturn($employee);
+        $this->employeeMapper->method('update')->willReturnArgument(0);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        return $employee;
+    }
+
+    public function testUpdateMyDefaultsLeavesTimesUntouchedWhenNotSent(): void {
+        $this->employeeWithTimes();
+
+        $result = $this->service->updateMyDefaults('user2', null, null, 'team', null);
+
+        $this->assertSame('07:30', $result->getDefaultStartTime()->format('H:i'));
+        $this->assertSame('16:00', $result->getDefaultEndTime()->format('H:i'));
+        $this->assertSame('team', $result->getAbsenceVisibility());
+    }
+
+    public function testUpdateMyDefaultsClearsTimesWithEmptyString(): void {
+        $this->employeeWithTimes();
+
+        $result = $this->service->updateMyDefaults('user2', '', '');
+
+        $this->assertNull($result->getDefaultStartTime());
+        $this->assertNull($result->getDefaultEndTime());
+    }
+
+    public function testUpdateMyDefaultsPersistsTimes(): void {
+        $this->employeeWithTimes();
+
+        $result = $this->service->updateMyDefaults('user2', '06:45', '15:15');
+
+        $this->assertSame('06:45', $result->getDefaultStartTime()->format('H:i'));
+        $this->assertSame('15:15', $result->getDefaultEndTime()->format('H:i'));
+    }
+
+    public function testUpdateMyDefaultsRejectsInvalidTimeFormat(): void {
+        $this->employeeWithTimes();
+
+        $this->expectException(\OCA\WorkTime\Service\ValidationException::class);
+        $this->service->updateMyDefaults('user2', '25:99', null);
+    }
+
+    public function testUpdateMyDefaultsMixedSendKeepsUnsentEnd(): void {
+        $this->employeeWithTimes();
+
+        $result = $this->service->updateMyDefaults('user2', '08:00', null);
+
+        $this->assertSame('08:00', $result->getDefaultStartTime()->format('H:i'));
+        $this->assertSame('16:00', $result->getDefaultEndTime()->format('H:i'));
+    }
+
+    public function testUpdateMyDefaultsClearsOnlyStart(): void {
+        $this->employeeWithTimes();
+
+        $result = $this->service->updateMyDefaults('user2', '', null);
+
+        $this->assertNull($result->getDefaultStartTime());
+        $this->assertSame('16:00', $result->getDefaultEndTime()->format('H:i'));
+    }
+
+    public function testUpdateMyDefaultsRejectsInvalidEndTimeFormat(): void {
+        $this->employeeWithTimes();
+
+        $this->expectException(\OCA\WorkTime\Service\ValidationException::class);
+        $this->service->updateMyDefaults('user2', null, '7pm');
+    }
+
+    public function testUpdateMyDefaultsInvalidTimeNeverUpdates(): void {
+        $employee = $this->makeEmployee(2, '40.00', 30);
+        $this->employeeMapper->method('findByUserId')->with('user2')->willReturn($employee);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->employeeMapper->expects($this->never())->method('update');
+
+        $this->expectException(\OCA\WorkTime\Service\ValidationException::class);
+        $this->service->updateMyDefaults('user2', '07:30', '25:99', 'team');
+    }
+
+    // ---------------------------------------------------------------------
     // #573: workingDaysPerWeek is owned by the profile day pattern
     // ---------------------------------------------------------------------
 

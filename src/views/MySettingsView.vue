@@ -291,8 +291,8 @@ export default {
             this.workTimesSaved = false
             try {
                 await this.updateMyDefaults({
-                    defaultStartTime: this.form.defaultStartTime || null,
-                    defaultEndTime: this.form.defaultEndTime || null,
+                    defaultStartTime: this.form.defaultStartTime || '',
+                    defaultEndTime: this.form.defaultEndTime || '',
                     // Leeres Feld = 0 („keine persönliche Vorgabe"). Bewusst 0 statt
                     // null: das NC-AppFramework ersetzt einen null-Body-Wert durch den
                     // Parameter-Default, sodass null nie als „leeren" im Service ankäme.
@@ -307,7 +307,7 @@ export default {
                 setTimeout(() => { this.workTimesSaved = false }, 2000)
             } catch (error) {
                 console.error('Failed to save work times:', error)
-                showError(t('worktime', 'Fehler beim Speichern'))
+                showError(error.userMessage || t('worktime', 'Fehler beim Speichern'))
             } finally {
                 this.savingWorkTimes = false
             }
@@ -324,7 +324,7 @@ export default {
                 setTimeout(() => { this.visibilitySaved = false }, 2000)
             } catch (error) {
                 console.error('Failed to save visibility:', error)
-                showError(t('worktime', 'Fehler beim Speichern'))
+                showError(error.userMessage || t('worktime', 'Fehler beim Speichern'))
                 this.form.absenceVisibility = this.originalValues.absenceVisibility
             } finally {
                 this.savingVisibility = false
@@ -342,7 +342,7 @@ export default {
                 setTimeout(() => { this.detailSaved = false }, 2000)
             } catch (error) {
                 console.error('Failed to save detail:', error)
-                showError(t('worktime', 'Fehler beim Speichern'))
+                showError(error.userMessage || t('worktime', 'Fehler beim Speichern'))
                 this.form.absenceDetail = this.originalValues.absenceDetail
             } finally {
                 this.savingDetail = false
@@ -357,7 +357,7 @@ export default {
                 setTimeout(() => { this.deputySaved = false }, 2000)
             } catch (error) {
                 console.error('Failed to save deputy:', error)
-                showError(t('worktime', 'Fehler beim Speichern'))
+                showError(error.userMessage || t('worktime', 'Fehler beim Speichern'))
             } finally {
                 this.savingDeputy = false
             }

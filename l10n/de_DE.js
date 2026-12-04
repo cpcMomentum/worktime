@@ -903,6 +903,9 @@ OC.L10N.register(
     "Maximale tägliche Arbeitszeit ist %s Stunden (siehe Verwaltung)" : "Maximale tägliche Arbeitszeit ist %s Stunden (siehe Verwaltung)",
     "Hauptnavigation" : "Hauptnavigation",
     "Auswählen" : "Auswählen",
-    "Deine Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)" : "Ihre Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)"
+    "Deine Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)" : "Ihre Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)",
+    "Ungültiges Zeitformat. Erwartet wird HH:MM." : "Ungültiges Zeitformat. Erwartet wird HH:MM.",
+    "Die Pause muss zwischen 0 und %d Minuten liegen." : "Die Pause muss zwischen 0 und %d Minuten liegen.",
+    "Die Vertretung muss eine andere Person sein." : "Die Vertretung muss eine andere Person sein."
 },
 "nplurals=2; plural=(n != 1);");

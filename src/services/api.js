@@ -39,7 +39,9 @@ export function handleApiError(error) {
                 }
             }
             if (messages.length > 0) {
-                throw new Error(messages.join('. '))
+                const validationError = new Error(messages.join('. '))
+                validationError.userMessage = validationError.message
+                throw validationError
             }
         }
         const data = error.response.data
