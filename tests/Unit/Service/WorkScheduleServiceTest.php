@@ -615,4 +615,30 @@ class WorkScheduleServiceTest extends TestCase {
 
         $this->assertEqualsWithDelta($this->service->countWorkingDays(1, $start, $end, $holidays), array_sum($values), 0.0001);
     }
+
+    public function testGetWorkingDayValuesFollowsProfileChangeMidRange(): void {
+        $this->mapper->method('findByEmployeeAndDateRange')->willReturn([
+            $this->scheduleAt('2020-01-01', 30, 5),
+            $this->scheduleAt('2026-11-09', 24, 4),
+        ]);
+
+        $values = $this->service->getWorkingDayValues(1, new DateTime('2026-11-02'), new DateTime('2026-11-15'), []);
+
+        $this->assertSame([
+            '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06',
+            '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12',
+        ], array_keys($values));
+        $this->assertSame(9.0, $this->service->countWorkingDays(1, new DateTime('2026-11-02'), new DateTime('2026-11-15'), []));
+    }
+
+    public function testGetWorkingDayValuesExtendsEarliestProfileOverLeadingGap(): void {
+        $this->mapper->method('findByEmployeeAndDateRange')->willReturn([$this->scheduleAt('2026-11-09', 24, 4)]);
+
+        $values = $this->service->getWorkingDayValues(1, new DateTime('2026-11-02'), new DateTime('2026-11-15'), []);
+
+        $this->assertSame([
+            '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05',
+            '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12',
+        ], array_keys($values));
+    }
 }
