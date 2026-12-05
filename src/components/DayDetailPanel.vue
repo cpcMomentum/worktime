@@ -191,7 +191,7 @@ export default {
             if (this.isResting || this.punchOnly) {
                 return true
             }
-            return this.monthStatus === 'submitted' || this.monthStatus === 'approved'
+            return this.monthStatus === 'submitted' || this.monthStatus === 'approved' || this.monthStatus === 'closed'
         },
         isResting() {
             return this.currentEmployee !== null && this.currentEmployee.isActive === false
@@ -202,6 +202,9 @@ export default {
             }
             if (this.punchOnly) {
                 return this.t('worktime', 'Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.')
+            }
+            if (this.monthStatus === 'closed') {
+                return this.t('worktime', 'Monat abgeschlossen – gesperrt. Änderungen nur durch HR.')
             }
             if (this.monthStatus === 'approved') {
                 return this.t('worktime', 'Monat genehmigt – gesperrt. Korrektur nur durch HR.')

@@ -18,6 +18,8 @@ export const usePermissionsStore = defineStore('permissions', () => {
 		canApprove: false,
 		punchOnly: false,
 		punchOnlyLicensed: false,
+		monthCloseActive: false,
+		monthCloseLicensed: false,
 		licensedFlags: [],
 	})
 	const loading = ref(false)
@@ -54,6 +56,8 @@ export const usePermissionsStore = defineStore('permissions', () => {
 	const canApprove = computed(() => permissions.value.canApprove)
 	const punchOnly = computed(() => permissions.value.punchOnly)
 	const punchOnlyLicensed = computed(() => permissions.value.punchOnlyLicensed)
+	const monthCloseActive = computed(() => permissions.value.monthCloseActive)
+	const monthCloseLicensed = computed(() => permissions.value.monthCloseLicensed)
 	const exportAbsencesLicensed = computed(() => (permissions.value.licensedFlags ?? []).includes('wt_export_absences'))
 
 	function initFromInitialState(initial: Partial<Permissions>): void {
@@ -124,6 +128,8 @@ export const usePermissionsStore = defineStore('permissions', () => {
 		canApprove,
 		punchOnly,
 		punchOnlyLicensed,
+		monthCloseActive,
+		monthCloseLicensed,
 		exportAbsencesLicensed,
 		initFromInitialState,
 		fetchPermissions,

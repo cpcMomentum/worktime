@@ -15,6 +15,9 @@
                     <button class="seg-btn" :class="{ active: statusView === 'approved' }" @click="showApproved()">
                         {{ t('worktime', 'Genehmigt') }}
                     </button>
+                    <button v-if="monthCloseActive" class="seg-btn" :class="{ active: statusView === 'close' }" @click="showMonthClose()">
+                        {{ t('worktime', 'Monatsabschluss') }}
+                    </button>
                 </div>
             </div>
 
@@ -165,6 +168,55 @@
             </NcEmptyContent>
             </template>
 
+            <template v-else-if="statusView === 'close'">
+                <div class="view-toolbar">
+                    <MonthPicker :year="closeMonth.year" :month="closeMonth.month" @update="onCloseMonthChange" />
+                    <div v-if="closeDepartmentOptions.length > 1 || filterDepartmentId !== null" class="dept-filter">
+                        <label for="closeDeptFilter">{{ t('worktime', 'Abteilung') }}</label>
+                        <NcSelect label-outside input-id="closeDeptFilter"
+                            v-model="selectedDepartment"
+                            :options="closeDepartmentOptions"
+                            :placeholder="t('worktime', 'Alle Abteilungen')"
+                            label="label"
+                            class="dept-filter-select" />
+                    </div>
+                </div>
+                <NcLoadingIcon v-if="closeLoading" :size="44" class="loading" />
+                <div v-else-if="visibleCloseRows.length" class="approval-card">
+                <table class="approval-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('worktime', 'Mitarbeiter') }}</th>
+                            <th>{{ t('worktime', 'Status') }}</th>
+                            <th v-if="closeCanReopen" class="actions-col">{{ t('worktime', 'Aktion') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="row in visibleCloseRows" :key="'c-' + row.employeeId">
+                            <td>
+                                <div class="who">
+                                    <NcAvatar :user="row.employeeUserId" :display-name="row.employeeName" :size="30" />
+                                    <span class="employee-name">{{ row.employeeName }}</span>
+                                </div>
+                            </td>
+                            <td class="detail">{{ closeStatusLabel(row) }}</td>
+                            <td v-if="closeCanReopen" class="actions-col">
+                                <div v-if="row.closed" class="actions">
+                                    <NcButton variant="tertiary" @click="openCloseReopen(row)">
+                                        <template #icon><RestoreIcon :size="18" /></template>
+                                        {{ t('worktime', 'Wieder öffnen') }}
+                                    </NcButton>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+                <NcEmptyContent v-else :name="t('worktime', 'Keine Mitarbeitenden')">
+                    <template #icon><CheckIcon /></template>
+                </NcEmptyContent>
+            </template>
+
             <!-- Genehmigte Monate (#387): HR kann eine Genehmigung zurücknehmen (Korrektur) -->
             <template v-else>
                 <NcLoadingIcon v-if="approvedLoading" :size="44" class="loading" />
@@ -249,6 +301,25 @@
             </div>
         </NcModal>
 
+        <NcModal v-if="closeReopenTarget" label-id="wt-close-reopen-title" @close="closeCloseReopen">
+            <div class="reject-modal">
+                <h3 id="wt-close-reopen-title">{{ t('worktime', 'Monat wieder öffnen') }}</h3>
+                <p>{{ getMonthName(closeMonth.month) + ' ' + closeMonth.year + ' – ' + closeReopenTarget.employeeName }}</p>
+                <p class="reopen-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.') }}</p>
+                <label for="close-reopen-reason">{{ t('worktime', 'Begründung') }}</label>
+                <textarea id="close-reopen-reason" v-model="closeReopenReason" rows="3"
+                    :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')"></textarea>
+                <div class="form-actions">
+                    <NcButton variant="tertiary" @click="closeCloseReopen">{{ t('worktime', 'Abbrechen') }}</NcButton>
+                    <NcButton variant="primary"
+                        :disabled="!closeReopenReason.trim() || closeReopening"
+                        @click="submitCloseReopen">
+                        {{ t('worktime', 'Wieder öffnen') }}
+                    </NcButton>
+                </div>
+            </div>
+        </NcModal>
+
         <!-- Monats-Details vor dem Abnehmen -->
         <MonthApprovalModal v-if="detailItem"
             :item="detailItem"
@@ -279,18 +350,28 @@ import { useEmployeesStore } from '../stores/employees.ts'
 import { usePermissionsStore } from '../stores/permissions.ts'
 import TimeEntryService from '../services/TimeEntryService.js'
 import AbsenceService from '../services/AbsenceService.js'
-import { formatDate } from '../utils/dateUtils.js'
+import { formatDate, getLocale } from '../utils/dateUtils.js'
 import { formatDaysLabel, getAbsenceTypeLabel } from '../utils/formatters.js'
 import { formatMinutes } from '../utils/timeUtils.js'
 import { showSuccess, showError } from '@nextcloud/dialogs'
+import MonthPicker from '../components/MonthPicker.vue'
+import MonthCloseService from '../services/MonthCloseService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import MonthApprovalModal from '../components/MonthApprovalModal.vue'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
+
+function previousMonth() {
+    const d = new Date()
+    d.setDate(1)
+    d.setMonth(d.getMonth() - 1)
+    return { year: d.getFullYear(), month: d.getMonth() + 1 }
+}
 
 export default {
     name: 'ApprovalOverviewView',
     components: {
         InfoIcon,
+        MonthPicker,
         MonthApprovalModal,
         NcSelect,
         NcLoadingIcon,
@@ -334,12 +415,19 @@ export default {
             reopenTarget: null,
             reopenReason: '',
             reopeningKey: null,
+            closeMonth: previousMonth(),
+            closeRows: [],
+            closeCanReopen: false,
+            closeLoading: false,
+            closeReopenTarget: null,
+            closeReopenReason: '',
+            closeReopening: false,
         }
     },
     computed: {
         ...mapState(useDepartmentsStore, ['departments']),
         ...mapState(useEmployeesStore, ['employees']),
-        ...mapState(usePermissionsStore, ['canManageSettings']),
+        ...mapState(usePermissionsStore, ['canManageSettings', 'monthCloseActive']),
         departmentsById() {
             const map = {}
             for (const d of this.departments) {
@@ -452,6 +540,17 @@ export default {
                 && matchesDepartment(this.itemDepartmentId(i), this.filterDepartmentId),
             )
         },
+        closeDepartmentOptions() {
+            return departmentFilterOptions(
+                this.closeRows,
+                row => row.departmentId ?? null,
+                id => this.departmentName(id),
+                this.t('worktime', 'Ohne Abteilung'),
+            )
+        },
+        visibleCloseRows() {
+            return this.closeRows.filter(r => matchesDepartment(r.departmentId ?? null, this.filterDepartmentId))
+        },
         visibleApprovedMonths() {
             return this.approvedMonths.slice(0, this.approvedVisible)
         },
@@ -522,6 +621,56 @@ export default {
                 }
             })
             this._approvedObserver.observe(el)
+        },
+        async showMonthClose() {
+            this.statusView = 'close'
+            await this.loadMonthClose()
+        },
+        onCloseMonthChange({ year, month }) {
+            this.closeMonth = { year, month }
+            this.loadMonthClose()
+        },
+        async loadMonthClose() {
+            this.closeLoading = true
+            try {
+                const overview = await MonthCloseService.getOverview(this.closeMonth.year, this.closeMonth.month)
+                this.closeRows = overview?.employees || []
+                this.closeCanReopen = !!overview?.canReopen
+            } catch (e) {
+                console.error('Failed to load month close overview:', e)
+                showError(t('worktime', 'Fehler beim Laden des Monatsabschlusses'))
+            } finally {
+                this.closeLoading = false
+            }
+        },
+        closeStatusLabel(row) {
+            if (!row.closed) return t('worktime', 'Noch nicht abgeschlossen')
+            const date = row.closedAt ? new Date(row.closedAt).toLocaleDateString(getLocale()) : ''
+            return row.closedBy
+                ? t('worktime', 'Abgeschlossen am {date} von {name}', { date, name: row.closedBy })
+                : t('worktime', 'Abgeschlossen am {date}', { date })
+        },
+        openCloseReopen(row) {
+            this.closeReopenTarget = row
+            this.closeReopenReason = ''
+        },
+        closeCloseReopen() {
+            this.closeReopenTarget = null
+            this.closeReopenReason = ''
+        },
+        async submitCloseReopen() {
+            if (!this.closeReopenTarget || !this.closeReopenReason.trim()) return
+            this.closeReopening = true
+            try {
+                await MonthCloseService.reopen(this.closeReopenTarget.employeeId, this.closeMonth.year, this.closeMonth.month, this.closeReopenReason.trim())
+                showSuccess(t('worktime', 'Monat wieder geöffnet'))
+                this.closeCloseReopen()
+                await this.loadMonthClose()
+            } catch (error) {
+                showError(error.message || t('worktime', 'Fehler beim Öffnen des Monats.'))
+            } finally {
+                this.closeReopening = false
+            }
         },
         openReopenApproved(m) {
             this.reopenTarget = m

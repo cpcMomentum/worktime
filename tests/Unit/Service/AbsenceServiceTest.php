@@ -25,6 +25,7 @@ use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\CompanySettingsService;
+use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
 use OCA\WorkTime\Service\UserTimeZone;
@@ -61,6 +62,7 @@ class AbsenceServiceTest extends TestCase {
     private IL10N $l;
     /** @var array<string,bool> */
     private array $boolSettings = [];
+    private bool $monthClosed = false;
 
     protected function setUp(): void {
         $this->absenceMapper = $this->createMock(AbsenceMapper::class);
@@ -87,6 +89,8 @@ class AbsenceServiceTest extends TestCase {
         $projectService->method('isProjectAllowedForEmployee')->willReturn(true);
         $timeEntryDateTimeZone = $this->createMock(UserTimeZone::class);
         $timeEntryDateTimeZone->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isClosed')->willReturnCallback(fn (): bool => $this->monthClosed);
         $timeEntryService = new TimeEntryService(
             $this->timeEntryMapper,
             $settingsMapper,
@@ -98,6 +102,7 @@ class AbsenceServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $timeEntryDateTimeZone,
+            $monthClose,
         );
 
         $this->companySettingsService = $this->createMock(CompanySettingsService::class);
@@ -1958,5 +1963,19 @@ class AbsenceServiceTest extends TestCase {
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('period', $e->getErrors());
         }
+    }
+    public function testCreateBlockedForEmployeeInClosedMonth(): void {
+        $this->expectActiveEmployee();
+        $this->monthClosed = true;
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+        $this->absenceMapper->expects($this->never())->method('insert');
+        $day = $this->currentMonthDate('01')->format('Y-m-d');
+
+        $this->expectException(ValidationException::class);
+        $this->service->create(1, Absence::TYPE_COMPENSATORY, $day, $day, null, 'BY', 'user1');
     }
 }

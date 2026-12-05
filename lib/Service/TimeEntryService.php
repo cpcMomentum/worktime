@@ -35,6 +35,7 @@ class TimeEntryService {
         private LoggerInterface $logger,
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
+        private MonthCloseService $monthCloseService,
     ) {
     }
 
@@ -733,13 +734,13 @@ class TimeEntryService {
     }
 
     /**
-     * Reopen an approved month for correction: approved entries go back to draft.
+     * Reopen an approved or closed month for correction: approved entries go back to draft.
      * A reason is mandatory and recorded in the audit log.
      *
      * @return array{reopened: int, skipped: int}
      * @throws ValidationException
      */
-    public function reopenMonth(int $employeeId, int $year, int $month, string $reason, string $currentUserId = ''): array {
+    public function reopenMonth(int $employeeId, int $year, int $month, string $reason, string $currentUserId = '', bool $includeMonthClose = false): array {
         $reason = trim($reason);
         if ($reason === '') {
             throw ValidationException::fromSingleError('reason', $this->l->t('Begründung erforderlich'));
@@ -772,6 +773,11 @@ class TimeEntryService {
             } else {
                 $skipped++;
             }
+        }
+
+        // A self-closed month may only be reopened by HR/Admin, never via the supervisor reopen.
+        if ($includeMonthClose && $this->monthCloseService->removeClose($employeeId, $year, $month, $currentUserId, $reason)) {
+            $reopened++;
         }
 
         if ($reopened > 0) {
@@ -1185,14 +1191,17 @@ class TimeEntryService {
 
     /**
      * Whether a month is locked for employee self-service (#148): a month is
-     * locked when it is fully approved, or when it lies in a past calendar year
-     * (regardless of approval status). HR/Admin can still correct it via the
+     * locked when it is fully approved, closed by the employee, or when it
+     * lies in a past calendar year (regardless of approval status). HR/Admin can still correct it via the
      * HR correction flow (reason + month reopening).
      */
     public function isMonthLocked(int $employeeId, int $year, int $month): bool {
         // #716: das laufende Jahr in der Nutzer-Zeitzone bestimmen (Silvester/Neujahr).
         $currentYear = (int)$this->today()->format('Y');
         if ($year < $currentYear) {
+            return true;
+        }
+        if ($this->monthCloseService->isClosed($employeeId, $year, $month)) {
             return true;
         }
         return $this->isMonthApproved($employeeId, $year, $month);
@@ -1224,7 +1233,8 @@ class TimeEntryService {
      * @return array<array{0: int, 1: int}> list of [year, month] pairs
      */
     public function submittedMonthsInRange(int $employeeId, DateTime $start, DateTime $end): array {
-        if (!$this->settingsMapper->getValueAsBool(CompanySetting::KEY_APPROVAL_REQUIRED)) {
+        if (!$this->settingsMapper->getValueAsBool(CompanySetting::KEY_APPROVAL_REQUIRED)
+            || $this->monthCloseService->isActive()) {
             return [];
         }
         $submitted = [];
@@ -1316,7 +1326,7 @@ class TimeEntryService {
      */
     private function reopenLockedMonths(int $employeeId, array $lockedMonths, string $reason, string $currentUserId): void {
         foreach ($lockedMonths as [$year, $month]) {
-            $this->reopenMonth($employeeId, $year, $month, $reason, $currentUserId);
+            $this->reopenMonth($employeeId, $year, $month, $reason, $currentUserId, true);
         }
     }
 

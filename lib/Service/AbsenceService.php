@@ -274,7 +274,7 @@ class AbsenceService {
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
             foreach ($lockedMonths as [$lockedYear, $lockedMonth]) {
-                $this->timeEntryService->reopenMonth($employeeId, $lockedYear, $lockedMonth, $effectiveReason, $currentUserId);
+                $this->timeEntryService->reopenMonth($employeeId, $lockedYear, $lockedMonth, $effectiveReason, $currentUserId, true);
             }
         }
 
@@ -778,7 +778,7 @@ class AbsenceService {
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
             foreach ($lockedMonths as [$lockedYear, $lockedMonth]) {
-                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId);
+                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId, true);
             }
         }
 
@@ -823,7 +823,7 @@ class AbsenceService {
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
             foreach ($lockedMonths as [$lockedYear, $lockedMonth]) {
-                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId);
+                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId, true);
             }
         }
     }

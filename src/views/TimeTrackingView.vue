@@ -41,6 +41,32 @@
                     {{ t('worktime', 'von {name} am {date}', { name: monthApproval.approverName, date: monthApproval.approvedAtLabel }) }}
                 </span>
 
+                <span v-if="monthStatus === 'closed' && !isYearMode && monthCloseInfo.closedAtLabel"
+                    class="approved-by"
+                    :title="monthCloseInfo.title">
+                    {{ monthCloseInfo.line }}
+                </span>
+
+                <NcButton v-if="showCloseButton"
+                    variant="primary"
+                    :disabled="!monthClose.monthEnded || closingMonth"
+                    :title="monthClose.monthEnded ? '' : t('worktime', 'Ab dem letzten Tag des Monats möglich')"
+                    @click="confirmCloseMonth">
+                    <template #icon>
+                        <LockIcon :size="20" />
+                    </template>
+                    {{ t('worktime', 'Monat abschließen') }}
+                </NcButton>
+
+                <NcButton v-if="monthStatus === 'closed' && !isYearMode && monthClose.canReopen"
+                    variant="secondary"
+                    @click="openReopenModal">
+                    <template #icon>
+                        <RestoreIcon :size="20" />
+                    </template>
+                    {{ t('worktime', 'Wieder öffnen') }}
+                </NcButton>
+
                 <NcButton v-if="!isYearMode && approvalRequired && monthStatus === 'draft' && hasSubmittableEntries"
                     variant="secondary"
                     @click="confirmSubmitMonth">
@@ -86,8 +112,14 @@
 
         <div v-if="locked && !isYearMode" class="lock-banner">
             <LockIcon :size="20" />
-            {{ t('worktime', 'Monat genehmigt – Einträge gesperrt. Korrektur nur durch HR.') }}
-            <InfoIcon>{{ t('worktime', 'Ein genehmigter Monat ist festgeschrieben, damit Auswertungen und Nachweise stabil bleiben. Personalverwaltung und Administration können ihn dennoch korrigieren: Die Änderung verlangt eine Begründung, wird protokolliert, und der Monat geht anschließend zurück zur erneuten Genehmigung.') }}</InfoIcon>
+            <template v-if="monthStatus === 'closed'">
+                {{ t('worktime', 'Monat abgeschlossen – Einträge gesperrt. Änderungen nur durch HR.') }}
+                <InfoIcon>{{ t('worktime', 'Ein abgeschlossener Monat ist festgeschrieben, damit Auswertungen und Nachweise stabil bleiben. Personalverwaltung und Administration können ihn mit Begründung wieder öffnen oder korrigieren; beides wird protokolliert.') }}</InfoIcon>
+            </template>
+            <template v-else>
+                {{ t('worktime', 'Monat genehmigt – Einträge gesperrt. Korrektur nur durch HR.') }}
+                <InfoIcon>{{ t('worktime', 'Ein genehmigter Monat ist festgeschrieben, damit Auswertungen und Nachweise stabil bleiben. Personalverwaltung und Administration können ihn dennoch korrigieren: Die Änderung verlangt eine Begründung, wird protokolliert, und der Monat geht anschließend zurück zur erneuten Genehmigung.') }}</InfoIcon>
+            </template>
         </div>
 
         <div v-if="!isYearMode && statistics && statistics.workingDays === 0" class="schedule-warning-banner">
@@ -150,6 +182,26 @@
             </div>
         </NcModal>
 
+        <NcModal v-if="showReopenModal" label-id="wt-month-reopen-title" size="small" @close="closeReopenModal">
+            <div class="range-modal">
+                <h3 id="wt-month-reopen-title">{{ t('worktime', 'Monat wieder öffnen') }}</h3>
+                <p class="range-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.') }}</p>
+                <label for="month-reopen-reason">{{ t('worktime', 'Begründung') }}</label>
+                <textarea id="month-reopen-reason" v-model="reopenReason" rows="3" class="reopen-reason"
+                    :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')" />
+                <div class="range-actions">
+                    <NcButton variant="tertiary" @click="closeReopenModal">
+                        {{ t('worktime', 'Abbrechen') }}
+                    </NcButton>
+                    <NcButton variant="primary"
+                        :disabled="!reopenReason.trim() || reopening"
+                        @click="submitReopen">
+                        {{ t('worktime', 'Wieder öffnen') }}
+                    </NcButton>
+                </div>
+            </div>
+        </NcModal>
+
         <NcModal v-if="showRangeModal"
             size="small"
             label-id="wt-range-modal-title"
@@ -195,6 +247,7 @@ import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
+import RestoreIcon from 'vue-material-design-icons/Restore.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import InfoIcon from '../components/InfoIcon.vue'
@@ -226,6 +279,7 @@ import PunchPanel from '../components/PunchPanel.vue'
 import ReportService from '../services/ReportService.js'
 import AbsenceService from '../services/AbsenceService.js'
 import TimeEntryService from '../services/TimeEntryService.js'
+import MonthCloseService from '../services/MonthCloseService.js'
 
 export default {
     name: 'TimeTrackingView',
@@ -237,6 +291,7 @@ export default {
         NcModal,
         NcDateTimePicker,
         SendIcon,
+        RestoreIcon,
         LockIcon,
         InfoIcon,
         AlertIcon,
@@ -278,12 +333,17 @@ export default {
             showRangeModal: false,
             rangeStart: null,
             rangeEnd: null,
+            monthClose: { closed: false, monthEnded: false, canClose: false, canReopen: false },
+            closingMonth: false,
+            showReopenModal: false,
+            reopenReason: '',
+            reopening: false,
         }
     },
     computed: {
         ...mapState(useTimeEntriesStore, ['selectedMonth']),
         ...mapState(useTimeEntriesStore, ['timeEntries', 'loading']),
-        ...mapState(usePermissionsStore, ['activeEmployeeId', 'approvalRequired', 'employeeId', 'isEmployee', 'isCorrectionMode']),
+        ...mapState(usePermissionsStore, ['activeEmployeeId', 'approvalRequired', 'employeeId', 'isEmployee', 'isCorrectionMode', 'monthCloseActive']),
         ...mapState(useEmployeesStore, ['currentEmployee']),
         ...mapState(useProjectsStore, ['activeProjects']),
         projects() {
@@ -355,6 +415,7 @@ export default {
             return this.timeEntries.some(e => e.status === 'draft' || e.status === 'rejected')
         },
         monthStatus() {
+            if (this.monthCloseActive) return this.monthClose.closed ? 'closed' : null
             if (!this.approvalRequired) return null
             const entries = this.timeEntries
             if (!entries.length) return 'draft'
@@ -363,13 +424,26 @@ export default {
             return 'draft'
         },
         locked() {
-            return this.monthStatus === 'approved'
+            return this.monthStatus === 'approved' || this.monthStatus === 'closed'
+        },
+        showCloseButton() {
+            return this.monthCloseActive && !this.isYearMode && !this.monthClose.closed && this.monthClose.canClose
+        },
+        monthCloseInfo() {
+            const c = this.monthClose
+            if (!c.closedAt) return { closedAtLabel: '', line: '', title: '' }
+            const closedAtLabel = new Date(c.closedAt).toLocaleDateString(getLocale())
+            const line = c.closedBy
+                ? this.t('worktime', 'von {name} am {date}', { name: c.closedBy, date: closedAtLabel })
+                : this.t('worktime', 'am {date}', { date: closedAtLabel })
+            return { closedAtLabel, line, title: line }
         },
         monthStatusLabel() {
             return {
                 draft: this.t('worktime', 'Entwurf'),
                 submitted: this.t('worktime', 'Eingereicht – wartet auf Genehmigung'),
                 approved: this.t('worktime', 'Genehmigt'),
+                closed: this.t('worktime', 'Abgeschlossen'),
             }[this.monthStatus] || ''
         },
         // #707: who approved the month and when, taken from the latest approved
@@ -490,6 +564,7 @@ export default {
                 this.loadStatistics(),
                 this.loadVacationStats(),
                 this.loadOvertime(),
+                this.loadMonthClose(),
             ])
             this.$nextTick(() => this.scrollToTodayIfPending(false))
         },
@@ -535,6 +610,59 @@ export default {
             if (!this.scrollToTodayPending || this.loading || !this.$refs.dayList) return
             this.scrollToTodayPending = false
             this.$refs.dayList.scrollToDate(getToday(), smooth)
+        },
+        async loadMonthClose() {
+            if (!this.monthCloseActive || !this.activeEmployeeId) return
+            this.monthClose = { closed: false, monthEnded: false, canClose: false, canReopen: false }
+            try {
+                const status = await MonthCloseService.getStatus(this.activeEmployeeId, this.selectedMonth.year, this.selectedMonth.month)
+                if (status) this.monthClose = status
+            } catch (error) {
+                console.error('Failed to load month close status:', error)
+            }
+        },
+        async confirmCloseMonth() {
+            const monthName = new Date(this.selectedMonth.year, this.selectedMonth.month - 1)
+                .toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })
+            const confirmed = await confirmAction(
+                this.t('worktime', 'Monat {month} abschließen? Danach können Einträge und Abwesenheiten in diesem Monat nur noch von HR geändert werden.', { month: monthName }),
+                this.t('worktime', 'Monat abschließen'),
+                this.t('worktime', 'Abschließen'),
+                false,
+            )
+            if (!confirmed) return
+            this.closingMonth = true
+            try {
+                await MonthCloseService.close(this.activeEmployeeId, this.selectedMonth.year, this.selectedMonth.month)
+                showSuccess(this.t('worktime', 'Monat abgeschlossen'))
+                await this.refreshKeepingScroll()
+            } catch (error) {
+                showError(error.message || this.t('worktime', 'Fehler beim Abschließen des Monats.'))
+            } finally {
+                this.closingMonth = false
+            }
+        },
+        openReopenModal() {
+            this.reopenReason = ''
+            this.showReopenModal = true
+        },
+        closeReopenModal() {
+            this.showReopenModal = false
+            this.reopenReason = ''
+        },
+        async submitReopen() {
+            if (!this.reopenReason.trim()) return
+            this.reopening = true
+            try {
+                await MonthCloseService.reopen(this.activeEmployeeId, this.selectedMonth.year, this.selectedMonth.month, this.reopenReason.trim())
+                showSuccess(this.t('worktime', 'Monat wieder geöffnet'))
+                this.closeReopenModal()
+                await this.refreshKeepingScroll()
+            } catch (error) {
+                showError(error.message || this.t('worktime', 'Fehler beim Öffnen des Monats.'))
+            } finally {
+                this.reopening = false
+            }
         },
         async loadOvertime() {
             if (!this.activeEmployeeId) return
@@ -723,6 +851,7 @@ export default {
     color: var(--wt-holiday);
 }
 
+.month-badge.closed,
 .month-badge.approved {
     background: var(--color-background-hover);
     color: var(--wt-vacation);
@@ -823,6 +952,11 @@ export default {
     color: var(--color-error, #dc2626);
     font-size: 0.9em;
     margin: 12px 0 0 0;
+}
+
+.reopen-reason {
+    width: 100%;
+    margin-top: 4px;
 }
 
 .range-actions {
