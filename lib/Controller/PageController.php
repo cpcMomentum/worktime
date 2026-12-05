@@ -13,6 +13,7 @@ use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\PunchOnlyService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\TemplateResponse;
@@ -30,6 +31,7 @@ class PageController extends Controller {
         private IInitialState $initialState,
         private PunchOnlyService $punchOnlyService,
         private EntitlementService $entitlementService,
+        private MonthCloseService $monthCloseService,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -46,12 +48,14 @@ class PageController extends Controller {
         if ($this->userId !== null) {
             $permissions = $this->permissionService->getPermissionInfo($this->userId)
                 + $this->punchOnlyService->permissionFields($this->userId)
+                + $this->monthCloseService->permissionFields()
                 + ['licensedFlags' => $this->entitlementService->licensedFlags()];
             $this->initialState->provideInitialState('permissions', $permissions);
         }
 
         // Whether the approval workflow is active for this instance
-        $this->initialState->provideInitialState('approvalRequired', $this->settingsService->isApprovalRequired());
+        // Self-close mode replaces the approval workflow; the stored approval setting stays.
+        $this->initialState->provideInitialState('approvalRequired', $this->settingsService->isApprovalRequired() && !$this->monthCloseService->isActive());
 
         // Company rules for required fields on time entries (#329)
         $this->initialState->provideInitialState('requireProject', $this->settingsService->isProjectRequired());

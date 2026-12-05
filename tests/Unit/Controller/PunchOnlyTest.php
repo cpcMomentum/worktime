@@ -22,6 +22,7 @@ use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\PunchEndCorrectionNotAllowedException;
+use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\PunchOnlyService;
 use OCA\WorkTime\Service\PunchService;
 use OCA\WorkTime\Service\TimeEntryService;
@@ -96,6 +97,14 @@ class PunchOnlyTest extends TestCase {
         );
     }
 
+    private bool $monthCloseLicensed = true;
+
+    private function monthClose(): MonthCloseService {
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isLicensed')->willReturnCallback(fn () => $this->monthCloseLicensed);
+        return $monthClose;
+    }
+
     private function entitlementWithFlags(): EntitlementService {
         $entitlement = $this->createMock(EntitlementService::class);
         $entitlement->method('licensedFlags')->willReturn(['wt_export_absences']);
@@ -114,6 +123,7 @@ class PunchOnlyTest extends TestCase {
             $this->punchOnly($permissions),
             $this->entitlementWithFlags(),
             $this->l10n(),
+            $this->monthClose(),
         );
     }
 
@@ -187,6 +197,30 @@ class PunchOnlyTest extends TestCase {
 
         $this->assertSame('werkplus_required', $controller->update(CompanySetting::KEY_PUNCH_ONLY, '1')->getData()['code']);
         $this->assertSame(403, $controller->updateMultiple([CompanySetting::KEY_PUNCH_ONLY => '1'])->getStatus());
+    }
+
+    public function testEnablingSelfCloseWithoutWerkPlusIsRefused(): void {
+        $this->monthCloseLicensed = false;
+        $this->settings->expects($this->never())->method('set');
+        $this->settings->expects($this->never())->method('setMultiple');
+        $controller = $this->settingsController();
+
+        $this->assertSame('werkplus_required', $controller->update(CompanySetting::KEY_MONTH_SELF_CLOSE, '1')->getData()['code']);
+        $this->assertSame(403, $controller->updateMultiple([CompanySetting::KEY_MONTH_SELF_CLOSE => '1', CompanySetting::KEY_APPROVAL_REQUIRED => '0'])->getStatus());
+    }
+
+    public function testDisablingSelfCloseWithoutWerkPlusIsAllowed(): void {
+        $this->monthCloseLicensed = false;
+        $this->settings->expects($this->once())->method('setMultiple');
+
+        $this->assertSame(200, $this->settingsController()->updateMultiple([CompanySetting::KEY_MONTH_SELF_CLOSE => '0', CompanySetting::KEY_APPROVAL_REQUIRED => '1'])->getStatus());
+    }
+
+    public function testPunchOnlyGateIgnoresMissingSelfCloseLicense(): void {
+        $this->monthCloseLicensed = false;
+        $this->settings->expects($this->once())->method('set')->willReturn(new CompanySetting());
+
+        $this->assertSame(200, $this->settingsController()->update(CompanySetting::KEY_PUNCH_ONLY, '1')->getStatus());
     }
 
     public function testDisablingWithoutWerkPlusIsAllowed(): void {

@@ -19,6 +19,7 @@ use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\ForbiddenException;
+use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\UserTimeZone;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
@@ -39,6 +40,7 @@ class TimeEntryServiceTest extends TestCase {
     private LoggerInterface $logger;
     private IL10N $l;
     private UserTimeZone $dateTimeZone;
+    private MonthCloseService $monthClose;
 
     protected function setUp(): void {
         $this->timeEntryMapper = $this->createMock(TimeEntryMapper::class);
@@ -59,6 +61,7 @@ class TimeEntryServiceTest extends TestCase {
         // timezone bug where "today" is computed against the UTC calendar day.
         $this->dateTimeZone = $this->createMock(UserTimeZone::class);
         $this->dateTimeZone->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
+        $this->monthClose = $this->createMock(MonthCloseService::class);
 
         // Default settings
         $this->settingsMapper->method('getValueAsInt')
@@ -93,6 +96,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $this->dateTimeZone,
+            $this->monthClose,
         );
     }
 
@@ -427,6 +431,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $this->dateTimeZone,
+            $this->monthClose,
         ) extends TimeEntryService {
             protected function today(): DateTime {
                 return new DateTime('2027-01-01');
@@ -556,6 +561,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $this->dateTimeZone,
+            $this->monthClose,
         );
         // No overlapping entries and no absence on that day.
         $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
@@ -590,6 +596,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $this->dateTimeZone,
+            $this->monthClose,
         ) extends TimeEntryService {
             protected function today(): DateTime {
                 return new DateTime('2026-09-18');
@@ -893,6 +900,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $this->dateTimeZone,
+            $this->monthClose,
         );
     }
 
@@ -1265,5 +1273,105 @@ class TimeEntryServiceTest extends TestCase {
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('period', $e->getErrors());
         }
+    }
+
+    private function serviceWithMonthClose(MonthCloseService $monthClose): TimeEntryService {
+        return new TimeEntryService(
+            $this->timeEntryMapper,
+            $this->settingsMapper,
+            $this->employeeMapper,
+            $this->absenceMapper,
+            $this->auditLogService,
+            $this->notificationService,
+            $this->projectService,
+            $this->logger,
+            $this->l,
+            $this->dateTimeZone,
+            $monthClose,
+        );
+    }
+
+    public function testClosedMonthIsLocked(): void {
+        $year = (int)(new DateTime())->format('Y');
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isClosed')->with(1, $year, 1)->willReturn(true);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 2, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+
+        $this->assertTrue($this->serviceWithMonthClose($monthClose)->isMonthLocked(1, $year, 1));
+    }
+
+    public function testOpenMonthStaysOpenWithMonthCloseService(): void {
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isClosed')->willReturn(false);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 2, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $year = (int)(new DateTime())->format('Y');
+        $this->assertFalse($this->serviceWithMonthClose($monthClose)->isMonthLocked(1, $year, 1));
+    }
+
+    public function testReopenMonthRemovesCloseAndNotifies(): void {
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->expects($this->once())->method('removeClose')
+            ->with(1, 2026, 11, 'hr', 'Urlaub nachtragen')->willReturn(true);
+        $this->timeEntryMapper->method('findByEmployeeAndMonth')->willReturn([]);
+        $this->notificationService->expects($this->once())->method('notifyTimeEntriesReopened')
+            ->with(1, 2026, 11, 'Urlaub nachtragen');
+
+        $result = $this->serviceWithMonthClose($monthClose)->reopenMonth(1, 2026, 11, 'Urlaub nachtragen', 'hr', true);
+
+        $this->assertSame(1, $result['reopened']);
+    }
+
+    public function testSubmittedMonthRuleOffInSelfCloseMode(): void {
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isActive')->willReturn(true);
+        $this->boolSettings[CompanySetting::KEY_APPROVAL_REQUIRED] = true;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 3, 'approved' => 0, 'rejected' => 0]);
+        $day = new DateTime('2026-11-10');
+        $this->assertSame([], $this->serviceWithMonthClose($monthClose)->submittedMonthsInRange(1, $day, $day));
+    }
+    public function testSupervisorReopenKeepsMonthClose(): void {
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->expects($this->never())->method('removeClose');
+        $this->timeEntryMapper->method('findByEmployeeAndMonth')->willReturn([]);
+
+        $result = $this->serviceWithMonthClose($monthClose)->reopenMonth(1, 2026, 11, 'Bitte korrigieren', 'chef');
+
+        $this->assertSame(0, $result['reopened']);
+    }
+
+    private function closedCurrentMonth(): MonthCloseService {
+        $this->expectActiveEmployee();
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isClosed')->willReturn(true);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndMonth')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        return $monthClose;
+    }
+
+    public function testEmployeeCannotCreateInClosedMonth(): void {
+        $service = $this->serviceWithMonthClose($this->closedCurrentMonth());
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+        try {
+            $service->create(1, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, null, null, 'lea');
+            $this->fail('Expected ValidationException for a closed month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
+
+    public function testHrCorrectionInClosedMonthReopensIt(): void {
+        $monthClose = $this->closedCurrentMonth();
+        $now = new DateTime();
+        $monthClose->expects($this->once())->method('removeClose')
+            ->with(1, (int)$now->format('Y'), (int)$now->format('n'), 'hr', 'Nachtrag nach Rückfrage')->willReturn(true);
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+
+        $this->serviceWithMonthClose($monthClose)->create(1, $now->format('Y-m-01'), '08:00', '12:00', 0, null, null, 'hr', 'Nachtrag nach Rückfrage', true);
     }
 }

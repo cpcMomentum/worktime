@@ -13,6 +13,7 @@ use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\PunchOnlyService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -45,6 +46,7 @@ class SettingsController extends BaseController {
         private PunchOnlyService $punchOnlyService,
         private EntitlementService $entitlementService,
         private IL10N $l10n,
+        private MonthCloseService $monthCloseService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -91,7 +93,7 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->refusePunchOnlyWithoutLicense([$key => $value])) {
+        if ($resp = $this->refuseWerkPlusSettingWithoutLicense([$key => $value])) {
             return $resp;
         }
 
@@ -120,7 +122,7 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->refusePunchOnlyWithoutLicense($settings)) {
+        if ($resp = $this->refuseWerkPlusSettingWithoutLicense($settings)) {
             return $resp;
         }
 
@@ -171,6 +173,7 @@ class SettingsController extends BaseController {
 
         $permissions = $this->permissionService->getPermissionInfo($this->userId)
             + $this->punchOnlyService->permissionFields($this->userId)
+            + $this->monthCloseService->permissionFields()
             + ['licensedFlags' => $this->entitlementService->licensedFlags()];
 
         return $this->successResponse($permissions);
@@ -247,9 +250,19 @@ class SettingsController extends BaseController {
 
     // Ausschalten geht immer, Einschalten nur mit WerkPlus.
     /** @param array<string, mixed> $settings */
-    private function refusePunchOnlyWithoutLicense(array $settings): ?JSONResponse {
-        $value = $settings[CompanySetting::KEY_PUNCH_ONLY] ?? null;
-        if ($value === null || (string)$value === '0' || $this->punchOnlyService->isLicensed()) {
+    private function refuseWerkPlusSettingWithoutLicense(array $settings): ?JSONResponse {
+        $gates = [
+            CompanySetting::KEY_PUNCH_ONLY => fn(): bool => $this->punchOnlyService->isLicensed(),
+            CompanySetting::KEY_MONTH_SELF_CLOSE => fn(): bool => $this->monthCloseService->isLicensed(),
+        ];
+        $refused = false;
+        foreach ($gates as $key => $isLicensed) {
+            $value = $settings[$key] ?? null;
+            if ($value !== null && (string)$value !== '0' && !$isLicensed()) {
+                $refused = true;
+            }
+        }
+        if (!$refused) {
             return null;
         }
         return new JSONResponse(

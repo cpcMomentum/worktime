@@ -8,6 +8,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Added
+- **Monatsabschluss durch Mitarbeitende (#792, WerkPlus)**: Unter Einstellungen › Genehmigung gibt es jetzt drei Modi: aus, Genehmigung durch Vorgesetzte und Selbstabschluss durch Mitarbeitende. Im Selbstabschluss schließen Mitarbeitende ihren Monat ab dem letzten Tag selbst ab, HR und Admins können das auch für sie tun. Danach ist der Monat gesperrt wie ein genehmigter Monat. Wieder öffnen können nur HR und Admins, mit Begründung und Eintrag im Protokoll. In den Genehmigungen sieht man je Monat, wer abgeschlossen hat. Ist ein PDF-Archiv eingerichtet, wird der Monat beim Abschluss archiviert. Ohne WerkPlus ist der dritte Modus ausgegraut; war er gewählt, gilt wieder die gespeicherte Genehmigungs-Einstellung.
 - **Projekt-Export mit Abwesenheiten (#908, WerkPlus)**: In der Auswertung lässt sich der Projekt-Export (CSV und PDF) um die genehmigten Abwesenheiten ergänzen. Die Stunden folgen der Rechnung der App, z. B. halbe Tage und halbe Feiertage. Ohne WerkPlus ist die Option ausgegraut, der Export bleibt wie bisher.
 - **Abteilungsfilter in der Team-Abwesenheitsübersicht (#923)**: Die Team-Ansicht lässt sich wie Freigaben und Auswertung nach Abteilung filtern. Der Filter erscheint, sobald mindestens zwei Abteilungen (oder „Ohne Abteilung“) in der Liste vorkommen.
 

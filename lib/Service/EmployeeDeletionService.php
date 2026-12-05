@@ -17,6 +17,7 @@ use OCA\WorkTime\Db\AuditLogMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\MonthCloseMapper;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\ProjectEmployeeMapper;
 use OCA\WorkTime\Db\TimeEntryMapper;
@@ -56,6 +57,7 @@ class EmployeeDeletionService {
         private AuditLogService $auditLogService,
         private IDBConnection $db,
         private LoggerInterface $logger,
+        private MonthCloseMapper $monthCloseMapper,
     ) {
     }
 
@@ -158,6 +160,7 @@ class EmployeeDeletionService {
                 'projectAssignments' => $this->projectEmployeeMapper->deleteByEmployeeId($id),
                 'favoriteProjects' => $this->favoriteMapper->deleteByEmployeeId($id),
                 'archiveJobs' => $this->archiveQueueMapper->deleteByEmployeeId($id),
+                'monthCloses' => $this->monthCloseMapper->deleteByEmployeeId($id),
                 'auditLogs' => $this->auditLogMapper->deleteForEmployee($userId, $id),
             ];
 
