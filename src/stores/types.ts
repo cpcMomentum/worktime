@@ -17,6 +17,7 @@ export interface Permissions {
 	canApprove: boolean
 	punchOnly: boolean
 	punchOnlyLicensed: boolean
+	licensedFlags: string[]
 }
 
 export interface AccessProfile extends Permissions {

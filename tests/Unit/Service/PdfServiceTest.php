@@ -494,4 +494,18 @@ class PdfServiceTest extends TestCase {
         $this->assertSame('WorkTime/Archiv/2026/_____', $path);
         $this->assertStringNotContainsString('//', $path);
     }
+
+    public function testProjectExportPdfsRenderWithAbsenceData(): void {
+        $totals = ['totalMinutes' => 120, 'billableMinutes' => 0];
+        $entries = [
+            ['date' => '2026-06-10', 'projectName' => null, 'employeeName' => 'Test User', 'minutes' => 120, 'description' => 'Arbeit'],
+            ['date' => '2026-06-15', 'projectName' => 'Abwesenheit', 'employeeName' => 'Test User', 'minutes' => 480, 'description' => 'Urlaub'],
+        ];
+
+        $detail = $this->service->generateProjectEvaluation('Juni 2026', $entries, $totals, [], null, 480);
+        $agg = $this->service->generateProjectAggregate('Juni 2026', [['name' => 'Test User', 'minutes' => 120, 'absenceMinutes' => 480]], 120, [], null, true);
+
+        $this->assertStringStartsWith('%PDF', $detail);
+        $this->assertStringStartsWith('%PDF', $agg);
+    }
 }

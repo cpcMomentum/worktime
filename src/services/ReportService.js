@@ -79,11 +79,12 @@ export default {
         }
     },
 
-    projectExportUrl(format, { year, month, period, projectIds = [], employeeIds = [], mode = 'detail' }) {
+    projectExportUrl(format, { year, month, period, projectIds = [], employeeIds = [], mode = 'detail', includeAbsences = false }) {
         const path = format === 'pdf' ? 'projects-pdf' : 'projects-csv'
         const params = new URLSearchParams({ year, month, period, mode })
         if (projectIds.length) params.set('projectIds', projectIds.join(','))
         if (employeeIds.length) params.set('employeeIds', employeeIds.join(','))
+        if (includeAbsences) params.set('includeAbsences', '1')
         return generateUrl(`/apps/worktime/api/reports/${path}`) + '?' + params.toString()
     },
 

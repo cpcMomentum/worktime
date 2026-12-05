@@ -96,6 +96,12 @@ class PunchOnlyTest extends TestCase {
         );
     }
 
+    private function entitlementWithFlags(): EntitlementService {
+        $entitlement = $this->createMock(EntitlementService::class);
+        $entitlement->method('licensedFlags')->willReturn(['wt_export_absences']);
+        return $entitlement;
+    }
+
     private function settingsController(): SettingsController {
         $permissions = $this->permissions();
         return new SettingsController(
@@ -106,6 +112,7 @@ class PunchOnlyTest extends TestCase {
             $this->createMock(IUserManager::class),
             $this->createMock(IGroupManager::class),
             $this->punchOnly($permissions),
+            $this->entitlementWithFlags(),
             $this->l10n(),
         );
     }
@@ -194,5 +201,6 @@ class PunchOnlyTest extends TestCase {
 
         $this->assertTrue($data['punchOnly']);
         $this->assertTrue($data['punchOnlyLicensed']);
+        $this->assertSame(['wt_export_absences'], $data['licensedFlags']);
     }
 }

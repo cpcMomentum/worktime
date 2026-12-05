@@ -22,7 +22,10 @@ use Psr\Log\LoggerInterface;
 class EntitlementService {
 
     /** WorkTime-Flags aus der Registry `flags.md` des Backends. */
-    public const FLAGS = ['wt_mobile', 'wt_punch_only', 'api_keys', 'kontingent', 'pw_ticket_time'];
+    public const FLAGS = [
+        'wt_mobile', 'wt_punch_only', 'api_keys', 'kontingent', 'pw_ticket_time',
+        'wt_project_surcharges', 'wt_project_budget', 'wt_project_term', 'wt_month_close', 'wt_export_absences',
+    ];
 
     /** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
     public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];
@@ -70,6 +73,12 @@ class EntitlementService {
         }
         $token = $this->activeToken();
         return $token !== null && in_array($flag, $token->features, true);
+    }
+
+    /** @return list<string> */
+    public function licensedFlags(): array {
+        $features = $this->activeToken()?->features ?? [];
+        return array_values(array_intersect(self::FLAGS, $features));
     }
 
     public function tier(): string {
