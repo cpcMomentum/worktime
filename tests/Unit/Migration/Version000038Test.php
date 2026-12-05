@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Tests\Unit\Migration;
 
-use Doctrine\DBAL\Schema\Table;
-use Doctrine\DBAL\Types\Types;
 use OCA\WorkTime\Migration\Version000038Date20261205000000;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\DB\Types;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class Version000038Test extends TestCase {
@@ -22,83 +22,106 @@ class Version000038Test extends TestCase {
 		'resting_from', 'resting_until', 'default_break_minutes', 'department_id',
 	];
 
-	private function fullTable(array $without = [], bool $withIndexes = true): Table {
-		$table = new Table('oc_wt_employees');
-		$table->addColumn('id', Types::INTEGER);
-		foreach (self::COLUMNS as $name) {
-			if (!in_array($name, $without, true)) {
-				$table->addColumn($name, Types::INTEGER, ['notnull' => false]);
-			}
-		}
-		if ($withIndexes) {
-			$table->addIndex(['deputy_id'], 'wt_emp_deputy_idx');
-			$table->addIndex(['department_id'], 'wt_emp_dept_idx');
-		}
+	private const INDEXES = ['wt_emp_deputy_idx' => ['deputy_id'], 'wt_emp_dept_idx' => ['department_id']];
+
+	/** @var array<string, array{0: string, 1: array}> */
+	private array $addedColumns = [];
+	/** @var array<string, array> */
+	private array $addedIndexes = [];
+
+	/** getTable() returns a Doctrine Table up to ocp 33 and OCP\DB\Schema\ITable from 34 on. */
+	private function table(array $missingColumns = [], array $missingIndexes = []): MockObject {
+		$type = (new \ReflectionMethod(ISchemaWrapper::class, 'getTable'))->getReturnType();
+		$class = $type instanceof \ReflectionNamedType ? $type->getName() : \Doctrine\DBAL\Schema\Table::class;
+		$table = $this->createMock($class);
+		$columnType = (new \ReflectionMethod($class, 'addColumn'))->getReturnType();
+		$column = $columnType instanceof \ReflectionNamedType && !$columnType->isBuiltin() ? $this->createMock($columnType->getName()) : null;
+		$table->method('hasColumn')->willReturnCallback(
+			static fn (string $name): bool => !in_array($name, $missingColumns, true)
+		);
+		$table->method('hasIndex')->willReturnCallback(
+			static fn (string $name): bool => !in_array($name, $missingIndexes, true)
+		);
+		$table->method('addColumn')->willReturnCallback(function (string $name, $type, array $options = []) use ($column) {
+			$this->addedColumns[$name] = [$type, $options];
+			return $column;
+		});
+		$table->method('addIndex')->willReturnCallback(function (array $columns, string $name) use ($table) {
+			$this->addedIndexes[$name] = $columns;
+			return $table;
+		});
 		return $table;
+	}
+
+	private function assertColumns(array $expected): void {
+		$actual = $this->addedColumns;
+		ksort($expected);
+		ksort($actual);
+		$this->assertSame($expected, $actual);
 	}
 
 	private function migration(?IDBConnection $db = null): Version000038Date20261205000000 {
 		return new Version000038Date20261205000000($db ?? $this->createMock(IDBConnection::class));
 	}
 
-	private function migrate(?Table $table, ?Version000038Date20261205000000 $migration = null): ?ISchemaWrapper {
+	private function migrate(?MockObject $table, ?Version000038Date20261205000000 $migration = null): ?ISchemaWrapper {
 		$migration ??= $this->migration();
 		$schema = $this->createMock(ISchemaWrapper::class);
 		$schema->method('hasTable')->with('wt_employees')->willReturn($table !== null);
-		$schema->method('getTable')->with('wt_employees')->willReturn($table);
+		if ($table !== null) {
+			$schema->method('getTable')->with('wt_employees')->willReturn($table);
+		}
 
-		return $migration
-			->changeSchema($this->createMock(IOutput::class), fn () => $schema, []) === null ? null : $schema;
+		return $migration->changeSchema($this->createMock(IOutput::class), fn () => $schema, []) === null ? null : $schema;
 	}
 
 	public function testAllColumnsPresentReturnsNull(): void {
-		$this->assertNull($this->migrate($this->fullTable()));
+		$this->assertNull($this->migrate($this->table()));
+		$this->assertSame([], $this->addedColumns);
+		$this->assertSame([], $this->addedIndexes);
 	}
 
 	public function testMissingDefaultBreakMinutesIsAdded(): void {
-		$table = $this->fullTable(['default_break_minutes']);
-
-		$this->assertNotNull($this->migrate($table));
-		$column = $table->getColumn('default_break_minutes');
-		$this->assertSame(Types::INTEGER, $column->getType()->getName());
-		$this->assertFalse($column->getNotnull());
-		$this->assertNull($column->getDefault());
+		$this->assertNotNull($this->migrate($this->table(['default_break_minutes'])));
+		$this->assertSame(
+			['default_break_minutes' => [Types::INTEGER, ['notnull' => false]]],
+			$this->addedColumns,
+		);
 	}
 
 	public function testMissingColumnsKeepOriginalDefinitions(): void {
-		$table = $this->fullTable(['working_days_per_week', 'absence_detail', 'vacation_transferred', 'vacation_days_used', 'locked_reason']);
-
-		$this->assertNotNull($this->migrate($table));
-		$this->assertTrue($table->getColumn('working_days_per_week')->getNotnull());
-		$this->assertSame(5, (int)$table->getColumn('working_days_per_week')->getDefault());
-		$this->assertSame('hidden', $table->getColumn('absence_detail')->getDefault());
-		$this->assertSame(16, $table->getColumn('absence_detail')->getLength());
-		$this->assertFalse($table->getColumn('vacation_transferred')->getNotnull());
-		$this->assertFalse($table->getColumn('vacation_transferred')->getDefault());
-		$this->assertSame(4, $table->getColumn('vacation_days_used')->getPrecision());
-		$this->assertSame(1, $table->getColumn('vacation_days_used')->getScale());
-		$this->assertSame(500, $table->getColumn('locked_reason')->getLength());
+		$this->assertNotNull($this->migrate($this->table(['working_days_per_week', 'absence_detail', 'vacation_transferred', 'vacation_days_used', 'locked_reason'])));
+		$this->assertColumns([
+			'working_days_per_week' => [Types::INTEGER, ['notnull' => true, 'default' => 5]],
+			'absence_detail' => [Types::STRING, ['notnull' => true, 'length' => 16, 'default' => 'hidden']],
+			'vacation_transferred' => [Types::BOOLEAN, ['notnull' => false, 'default' => false]],
+			'vacation_days_used' => [Types::DECIMAL, ['notnull' => false, 'precision' => 4, 'scale' => 1]],
+			'locked_reason' => [Types::STRING, ['notnull' => false, 'length' => 500]],
+		]);
 	}
 
 	public function testMissingAbsenceVisibilityAndTimesKeepOriginalDefinitions(): void {
-		$table = $this->fullTable(['absence_visibility', 'default_start_time', 'default_end_time']);
-
-		$this->assertNotNull($this->migrate($table));
-		$this->assertSame('none', $table->getColumn('absence_visibility')->getDefault());
-		$this->assertTrue($table->getColumn('absence_visibility')->getNotnull());
-		foreach (['default_start_time', 'default_end_time'] as $name) {
-			$this->assertFalse($table->getColumn($name)->getNotnull());
-			$this->assertNull($table->getColumn($name)->getDefault());
-		}
+		$this->assertNotNull($this->migrate($this->table(['absence_visibility', 'default_start_time', 'default_end_time'])));
+		$this->assertColumns([
+			'default_start_time' => [Types::TIME, ['notnull' => false, 'default' => null]],
+			'default_end_time' => [Types::TIME, ['notnull' => false, 'default' => null]],
+			'absence_visibility' => [Types::STRING, ['notnull' => true, 'length' => 16, 'default' => 'none']],
+		]);
 	}
 
 	public function testPresentColumnIsLeftUnchanged(): void {
-		$table = $this->fullTable(['locked_reason']);
-		$table->addColumn('locked_reason', Types::STRING, ['notnull' => false, 'length' => 100]);
-		$table->dropColumn('default_break_minutes');
+		$this->assertNotNull($this->migrate($this->table(['default_break_minutes'])));
+		$this->assertArrayNotHasKey('locked_reason', $this->addedColumns);
+		$this->assertCount(1, $this->addedColumns);
+	}
 
-		$this->assertNotNull($this->migrate($table));
-		$this->assertSame(100, $table->getColumn('locked_reason')->getLength());
+	public function testMissingIndexesAreRecreated(): void {
+		$this->assertNotNull($this->migrate($this->table([], array_keys(self::INDEXES))));
+		$this->assertSame(self::INDEXES, $this->addedIndexes);
+	}
+
+	public function testMissingTableReturnsNull(): void {
+		$this->assertNull($this->migrate(null));
 	}
 
 	private function updateConnection(int $expectedUpdates): IDBConnection {
@@ -115,27 +138,15 @@ class Version000038Test extends TestCase {
 
 	public function testReAddedVacationTransferredIsBackfilled(): void {
 		$migration = $this->migration($this->updateConnection(1));
-		$this->assertNotNull($this->migrate($this->fullTable(['vacation_transferred']), $migration));
+		$this->assertNotNull($this->migrate($this->table(['vacation_transferred']), $migration));
 
 		$migration->postSchemaChange($this->createMock(IOutput::class), fn () => null, []);
 	}
 
 	public function testPresentVacationTransferredIsNotBackfilled(): void {
 		$migration = $this->migration($this->updateConnection(0));
-		$this->assertNull($this->migrate($this->fullTable(), $migration));
+		$this->assertNull($this->migrate($this->table(), $migration));
 
 		$migration->postSchemaChange($this->createMock(IOutput::class), fn () => null, []);
-	}
-
-	public function testMissingIndexesAreRecreated(): void {
-		$table = $this->fullTable([], false);
-
-		$this->assertNotNull($this->migrate($table));
-		$this->assertTrue($table->hasIndex('wt_emp_deputy_idx'));
-		$this->assertTrue($table->hasIndex('wt_emp_dept_idx'));
-	}
-
-	public function testMissingTableReturnsNull(): void {
-		$this->assertNull($this->migrate(null));
 	}
 }
