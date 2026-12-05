@@ -7,6 +7,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Abteilungsfilter in der Team-Abwesenheitsübersicht (#923)**: Die Team-Ansicht lässt sich wie Freigaben und Auswertung nach Abteilung filtern. Der Filter erscheint, sobald mindestens zwei Abteilungen (oder „Ohne Abteilung“) in der Liste vorkommen.
+
 ### Fixed
 - **Archiviertes Monats-PDF rechnet wie die App (#921)**: Das beim Genehmigen archivierte PDF nutzte eine eigene, ältere Rechnung. Bei Eintritt oder Austritt mitten im Monat zählte es das Soll des ganzen Monats, ein halber Abwesenheitstag zählte als ganzer Tag. Auch stundenweise Krankheit, halbe Feiertage, Notarbeit ohne Freigabe und Ruhend-Zeiten konnten abweichen. Das archivierte PDF zeigt jetzt dieselben Zahlen wie die App und das PDF auf Abruf. Dazu gehört auch die Aufteilung von Urlaub und Krankheit auf Soll und Ist; die Überstunden blieben dabei schon vorher gleich. **Hinweis:** Bereits archivierte PDFs ändern sich nicht von selbst. Wurden Monate mit Eintritt, Austritt, Halbtagen, stundenweiser Krankheit, Notarbeit oder Ruhend-Zeit schon genehmigt, kann das archivierte PDF falsche Soll- und Überstundenwerte enthalten. Maßgeblich sind die Werte in der App. Wird ein solcher Monat wieder geöffnet, entfernt WorkTime das archivierte PDF; mit der erneuten Genehmigung entsteht es mit den korrigierten Werten neu.
 - **Abwesenheiten nur an Arbeitstagen (#915)**: Ein Urlaub über einen Zeitraum erschien in Tagesliste, Monatskalender und PDF auch an Wochenenden, an freien Wochentagen und im PDF an Feiertagen. Gezählt wurde schon vorher richtig.
