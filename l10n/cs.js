@@ -907,6 +907,7 @@ OC.L10N.register(
     "Ungültiges Zeitformat. Erwartet wird HH:MM." : "Neplatný formát času. Očekává se HH:MM.",
     "Die Pause muss zwischen 0 und %d Minuten liegen." : "Přestávka musí být mezi 0 a %d minutami.",
     "Die Vertretung muss eine andere Person sein." : "Zástupce musí být jiná osoba.",
-    "Abwesenheiten einbeziehen" : "Zahrnout nepřítomnosti"
+    "Abwesenheiten einbeziehen" : "Zahrnout nepřítomnosti",
+    "Dieser Monat ist eingereicht und wartet auf Genehmigung. Für Änderungen muss er zuerst abgelehnt werden." : "Tento měsíc byl odeslán a čeká na schválení. Pro provedení změn musí být nejprve zamítnut."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

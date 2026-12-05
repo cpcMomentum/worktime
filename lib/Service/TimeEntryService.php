@@ -209,6 +209,7 @@ class TimeEntryService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->lockedMonthsInRange($employeeId, $dateObj, $dateObj);
         $effectiveReason = $this->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->assertNoSubmittedMonthTouched($employeeId, $dateObj, $dateObj, $allowLockedOverride);
 
         // Calculate work minutes
         $workMinutes = $this->calculateWorkMinutes($startTimeObj, $endTimeObj, $breakMinutes);
@@ -325,6 +326,7 @@ class TimeEntryService {
         $rangeEnd = $oldDate <= $dateObj ? $dateObj : $oldDate;
         $lockedMonths = $this->lockedMonthsInRange($entry->getEmployeeId(), $rangeStart, $rangeEnd);
         $effectiveReason = $this->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->assertNoSubmittedMonthTouched($entry->getEmployeeId(), $rangeStart, $rangeEnd, $allowLockedOverride);
 
         // Employees cannot edit approved/submitted entries; an HR correction may.
         if (!$allowLockedOverride) {
@@ -393,6 +395,7 @@ class TimeEntryService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->lockedMonthsInRange($entry->getEmployeeId(), $entry->getDate(), $entry->getDate());
         $effectiveReason = $this->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->assertNoSubmittedMonthTouched($entry->getEmployeeId(), $entry->getDate(), $entry->getDate(), $allowLockedOverride);
 
         // Approved/submitted entries cannot be deleted — except by an HR correction
         // of a CLOSED month (which requires a reason and reopens the month). In open
@@ -1213,6 +1216,45 @@ class TimeEntryService {
             $cursor->modify('+1 month');
         }
         return $locked;
+    }
+
+    /**
+     * Months awaiting approval, by the same rule as the month badge in the UI.
+     *
+     * @return array<array{0: int, 1: int}> list of [year, month] pairs
+     */
+    public function submittedMonthsInRange(int $employeeId, DateTime $start, DateTime $end): array {
+        if (!$this->settingsMapper->getValueAsBool(CompanySetting::KEY_APPROVAL_REQUIRED)) {
+            return [];
+        }
+        $submitted = [];
+        $cursor = new DateTime($start->format('Y-m-01'));
+        $last = new DateTime($end->format('Y-m-01'));
+        while ($cursor <= $last) {
+            $year = (int)$cursor->format('Y');
+            $month = (int)$cursor->format('n');
+            $summary = $this->timeEntryMapper->getMonthlyStatusSummary($employeeId, $year, $month);
+            if ($summary['submitted'] > 0 && $summary['draft'] === 0 && $summary['rejected'] === 0) {
+                $submitted[] = [$year, $month];
+            }
+            $cursor->modify('+1 month');
+        }
+        return $submitted;
+    }
+
+    /**
+     * Corrections in a month awaiting approval go through "reject month" or HR.
+     *
+     * @throws ValidationException
+     */
+    public function assertNoSubmittedMonthTouched(int $employeeId, DateTime $start, DateTime $end, bool $allowOverride): void {
+        if ($allowOverride || $this->submittedMonthsInRange($employeeId, $start, $end) === []) {
+            return;
+        }
+        throw ValidationException::fromSingleError(
+            'period',
+            $this->l->t('Dieser Monat ist eingereicht und wartet auf Genehmigung. Für Änderungen muss er zuerst abgelehnt werden.')
+        );
     }
 
     /**

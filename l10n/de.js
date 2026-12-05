@@ -907,6 +907,7 @@ OC.L10N.register(
     "Ungültiges Zeitformat. Erwartet wird HH:MM." : "Ungültiges Zeitformat. Erwartet wird HH:MM.",
     "Die Pause muss zwischen 0 und %d Minuten liegen." : "Die Pause muss zwischen 0 und %d Minuten liegen.",
     "Die Vertretung muss eine andere Person sein." : "Die Vertretung muss eine andere Person sein.",
-    "Abwesenheiten einbeziehen" : "Abwesenheiten einbeziehen"
+    "Abwesenheiten einbeziehen" : "Abwesenheiten einbeziehen",
+    "Dieser Monat ist eingereicht und wartet auf Genehmigung. Für Änderungen muss er zuerst abgelehnt werden." : "Dieser Monat ist eingereicht und wartet auf Genehmigung. Für Änderungen muss er zuerst abgelehnt werden."
 },
 "nplurals=2; plural=(n != 1);");

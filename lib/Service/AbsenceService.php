@@ -213,6 +213,7 @@ class AbsenceService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($employeeId, $startDateObj, $endDateObj);
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->timeEntryService->assertNoSubmittedMonthTouched($employeeId, $startDateObj, $endDateObj, $allowLockedOverride);
 
         // Calculate working days and apply scope (schedule-aware)
         $workingDays = $this->calculateWorkingDays($startDateObj, $endDateObj, $federalState, $employeeId);
@@ -721,6 +722,7 @@ class AbsenceService {
         $rangeEnd = max($oldEnd, $endDateObj);
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $rangeStart, $rangeEnd);
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $rangeStart, $rangeEnd, $allowLockedOverride);
 
         // Calculate working days and apply scope (schedule-aware)
         $workingDays = $this->calculateWorkingDays($startDateObj, $endDateObj, $federalState, $absence->getEmployeeId());
@@ -795,6 +797,7 @@ class AbsenceService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate());
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate(), $allowLockedOverride);
 
         // Approved absences cannot be deleted (they are cancelled instead) — except by
         // an HR correction of a CLOSED month. In open months the rule applies to

@@ -1182,4 +1182,88 @@ class TimeEntryServiceTest extends TestCase {
 
         $this->service->rejectMonth(5, 2026, 10, '  Bitte 14.10. prüfen ');
     }
+
+    // --- #926: a submitted month accepts no employee changes ---
+
+    private function submittedMonthCreate(bool $approvalRequired, array $summary, bool $override = false): void {
+        $this->expectActiveEmployee();
+        $this->boolSettings[CompanySetting::KEY_APPROVAL_REQUIRED] = $approvalRequired;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')->willReturn($summary);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->service->create(1, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, null, null, 'user1', $override ? 'HR-Korrektur nach Rückfrage' : null, $override);
+    }
+
+    public function testCreateBlockedForEmployeeInSubmittedMonth(): void {
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+        try {
+            $this->submittedMonthCreate(true, ['draft' => 0, 'submitted' => 3, 'approved' => 0, 'rejected' => 0]);
+            $this->fail('Expected ValidationException for a submitted month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
+
+    public function testCreateBlockedInSubmittedMonthWithSomeApprovedEntries(): void {
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+        $this->expectException(ValidationException::class);
+        $this->submittedMonthCreate(true, ['draft' => 0, 'submitted' => 1, 'approved' => 2, 'rejected' => 0]);
+    }
+
+    public function testCreateAllowedInSubmittedMonthWhenApprovalNotRequired(): void {
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+        $this->submittedMonthCreate(false, ['draft' => 0, 'submitted' => 3, 'approved' => 0, 'rejected' => 0]);
+    }
+
+    public function testCreateAllowedWhenMonthHasDraftEntries(): void {
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+        $this->submittedMonthCreate(true, ['draft' => 1, 'submitted' => 2, 'approved' => 0, 'rejected' => 0]);
+    }
+
+    public function testCreateAllowedAfterMonthWasRejected(): void {
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+        $this->submittedMonthCreate(true, ['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 3]);
+    }
+
+    public function testCreateAllowedForHrCorrectionInSubmittedMonth(): void {
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+        $this->submittedMonthCreate(true, ['draft' => 0, 'submitted' => 3, 'approved' => 0, 'rejected' => 0], true);
+    }
+    private function submittedMonthDraftEntry(): TimeEntry {
+        $this->expectActiveEmployee();
+        $this->boolSettings[CompanySetting::KEY_APPROVAL_REQUIRED] = true;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 3, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $entry = new TimeEntry();
+        $entry->setId(99);
+        $entry->setEmployeeId(1);
+        $entry->setDate(new DateTime((new DateTime())->format('Y-m-01')));
+        $entry->setStatus(TimeEntry::STATUS_DRAFT);
+        $this->timeEntryMapper->method('find')->willReturn($entry);
+        return $entry;
+    }
+
+    public function testUpdateBlockedForEmployeeInSubmittedMonth(): void {
+        $this->submittedMonthDraftEntry();
+        $this->timeEntryMapper->expects($this->never())->method('update');
+        try {
+            $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '11:00', 0, null, null, 'user1');
+            $this->fail('Expected ValidationException for a submitted month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
+
+    public function testDeleteBlockedForEmployeeInSubmittedMonth(): void {
+        $this->submittedMonthDraftEntry();
+        $this->timeEntryMapper->expects($this->never())->method('delete');
+        try {
+            $this->service->delete(99, 'user1');
+            $this->fail('Expected ValidationException for a submitted month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
 }
