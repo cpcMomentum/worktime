@@ -912,7 +912,8 @@
 		"Ungültiges Zeitformat. Erwartet wird HH:MM.": "Invalid time format. Expected HH:MM.",
 		"Die Pause muss zwischen 0 und %d Minuten liegen.": "The break must be between 0 and %d minutes.",
 		"Die Vertretung muss eine andere Person sein.": "The deputy must be a different person.",
-		"Abwesenheiten einbeziehen": "Include absences"
+		"Abwesenheiten einbeziehen": "Include absences",
+		"Dieser Monat ist eingereicht und wartet auf Genehmigung. Für Änderungen muss er zuerst abgelehnt werden.": "This month has been submitted and is awaiting approval. It must be rejected first before it can be changed."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
