@@ -660,6 +660,22 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame('Abwesend', $result[0]['absences'][0]['typeName']);
     }
 
+    public function testAbsenceOverviewExposesDepartmentId(): void {
+        $withDept = $this->ovEmployee(1, 5, 'team');
+        $withDept->setDepartmentId(7);
+        $withoutDept = $this->ovEmployee(2, 5, 'team');
+        $this->employeeMapper->method('findAllActive')->willReturn([$withDept, $withoutDept]);
+        $this->employeeMapper->method('find')->willReturn($withoutDept);
+        $this->absenceMapper->method('findApprovedByEmployeeAndMonth')->willReturn([]);
+
+        $result = $this->service->getAbsenceOverview(2026, 6, 'peer', false, 2, []);
+
+        $byId = array_column($result, null, 'employeeId');
+        $this->assertSame(7, $byId[1]['departmentId']);
+        $this->assertArrayHasKey('departmentId', $byId[2]);
+        $this->assertNull($byId[2]['departmentId']);
+    }
+
     // ---------------------------------------------------------------------
     // #439: Jahresübergreifende Abwesenheiten — anteilige Zählung pro Jahr
     // ---------------------------------------------------------------------

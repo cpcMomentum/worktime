@@ -16,6 +16,16 @@
                 </button>
             </div>
 
+            <div v-if="departmentOptions.length > 1 || filterDepartmentId !== null" class="dept-filter">
+                <label for="teamDeptFilter">{{ t('worktime', 'Abteilung') }}</label>
+                <NcSelect label-outside input-id="teamDeptFilter"
+                    v-model="selectedDepartment"
+                    :options="departmentOptions"
+                    :placeholder="t('worktime', 'Alle Abteilungen')"
+                    label="label"
+                    class="dept-filter-select" />
+            </div>
+
             <div class="view-header__nav">
                 <MonthPicker :year="month.year" :month="month.month" @update="onMonthChange" />
             </div>
@@ -24,7 +34,7 @@
         <NcLoadingIcon v-if="loading" :size="44" />
 
         <AbsenceTimeline v-else-if="overview.length > 0"
-            :employees="overview"
+            :employees="filteredOverview"
             :year="month.year"
             :month="month.month"
             :holidays="holidays"
@@ -45,22 +55,26 @@
 <script>
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
 import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
 import FlagOutline from 'vue-material-design-icons/FlagOutline.vue'
 import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import { mapState } from 'pinia'
 import { usePermissionsStore } from '../stores/permissions.ts'
+import { useDepartmentsStore } from '../stores/departments.ts'
 import MonthPicker from '../components/MonthPicker.vue'
 import AbsenceTimeline from '../components/AbsenceTimeline.vue'
 import AbsenceService from '../services/AbsenceService.js'
 import HolidayService from '../services/HolidayService.js'
 import { getCurrentYear, getCurrentMonth } from '../utils/dateUtils.js'
+import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
 
 export default {
     name: 'TeamView',
     components: {
         NcLoadingIcon,
         NcEmptyContent,
+        NcSelect,
         AccountGroupIcon,
         FlagOutline,
         TagOutline,
@@ -76,15 +90,44 @@ export default {
             // Umschalter erreichbar).
             colorBy: 'type',
             loading: false,
+            filterDepartmentId: null,
         }
     },
     computed: {
         ...mapState(usePermissionsStore, ['isAdmin', 'isHrManager', 'canApprove']),
+        ...mapState(useDepartmentsStore, ['departments']),
         isPrivileged() {
             return this.isAdmin || this.isHrManager || this.canApprove
         },
+        departmentName() {
+            const names = {}
+            for (const d of this.departments) {
+                names[d.id] = d.name
+            }
+            return (id) => names[id] || this.t('worktime', 'Abteilung')
+        },
+        departmentOptions() {
+            return departmentFilterOptions(
+                this.overview,
+                row => row.departmentId ?? null,
+                id => this.departmentName(id),
+                this.t('worktime', 'Ohne Abteilung'),
+            )
+        },
+        selectedDepartment: {
+            get() {
+                return this.departmentOptions.find(o => o.id === this.filterDepartmentId) || null
+            },
+            set(value) {
+                this.filterDepartmentId = value ? value.id : null
+            },
+        },
+        filteredOverview() {
+            return this.overview.filter(row => matchesDepartment(row.departmentId ?? null, this.filterDepartmentId))
+        },
     },
     created() {
+        useDepartmentsStore().fetchDepartments()
         this.load()
     },
     methods: {
@@ -105,6 +148,7 @@ export default {
             } catch (error) {
                 console.error('Failed to load team overview:', error)
                 this.overview = []
+                this.filterDepartmentId = null
             } finally {
                 this.loading = false
             }
@@ -136,6 +180,22 @@ export default {
     flex-wrap: wrap;
     gap: 16px;
     margin-bottom: 20px;
+}
+
+.dept-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dept-filter label {
+    color: var(--color-text-maxcontrast);
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+.dept-filter-select {
+    min-width: 220px;
 }
 
 .view-header__nav {
