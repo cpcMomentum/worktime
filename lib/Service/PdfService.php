@@ -151,7 +151,7 @@ class PdfService {
      * @param array{totalMinutes: int, billableMinutes: int} $totals
      * @return string PDF content
      */
-    public function generateProjectEvaluation(string $label, array $entries, array $totals, array $filter = [], ?IL10N $l = null): string {
+    public function generateProjectEvaluation(string $label, array $entries, array $totals, array $filter = [], ?IL10N $l = null, int $absenceMinutes = 0): string {
         $this->useLanguage($l);
         $pdf = new TCPDF('L', 'mm', 'A4', true, 'UTF-8', false);
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Projektauswertung');
@@ -224,6 +224,12 @@ class PdfService {
         $pdf->Cell(20, 7, $this->minutesToHours($totals['totalMinutes']), 1, 0, 'R');
         $pdf->Cell(75, 7, '', 1, 0, 'L');
         $pdf->Ln();
+        if ($absenceMinutes > 0) {
+            $pdf->Cell(172, 7, $this->l->t('Abwesenheit'), 1, 0, 'R');
+            $pdf->Cell(20, 7, $this->minutesToHours($absenceMinutes), 1, 0, 'R');
+            $pdf->Cell(75, 7, '', 1, 0, 'L');
+            $pdf->Ln();
+        }
 
         return $pdf->Output('', 'S');
     }
@@ -235,7 +241,7 @@ class PdfService {
      * @param array<array{name: string, minutes: int}> $rows
      * @return string PDF content
      */
-    public function generateProjectAggregate(string $label, array $rows, int $totalMinutes, array $filter = [], ?IL10N $l = null): string {
+    public function generateProjectAggregate(string $label, array $rows, int $totalMinutes, array $filter = [], ?IL10N $l = null, bool $withAbsence = false): string {
         $this->useLanguage($l);
         $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Projektauswertung');
@@ -263,28 +269,41 @@ class PdfService {
         $this->addFilterContext($pdf, $filter);
         $pdf->Ln(4);
 
-        // Portrait A4 content width ~180mm: 110 + 35 + 35
+        // Portrait A4 content width ~180mm: 110 + 35 + 35 (with absence column 80 + 35 + 30 + 35)
+        $nameWidth = $withAbsence ? 80 : 110;
+        $shareWidth = $withAbsence ? 30 : 35;
         $total = max(1, $totalMinutes);
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
         $pdf->SetFillColor(240, 240, 240);
-        $pdf->Cell(110, 7, $this->l->t('Mitarbeiter'), 1, 0, 'L', true);
+        $pdf->Cell($nameWidth, 7, $this->l->t('Mitarbeiter'), 1, 0, 'L', true);
         $pdf->Cell(35, 7, $this->l->t('Stunden'), 1, 0, 'R', true);
-        $pdf->Cell(35, 7, $this->l->t('Anteil'), 1, 0, 'R', true);
+        $pdf->Cell($shareWidth, 7, $this->l->t('Anteil'), 1, 0, 'R', true);
+        if ($withAbsence) {
+            $pdf->Cell(35, 7, $this->l->t('Abwesenheit'), 1, 0, 'R', true);
+        }
         $pdf->Ln();
 
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
+        $absenceTotal = 0;
         foreach ($rows as $row) {
             $pct = round($row['minutes'] / $total * 100);
-            $pdf->Cell(110, 6, $this->truncate($row['name'], 110), 1, 0, 'L');
+            $pdf->Cell($nameWidth, 6, $this->truncate($row['name'], $nameWidth), 1, 0, 'L');
             $pdf->Cell(35, 6, $this->minutesToHours($row['minutes']), 1, 0, 'R');
-            $pdf->Cell(35, 6, $pct . ' %', 1, 0, 'R');
+            $pdf->Cell($shareWidth, 6, $pct . ' %', 1, 0, 'R');
+            if ($withAbsence) {
+                $absenceTotal += $row['absenceMinutes'] ?? 0;
+                $pdf->Cell(35, 6, $this->minutesToHours($row['absenceMinutes'] ?? 0), 1, 0, 'R');
+            }
             $pdf->Ln();
         }
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
-        $pdf->Cell(110, 7, $this->l->t('Gesamt'), 1, 0, 'R');
+        $pdf->Cell($nameWidth, 7, $this->l->t('Gesamt'), 1, 0, 'R');
         $pdf->Cell(35, 7, $this->minutesToHours($totalMinutes), 1, 0, 'R');
-        $pdf->Cell(35, 7, '100 %', 1, 0, 'R');
+        $pdf->Cell($shareWidth, 7, '100 %', 1, 0, 'R');
+        if ($withAbsence) {
+            $pdf->Cell(35, 7, $this->minutesToHours($absenceTotal), 1, 0, 'R');
+        }
         $pdf->Ln();
 
         return $pdf->Output('', 'S');

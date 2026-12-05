@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\CompanySetting;
+use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\PunchOnlyService;
@@ -42,6 +43,7 @@ class SettingsController extends BaseController {
         private IUserManager $userManager,
         private IGroupManager $groupManager,
         private PunchOnlyService $punchOnlyService,
+        private EntitlementService $entitlementService,
         private IL10N $l10n,
     ) {
         parent::__construct($request, $userId);
@@ -168,7 +170,8 @@ class SettingsController extends BaseController {
         }
 
         $permissions = $this->permissionService->getPermissionInfo($this->userId)
-            + $this->punchOnlyService->permissionFields($this->userId);
+            + $this->punchOnlyService->permissionFields($this->userId)
+            + ['licensedFlags' => $this->entitlementService->licensedFlags()];
 
         return $this->successResponse($permissions);
     }

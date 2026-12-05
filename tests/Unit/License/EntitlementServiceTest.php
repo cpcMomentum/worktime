@@ -156,6 +156,15 @@ class EntitlementServiceTest extends TestCase {
         $service->getStatus();
     }
 
+    public function testNewFlagsAreKnownAndListedAsLicensedOnlyWithTheToken(): void {
+        $this->storeToken(['features' => ['wt_export_absences', 'wt_month_close', 'pw_multi_board']]);
+        $service = $this->service();
+
+        $this->assertTrue($service->hasFeature('wt_export_absences'));
+        $this->assertFalse($service->hasFeature('wt_project_budget'));
+        $this->assertSame(['wt_month_close', 'wt_export_absences'], $service->licensedFlags());
+    }
+
     public function testKeyEnteredInAnotherWerkAppShowsAnActiveLicense(): void {
         $this->storeToken();
         $this->client->expects($this->never())->method('validate');

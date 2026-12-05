@@ -906,6 +906,7 @@ OC.L10N.register(
     "Deine Zeiteinträge für %1$s wurden abgelehnt (Grund: %2$s)" : "Your time entries for %1$s have been rejected (reason: %2$s)",
     "Ungültiges Zeitformat. Erwartet wird HH:MM." : "Invalid time format. Expected HH:MM.",
     "Die Pause muss zwischen 0 und %d Minuten liegen." : "The break must be between 0 and %d minutes.",
-    "Die Vertretung muss eine andere Person sein." : "The deputy must be a different person."
+    "Die Vertretung muss eine andere Person sein." : "The deputy must be a different person.",
+    "Abwesenheiten einbeziehen" : "Include absences"
 },
 "nplurals=2; plural=(n != 1);");
