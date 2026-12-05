@@ -17,6 +17,8 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use OCP\Server;
+use Psr\Log\LoggerInterface;
 
 /**
  * Base controller with common functionality for all WorkTime controllers.
@@ -28,6 +30,8 @@ use OCP\IRequest;
 abstract class BaseController extends Controller {
 
     protected ?string $userId;
+
+    protected ?LoggerInterface $exceptionLogger = null;
 
     public function __construct(
         IRequest $request,
@@ -104,10 +108,18 @@ abstract class BaseController extends Controller {
         }
 
         // Generic error response for unexpected exceptions (database errors, etc.)
+        $this->resolveExceptionLogger()->error('Unexpected error' . ($context !== '' ? ' in ' . $context : ''), [
+            'app' => Application::APP_ID,
+            'exception' => $e,
+        ]);
         return new JSONResponse(
             ['error' => 'An unexpected error occurred'],
             Http::STATUS_INTERNAL_SERVER_ERROR
         );
+    }
+
+    private function resolveExceptionLogger(): LoggerInterface {
+        return $this->exceptionLogger ??= Server::get(LoggerInterface::class);
     }
 
     /**
