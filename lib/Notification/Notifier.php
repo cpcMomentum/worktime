@@ -221,6 +221,14 @@ class Notifier implements INotifier {
 				}
 				break;
 
+			case 'project_budget_threshold':
+				$notification->setParsedSubject(
+					(int)$params['level'] >= 100
+						? $l->t('Das Budget von Projekt %s ist ausgeschöpft', [$params['projectName']])
+						: $l->t('Projekt %1$s hat %2$s %% seines Budgets erreicht', [$params['projectName'], (string)$params['level']])
+				);
+				break;
+
 			case 'punch_pause_reminder':
 				// Lazy retract (#588): if the break is no longer running (resumed,
 				// punched out, or gone) the reminder is stale — discard it.

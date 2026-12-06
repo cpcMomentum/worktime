@@ -257,6 +257,17 @@ class PunchServiceTest extends TestCase {
 		$this->service->punchOut(7, 'user1', null, null, null, '16:30', false);
 	}
 
+	public function testPunchOutPassesTheOffSiteMarkingOn(): void {
+		$this->mapper->method('findByEmployeeOrNull')->willReturn($this->punch($this->utc('2020-01-01 08:00:00'), 0));
+		$this->mapper->method('deleteById')->willReturn(1);
+		$this->timeEntryService->method('suggestBreak')->willReturn(30);
+		$this->timeEntryService->expects($this->once())->method('create')
+			->with(7, '2020-01-01', '08:00', '16:30', 30, null, null, 'user1', null, false, false, $this->identicalTo(true))
+			->willReturn(new TimeEntry());
+
+		$this->service->punchOut(7, 'user1', null, null, null, '16:30', false, true, true);
+	}
+
 	public function testPunchOutClearsProjectWithSentinelZero(): void {
 		// #615: projectId 0 = explicit "no project" — the punch-in project (9) is
 		// dropped, create() receives null, not the inherited 9.

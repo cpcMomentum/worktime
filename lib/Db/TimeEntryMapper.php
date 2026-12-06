@@ -272,6 +272,32 @@ class TimeEntryMapper extends QBMapper {
     }
 
     /**
+     * @return list<array{employeeId: int, date: string, minutes: int}>
+     */
+    public function sumWorkMinutesByEmployeeAndDateForProject(int $projectId): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('employee_id', 'date')
+            ->selectAlias($qb->func()->sum('work_minutes'), 'minutes')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+            ->groupBy('employee_id', 'date')
+            ->orderBy('date');
+
+        $result = $qb->executeQuery();
+        $rows = [];
+        while ($row = $result->fetch()) {
+            $rows[] = [
+                'employeeId' => (int)$row['employee_id'],
+                'date' => substr((string)$row['date'], 0, 10),
+                'minutes' => (int)$row['minutes'],
+            ];
+        }
+        $result->closeCursor();
+
+        return $rows;
+    }
+
+    /**
      * @return TimeEntry[]
      */
     public function findByStatus(string $status): array {
@@ -505,6 +531,24 @@ class TimeEntryMapper extends QBMapper {
         $result->closeCursor();
 
         return (int)$count;
+    }
+
+    /** @return int[] */
+    public function findProjectIdsByEmployeeId(int $employeeId): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->selectDistinct('project_id')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->isNotNull('project_id'));
+
+        $result = $qb->executeQuery();
+        $ids = [];
+        while ($row = $result->fetch()) {
+            $ids[] = (int)$row['project_id'];
+        }
+        $result->closeCursor();
+
+        return $ids;
     }
 
     /**

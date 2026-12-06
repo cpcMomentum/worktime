@@ -752,7 +752,7 @@ class PdfService {
      */
     private function addSummary(TCPDF $pdf, Employee $employee, array $statistics, string $workingDaysLabel): void {
         // Keep the whole summary block on one page.
-        $this->ensureSpace($pdf, 48);
+        $this->ensureSpace($pdf, 54);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 8, $this->l->t('Zusammenfassung'), 0, 1);
@@ -782,6 +782,14 @@ class PdfService {
         $pdf->Cell(50, 6, $this->l->t('Ist-Arbeitszeit:'), 0, 0);
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 6, $this->formatMinutes($statistics['actualMinutes']), 0, 1);
+
+        $allowance = $this->expenseAllowanceLine($statistics);
+        if ($allowance !== null) {
+            $pdf->Cell(50, 6, $allowance[0], 0, 0);
+            $pdf->Cell(30, 6, $allowance[1], 0, 0);
+            $pdf->Cell(50, 6, $allowance[2], 0, 0);
+            $pdf->Cell(0, 6, $allowance[3], 0, 1);
+        }
 
         // Overtime
         $pdf->Ln(2);
@@ -849,6 +857,20 @@ class PdfService {
         $pdf->Cell($lineWidth, 5, $this->l->t('Mitarbeiter'), 0, 0, 'C');
         $pdf->Cell($gap, 5, '', 0, 0);
         $pdf->Cell($lineWidth, 5, $this->l->t('Vorgesetzter'), 0, 1, 'C');
+    }
+
+    /** @return string[]|null Labels and values of the expense allowance row, null without WerkPlus or off-site days. */
+    private function expenseAllowanceLine(array $statistics): ?array {
+        $allowance = $statistics['expenseAllowance'] ?? null;
+        if (!is_array($allowance) || ($allowance['days'] ?? 0) < 1) {
+            return null;
+        }
+        return [
+            $this->l->t('Tage außer Haus:'),
+            (string)$allowance['days'],
+            $this->l->t('Spesen (Euro):'),
+            $this->fmt->number((float)$allowance['amount'], 2),
+        ];
     }
 
     /** Half holidays make day counts fractional; whole days stay without decimals. */

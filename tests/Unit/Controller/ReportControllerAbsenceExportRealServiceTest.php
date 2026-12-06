@@ -135,6 +135,7 @@ class ReportControllerAbsenceExportRealServiceTest extends TestCase {
             $l,
             $this->timeZone(),
             $entitlement,
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
         return $controller->projectsCsv(2026, $month, $period, false, '', '', 'detail', true)->render();

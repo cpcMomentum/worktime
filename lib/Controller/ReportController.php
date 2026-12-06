@@ -18,6 +18,7 @@ use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\DateParser;
 use OCA\WorkTime\Service\EmployeeService;
+use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\LocalDate;
 use OCA\WorkTime\Service\OvertimeCalculationService;
@@ -62,6 +63,7 @@ class ReportController extends BaseController {
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
         private EntitlementService $entitlementService,
+        private ExpenseAllowanceService $expenseAllowanceService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -122,6 +124,7 @@ class ReportController extends BaseController {
 
             // Calculate statistics
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+            $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
             // Per-day labor-law warnings (#338): minimum break (§4 ArbZG) and max
             // daily hours, evaluated across all entries of each day.
@@ -726,6 +729,7 @@ class ReportController extends BaseController {
             $holidays = $this->holidayService->findByMonth($year, $month, $employee->getFederalState());
 
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+            $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
             $pdfContent = $this->pdfService->generateMonthlyReport(
                 $employee,
@@ -800,6 +804,7 @@ class ReportController extends BaseController {
             $holidays = $this->holidayService->findHolidaysInRange($start, $end, $employee->getFederalState());
 
             $stats = $this->overtimeCalc->getRangeStats($employee, $start, $end, $timeEntries, $absences, $holidays);
+            $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
             $pdfContent = $this->pdfService->generateRangeReport(
                 $employee,

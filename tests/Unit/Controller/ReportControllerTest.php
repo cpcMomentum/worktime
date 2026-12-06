@@ -79,6 +79,7 @@ class ReportControllerTest extends TestCase {
             $l,
             $this->dtzMock(),
             $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
     }
 
@@ -190,6 +191,7 @@ class ReportControllerTest extends TestCase {
             $this->createMock(IL10N::class),
             $this->dtzMock(),
             $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
         $this->assertSame(403, $controller->projects(2026, 6, 'month')->getStatus());
@@ -339,6 +341,7 @@ class ReportControllerTest extends TestCase {
             $this->createMock(IL10N::class),
             $this->dtzMock(),
             $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
     }
 
@@ -429,6 +432,7 @@ class ReportControllerTest extends TestCase {
             $this->createMock(IL10N::class),
             $this->dtzMock(),
             $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
         // Future year → the month loop breaks immediately, only dailyMinutes is computed.

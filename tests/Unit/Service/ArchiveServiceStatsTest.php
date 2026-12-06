@@ -12,6 +12,7 @@ use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\ArchiveService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\EmployeeService;
+use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\PdfService;
@@ -49,9 +50,12 @@ class ArchiveServiceStatsTest extends TestCase {
             ->with($employee, 2026, 8, $entries, $absences, $holidays)
             ->willReturn($stats);
 
+        $allowance = $this->createMock(ExpenseAllowanceService::class);
+        $allowance->method('summarize')->with($entries)->willReturn(['days' => 2, 'amount' => 56.0]);
+
         $pdf = $this->createMock(PdfService::class);
         $pdf->expects($this->once())->method('generateMonthlyReport')
-            ->with($employee, 2026, 8, $entries, $absences, $holidays, $stats)
+            ->with($employee, 2026, 8, $entries, $absences, $holidays, $stats + ['expenseAllowance' => ['days' => 2, 'amount' => 56.0]])
             ->willReturn('%PDF');
 
         $l10nFactory = $this->createMock(IFactory::class);
@@ -67,6 +71,7 @@ class ArchiveServiceStatsTest extends TestCase {
             pdfService: $pdf,
             l10nFactory: $l10nFactory,
             config: $this->createMock(IConfig::class),
+            expenseAllowanceService: $allowance,
         );
 
         $service->archiveMonth(7, 2026, 8);

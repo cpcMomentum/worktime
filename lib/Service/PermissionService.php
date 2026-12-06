@@ -392,6 +392,27 @@ class PermissionService {
     }
 
     /**
+     * @return string[] user IDs of all configured HR managers, groups expanded
+     */
+    public function getHrManagerUserIds(): array {
+        $userIds = [];
+        foreach ($this->getHrManagers() as $entry) {
+            if (!is_string($entry)) {
+                continue;
+            }
+            if (str_starts_with($entry, 'user:')) {
+                $userIds[] = substr($entry, 5);
+            } elseif (str_starts_with($entry, 'group:')) {
+                $group = $this->groupManager->get(substr($entry, 6));
+                foreach ($group?->getUsers() ?? [] as $user) {
+                    $userIds[] = $user->getUID();
+                }
+            }
+        }
+        return array_values(array_unique($userIds));
+    }
+
+    /**
      * Set configured HR Managers
      *
      * @param string[] $entries Array of "group:groupId" or "user:userId" entries

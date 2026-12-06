@@ -118,6 +118,11 @@ return [
         ['name' => 'project#show', 'url' => '/api/projects/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
         ['name' => 'project#update', 'url' => '/api/projects/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
         ['name' => 'project#destroy', 'url' => '/api/projects/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
+        ['name' => 'project_budget#overview', 'url' => '/api/project-budgets', 'verb' => 'GET'],
+        ['name' => 'project_budget#usage', 'url' => '/api/projects/{id}/budget/usage', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+        ['name' => 'project_budget#csv', 'url' => '/api/projects/{id}/budget/csv', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+        ['name' => 'project_budget#settings', 'url' => '/api/projects/{id}/budget', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
+        ['name' => 'project_budget#save', 'url' => '/api/projects/{id}/budget', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
         // Personal project favourites (#710) — employee-scoped via session, not a request param
         ['name' => 'project#addFavorite', 'url' => '/api/projects/{id}/favorite', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
         ['name' => 'project#removeFavorite', 'url' => '/api/projects/{id}/favorite', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],

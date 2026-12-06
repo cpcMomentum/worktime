@@ -36,6 +36,13 @@ const ROLES = {
 		canManageEmployees: false, canManageSettings: false,
 		canManageProjects: false, canManageHolidays: false, canApprove: false,
 	},
+	projectLead: {
+		isAdmin: false, isHrManager: false, isSupervisor: false, isEmployee: true,
+		employeeId: 5, hasEmployees: false,
+		canManageEmployees: false, canManageSettings: false,
+		canManageProjects: false, canManageHolidays: false, canApprove: false,
+		isProjectLead: true,
+	},
 	// HR manager (or managing director) WITHOUT an own employee record (#604):
 	// role comes from group membership, not from wt_employees, so employeeId is
 	// null. Must still reach the Team tab — the backend scopes team data by role.
@@ -141,6 +148,7 @@ describe('route access matrix', () => {
 			hrManager: ['tracking', 'absences', 'team', 'approvals', 'evaluation', 'my-settings', 'settings', 'audit'],
 			supervisor: ['tracking', 'absences', 'team', 'approvals', 'my-settings'],
 			employee: ['tracking', 'absences', 'my-settings'],
+			projectLead: ['tracking', 'absences', 'evaluation', 'my-settings'],
 			hrNoProfile: ['team', 'approvals', 'evaluation', 'settings', 'audit'],
 			adminNoProfile: ['team', 'approvals', 'evaluation', 'settings', 'audit'],
 			// #631: correcting adds tracking + absences (but not my-settings).

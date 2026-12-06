@@ -183,7 +183,8 @@ class TimeEntryController extends BaseController {
         ?int $projectId = null,
         ?string $description = null,
         ?string $reason = null,
-        bool $isEmergency = false
+        bool $isEmergency = false,
+        ?bool $offSite = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -215,7 +216,8 @@ class TimeEntryController extends BaseController {
                 $this->userId,
                 $reason,
                 $allowLockedOverride,
-                $isEmergency
+                $isEmergency,
+                $offSite
             );
 
             return $this->createdResponse($entry);
@@ -351,7 +353,8 @@ class TimeEntryController extends BaseController {
         ?int $projectId = null,
         ?string $description = null,
         ?string $endTime = null,
-        bool $confirm = false
+        bool $confirm = false,
+        ?bool $offSite = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -371,7 +374,8 @@ class TimeEntryController extends BaseController {
                 $description,
                 $endTime,
                 $confirm,
-                !$this->punchOnlyService->restricts($this->userId)
+                !$this->punchOnlyService->restricts($this->userId),
+                $offSite
             );
             return $this->createdResponse($entry);
         } catch (PunchEndCorrectionNotAllowedException) {
@@ -432,7 +436,8 @@ class TimeEntryController extends BaseController {
         int $breakMinutes,
         ?int $projectId = null,
         ?string $description = null,
-        ?string $reason = null
+        ?string $reason = null,
+        ?bool $offSite = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -461,7 +466,8 @@ class TimeEntryController extends BaseController {
                 $description,
                 $this->userId,
                 $reason,
-                $allowLockedOverride
+                $allowLockedOverride,
+                $offSite
             );
 
             return $this->successResponse($entry);

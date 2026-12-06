@@ -60,6 +60,12 @@
 					:placeholder="emergencyReasonRequired ? t('worktime', 'Grund für die Notarbeit im Urlaub') : t('worktime', 'Optionale Notiz')" />
 			</div>
 
+			<div v-if="projectBudgetLicensed" class="form-group">
+				<NcCheckboxRadioSwitch v-model="form.offSite">
+					{{ t('worktime', 'Außer Haus') }}
+				</NcCheckboxRadioSwitch>
+			</div>
+
 			<p v-if="punchOnly" class="punch-out__hint">
 				{{ t('worktime', 'Die Endzeit setzt die Stempeluhr. Korrekturen übernimmt HR.') }}
 			</p>
@@ -92,6 +98,7 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ProjectSelect from './ProjectSelect.vue'
 import TimeEntryService from '../services/TimeEntryService.js'
 import SettingsService from '../services/SettingsService.js'
@@ -106,6 +113,7 @@ export default {
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,
+		NcCheckboxRadioSwitch,
 		ProjectSelect,
 	},
 	props: {
@@ -124,6 +132,7 @@ export default {
 				breakMinutes: 0,
 				projectId: null,
 				description: '',
+				offSite: false,
 			},
 			maxDailyHours: 10,
 			saving: false,
@@ -136,7 +145,7 @@ export default {
 		}
 	},
 	computed: {
-		...mapState(usePermissionsStore, ['punchOnly']),
+		...mapState(usePermissionsStore, ['punchOnly', 'projectBudgetLicensed']),
 		grossMinutes() {
 			return this.spanMinutes(this.form.startTime, this.form.endTime)
 		},
@@ -263,6 +272,7 @@ export default {
 					// The user reviewed the values in this dialog — that is the
 					// confirmation the overlong guard asks for.
 					confirm: true,
+					offSite: this.projectBudgetLicensed ? this.form.offSite : null,
 				})
 				this.$emit('booked', entry)
 			} catch (e) {
