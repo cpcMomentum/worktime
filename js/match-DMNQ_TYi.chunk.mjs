@@ -76,19 +76,13 @@ var i = {
 	"sabato"
 ];
 function s(e) {
-	switch (e) {
-		case 0: return "'domenica scorsa alle' p";
-		default: return "'" + o[e] + " scorso alle' p";
-	}
+	return e === 0 ? "'domenica scorsa alle' p" : "'" + o[e] + " scorso alle' p";
 }
 function c(e) {
 	return "'" + o[e] + " alle' p";
 }
 function l(e) {
-	switch (e) {
-		case 0: return "'domenica prossima alle' p";
-		default: return "'" + o[e] + " prossimo alle' p";
-	}
+	return e === 0 ? "'domenica prossima alle' p" : "'" + o[e] + " prossimo alle' p";
 }
 var u = {
 	lastWeek: (e, t, n) => {
