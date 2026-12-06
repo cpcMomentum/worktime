@@ -1003,6 +1003,7 @@ OC.L10N.register(
     "WerkPlus verlängern" : "Prodloužit WerkPlus",
     "Monatsabschluss durch Mitarbeitende" : "Uzávěrka měsíce zaměstnanci",
     "Projektbudget und Spesen" : "Rozpočet projektu a výdaje",
-    "Abwesenheiten im Projekt-Export" : "Nepřítomnosti v exportu projektu"
+    "Abwesenheiten im Projekt-Export" : "Nepřítomnosti v exportu projektu",
+    "Wieder geöffnet" : "Znovu otevřeno"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
