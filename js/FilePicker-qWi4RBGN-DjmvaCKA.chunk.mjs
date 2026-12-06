@@ -1,5 +1,5 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { a as n, f as r, g as i, i as a, l as o, m as s, n as c, o as l, p as u, r as d, s as f, t as p } from "./NcTextField-DXz0yVXL.chunk.mjs";
+import { a as n, g as r, h as i, i as a, m as o, n as s, o as c, r as l, s as u, t as d, u as f, v as p } from "./NcTextField-BMXaQgJ-.chunk.mjs";
 import { $ as m, $n as h, Ar as g, Cr as _, Fr as v, G as y, Ir as b, Jn as x, L as ee, Ln as te, Lr as S, Nr as ne, Or as re, Qn as C, Qr as ie, R as ae, Rn as oe, Tr as se, U as ce, W as le, Xr as ue, Yn as de, Zn as fe, _n as pe, ai as me, ar as w, br as he, c as ge, d as _e, ei as ve, er as T, f as ye, gn as be, hn as xe, hr as Se, i as Ce, ir as we, jr as Te, l as Ee, ln as De, mr as E, n as Oe, ni as D, nn as ke, nr as O, nt as Ae, oi as k, pr as je, qn as Me, qr as A, r as Ne, ri as Pe, rn as Fe, rr as Ie, sr as Le, t as Re, tr as j, u as ze, un as Be, ur as Ve, wr as He, xr as M, yr as Ue, z as We, zn as Ge } from "./NcActionRouter-CkzeaVz9.chunk.mjs";
 import { n as Ke, t as qe } from "./public-DEBOIzmH.chunk.mjs";
 // node_modules/@nextcloud/dialogs/dist/chunks/_plugin-vue_export-helper-BOaGB7Aw.js
@@ -45,7 +45,7 @@ function Qe(e, t) {
 	if (!e.source.includes(e.root)) throw Error("Root must be part of the source");
 	if (Ze(e.source, t)) {
 		let n = e.source.match(t)[0];
-		if (!e.source.includes(l(n, e.root))) throw Error("The root must be relative to the service. e.g /files/emma");
+		if (!e.source.includes(c(n, e.root))) throw Error("The root must be relative to the service. e.g /files/emma");
 	}
 	if (e.displayname && typeof e.displayname != "string") throw Error("Invalid displayname type");
 	if (e.mtime && !(e.mtime instanceof Date)) throw Error("Invalid mtime type");
@@ -91,7 +91,7 @@ var tt = class e {
 		return e + a(this.source.slice(e.length));
 	}
 	get basename() {
-		return c(this.source);
+		return s(this.source);
 	}
 	get displayname() {
 		return this._data.displayname || this.basename;
@@ -106,7 +106,7 @@ var tt = class e {
 		return n(this.source);
 	}
 	get dirname() {
-		return d(this.path);
+		return l(this.path);
 	}
 	get mime() {
 		return this._data.mime || "application/octet-stream";
@@ -190,7 +190,7 @@ var tt = class e {
 	}
 	rename(e) {
 		if (e.includes("/")) throw Error("Invalid basename");
-		this.move(d(this.source) + "/" + e);
+		this.move(l(this.source) + "/" + e);
 	}
 	updateMtime() {
 		this._data.mtime && (this._data.mtime = /* @__PURE__ */ new Date());
@@ -7189,12 +7189,12 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 	},
 	emits: ["update:selected", "enterDirectory"],
 	setup(e, { emit: t }) {
-		let i = e, a = t, o = C(() => i.node.mtime ?? 0), s = C(() => n(i.node.displayname)), c = C(() => i.node.displayname.slice(0, s.value ? -s.value.length : void 0)), l = C(() => i.node.type === Ye.Folder), u = C(() => i.canPick && (i.allowPickDirectory || !l.value)), d = C(() => (i.node.permissions & P.READ) === P.READ);
+		let r = e, i = t, a = C(() => r.node.mtime ?? 0), s = C(() => n(r.node.displayname)), c = C(() => r.node.displayname.slice(0, s.value ? -s.value.length : void 0)), l = C(() => r.node.type === Ye.Folder), u = C(() => r.canPick && (r.allowPickDirectory || !l.value)), d = C(() => (r.node.permissions & P.READ) === P.READ);
 		function f() {
-			u.value && a("update:selected", !i.selected);
+			u.value && i("update:selected", !r.selected);
 		}
 		function p() {
-			l.value ? d.value && a("enterDirectory", i.node) : f();
+			l.value ? d.value && i("enterDirectory", r.node) : f();
 		}
 		function m(e) {
 			e.key === "Enter" && p();
@@ -7218,7 +7218,7 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 				class: "row-checkbox",
 				onClick: x(() => {}, ["stop"])
 			}, [w(D(Ce), {
-				"aria-label": D(r)("Select the row for {nodename}", { nodename: c.value }),
+				"aria-label": D(o)("Select the row for {nodename}", { nodename: c.value }),
 				disabled: !u.value,
 				"data-testid": "row-checkbox",
 				modelValue: e.selected,
@@ -7245,7 +7245,7 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 			])]),
 			h("td", dc, k(D(pt)(e.node.size || 0)), 1),
 			h("td", fc, [w(D(Vt), {
-				timestamp: o.value,
+				timestamp: a.value,
 				ignoreSeconds: ""
 			}, null, 8, ["timestamp"])])
 		], 16, oc));
@@ -7269,58 +7269,58 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 	}
 }), [["__scopeId", "data-v-1f96131b"]]);
 function yc() {
-	let e = ye("files", "config", null), t = A(e?.show_hidden ?? !0), n = A(e?.sort_favorites_first ?? !0), i = A(e?.crop_image_previews ?? !0);
+	let e = ye("files", "config", null), t = A(e?.show_hidden ?? !0), n = A(e?.sort_favorites_first ?? !0), r = A(e?.crop_image_previews ?? !0);
 	return Ue(async () => {
-		if (Ke()) f.debug("Skip loading files settings - currently on public share");
+		if (Ke()) u.debug("Skip loading files settings - currently on public share");
 		else try {
 			let { data: e } = await ze.get(Be("/apps/files/api/v1/configs"));
-			t.value = e?.data?.show_hidden ?? !1, n.value = e?.data?.sort_favorites_first ?? !0, i.value = e?.data?.crop_image_previews ?? !0;
+			t.value = e?.data?.show_hidden ?? !1, n.value = e?.data?.sort_favorites_first ?? !0, r.value = e?.data?.crop_image_previews ?? !0;
 		} catch (e) {
-			f.error("Could not load files settings", { error: e }), o(r("Could not load files settings"));
+			u.error("Could not load files settings", { error: e }), f(o("Could not load files settings"));
 		}
 	}), {
 		showHiddenFiles: t,
 		sortFavoritesFirst: n,
-		cropImagePreviews: i
+		cropImagePreviews: r
 	};
 }
 function bc(e) {
-	let t = (e) => e === "asc" ? "ascending" : e === "desc" ? "descending" : "none", n = ye("files", "viewConfigs", null), i = A({
+	let t = (e) => e === "asc" ? "ascending" : e === "desc" ? "descending" : "none", n = ye("files", "viewConfigs", null), r = A({
 		sortBy: n?.files?.sorting_mode ?? "basename",
 		order: t(n?.files?.sorting_direction ?? "asc")
-	}), a = A({
+	}), i = A({
 		sortBy: n?.recent?.sorting_mode ?? "basename",
 		order: t(n?.recent?.sorting_direction ?? "asc")
-	}), s = A({
+	}), a = A({
 		sortBy: n?.favorites?.sorting_mode ?? "basename",
 		order: t(n?.favorites?.sorting_direction ?? "asc")
 	});
 	Ue(async () => {
-		if (Ke()) f.debug("Skip loading files views - currently on public share");
+		if (Ke()) u.debug("Skip loading files views - currently on public share");
 		else try {
 			let { data: e } = await ze.get(Be("/apps/files/api/v1/views"));
-			i.value = {
+			r.value = {
 				sortBy: e?.data?.files?.sorting_mode ?? "basename",
 				order: t(e?.data?.files?.sorting_direction)
-			}, s.value = {
+			}, a.value = {
 				sortBy: e?.data?.favorites?.sorting_mode ?? "basename",
 				order: t(e?.data?.favorites?.sorting_direction)
-			}, a.value = {
+			}, i.value = {
 				sortBy: e?.data?.recent?.sorting_mode ?? "basename",
 				order: t(e?.data?.recent?.sorting_direction)
 			};
 		} catch (e) {
-			f.error("Could not load files views", { error: e }), o(r("Could not load files views"));
+			u.error("Could not load files views", { error: e }), f(o("Could not load files views"));
 		}
 	});
-	let c = C(() => ve(e || "files") === "files" ? i.value : ve(e) === "recent" ? a.value : s.value);
+	let s = C(() => ve(e || "files") === "files" ? r.value : ve(e) === "recent" ? i.value : a.value);
 	return {
-		filesViewConfig: i,
-		favoritesViewConfig: s,
-		recentViewConfig: a,
-		currentConfig: c,
-		sortBy: C(() => c.value.sortBy),
-		order: C(() => c.value.order)
+		filesViewConfig: r,
+		favoritesViewConfig: a,
+		recentViewConfig: i,
+		currentConfig: s,
+		sortBy: C(() => s.value.sortBy),
+		order: C(() => s.value.order)
 	};
 }
 var xc = {
@@ -7352,30 +7352,30 @@ var xc = {
 	}),
 	emits: ["update:path", "update:selectedFiles"],
 	setup(e) {
-		let t = Te(e, "path"), n = Te(e, "selectedFiles"), i = e, a = A(), { currentConfig: o } = bc(i.currentView), s = C(() => a.value ?? o.value), c = C(() => s.value.sortBy === "basename" ? s.value.order === "none" ? void 0 : s.value.order : void 0), l = C(() => s.value.sortBy === "size" ? s.value.order === "none" ? void 0 : s.value.order : void 0), u = C(() => s.value.sortBy === "mtime" ? s.value.order === "none" ? void 0 : s.value.order : void 0);
+		let t = Te(e, "path"), n = Te(e, "selectedFiles"), r = e, i = A(), { currentConfig: a } = bc(r.currentView), s = C(() => i.value ?? a.value), c = C(() => s.value.sortBy === "basename" ? s.value.order === "none" ? void 0 : s.value.order : void 0), l = C(() => s.value.sortBy === "size" ? s.value.order === "none" ? void 0 : s.value.order : void 0), u = C(() => s.value.sortBy === "mtime" ? s.value.order === "none" ? void 0 : s.value.order : void 0);
 		function d(e) {
-			s.value.sortBy === e ? s.value.order === "ascending" ? a.value = {
+			s.value.sortBy === e ? s.value.order === "ascending" ? i.value = {
 				sortBy: s.value.sortBy,
 				order: "descending"
-			} : a.value = {
+			} : i.value = {
 				sortBy: s.value.sortBy,
 				order: "ascending"
-			} : a.value = {
+			} : i.value = {
 				sortBy: e,
 				order: "ascending"
 			};
 		}
-		let { sortFavoritesFirst: f, cropImagePreviews: p } = yc(), m = C(() => ot(i.files, {
+		let { sortFavoritesFirst: f, cropImagePreviews: p } = yc(), m = C(() => ot(r.files, {
 			sortFoldersFirst: !0,
 			sortFavoritesFirst: f.value,
 			sortingOrder: s.value.order === "descending" ? "desc" : "asc",
 			sortingMode: s.value.sortBy
-		})), g = C(() => i.files.filter((e) => i.allowPickDirectory || e.type !== Ye.Folder)), v = C(() => !i.loading && n.value.length > 0 && n.value.length >= g.value.length);
+		})), g = C(() => r.files.filter((e) => r.allowPickDirectory || e.type !== Ye.Folder)), v = C(() => !r.loading && n.value.length > 0 && n.value.length >= g.value.length);
 		function y() {
 			n.value.length < g.value.length ? n.value = [...g.value] : n.value = [];
 		}
 		function b(e) {
-			n.value.includes(e) ? n.value = n.value.filter((t) => t.path !== e.path) : i.multiselect ? n.value = [...n.value, e] : n.value = [e];
+			n.value.includes(e) ? n.value = n.value.filter((t) => t.path !== e.path) : r.multiselect ? n.value = [...n.value, e] : n.value = [e];
 		}
 		function x(e) {
 			t.value = e.path;
@@ -7393,14 +7393,14 @@ var xc = {
 				window.removeEventListener("resize", e);
 			});
 		}
-		return (t, i) => (M(), O("div", {
+		return (t, r) => (M(), O("div", {
 			ref_key: "fileContainer",
 			ref: te,
 			class: "file-picker__files"
 		}, [h("table", null, [h("thead", null, [h("tr", null, [
-			e.multiselect ? (M(), O("th", xc, [h("span", Sc, k(D(r)("Select entry")), 1), e.multiselect ? (M(), T(D(Ce), {
+			e.multiselect ? (M(), O("th", xc, [h("span", Sc, k(D(o)("Select entry")), 1), e.multiselect ? (M(), T(D(Ce), {
 				key: 0,
-				"aria-label": D(r)("Select all entries"),
+				"aria-label": D(o)("Select all entries"),
 				"data-testid": "select-all-checkbox",
 				modelValue: v.value,
 				"onUpdate:modelValue": y
@@ -7408,11 +7408,11 @@ var xc = {
 			h("th", {
 				"aria-sort": c.value,
 				class: "row-name"
-			}, [h("div", wc, [i[3] ||= h("span", { class: "file-picker__header-preview" }, null, -1), w(D(be), {
+			}, [h("div", wc, [r[3] ||= h("span", { class: "file-picker__header-preview" }, null, -1), w(D(be), {
 				"data-test": "file-picker_sort-name",
 				variant: "tertiary",
 				wide: "",
-				onClick: i[0] ||= (e) => d("basename")
+				onClick: r[0] ||= (e) => d("basename")
 			}, {
 				icon: S(() => [c.value === "ascending" ? (M(), T(Zs, {
 					key: 0,
@@ -7421,7 +7421,7 @@ var xc = {
 					key: 1,
 					size: 20
 				})) : (M(), O("span", Tc))]),
-				default: S(() => [we(" " + k(D(r)("Name")), 1)]),
+				default: S(() => [we(" " + k(D(o)("Name")), 1)]),
 				_: 1
 			})])], 8, Cc),
 			h("th", {
@@ -7430,7 +7430,7 @@ var xc = {
 			}, [w(D(be), {
 				variant: "tertiary",
 				wide: "",
-				onClick: i[1] ||= (e) => d("size")
+				onClick: r[1] ||= (e) => d("size")
 			}, {
 				icon: S(() => [l.value === "ascending" ? (M(), T(Zs, {
 					key: 0,
@@ -7439,7 +7439,7 @@ var xc = {
 					key: 1,
 					size: 20
 				})) : (M(), O("span", Dc))]),
-				default: S(() => [we(" " + k(D(r)("Size")), 1)]),
+				default: S(() => [we(" " + k(D(o)("Size")), 1)]),
 				_: 1
 			})], 8, Ec),
 			h("th", {
@@ -7448,7 +7448,7 @@ var xc = {
 			}, [w(D(be), {
 				variant: "tertiary",
 				wide: "",
-				onClick: i[2] ||= (e) => d("mtime")
+				onClick: r[2] ||= (e) => d("mtime")
 			}, {
 				icon: S(() => [u.value === "ascending" ? (M(), T(Zs, {
 					key: 0,
@@ -7457,7 +7457,7 @@ var xc = {
 					key: 1,
 					size: 20
 				})) : (M(), O("span", kc))]),
-				default: S(() => [we(" " + k(D(r)("Modified")), 1)]),
+				default: S(() => [we(" " + k(D(o)("Modified")), 1)]),
 				_: 1
 			})], 8, Oc)
 		])]), h("tbody", null, [e.loading ? (M(!0), O(de, { key: 0 }, _(ee.value, (t) => (M(), T(vc, {
@@ -7559,31 +7559,31 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 	}),
 	emits: /*@__PURE__*/ je(["createNode"], ["update:path"]),
 	setup(e, { emit: t }) {
-		let n = Te(e, "path"), i = t, a = A(!1), o = A(""), c = g(), l = ne("nameInput");
+		let n = Te(e, "path"), i = t, a = A(!1), s = A(""), c = g(), l = ne("nameInput");
 		function u() {
-			let e = o.value.trim(), t = l.value?.$el?.querySelector("input"), n = "";
+			let e = s.value.trim(), t = l.value?.$el?.querySelector("input"), n = "";
 			try {
 				ut(e);
 			} catch (e) {
 				if (!(e instanceof lt)) throw e;
 				switch (e.reason) {
 					case ct.Character:
-						n = r("\"{char}\" is not allowed inside a folder name.", { char: e.segment });
+						n = o("\"{char}\" is not allowed inside a folder name.", { char: e.segment });
 						break;
 					case ct.ReservedName:
-						n = r("\"{segment}\" is a reserved name and not allowed for folder names.", { segment: e.segment });
+						n = o("\"{segment}\" is a reserved name and not allowed for folder names.", { segment: e.segment });
 						break;
 					case ct.Extension:
-						n = r("Folder names must not end with \"{extension}\".", { extension: e.segment });
+						n = o("Folder names must not end with \"{extension}\".", { extension: e.segment });
 						break;
-					default: n = r("Invalid folder name.");
+					default: n = o("Invalid folder name.");
 				}
 			}
 			return t && t.setCustomValidity(n), n === "";
 		}
 		function d() {
-			let e = o.value.trim();
-			u() ? (a.value = !1, i("createNode", e), o.value = "") : l.value?.$el?.querySelector("input")?.reportValidity();
+			let e = s.value.trim();
+			u() ? (a.value = !1, i("createNode", e), s.value = "") : l.value?.$el?.querySelector("input")?.reportValidity();
 		}
 		let f = C(() => n.value.split("/").filter((e) => e !== "").map((e, t, n) => ({
 			name: e,
@@ -7591,8 +7591,8 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 		})));
 		return (t, i) => (M(), T(D(an), { class: "file-picker__breadcrumbs" }, Ie({
 			default: S(() => [w(D(Zt), {
-				name: D(r)("All files"),
-				title: D(r)("Home"),
+				name: D(o)("All files"),
+				title: D(o)("Home"),
 				onClick: i[0] ||= (e) => n.value = "/"
 			}, {
 				icon: S(() => [w(Ic, { size: 20 })]),
@@ -7614,20 +7614,20 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 				shown: a.value,
 				"onUpdate:shown": i[3] ||= (e) => a.value = e,
 				popupRole: "dialog",
-				onAfterHide: i[4] ||= (e) => o.value = ""
+				onAfterHide: i[4] ||= (e) => s.value = ""
 			}, {
 				trigger: S(() => [w(D(be), {
-					"aria-label": D(r)("Create directory"),
+					"aria-label": D(o)("Create directory"),
 					variant: "secondary"
 				}, {
 					icon: S(() => [w(Hc, { size: 20 })]),
-					default: S(() => [we(" " + k(D(r)("New")), 1)]),
+					default: S(() => [we(" " + k(D(o)("New")), 1)]),
 					_: 1
 				}, 8, ["aria-label"])]),
 				default: S(() => [h("form", {
 					class: "file-picker__new-folder",
 					role: "dialog",
-					"aria-label": D(r)("Create directory"),
+					"aria-label": D(o)("Create directory"),
 					onSubmit: x(d, ["prevent"]),
 					onKeydown: i[2] ||= Me((e) => a.value = !1, ["esc"])
 				}, [
@@ -7635,19 +7635,19 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 					h("label", {
 						class: "file-picker__new-folder-label",
 						for: D(c)
-					}, k(D(r)("New folder")), 9, Wc),
-					w(D(s), {
+					}, k(D(o)("New folder")), 9, Wc),
+					w(D(r), {
 						id: D(c),
 						ref_key: "nameInput",
 						ref: l,
-						modelValue: o.value,
-						"onUpdate:modelValue": [i[1] ||= (e) => o.value = e, u],
+						modelValue: s.value,
+						"onUpdate:modelValue": [i[1] ||= (e) => s.value = e, u],
 						class: "file-picker__new-folder-input",
 						labelOutside: "",
-						placeholder: D(r)("New folder name"),
+						placeholder: D(o)("New folder name"),
 						showTrailingButton: "",
 						trailingButtonIcon: "arrowEnd",
-						trailingButtonLabel: D(r)("Create directory"),
+						trailingButtonLabel: D(o)("Create directory"),
 						onTrailingButtonClick: d
 					}, null, 8, [
 						"id",
@@ -7734,17 +7734,17 @@ function il(e) {
 	let t = [
 		{
 			id: "files",
-			label: r("All files"),
+			label: o("All files"),
 			icon: Pt
 		},
 		{
 			id: "recent",
-			label: r("Recent"),
+			label: o("Recent"),
 			icon: Nt
 		},
 		{
 			id: "favorites",
-			label: r("Favorites"),
+			label: o("Favorites"),
 			icon: Rt
 		}
 	];
@@ -7766,14 +7766,14 @@ var al = {
 	},
 	emits: ["update:currentView", "update:filterString"],
 	setup(e, { emit: t }) {
-		let n = e, i = t, { availableViews: a } = il(A(ce() === null)), o = C(() => a.filter((e) => e.id === n.currentView)[0] ?? a[0]), c = (e) => i("update:filterString", e.toString());
-		return (t, n) => (M(), O(de, null, [w(D(s), {
+		let n = e, a = t, { availableViews: s } = il(A(ce() === null)), c = C(() => s.filter((e) => e.id === n.currentView)[0] ?? s[0]), l = (e) => a("update:filterString", e.toString());
+		return (t, n) => (M(), O(de, null, [w(D(r), {
 			class: "file-picker__filter-input",
-			label: D(r)("Filter file list"),
+			label: D(o)("Filter file list"),
 			showTrailingButton: !!e.filterString,
 			modelValue: e.filterString,
-			"onUpdate:modelValue": c,
-			onTrailingButtonClick: n[0] ||= (e) => c("")
+			"onUpdate:modelValue": l,
+			onTrailingButtonClick: n[0] ||= (e) => l("")
 		}, {
 			"trailing-button-icon": S(() => [w(Zc, { size: 16 })]),
 			default: S(() => [w(rl, { size: 16 })]),
@@ -7782,19 +7782,19 @@ var al = {
 			"label",
 			"showTrailingButton",
 			"modelValue"
-		]), D(a).length > 1 && !e.disabledNavigation ? (M(), O(de, { key: 0 }, [e.isCollapsed ? (M(), T(D(u), {
+		]), D(s).length > 1 && !e.disabledNavigation ? (M(), O(de, { key: 0 }, [e.isCollapsed ? (M(), T(D(i), {
 			key: 1,
-			"aria-label": D(r)("Current view selector"),
+			"aria-label": D(o)("Current view selector"),
 			clearable: !1,
 			searchable: !1,
-			options: D(a),
-			modelValue: o.value,
-			"onUpdate:modelValue": n[1] ||= (e) => i("update:currentView", e.id)
+			options: D(s),
+			modelValue: c.value,
+			"onUpdate:modelValue": n[1] ||= (e) => a("update:currentView", e.id)
 		}, null, 8, [
 			"aria-label",
 			"options",
 			"modelValue"
-		])) : (M(), O("ul", al, [(M(!0), O(de, null, _(D(a), (n) => (M(), O("li", { key: n.id }, [w(D(be), {
+		])) : (M(), O("ul", al, [(M(!0), O(de, null, _(D(s), (n) => (M(), O("li", { key: n.id }, [w(D(be), {
 			variant: e.currentView === n.id ? "primary" : "tertiary",
 			wide: !0,
 			onClick: (e) => t.$emit("update:currentView", n.id)
@@ -7817,7 +7817,7 @@ async function sl({ client: e, signal: t }) {
 	return r.results.map((e) => Ns(e));
 }
 async function cl({ client: e, path: t, signal: n }) {
-	let r = (await e.getDirectoryContents(l(Os, t), {
+	let r = (await e.getDirectoryContents(c(Os, t), {
 		signal: n,
 		details: !0,
 		includeSelf: !0,
@@ -7829,7 +7829,7 @@ async function cl({ client: e, path: t, signal: n }) {
 	};
 }
 async function ll(e, t) {
-	let { data: n } = await e.stat(l(Os, t), {
+	let { data: n } = await e.stat(c(Os, t), {
 		details: !0,
 		data: ws()
 	});
@@ -7838,12 +7838,12 @@ async function ll(e, t) {
 function ul(e, t) {
 	let n = js(), r = ue([]), i = ue(null), a = A(!0), o;
 	async function s(e) {
-		let i = l(t.value, e);
-		await n.createDirectory(l(Os, i));
+		let i = c(t.value, e);
+		await n.createDirectory(c(Os, i));
 		let a = await ll(n, i);
 		return r.value = [...r.value, a], a;
 	}
-	async function c() {
+	async function l() {
 		o && o.abort();
 		let s = new AbortController();
 		o = s, a.value = !0;
@@ -7872,11 +7872,11 @@ function ul(e, t) {
 			o === s && (o = void 0, a.value = !1);
 		}
 	}
-	return v([e, t], () => c()), Ue(() => c()), {
+	return v([e, t], () => l()), Ue(() => l()), {
 		isLoading: a,
 		files: r,
 		folder: i,
-		loadFiles: c,
+		loadFiles: l,
 		createDirectory: s
 	};
 }
@@ -7924,18 +7924,18 @@ var fl = { class: "file-picker__main" }, pl = {
 	},
 	emits: ["close"],
 	setup(e, { emit: t }) {
-		let n = e, a = t, s = A(!0), c = A("files"), l = A(window?.sessionStorage.getItem("NC.FilePicker.LastPath") || "/"), u = A(""), d = C({
-			get: () => c.value === "files" ? u.value || n.path || l.value : "/",
+		let n = e, r = t, i = A(!0), a = A("files"), s = A(window?.sessionStorage.getItem("NC.FilePicker.LastPath") || "/"), c = A(""), l = C({
+			get: () => a.value === "files" ? c.value || n.path || s.value : "/",
 			set: (e) => {
-				u.value = e;
+				c.value = e;
 			}
-		}), m = ue([]), g = A(""), { files: _, folder: y, isLoading: b, loadFiles: x, createDirectory: ee } = ul(c, d);
-		v([u], () => {
-			n.path === void 0 && u.value && window.sessionStorage.setItem("NC.FilePicker.LastPath", u.value), m.value = [], g.value = "";
+		}), m = ue([]), g = A(""), { files: _, folder: y, isLoading: b, loadFiles: x, createDirectory: ee } = ul(a, l);
+		v([c], () => {
+			n.path === void 0 && c.value && window.sessionStorage.setItem("NC.FilePicker.LastPath", c.value), m.value = [], g.value = "";
 		});
 		let ne = !1, re = C(() => {
 			let e = m.value.length === 0 && n.allowPickDirectory && y.value && (!n.canPickFn || n.canPickFn(y.value)) ? [y.value] : m.value;
-			return (typeof n.buttons == "function" ? n.buttons(e, d.value, c.value) : n.buttons).map((t) => ({
+			return (typeof n.buttons == "function" ? n.buttons(e, l.value, a.value) : n.buttons).map((t) => ({
 				...t,
 				disabled: t.disabled || b.value,
 				callback: () => {
@@ -7944,31 +7944,31 @@ var fl = { class: "file-picker__main" }, pl = {
 			}));
 		});
 		async function ae(e, t) {
-			await e(t), a("close", t), ne = !1;
+			await e(t), r("close", t), ne = !1;
 		}
-		let oe = C(() => c.value === "favorites" ? r("Favorites") : c.value === "recent" ? r("Recent") : ""), { isSupportedMimeType: se } = dl(ie(n, "mimetypeFilter"));
+		let oe = C(() => a.value === "favorites" ? o("Favorites") : a.value === "recent" ? o("Recent") : ""), { isSupportedMimeType: se } = dl(ie(n, "mimetypeFilter"));
 		Ue(() => x());
 		let { showHiddenFiles: ce } = yc(), le = C(() => {
 			let e = _.value;
 			return ce.value || (e = e.filter((e) => !e.basename.startsWith("."))), n.mimetypeFilter.length > 0 && (e = e.filter((e) => e.type === "folder" || e.mime && se(e.mime))), g.value && (e = e.filter((e) => e.basename.toLowerCase().includes(g.value.toLowerCase()))), n.filterFn && (e = e.filter((e) => n.filterFn(e))), e;
-		}), de = C(() => c.value === "files" ? r("Upload some content or sync with your devices!") : c.value === "recent" ? r("Files and folders you recently modified will show up here.") : r("Files and folders you mark as favorite will show up here."));
+		}), de = C(() => a.value === "files" ? o("Upload some content or sync with your devices!") : a.value === "recent" ? o("Files and folders you recently modified will show up here.") : o("Files and folders you mark as favorite will show up here."));
 		async function fe(e) {
 			try {
 				let t = await ee(e);
-				u.value = t.path, te("files:node:created", _.value.filter((t) => t.basename === e)[0]);
+				c.value = t.path, te("files:node:created", _.value.filter((t) => t.basename === e)[0]);
 			} catch (t) {
-				f.warn("Could not create new folder", {
+				u.warn("Could not create new folder", {
 					name: e,
 					error: t
-				}), o(r("Could not create the new folder"));
+				}), f(o("Could not create the new folder"));
 			}
 		}
 		function pe(e) {
-			!e && !ne && a("close");
+			!e && !ne && r("close");
 		}
-		return (t, n) => (M(), T(D(p), {
-			open: s.value,
-			"onUpdate:open": [n[6] ||= (e) => s.value = e, pe],
+		return (t, n) => (M(), T(D(d), {
+			open: i.value,
+			"onUpdate:open": [n[6] ||= (e) => i.value = e, pe],
 			buttons: re.value,
 			name: e.name,
 			size: "large",
@@ -7977,8 +7977,8 @@ var fl = { class: "file-picker__main" }, pl = {
 			navigationClasses: "file-picker__navigation"
 		}, {
 			navigation: S(({ isCollapsed: t }) => [w(ol, {
-				currentView: c.value,
-				"onUpdate:currentView": n[0] ||= (e) => c.value = e,
+				currentView: a.value,
+				"onUpdate:currentView": n[0] ||= (e) => a.value = e,
 				filterString: g.value,
 				"onUpdate:filterString": n[1] ||= (e) => g.value = e,
 				isCollapsed: t,
@@ -7989,20 +7989,20 @@ var fl = { class: "file-picker__main" }, pl = {
 				"isCollapsed",
 				"disabledNavigation"
 			])]),
-			default: S(() => [h("div", fl, [c.value === "files" ? (M(), T(Gc, {
+			default: S(() => [h("div", fl, [a.value === "files" ? (M(), T(Gc, {
 				key: 0,
-				path: d.value,
-				"onUpdate:path": n[2] ||= (e) => d.value = e,
+				path: l.value,
+				"onUpdate:path": n[2] ||= (e) => l.value = e,
 				showMenu: !e.noMenu,
 				onCreateNode: fe
 			}, null, 8, ["path", "showMenu"])) : (M(), O("div", pl, [h("h3", null, k(oe.value), 1)])), D(b) || le.value.length > 0 ? (M(), T(Ac, {
 				key: 2,
-				path: d.value,
-				"onUpdate:path": [n[3] ||= (e) => d.value = e, n[5] ||= (e) => c.value = "files"],
+				path: l.value,
+				"onUpdate:path": [n[3] ||= (e) => l.value = e, n[5] ||= (e) => a.value = "files"],
 				selectedFiles: m.value,
 				"onUpdate:selectedFiles": n[4] ||= (e) => m.value = e,
 				allowPickDirectory: e.allowPickDirectory,
-				currentView: c.value,
+				currentView: a.value,
 				files: le.value,
 				multiselect: e.multiselect,
 				loading: D(b),
@@ -8018,16 +8018,16 @@ var fl = { class: "file-picker__main" }, pl = {
 				"loading",
 				"name",
 				"canPick"
-			])) : g.value ? (M(), T(D(i), {
+			])) : g.value ? (M(), T(D(p), {
 				key: 3,
-				name: D(r)("No matching files"),
-				description: D(r)("No files matching your filter were found.")
+				name: D(o)("No matching files"),
+				description: D(o)("No files matching your filter were found.")
 			}, {
 				icon: S(() => [w(zs)]),
 				_: 1
-			}, 8, ["name", "description"])) : (M(), T(D(i), {
+			}, 8, ["name", "description"])) : (M(), T(D(p), {
 				key: 4,
-				name: D(r)("No files in here"),
+				name: D(o)("No files in here"),
 				description: de.value
 			}, {
 				icon: S(() => [w(zs)]),

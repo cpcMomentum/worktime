@@ -69,6 +69,7 @@ class ProjectBudgetControllerTest extends TestCase {
         foreach ([$controller->overview(), $controller->usage(5), $controller->settings(5), $controller->save(5), $controller->csv(5)] as $response) {
             $this->assertSame(403, $response->getStatus());
             $this->assertSame('werkplus_required', $response->getData()['code']);
+            $this->assertTrue($response->getData()['werkplusLimit']);
         }
     }
 

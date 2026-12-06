@@ -332,4 +332,47 @@ class NotificationServiceTest extends TestCase {
 		(new NotificationService($notificationManager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup(), $this->clock()))
 			->notifyAdminsAboutWerkPlusEnd(1796134323);
 	}
+
+	public function testTrialReminderGoesToEachAdminWithStageAndTrialEnd(): void {
+		$recipients = [];
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setDateTime'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notification->method('setUser')->willReturnCallback(function (string $uid) use (&$recipients, $notification) {
+			$recipients[] = $uid;
+			return $notification;
+		});
+		$notification->expects($this->exactly(2))->method('setObject')->with(Notifier::OBJECT_TRIAL, '1d')->willReturnSelf();
+		$notification->expects($this->exactly(2))->method('setSubject')
+			->with(Notifier::SUBJECT_TRIAL, ['stage' => '1d', 'trialEnd' => 1796134323])->willReturnSelf();
+		$notificationManager = $this->createMock(INotificationManager::class);
+		$notificationManager->method('createNotification')->willReturn($notification);
+		$notificationManager->expects($this->exactly(2))->method('notify');
+
+		$service = new NotificationService($notificationManager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup('admin', 'zweitadmin'), $this->clock());
+		$service->notifyAdminsAboutTrial('1d', 1796134323);
+
+		$this->assertSame(['admin', 'zweitadmin'], $recipients);
+	}
+
+	public function testTrialReminderReachesTheNextAdminWhenOneDeliveryFails(): void {
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setUser', 'setDateTime', 'setObject', 'setSubject'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notificationManager = $this->createMock(INotificationManager::class);
+		$notificationManager->method('createNotification')->willReturn($notification);
+		$calls = 0;
+		$notificationManager->expects($this->exactly(2))->method('notify')->willReturnCallback(function () use (&$calls): void {
+			if (++$calls === 1) {
+				throw new \RuntimeException('kaputt');
+			}
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning');
+
+		(new NotificationService($notificationManager, $this->employeeMapper, $logger, $this->jobList, $this->adminGroup('admin', 'zweitadmin'), $this->clock()))
+			->notifyAdminsAboutTrial('end', 1796134323);
+	}
 }

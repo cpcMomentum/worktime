@@ -281,7 +281,7 @@ class SettingsController extends BaseController {
             return null;
         }
         return new JSONResponse(
-            ['error' => $this->l10n->t('Diese Einstellung ist nur mit WerkPlus verfügbar.'), 'code' => 'werkplus_required'],
+            ['error' => $this->l10n->t('Diese Einstellung ist nur mit WerkPlus verfügbar.'), 'code' => 'werkplus_required', 'werkplusLimit' => true],
             Http::STATUS_FORBIDDEN,
         );
     }

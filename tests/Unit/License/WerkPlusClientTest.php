@@ -102,6 +102,29 @@ class WerkPlusClientTest extends TestCase {
     }
 
     /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function expiredBodies(): array {
+        return [
+            'Testzeitraum' => ['{"error":{"code":"KEY_EXPIRED","message":"x","trial":true}}', true],
+            'gekauft' => ['{"error":{"code":"KEY_EXPIRED","message":"x","trial":false}}', false],
+            'ohne trial' => ['{"error":{"code":"KEY_EXPIRED","message":"x"}}', false],
+            'trial als Text' => ['{"error":{"code":"KEY_EXPIRED","message":"x","trial":"true"}}', false],
+            'trial bei anderem Code' => ['{"error":{"code":"KEY_REVOKED","message":"x","trial":true}}', false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('expiredBodies')]
+    public function testKeyExpiredCarriesTheTrialFlagOfTheServer(string $body, bool $trial): void {
+        try {
+            $this->call($this->client(403, $body));
+            $this->fail('Ausnahme erwartet');
+        } catch (WerkPlusApiException $e) {
+            $this->assertSame($trial, $e->isTrial());
+        }
+    }
+
+    /**
      * @return array<string, array{int, string, string}>
      */
     public static function failures(): array {

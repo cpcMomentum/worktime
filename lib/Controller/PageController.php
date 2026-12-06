@@ -11,6 +11,7 @@ namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\License\WerkPlusLinks;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\MonthCloseService;
@@ -69,6 +70,8 @@ class PageController extends Controller {
 
         // #626: whether emergency work during an approved vacation day is offered.
         $this->initialState->provideInitialState('emergencyWorkEnabled', $this->settingsService->isEmergencyWorkEnabled());
+
+        $this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
 
         return new TemplateResponse(
             Application::APP_ID,
