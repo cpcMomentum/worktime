@@ -219,6 +219,21 @@
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
                     </p>
                 </div>
+                <div class="form-group">
+                    <label for="expenseAllowance">{{ t('worktime', 'Spesenpauschale je Tag außer Haus (Euro)') }} <InfoIcon>{{ t('worktime', 'Mitarbeitende markieren Buchungen als „außer Haus“. Je Tag zählt höchstens eine Pauschale. Sie erscheint in der Monatsübersicht und im Monats-PDF. Eine Änderung gilt nur für neue Markierungen.') }}</InfoIcon></label>
+                    <input id="expenseAllowance"
+                        v-model="settings.expense_allowance"
+                        type="number"
+                        min="0"
+                        max="10000"
+                        step="0.01"
+                        class="input-field input-small"
+                        :disabled="!projectBudgetLicensed"
+                        @change="saveSetting('expense_allowance')">
+                    <p v-if="!projectBudgetLicensed" class="help-text">
+                        {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                    </p>
+                </div>
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
@@ -1035,7 +1050,7 @@ export default {
         }
     },
     computed: {
-        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed']),
+        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed', 'projectBudgetLicensed']),
         archiveFailedJobs() {
             return (this.archiveStatus.jobs || []).filter(j => j.status === 'failed')
         },
@@ -1315,7 +1330,7 @@ export default {
         },
         async saveSetting(key) {
             try {
-                await SettingsService.update(key, String(this.settings[key]))
+                await SettingsService.update(key, String(this.settings[key] ?? ''))
                 showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
             } catch (error) {
                 showErrorMessage(error.message)

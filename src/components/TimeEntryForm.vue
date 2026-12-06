@@ -61,6 +61,12 @@
             </NcCheckboxRadioSwitch>
         </div>
 
+        <div v-if="projectBudgetLicensed" class="form-group">
+            <NcCheckboxRadioSwitch v-model="form.offSite">
+                {{ t('worktime', 'Außer Haus') }} <InfoIcon>{{ t('worktime', 'Markiere Tage, an denen du außer Haus gearbeitet hast. Je Tag zählt höchstens eine Spesenpauschale.') }}</InfoIcon>
+            </NcCheckboxRadioSwitch>
+        </div>
+
         <div class="form-group">
             <label for="description">{{ t('worktime', 'Beschreibung') }}<span v-if="descriptionRequired"> *</span></label>
             <textarea id="description"
@@ -162,6 +168,7 @@ export default {
                 projectId: null,
                 description: '',
                 isEmergency: false,
+                offSite: false,
             },
             showReasonModal: false,
             pendingData: null,
@@ -169,7 +176,7 @@ export default {
         }
     },
     computed: {
-        ...mapState(usePermissionsStore, ['isCorrectionMode', 'requireProject', 'requireDescription']),
+        ...mapState(usePermissionsStore, ['isCorrectionMode', 'requireProject', 'requireDescription', 'projectBudgetLicensed']),
         ...mapState(useEmployeesStore, ['currentEmployee']),
         requiredBreak() {
             if (!this.form.startTime || !this.form.endTime) return 0
@@ -221,6 +228,7 @@ export default {
                         projectId: entry.projectId,
                         description: entry.description || '',
                         isEmergency: entry.isEmergency || false,
+                        offSite: entry.isOffSite || false,
                     }
                 } else {
                     this.resetForm()
@@ -272,6 +280,7 @@ export default {
                 projectId: null,
                 description: '',
                 isEmergency: false,
+                offSite: false,
             }
             // Recalculate break based on default times
             this.$nextTick(() => {
@@ -309,6 +318,10 @@ export default {
             // uebernimmt das gespeicherte Flag; im Edit waere es ein totes Feld).
             if (!this.isEdit && this.emergencyOffered && this.form.isEmergency) {
                 data.isEmergency = true
+            }
+            // Ohne WerkPlus nichts senden, damit gespeicherte Markierungen erhalten bleiben.
+            if (this.projectBudgetLicensed) {
+                data.offSite = this.form.offSite
             }
             // In HR correction mode, capture a mandatory reason before saving.
             if (this.isCorrectionMode) {

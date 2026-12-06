@@ -36,6 +36,8 @@ class TimeEntryService {
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
         private MonthCloseService $monthCloseService,
+        private ProjectBudgetService $projectBudgetService,
+        private ExpenseAllowanceService $expenseAllowanceService,
     ) {
     }
 
@@ -165,7 +167,8 @@ class TimeEntryService {
         string $currentUserId = '',
         ?string $reason = null,
         bool $allowLockedOverride = false,
-        bool $isEmergency = false
+        bool $isEmergency = false,
+        ?bool $offSite = null
     ): TimeEntry {
         $this->assertEmployeeNotResting($employeeId, $allowLockedOverride);
 
@@ -231,6 +234,7 @@ class TimeEntryService {
             $entry->setIsEmergency(1);
             $entry->setEmergencyApproved($emergency['approved']);
         }
+        $this->expenseAllowanceService->apply($entry, $offSite);
         $entry->setCreatedAt(new DateTime());
         $entry->setUpdatedAt(new DateTime());
 
@@ -239,7 +243,7 @@ class TimeEntryService {
         // Audit log (record the HR correction reason when present)
         if ($currentUserId) {
             $auditReason = $this->auditReason($effectiveReason, $allowLockedOverride, $reason);
-            $newValues = $entry->jsonSerialize();
+            $newValues = $entry->jsonSerialize() + ['offSiteAllowanceCents' => $entry->getOffSiteAllowanceCents()];
             if ($auditReason !== null) {
                 $newValues['reason'] = $auditReason;
             }
@@ -256,6 +260,8 @@ class TimeEntryService {
         if ($effectiveReason !== null) {
             $this->reopenLockedMonths($employeeId, $lockedMonths, $effectiveReason, $currentUserId);
         }
+
+        $this->projectBudgetService->projectChanged($entry->getProjectId());
 
         return $entry;
     }
@@ -274,11 +280,12 @@ class TimeEntryService {
         ?string $description = null,
         string $currentUserId = '',
         ?string $reason = null,
-        bool $allowLockedOverride = false
+        bool $allowLockedOverride = false,
+        ?bool $offSite = null
     ): TimeEntry {
         $entry = $this->find($id);
         $this->assertEmployeeNotResting($entry->getEmployeeId(), $allowLockedOverride);
-        $oldValues = $entry->jsonSerialize();
+        $oldValues = $entry->jsonSerialize() + ['offSiteAllowanceCents' => $entry->getOffSiteAllowanceCents()];
         $oldDate = clone $entry->getDate();
 
         $dateObj = $this->parseDateOrFail($date);
@@ -349,6 +356,7 @@ class TimeEntryService {
         $entry->setWorkMinutes($workMinutes);
         $entry->setProjectId($projectId);
         $entry->setDescription($description);
+        $this->expenseAllowanceService->apply($entry, $offSite);
         $entry->setUpdatedAt(new DateTime());
 
         if ($effectiveReason !== null) {
@@ -369,7 +377,7 @@ class TimeEntryService {
         // Audit log (record the HR correction reason when present)
         if ($currentUserId) {
             $auditReason = $this->auditReason($effectiveReason, $allowLockedOverride, $reason);
-            $newValues = $entry->jsonSerialize();
+            $newValues = $entry->jsonSerialize() + ['offSiteAllowanceCents' => $entry->getOffSiteAllowanceCents()];
             if ($auditReason !== null) {
                 $newValues['reason'] = $auditReason;
             }
@@ -379,6 +387,10 @@ class TimeEntryService {
         // Reopen the affected closed months for re-approval.
         if ($effectiveReason !== null) {
             $this->reopenLockedMonths($entry->getEmployeeId(), $lockedMonths, $effectiveReason, $currentUserId);
+        }
+
+        foreach (array_unique([$oldValues['projectId'] ?? null, $entry->getProjectId()]) as $projectId) {
+            $this->projectBudgetService->projectChanged($projectId);
         }
 
         return $entry;
@@ -426,6 +438,8 @@ class TimeEntryService {
         if ($effectiveReason !== null) {
             $this->reopenLockedMonths($entry->getEmployeeId(), $lockedMonths, $effectiveReason, $currentUserId);
         }
+
+        $this->projectBudgetService->projectChanged($entry->getProjectId());
     }
 
     /**

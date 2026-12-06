@@ -6,13 +6,17 @@
 
         <div class="view-toolbar">
             <div class="layout-seg" role="group" :aria-label="t('worktime', 'Ansicht')">
-                <button class="seg-btn" :class="{ active: mode === 'mitarbeiter' }" @click="mode = 'mitarbeiter'">
+                <button v-if="canSeeReports" class="seg-btn" :class="{ active: mode === 'mitarbeiter' }" @click="mode = 'mitarbeiter'">
                     <AccountMultipleIcon :size="18" />
                     {{ t('worktime', 'Mitarbeiter') }}
                 </button>
-                <button class="seg-btn" :class="{ active: mode === 'projekte' }" @click="mode = 'projekte'">
+                <button v-if="canSeeReports" class="seg-btn" :class="{ active: mode === 'projekte' }" @click="mode = 'projekte'">
                     <FolderOutlineIcon :size="18" />
                     {{ t('worktime', 'Projekte') }}
+                </button>
+                <button v-if="projectBudgetLicensed" class="seg-btn" :class="{ active: mode === 'budgets' }" @click="mode = 'budgets'">
+                    <CashIcon :size="18" />
+                    {{ t('worktime', 'Budgets') }}
                 </button>
             </div>
 
@@ -40,6 +44,8 @@
                 </div>
             </div>
         </div>
+
+        <ProjectBudgetOverview v-if="mode === 'budgets'" />
 
         <!-- Mitarbeiter: Jahresübersicht (aus „Team" hierher verschoben, #346) -->
         <div v-show="mode === 'mitarbeiter'" class="ev-mitarbeiter">
@@ -357,6 +363,8 @@ import { useDepartmentsStore } from '../stores/departments.ts'
 import { useEmployeesStore } from '../stores/employees.ts'
 import { usePermissionsStore } from '../stores/permissions.ts'
 import YearPicker from '../components/YearPicker.vue'
+import ProjectBudgetOverview from '../components/ProjectBudgetOverview.vue'
+import CashIcon from 'vue-material-design-icons/Cash.vue'
 import TeamYearTable from '../components/TeamYearTable.vue'
 import ReportService from '../services/ReportService.js'
 import { formatMinutes } from '../utils/timeUtils.js'
@@ -391,6 +399,8 @@ export default {
         CalendarOutlineIcon,
         YearPicker,
         TeamYearTable,
+        ProjectBudgetOverview,
+        CashIcon,
     },
     data() {
         const now = new Date()
@@ -428,7 +438,10 @@ export default {
     computed: {
         ...mapState(useDepartmentsStore, ['departments']),
         ...mapState(useEmployeesStore, ['employees']),
-        ...mapState(usePermissionsStore, ['exportAbsencesLicensed']),
+        ...mapState(usePermissionsStore, ['exportAbsencesLicensed', 'isAdmin', 'isHrManager', 'projectBudgetLicensed']),
+        canSeeReports() {
+            return this.isAdmin || this.isHrManager
+        },
         /** departmentId -> name, for label lookup (client-side join, G2). */
         departmentsById() {
             const map = {}
@@ -649,6 +662,11 @@ export default {
         tab(value) { if (value === 'detail') this.ensureEntries() },
     },
     created() {
+        // Projektleitungen ohne HR-Rolle sehen nur die Budgets ihrer Projekte.
+        if (!this.canSeeReports) {
+            this.mode = 'budgets'
+            return
+        }
         this.loadTeamReport()
         this.refresh()
         // Departments back the filter labels; employees provide the

@@ -175,10 +175,10 @@ export default {
         }
     },
 
-    async punchOut(employeeId, { breakMinutes = null, projectId = null, description = null, endTime = null, confirm = false } = {}) {
+    async punchOut(employeeId, { breakMinutes = null, projectId = null, description = null, endTime = null, confirm = false, offSite = null } = {}) {
         try {
             const response = await api.post('/time-entries/punch-out', {
-                employeeId, breakMinutes, projectId, description, endTime, confirm,
+                employeeId, breakMinutes, projectId, description, endTime, confirm, offSite,
             })
             return response.data
         } catch (error) {

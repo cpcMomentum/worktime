@@ -29,6 +29,14 @@ use OCP\AppFramework\Db\Entity;
  * @method int getIsActive()
  * @method int getIsBillable()
  * @method int getAllEmployees()
+ * @method string|null getPoNumber()
+ * @method void setPoNumber(?string $poNumber)
+ * @method int|null getBudgetMinutes()
+ * @method void setBudgetMinutes(?int $budgetMinutes)
+ * @method int|null getBudgetCents()
+ * @method void setBudgetCents(?int $budgetCents)
+ * @method int|null getBudgetNotifiedLevel()
+ * @method void setBudgetNotifiedLevel(?int $budgetNotifiedLevel)
  * @method DateTime getCreatedAt()
  * @method void setCreatedAt(DateTime $createdAt)
  * @method DateTime getUpdatedAt()
@@ -44,6 +52,10 @@ class Project extends Entity implements JsonSerializable {
     protected int $isActive = 1;
     protected int $isBillable = 1;
     protected int $allEmployees = 1;
+    protected ?string $poNumber = null;
+    protected ?int $budgetMinutes = null;
+    protected ?int $budgetCents = null;
+    protected ?int $budgetNotifiedLevel = null;
     protected ?DateTime $createdAt = null;
     protected ?DateTime $updatedAt = null;
 
@@ -52,6 +64,9 @@ class Project extends Entity implements JsonSerializable {
         $this->addType('isActive', 'integer');
         $this->addType('isBillable', 'integer');
         $this->addType('allEmployees', 'integer');
+        $this->addType('budgetMinutes', 'integer');
+        $this->addType('budgetCents', 'integer');
+        $this->addType('budgetNotifiedLevel', 'integer');
         $this->addType('createdAt', 'datetime');
         $this->addType('updatedAt', 'datetime');
     }

@@ -135,6 +135,10 @@
             :vacation-carryover="vacationCarryover"
             :vacation-total="vacationTotal" />
 
+        <p v-if="expenseAllowanceLabel" class="expense-allowance">
+            {{ expenseAllowanceLabel }}
+        </p>
+
         <NcLoadingIcon v-if="loading" :size="44" />
 
         <!-- Jahresansicht: Tabelle als Vollbreiten-Card -->
@@ -266,7 +270,7 @@ import { confirmAction } from '../utils/errorHandler.js'
 import { getCurrentYear, getCurrentMonth, getMonthDays, getToday, formatDateISO, getLocale, parseISODate } from '../utils/dateUtils.js'
 import { findScrollContainer } from '../utils/scrollToDay.js'
 import { buildAbsenceByDate } from '../utils/absenceByDate.js'
-import { getAbsenceTypeLabel } from '../utils/formatters.js'
+import { formatDaysLabel, getAbsenceTypeLabel } from '../utils/formatters.js'
 import MonthPicker from '../components/MonthPicker.vue'
 import YearPicker from '../components/YearPicker.vue'
 import OvertimeSummary from '../components/OvertimeSummary.vue'
@@ -341,6 +345,14 @@ export default {
         }
     },
     computed: {
+        expenseAllowanceLabel() {
+            const allowance = this.isYearMode ? null : this.statistics?.expenseAllowance
+            if (!allowance || allowance.days < 1) return ''
+            return this.t('worktime', 'Außer Haus: {days}, Spesen {amount}', {
+                days: formatDaysLabel(allowance.days),
+                amount: new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }).format(allowance.amount),
+            })
+        },
         ...mapState(useTimeEntriesStore, ['selectedMonth']),
         ...mapState(useTimeEntriesStore, ['timeEntries', 'loading']),
         ...mapState(usePermissionsStore, ['activeEmployeeId', 'approvalRequired', 'employeeId', 'isEmployee', 'isCorrectionMode', 'monthCloseActive']),
@@ -874,6 +886,12 @@ export default {
     font-size: 14px;
     font-weight: 600;
     color: var(--wt-vacation);
+}
+
+.expense-allowance {
+    margin: -8px 0 16px;
+    color: var(--color-text-maxcontrast);
+    font-size: 14px;
 }
 
 .schedule-warning-banner {

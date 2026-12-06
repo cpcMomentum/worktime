@@ -37,6 +37,7 @@ class ArchiveService {
         private PdfService $pdfService,
         private IFactory $l10nFactory,
         private IConfig $config,
+        private ExpenseAllowanceService $expenseAllowanceService,
     ) {
     }
 
@@ -98,6 +99,7 @@ class ArchiveService {
         }
 
         $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+        $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
         $approvalInfo = [
             'submittedBy' => $employee,

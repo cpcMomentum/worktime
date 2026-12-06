@@ -104,6 +104,17 @@ class PdfServiceTest extends TestCase {
         $this->assertSame('Mobile App', $row['project']);
     }
 
+    public function testSummaryShowsTheExpenseAllowance(): void {
+        $line = new ReflectionMethod(PdfService::class, 'expenseAllowanceLine');
+        $line->setAccessible(true);
+
+        $this->assertSame(['Tage außer Haus:', '3', 'Spesen (Euro):', '84,50'], $line->invoke($this->service, ['expenseAllowance' => ['days' => 3, 'amount' => 84.5]]));
+        $this->assertSame(['Tage außer Haus:', '1', 'Spesen (Euro):', '0,00'], $line->invoke($this->service, ['expenseAllowance' => ['days' => 1, 'amount' => 0.0]]));
+        $this->assertNull($line->invoke($this->service, ['expenseAllowance' => ['days' => 0, 'amount' => 0.0]]));
+        $this->assertNull($line->invoke($this->service, ['expenseAllowance' => null]));
+        $this->assertNull($line->invoke($this->service, []));
+    }
+
     public function testEmergencyWorkOnVacationDayIsMarkedAndVacationShown(): void {
         // #626: Notarbeit an einem vollen genehmigten Urlaubstag — der Eintrag wird
         // als Notarbeit (ausstehende Freigabe) markiert, und die Urlaubszeile bleibt

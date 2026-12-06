@@ -86,6 +86,7 @@ class ReportControllerAbsenceExportTest extends TestCase {
             $l,
             $dtz,
             $entitlement,
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
     }
 

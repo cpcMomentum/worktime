@@ -200,6 +200,20 @@ class NotificationService {
 		}
 	}
 
+	public function notifyProjectBudgetThreshold(string $recipientUserId, int $projectId, string $projectName, int $level): void {
+		try {
+			$notification = $this->createNotification('project_budget_threshold', $recipientUserId, [
+				'projectName' => $projectName,
+				'level' => $level,
+			]);
+			$notification->setObject('project_budget', $projectId . '-' . $level);
+
+			$this->notificationManager->notify($notification);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to send project_budget_threshold notification', ['exception' => $e]);
+		}
+	}
+
 	private function sendSupervisorAbsenceNotification(Absence $absence, string $subject): void {
 		try {
 			$employee = $this->employeeMapper->find($absence->getEmployeeId());

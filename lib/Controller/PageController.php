@@ -14,6 +14,7 @@ use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\MonthCloseService;
+use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\PunchOnlyService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\TemplateResponse;
@@ -32,6 +33,7 @@ class PageController extends Controller {
         private PunchOnlyService $punchOnlyService,
         private EntitlementService $entitlementService,
         private MonthCloseService $monthCloseService,
+        private ProjectBudgetService $projectBudgetService,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -49,6 +51,7 @@ class PageController extends Controller {
             $permissions = $this->permissionService->getPermissionInfo($this->userId)
                 + $this->punchOnlyService->permissionFields($this->userId)
                 + $this->monthCloseService->permissionFields()
+                + $this->projectBudgetService->permissionFields($this->userId)
                 + ['licensedFlags' => $this->entitlementService->licensedFlags()];
             $this->initialState->provideInitialState('permissions', $permissions);
         }

@@ -100,6 +100,103 @@
             </div>
         </div>
 
+        <div class="form-group budget-section">
+            <label class="form-group-label">{{ t('worktime', 'Budget und Stundensätze') }}</label>
+            <p v-if="!budgetLicensed" class="field-hint werkplus-hint">
+                {{ t('worktime', 'Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
+            </p>
+            <p v-else-if="budgetLoadFailed" class="field-hint">
+                {{ t('worktime', 'Das Budget konnte nicht geladen werden. Beim Speichern bleibt es unverändert.') }}
+            </p>
+            <p v-else-if="!budgetLoaded" class="field-hint">
+                {{ t('worktime', 'Budget wird geladen …') }}
+            </p>
+            <template v-else>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="projectPoNumber">{{ t('worktime', 'PO-Nummer') }}</label>
+                        <input id="projectPoNumber"
+                            v-model="budget.poNumber"
+                            type="text"
+                            maxlength="64"
+                            class="input-field">
+                    </div>
+                    <div class="form-group">
+                        <label for="projectBudgetHours">{{ t('worktime', 'Budget in Stunden') }}</label>
+                        <input id="projectBudgetHours"
+                            v-model="budget.budgetHours"
+                            type="number"
+                            min="0"
+                            step="0.25"
+                            class="input-field">
+                    </div>
+                    <div class="form-group">
+                        <label for="projectBudgetAmount">{{ t('worktime', 'Budget in Euro') }}</label>
+                        <input id="projectBudgetAmount"
+                            v-model="budget.budgetAmount"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="input-field">
+                    </div>
+                </div>
+                <p class="field-hint">
+                    {{ t('worktime', 'HR und die Projektleitung werden benachrichtigt, sobald 80 % und 100 % des Budgets erreicht sind. Buchungen bleiben auch darüber möglich.') }}
+                </p>
+
+                <div class="form-group">
+                    <label for="projectLeads">{{ t('worktime', 'Projektleitung') }}</label>
+                    <NcSelect label-outside
+                        :aria-label-combobox="t('worktime', 'Projektleitung')"
+                        input-id="projectLeads"
+                        v-model="selectedLeads"
+                        :options="employeeOptions"
+                        :multiple="true"
+                        :placeholder="t('worktime', 'Mitarbeitende auswählen')" />
+                    <p class="field-hint">
+                        {{ t('worktime', 'Die Projektleitung sieht unter Auswertung das Budget und die Buchungen je Mitarbeitendem.') }}
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-group-label">{{ t('worktime', 'Stundensätze') }}</label>
+                    <div v-for="(rate, index) in budget.rates" :key="rate.key" class="rate-row">
+                        <NcSelect class="rate-employee"
+                            label-outside
+                            :aria-label-combobox="t('worktime', 'Mitarbeiter')"
+                            :model-value="employeeOptions.find(o => o.id === rate.employeeId) || null"
+                            :options="employeeOptions"
+                            :placeholder="t('worktime', 'Mitarbeiter')"
+                            @update:model-value="rate.employeeId = $event ? $event.id : null" />
+                        <input v-model="rate.hourlyRate"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="input-field rate-amount"
+                            :aria-label="t('worktime', 'Euro je Stunde')"
+                            :placeholder="t('worktime', '€/Std.')">
+                        <NcDateTimePicker v-model="rate.validFrom"
+                            class="rate-date"
+                            :aria-label="t('worktime', 'Gültig ab')"
+                            type="date"
+                            format="dd.MM.yyyy" />
+                        <NcButton variant="tertiary"
+                            :aria-label="t('worktime', 'Stundensatz entfernen')"
+                            @click="budget.rates.splice(index, 1)">
+                            <template #icon><DeleteIcon :size="20" /></template>
+                        </NcButton>
+                    </div>
+                    <NcButton variant="secondary" @click="addRate">
+                        <template #icon><PlusIcon :size="20" /></template>
+                        {{ t('worktime', 'Stundensatz hinzufügen') }}
+                    </NcButton>
+                    <p class="field-hint">
+                        {{ t('worktime', 'Für eine Buchung gilt der Satz, der am Buchungstag gültig ist. Buchungen ohne Satz zählen nur in Stunden.') }}
+                    </p>
+                </div>
+            </template>
+        </div>
+
         <div class="form-actions">
             <NcButton variant="tertiary" @click="cancel">
                 {{ t('worktime', 'Abbrechen') }}
@@ -116,11 +213,21 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcColorPicker from '@nextcloud/vue/components/NcColorPicker'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
+import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import PlusIcon from 'vue-material-design-icons/Plus.vue'
+import ProjectBudgetService from '../services/ProjectBudgetService.js'
+import { usePermissionsStore } from '../stores/permissions.ts'
+import { parseISODate } from '../utils/dateUtils.js'
+import { emptyBudget, budgetPayload, mayStoreBudget } from '../utils/projectBudget.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
 import { useProjectsStore } from '../stores/projects.ts'
 import { nextUnusedColor, textColorOn } from '../utils/colorUtils.js'
 import { showSuccessMessage, showErrorMessage } from '../utils/errorHandler.js'
+
+let rateKey = 0
+const nextRateKey = () => ++rateKey
 
 export default {
     name: 'ProjectForm',
@@ -130,6 +237,9 @@ export default {
         NcCheckboxRadioSwitch,
         NcColorPicker,
         NcSelect,
+        NcDateTimePicker,
+        DeleteIcon,
+        PlusIcon,
     },
     props: {
         project: {
@@ -150,11 +260,23 @@ export default {
                 allEmployees: true,
                 memberIds: [],
             },
+            budget: emptyBudget(),
+            budgetLoaded: true,
+            budgetLoadFailed: false,
         }
     },
     computed: {
         ...mapState(useEmployeesStore, ['employees']),
         ...mapState(useProjectsStore, ['projects']),
+        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed' }),
+        selectedLeads: {
+            get() {
+                return this.employeeOptions.filter(o => this.budget.leadIds.includes(o.id))
+            },
+            set(value) {
+                this.budget.leadIds = (value || []).map(o => o.id)
+            },
+        },
         isEdit() {
             return !!this.project
         },
@@ -215,8 +337,12 @@ export default {
                         allEmployees: project.allEmployees ?? true,
                         memberIds: Array.isArray(project.memberIds) ? [...project.memberIds] : [],
                     }
+                    this.loadBudget(project.id)
                 } else {
                     this.resetForm()
+                    this.budget = emptyBudget()
+                    this.budgetLoaded = true
+                    this.budgetLoadFailed = false
                 }
             },
         },
@@ -245,6 +371,31 @@ export default {
                 memberIds: [],
             }
         },
+        async loadBudget(projectId) {
+            this.budget = emptyBudget()
+            this.budgetLoaded = false
+            this.budgetLoadFailed = false
+            if (!this.budgetLicensed) return
+            try {
+                const data = await ProjectBudgetService.getSettings(projectId)
+                if (this.project?.id !== projectId) return
+                this.budget = {
+                    poNumber: data.poNumber || '',
+                    budgetHours: data.budgetHours,
+                    budgetAmount: data.budgetAmount,
+                    leadIds: [...data.leadIds],
+                    rates: data.rates.map(r => ({ ...r, key: nextRateKey(), validFrom: parseISODate(r.validFrom) })),
+                }
+                this.budgetLoaded = true
+            } catch (error) {
+                if (this.project?.id !== projectId) return
+                this.budgetLoadFailed = true
+                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'))
+            }
+        },
+        addRate() {
+            this.budget.rates.push({ key: nextRateKey(), employeeId: null, hourlyRate: null, validFrom: new Date() })
+        },
         onColorSubmit(color) {
             // NcColorPicker meldet die Auswahl zusaetzlich per submit; ohne
             // Wert bedeutet das "geleert".
@@ -267,13 +418,20 @@ export default {
                     memberIds: this.form.allEmployees ? [] : this.form.memberIds,
                 }
 
-                if (this.isEdit) {
-                    await this.updateProject({ id: this.project.id, data })
-                    showSuccessMessage(this.t('worktime', 'Projekt aktualisiert'))
-                } else {
-                    await this.createProject(data)
-                    showSuccessMessage(this.t('worktime', 'Projekt erstellt'))
+                const saved = this.isEdit
+                    ? await this.updateProject({ id: this.project.id, data })
+                    : await this.createProject(data)
+                if (mayStoreBudget({ licensed: this.budgetLicensed, loaded: this.budgetLoaded })) {
+                    try {
+                        await ProjectBudgetService.saveSettings(saved.id, budgetPayload(this.budget))
+                    } catch (error) {
+                        // Das Projekt selbst ist gespeichert; nur das Budget nicht.
+                        showErrorMessage(this.t('worktime', 'Projekt gespeichert, Budget nicht: {message}', { message: error.message }))
+                        if (!this.isEdit) this.$emit('saved')
+                        return
+                    }
                 }
+                showSuccessMessage(this.isEdit ? this.t('worktime', 'Projekt aktualisiert') : this.t('worktime', 'Projekt erstellt'))
 
                 this.$emit('saved')
             } catch (error) {
@@ -383,6 +541,30 @@ export default {
     margin: 4px 0 0;
     color: var(--color-text-maxcontrast);
     font-size: 0.9em;
+}
+
+.rate-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rate-row :deep(.nc-select.v-select.select.rate-employee) {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.rate-amount {
+    flex: 0 0 110px;
+}
+
+.rate-date {
+    flex: 0 0 180px;
+}
+
+.werkplus-hint {
+    font-style: italic;
 }
 
 .form-actions {

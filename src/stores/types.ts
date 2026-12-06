@@ -19,6 +19,8 @@ export interface Permissions {
 	punchOnlyLicensed: boolean
 	monthCloseActive: boolean
 	monthCloseLicensed: boolean
+	projectBudgetLicensed: boolean
+	isProjectLead: boolean
 	licensedFlags: string[]
 }
 

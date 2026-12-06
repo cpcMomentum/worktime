@@ -20,6 +20,7 @@ use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\ForbiddenException;
 use OCA\WorkTime\Service\MonthCloseService;
+use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\UserTimeZone;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
@@ -41,6 +42,8 @@ class TimeEntryServiceTest extends TestCase {
     private IL10N $l;
     private UserTimeZone $dateTimeZone;
     private MonthCloseService $monthClose;
+    private ProjectBudgetService&\PHPUnit\Framework\MockObject\MockObject $projectBudget;
+    private \OCA\WorkTime\Service\ExpenseAllowanceService&\PHPUnit\Framework\MockObject\MockObject $expenseAllowance;
 
     protected function setUp(): void {
         $this->timeEntryMapper = $this->createMock(TimeEntryMapper::class);
@@ -62,6 +65,8 @@ class TimeEntryServiceTest extends TestCase {
         $this->dateTimeZone = $this->createMock(UserTimeZone::class);
         $this->dateTimeZone->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
         $this->monthClose = $this->createMock(MonthCloseService::class);
+        $this->projectBudget = $this->createMock(ProjectBudgetService::class);
+        $this->expenseAllowance = $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class);
 
         // Default settings
         $this->settingsMapper->method('getValueAsInt')
@@ -97,6 +102,8 @@ class TimeEntryServiceTest extends TestCase {
             $this->l,
             $this->dateTimeZone,
             $this->monthClose,
+            $this->projectBudget,
+            $this->expenseAllowance,
         );
     }
 
@@ -432,6 +439,8 @@ class TimeEntryServiceTest extends TestCase {
             $this->l,
             $this->dateTimeZone,
             $this->monthClose,
+            $this->projectBudget,
+            $this->expenseAllowance,
         ) extends TimeEntryService {
             protected function today(): DateTime {
                 return new DateTime('2027-01-01');
@@ -562,6 +571,8 @@ class TimeEntryServiceTest extends TestCase {
             $this->l,
             $this->dateTimeZone,
             $this->monthClose,
+            $this->projectBudget,
+            $this->expenseAllowance,
         );
         // No overlapping entries and no absence on that day.
         $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
@@ -597,6 +608,8 @@ class TimeEntryServiceTest extends TestCase {
             $this->l,
             $this->dateTimeZone,
             $this->monthClose,
+            $this->projectBudget,
+            $this->expenseAllowance,
         ) extends TimeEntryService {
             protected function today(): DateTime {
                 return new DateTime('2026-09-18');
@@ -901,6 +914,8 @@ class TimeEntryServiceTest extends TestCase {
             $this->l,
             $this->dateTimeZone,
             $this->monthClose,
+            $this->projectBudget,
+            $this->expenseAllowance,
         );
     }
 
@@ -1288,6 +1303,8 @@ class TimeEntryServiceTest extends TestCase {
             $this->l,
             $this->dateTimeZone,
             $monthClose,
+            $this->projectBudget,
+            $this->expenseAllowance,
         );
     }
 
@@ -1373,5 +1390,107 @@ class TimeEntryServiceTest extends TestCase {
         $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
 
         $this->serviceWithMonthClose($monthClose)->create(1, $now->format('Y-m-01'), '08:00', '12:00', 0, null, null, 'hr', 'Nachtrag nach Rückfrage', true);
+    }
+
+    // --- project budget thresholds are checked after every booking change ---
+
+    private function draftEntryOnProject(?int $projectId): TimeEntry {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $entry = new TimeEntry();
+        $entry->setId(99);
+        $entry->setEmployeeId(1);
+        $entry->setProjectId($projectId);
+        $entry->setDate(new DateTime((new DateTime())->format('Y-m-01')));
+        $entry->setStatus(TimeEntry::STATUS_DRAFT);
+        $this->timeEntryMapper->method('find')->willReturn($entry);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+        return $entry;
+    }
+
+    public function testCreateChecksTheBudgetOfTheBookedProject(): void {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('insert')->willReturnArgument(0);
+        $this->projectBudget->expects($this->once())->method('projectChanged')->with(5);
+
+        $this->service->create(1, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 5, null, 'user1');
+    }
+
+    public function testUpdateChecksTheOldAndTheNewProject(): void {
+        $this->draftEntryOnProject(4);
+        $checked = [];
+        $this->projectBudget->method('projectChanged')->willReturnCallback(function (?int $id) use (&$checked): void {
+            $checked[] = $id;
+        });
+
+        $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 5, null, 'user1');
+
+        $this->assertEqualsCanonicalizing([4, 5], $checked);
+    }
+
+    public function testDeleteChecksTheBudgetOfTheProject(): void {
+        $this->draftEntryOnProject(4);
+        $this->projectBudget->expects($this->once())->method('projectChanged')->with(4);
+
+        $this->service->delete(99, 'user1');
+    }
+
+    public function testCreatePassesTheOffSiteMarkingOn(): void {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnCallback(function (TimeEntry $entry): TimeEntry {
+            $this->assertSame(1, $entry->getIsOffSite());
+            return $entry;
+        });
+        $this->expenseAllowance->expects($this->once())->method('apply')
+            ->with($this->isInstanceOf(TimeEntry::class), true)
+            ->willReturnCallback(fn (TimeEntry $entry) => $entry->setIsOffSite(1));
+
+        $this->service->create(1, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, null, null, 'user1', null, false, false, true);
+    }
+
+    public function testUpdatePassesTheOffSiteMarkingOn(): void {
+        $this->draftEntryOnProject(4);
+        $this->expenseAllowance->expects($this->once())->method('apply')->with($this->isInstanceOf(TimeEntry::class), false);
+
+        $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 4, null, 'user1', null, false, false);
+    }
+
+    public function testUpdateWithoutMarkingKeepsIt(): void {
+        $this->draftEntryOnProject(4);
+        $this->expenseAllowance->expects($this->once())->method('apply')->with($this->isInstanceOf(TimeEntry::class), null);
+
+        $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 4, null, 'user1');
+    }
+
+    public function testOffSiteChangeInSubmittedMonthIsRefused(): void {
+        $entry = $this->draftEntryOnProject(4);
+        $entry->setStatus(TimeEntry::STATUS_SUBMITTED);
+        $this->timeEntryMapper->expects($this->never())->method('update');
+        $this->expenseAllowance->expects($this->never())->method('apply');
+
+        $this->expectException(ValidationException::class);
+        $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 4, null, 'user1', null, false, true);
+    }
+
+    public function testAuditKeepsTheStoredAllowance(): void {
+        $entry = $this->draftEntryOnProject(4);
+        $entry->setIsOffSite(1);
+        $entry->setOffSiteAllowanceCents(2800);
+        $this->expenseAllowance->method('apply')->willReturnCallback(function (TimeEntry $e): void {
+            $e->setIsOffSite(0);
+            $e->setOffSiteAllowanceCents(null);
+        });
+        $this->auditLogService->expects($this->once())->method('logUpdate')
+            ->with('user1', 'time_entry', 99, $this->callback(fn (array $old) => $old['offSiteAllowanceCents'] === 2800), $this->callback(fn (array $new) => $new['offSiteAllowanceCents'] === null));
+
+        $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 4, null, 'user1', null, false, false);
     }
 }

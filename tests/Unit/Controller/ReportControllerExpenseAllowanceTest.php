@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\WorkTime\Tests\Unit\Controller;
+
+use OCA\WorkTime\Controller\ReportController;
+use OCA\WorkTime\Db\AbsenceMapper;
+use OCA\WorkTime\Db\Employee;
+use OCA\WorkTime\Db\TimeEntry;
+use OCA\WorkTime\Db\TimeEntryMapper;
+use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\Service\AbsenceService;
+use OCA\WorkTime\Service\EmployeeService;
+use OCA\WorkTime\Service\ExpenseAllowanceService;
+use OCA\WorkTime\Service\HolidayService;
+use OCA\WorkTime\Service\OvertimeCalculationService;
+use OCA\WorkTime\Service\OvertimePayoutService;
+use OCA\WorkTime\Service\PdfService;
+use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\ProjectService;
+use OCA\WorkTime\Service\TimeEntryService;
+use OCA\WorkTime\Service\UserTimeZone;
+use OCA\WorkTime\Service\WorkScheduleService;
+use OCA\WorkTime\Service\YearlyCarryoverService;
+use OCP\IL10N;
+use OCP\IRequest;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+
+class ReportControllerExpenseAllowanceTest extends TestCase {
+
+    private const SUMMARY = ['days' => 2, 'amount' => 56.0];
+
+    private array $entries;
+    private PdfService&MockObject $pdf;
+    private OvertimeCalculationService&MockObject $overtime;
+
+    private function controller(): ReportController {
+        $this->entries = [new TimeEntry()];
+        $employee = new Employee();
+        $employee->setId(7);
+        $employee->setFederalState('NW');
+        $employee->setFirstName('Lea');
+        $employee->setLastName('Lang');
+
+        $employees = $this->createMock(EmployeeService::class);
+        $employees->method('find')->willReturn($employee);
+        $timeEntries = $this->createMock(TimeEntryService::class);
+        $timeEntries->method('findByEmployeeAndMonth')->willReturn($this->entries);
+        $timeEntries->method('findByEmployeeAndDateRange')->willReturn($this->entries);
+        $permissions = $this->createMock(PermissionService::class);
+        $permissions->method('canViewEmployee')->willReturn(true);
+        $this->overtime = $this->createMock(OvertimeCalculationService::class);
+        $this->overtime->method('getMonthlyStats')->willReturn(['actualMinutes' => 60]);
+        $this->overtime->method('getRangeStats')->willReturn(['actualMinutes' => 60]);
+        $this->pdf = $this->createMock(PdfService::class);
+        $allowance = $this->createMock(ExpenseAllowanceService::class);
+        $allowance->method('summarize')->with($this->entries)->willReturn(self::SUMMARY);
+        $l = $this->createMock(IL10N::class);
+        $l->method('t')->willReturnArgument(0);
+        $tz = $this->createMock(UserTimeZone::class);
+        $tz->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
+
+        return new ReportController(
+            $this->createMock(IRequest::class),
+            'lea',
+            $timeEntries,
+            $this->createMock(TimeEntryMapper::class),
+            $this->createMock(AbsenceMapper::class),
+            $this->createMock(AbsenceService::class),
+            $employees,
+            $this->createMock(HolidayService::class),
+            $permissions,
+            $this->pdf,
+            $this->createMock(WorkScheduleService::class),
+            $this->createMock(YearlyCarryoverService::class),
+            $this->createMock(OvertimePayoutService::class),
+            $this->overtime,
+            $this->createMock(ProjectService::class),
+            $l,
+            $tz,
+            $this->createMock(EntitlementService::class),
+            $allowance,
+        );
+    }
+
+    public function testMonthlyReportCarriesTheAllowance(): void {
+        $response = $this->controller()->monthly(7, 2026, 11);
+
+        $this->assertSame(self::SUMMARY, $response->getData()['statistics']['expenseAllowance']);
+    }
+
+    public function testMonthPdfReceivesTheAllowance(): void {
+        $controller = $this->controller();
+        $this->pdf->expects($this->once())->method('generateMonthlyReport')
+            ->with($this->anything(), 2026, 11, $this->entries, $this->anything(), $this->anything(), $this->callback(fn (array $s) => $s['expenseAllowance'] === self::SUMMARY))
+            ->willReturn('%PDF');
+
+        $controller->pdf(7, 2026, 11);
+    }
+
+    public function testRangePdfReceivesTheAllowance(): void {
+        $controller = $this->controller();
+        $this->pdf->expects($this->once())->method('generateRangeReport')
+            ->with($this->anything(), $this->anything(), $this->anything(), $this->entries, $this->anything(), $this->anything(), $this->callback(fn (array $s) => $s['expenseAllowance'] === self::SUMMARY))
+            ->willReturn('%PDF');
+
+        $controller->pdfRange(7, '2026-11-20', '2026-12-05');
+    }
+}

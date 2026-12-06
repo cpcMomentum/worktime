@@ -51,6 +51,7 @@ class ArchiveLanguageTest extends TestCase {
             $this->createMock(PdfService::class),
             $factory,
             $config,
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
         $method = new ReflectionMethod(ArchiveService::class, 'archiveL10n');
         $method->setAccessible(true);
