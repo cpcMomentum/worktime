@@ -1,8 +1,8 @@
-import { n as e, r as t, t as n } from "./rolldown-runtime-QGRDbDUS.chunk.mjs";
-import { $ as r, $n as i, Bt as a, Cr as o, Dr as s, Dt as c, F as l, Fr as u, Ht as d, Jn as f, L as p, Lr as m, Nn as h, Nr as g, Ot as _, Qn as v, S as y, Tr as b, U as x, Ut as S, V as C, Yn as w, _n as T, _r as E, ai as D, ar as O, cn as k, d as ee, ei as te, er as A, fr as j, gn as ne, hn as re, hr as ie, i as M, ir as ae, mn as oe, mr as se, n as ce, ni as N, nn as le, nr as P, nt as ue, oi as F, qn as I, qr as L, ri as de, rr as fe, sr as pe, t as me, tr as R, u as he, un as ge, ur as z, ut as _e, xr as B, y as ve, yr as ye, yt as be } from "./NcActionRouter-Ca-mCYkz.chunk.mjs";
-import { a as xe, c as Se, d as Ce, l as we, o as Te, s as Ee, t as De, u as Oe } from "./NcAvatar-BhvDOBni.chunk.mjs";
-import { n as ke, r as Ae, t as je } from "./lib-yRjs9Rx9.chunk.mjs";
-import { t as Me } from "./public-DCNW_wOS.chunk.mjs";
+import { n as e, r as t, t as n } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
+import { $ as r, $n as i, Bt as a, Cr as o, Dr as s, Dt as c, F as l, Fr as u, Ht as d, Jn as f, L as p, Lr as m, Nn as h, Nr as g, Ot as _, Qn as v, S as y, Tr as b, U as x, Ut as S, V as C, Yn as w, _n as T, _r as E, ai as D, ar as O, cn as k, d as ee, ei as te, er as A, fr as j, gn as ne, hn as re, hr as ie, i as M, ir as ae, mn as oe, mr as se, n as ce, ni as N, nn as le, nr as P, nt as ue, oi as F, qn as I, qr as L, ri as de, rr as fe, sr as pe, t as me, tr as R, u as he, un as ge, ur as z, ut as _e, xr as B, y as ve, yr as ye, yt as be } from "./NcActionRouter-BqxFuU4W.chunk.mjs";
+import { a as xe, c as Se, f as Ce, l as we, o as Te, s as Ee, t as De, u as Oe } from "./NcAvatar-25hb1wWR.chunk.mjs";
+import { n as ke, r as Ae, t as je } from "./lib-BXma5zmE.chunk.mjs";
+import { t as Me } from "./public-B8r45xz2.chunk.mjs";
 // node_modules/mdast-util-to-string/lib/index.js
 var Ne = {};
 function Pe(e, t) {
@@ -2025,7 +2025,7 @@ function Ar(e) {
 }
 // node_modules/micromark-factory-space/index.js
 function Z(e, t, n, r) {
-	let i = r ? r - 1 : Infinity, a = 0;
+	let i = r ? r - 1 : 1e400, a = 0;
 	return o;
 	function o(r) {
 		return X(r) ? (e.enter(n), s(r)) : t(r);
@@ -2634,23 +2634,23 @@ var gi = class {
 		return this.setCursor(0), this.right.pop();
 	}
 	slice(e, t) {
-		let n = t ?? Infinity;
+		let n = t ?? 1e400;
 		return n < this.left.length ? this.left.slice(e, n) : e > this.left.length ? this.right.slice(this.right.length - n + this.left.length, this.right.length - e + this.left.length).reverse() : this.left.slice(e).concat(this.right.slice(this.right.length - n + this.left.length).reverse());
 	}
 	splice(e, t, n) {
 		let r = t || 0;
 		this.setCursor(Math.trunc(e));
-		let i = this.right.splice(this.right.length - r, Infinity);
+		let i = this.right.splice(this.right.length - r, 1e400);
 		return n && _i(this.left, n), i.reverse();
 	}
 	pop() {
-		return this.setCursor(Infinity), this.left.pop();
+		return this.setCursor(1e400), this.left.pop();
 	}
 	push(e) {
-		this.setCursor(Infinity), this.left.push(e);
+		this.setCursor(1e400), this.left.push(e);
 	}
 	pushMany(e) {
-		this.setCursor(Infinity), _i(this.left, e);
+		this.setCursor(1e400), _i(this.left, e);
 	}
 	unshift(e) {
 		this.setCursor(0), this.right.push(e);
@@ -2661,10 +2661,10 @@ var gi = class {
 	setCursor(e) {
 		if (!(e === this.left.length || e > this.left.length && this.right.length === 0 || e < 0 && this.left.length === 0)) {
 			if (e < this.left.length) {
-				let t = this.left.splice(e, Infinity);
+				let t = this.left.splice(e, 1e400);
 				_i(this.right, t.reverse());
 			} else {
-				let t = this.right.splice(this.left.length + this.right.length - e, Infinity);
+				let t = this.right.splice(this.left.length + this.right.length - e, 1e400);
 				_i(this.left, t.reverse());
 			}
 		}
@@ -2688,7 +2688,7 @@ function vi(e) {
 			i && (r[1].end = { ...u.get(i)[1].start }, s = u.slice(i, n), s.unshift(r), u.splice(i, n - i + 1, s));
 		}
 	}
-	return pr(e, 0, Infinity, u.slice(0)), !l;
+	return pr(e, 0, 1e400, u.slice(0)), !l;
 }
 function yi(e, t) {
 	let n = e.get(t)[1], r = e.get(t)[2], i = t - 1, a = [], o = n._tokenizer;
@@ -2750,7 +2750,7 @@ function wi(e, t, n) {
 }
 // node_modules/micromark-factory-destination/index.js
 function Ti(e, t, n, r, i, a, o, s, c) {
-	let l = c || Infinity, u = 0;
+	let l = c || 1e400, u = 0;
 	return d;
 	function d(t) {
 		return t === 60 ? (e.enter(r), e.enter(i), e.enter(a), e.consume(t), e.exit(a), f) : t === null || t === 32 || t === 41 || Cr(t) ? n(t) : (e.enter(r), e.enter(o), e.enter(s), e.enter("chunkString", { contentType: "string" }), h(t));
@@ -4475,11 +4475,7 @@ function $a(e, t) {
 function eo(e, t) {
 	let n;
 	for (n in t) if (Ya.call(t, n)) switch (n) {
-		case "canContainEols": {
-			let r = t[n];
-			r && e[n].push(...r);
-			break;
-		}
+		case "canContainEols":
 		case "transforms": {
 			let r = t[n];
 			r && e[n].push(...r);
@@ -5557,7 +5553,7 @@ var xs = (function(e) {
 			let r = t.call(e, ...n);
 			typeof r == "function" && this.transformers.use(r);
 		}
-		return this.frozen = !0, this.freezeIndex = Infinity, this;
+		return this.frozen = !0, this.freezeIndex = 1e400, this;
 	}
 	parse(e) {
 		this.freeze();
@@ -5635,10 +5631,7 @@ var xs = (function(e) {
 		function o(e) {
 			let t = -1;
 			if (e != null) {
-				if (Array.isArray(e)) for (; ++t < e.length;) {
-					let n = e[t];
-					i(n);
-				}
+				if (Array.isArray(e)) for (; ++t < e.length;) i(e[t]);
 				else throw TypeError("Expected a list of plugins, not `" + e + "`");
 			}
 		}
@@ -5759,7 +5752,7 @@ var Vs = [
 			250,
 			550,
 			650,
-			Infinity
+			1e400
 		].findIndex((e) => d.value < e)), he = v(() => {
 			if (me.value === 0) return { display: "none" };
 			let e = me.value;
@@ -7325,7 +7318,7 @@ function Zu(e, t, n) {
 	return t;
 }
 function Qu(e, t, n, r) {
-	let i = r ? r - 1 : Infinity, a = 0;
+	let i = r ? r - 1 : 1e400, a = 0;
 	return o;
 	function o(r) {
 		return ac(r) ? (e.enter(n), s(r)) : t(r);
@@ -7995,7 +7988,7 @@ var Pd = function() {
 	"tel"
 ], Id = L(null);
 async function Ld() {
-	Id.value = (await import("./rehype-highlight-DsxvfLSc.chunk.mjs")).default;
+	Id.value = (await import("./rehype-highlight-ELVrcjDH.chunk.mjs")).default;
 }
 var Rd = /* @__PURE__ */ T({
 	name: "NcRichText",

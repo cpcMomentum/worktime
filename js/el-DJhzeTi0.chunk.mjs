@@ -94,12 +94,7 @@ var i = {
 		defaultWidth: "full"
 	})
 }, s = {
-	lastWeek: (e) => {
-		switch (e.getDay()) {
-			case 6: return "'το προηγούμενο' eeee 'στις' p";
-			default: return "'την προηγούμενη' eeee 'στις' p";
-		}
-	},
+	lastWeek: (e) => e.getDay() === 6 ? "'το προηγούμενο' eeee 'στις' p" : "'την προηγούμενη' eeee 'στις' p",
 	yesterday: "'χθες στις' p",
 	today: "'σήμερα στις' p",
 	tomorrow: "'αύριο στις' p",

@@ -78,9 +78,9 @@ function u(t, n, r, i) {
 				if (t.children && i[0] !== "skip") {
 					let e = (a ? -1 : t.children.length) + m, r = [...n, t];
 					for (; e > -1 && e < t.children.length;) {
-						let n = t.children[e], i = h(n, e, r)();
-						if (i[0] === !1) return i;
-						e = typeof i[1] == "number" ? i[1] : e + m;
+						let n = h(t.children[e], e, r)();
+						if (n[0] === !1) return n;
+						e = typeof n[1] == "number" ? n[1] : e + m;
 					}
 				}
 			}
