@@ -1,4 +1,4 @@
-import { f as e } from "./NcActionRouter-BqxFuU4W.chunk.mjs";
+import { f as e } from "./NcActionRouter-CkzeaVz9.chunk.mjs";
 // node_modules/@nextcloud/sharing/dist/public.js
 function t() {
 	return e("files_sharing", "isPublic", null) ?? document.querySelector("input#isPublic[type=\"hidden\"][name=\"isPublic\"][value=\"1\"]") !== null;
