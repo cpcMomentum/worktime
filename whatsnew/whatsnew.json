@@ -1,4 +1,102 @@
 {
+	"0.28.0": [
+		{
+			"title": {
+				"de": "Monatsabschluss durch Mitarbeitende",
+				"en": "Month closing by employees",
+				"cs": "Uzávěrka měsíce zaměstnanci"
+			},
+			"text": {
+				"de": "Neben der Genehmigung durch Vorgesetzte gibt es jetzt den Selbstabschluss: Mitarbeitende schließen ihren Monat ab dem letzten Tag selbst ab, danach ist er gesperrt. Wieder öffnen können nur HR und Admins, mit Begründung.",
+				"en": "Besides approval by managers, there is now self-closing: employees close their month themselves from its last day, after which it is locked. Only HR and admins can reopen it, with a reason.",
+				"cs": "Vedle schvalování nadřízenými je nyní k dispozici samostatná uzávěrka: zaměstnanci uzavřou svůj měsíc sami od jeho posledního dne, poté je uzamčen. Znovu jej mohou otevřít jen HR a administrátoři, s odůvodněním."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Verwaltung › Genehmigung",
+				"en": "Management › Approval",
+				"cs": "Správa › Schválení"
+			},
+			"plus": true,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Projektbudget und Spesen",
+				"en": "Project budget and expenses",
+				"cs": "Rozpočet projektu a výdaje"
+			},
+			"text": {
+				"de": "Projekte bekommen ein Budget in Stunden oder Euro, Stundensätze je Mitarbeitendem und eine Projektleitung. Verbrauch und Rest sehen HR, Admins und die Projektleitung je Projekt, bei 80 % und 100 % kommt eine Benachrichtigung. Dazu eine Spesenpauschale je Tag für Arbeit außer Haus.",
+				"en": "Projects get a budget in hours or euros, hourly rates per employee and a project lead. HR, admins and the project lead see usage and the remainder per project, with a notification at 80% and 100%. Plus a daily expense allowance for work off-site.",
+				"cs": "Projekty dostávají rozpočet v hodinách nebo eurech, hodinové sazby pro jednotlivé zaměstnance a vedoucího projektu. HR, administrátoři a vedoucí projektu vidí čerpání a zbytek pro každý projekt, při 80 % a 100 % přijde upozornění. K tomu denní paušální náhrada za práci mimo pracoviště."
+			},
+			"icon": "chart-bar",
+			"where": {
+				"de": "Auswertung › Budgets",
+				"en": "Evaluation › Budgets",
+				"cs": "Vyhodnocení › Rozpočty"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Abwesenheiten im Projekt-Export",
+				"en": "Absences in the project export",
+				"cs": "Nepřítomnosti v exportu projektu"
+			},
+			"text": {
+				"de": "Der Projekt-Export (CSV und PDF) lässt sich um die genehmigten Abwesenheiten ergänzen, mit denselben Stunden wie in der App.",
+				"en": "The project export (CSV and PDF) can now include approved absences, with the same hours as in the app.",
+				"cs": "Export projektu (CSV a PDF) lze nyní doplnit o schválené nepřítomnosti se stejnými hodinami jako v aplikaci."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Auswertung › Projekte",
+				"en": "Evaluation › Projects",
+				"cs": "Vyhodnocení › Projekty"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Abteilungsfilter im Team",
+				"en": "Department filter in the team view",
+				"cs": "Filtr oddělení v přehledu týmu"
+			},
+			"text": {
+				"de": "Die Team-Abwesenheitsübersicht lässt sich jetzt nach Abteilung filtern.",
+				"en": "The team absence overview can now be filtered by department.",
+				"cs": "Přehled nepřítomností týmu lze nyní filtrovat podle oddělení."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Team",
+				"en": "Team",
+				"cs": "Tým"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Archivierte Monats-PDFs rechnen jetzt wie die App",
+				"en": "Archived monthly PDFs now calculate like the app",
+				"cs": "Archivované měsíční PDF nyní počítají stejně jako aplikace"
+			},
+			"text": {
+				"de": "Bisher konnte das beim Genehmigen oder Abschließen archivierte PDF bei Eintritt oder Austritt mitten im Monat und bei halben Abwesenheitstagen andere Soll- und Überstundenwerte zeigen als die App. Neu archivierte Monate stimmen jetzt. Bereits archivierte PDFs bleiben unverändert; maßgeblich sind die Werte in der App.",
+				"en": "Until now, the PDF archived on approval or closing could show different target and overtime values than the app for an entry or exit in the middle of a month and for half-day absences. Newly archived months are now correct. PDFs that were already archived stay unchanged; the values in the app are authoritative.",
+				"cs": "Dosud mohl PDF archivovaný při schválení nebo uzávěrce u nástupu nebo odchodu v polovině měsíce a u půldenních nepřítomností ukazovat jiné hodnoty fondu a přesčasů než aplikace. Nově archivované měsíce jsou nyní správně. Již archivované PDF zůstávají beze změny; rozhodující jsou hodnoty v aplikaci."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Genehmigungen › Genehmigen",
+				"en": "Approvals › Approve",
+				"cs": "Schválení › Schválit"
+			},
+			"plus": false
+		}
+	],
 	"0.27.1": [
 		{
 			"title": {
