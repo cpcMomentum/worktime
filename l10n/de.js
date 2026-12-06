@@ -998,6 +998,11 @@ OC.L10N.register(
     "Außer Haus: {days}, Spesen {amount}" : "Außer Haus: {days}, Spesen {amount}",
     "Die Spesenpauschale muss ein Betrag zwischen 0 und %s Euro sein." : "Die Spesenpauschale muss ein Betrag zwischen 0 und %s Euro sein.",
     "Tage außer Haus:" : "Tage außer Haus:",
-    "Spesen (Euro):" : "Spesen (Euro):"
+    "Spesen (Euro):" : "Spesen (Euro):",
+    "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.",
+    "WerkPlus verlängern" : "WerkPlus verlängern",
+    "Monatsabschluss durch Mitarbeitende" : "Monatsabschluss durch Mitarbeitende",
+    "Projektbudget und Spesen" : "Projektbudget und Spesen",
+    "Abwesenheiten im Projekt-Export" : "Abwesenheiten im Projekt-Export"
 },
 "nplurals=2; plural=(n != 1);");

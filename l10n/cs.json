@@ -1004,7 +1004,12 @@
 		"Außer Haus: {days}, Spesen {amount}": "Mimo pracoviště: {days}, náhrady {amount}",
 		"Die Spesenpauschale muss ein Betrag zwischen 0 und %s Euro sein.": "Paušální náhrada musí být částka mezi 0 a %s eury.",
 		"Tage außer Haus:": "Dny mimo pracoviště:",
-		"Spesen (Euro):": "Náhrady (eura):"
+		"Spesen (Euro):": "Náhrady (eura):",
+		"WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.": "WerkPlus už pro tento Nextcloud není aktivní. %s jsou nyní vypnuté, vaše uložená data zůstávají zachována.",
+		"WerkPlus verlängern": "Prodloužit WerkPlus",
+		"Monatsabschluss durch Mitarbeitende": "Uzávěrka měsíce zaměstnanci",
+		"Projektbudget und Spesen": "Rozpočet projektu a výdaje",
+		"Abwesenheiten im Projekt-Export": "Nepřítomnosti v exportu projektu"
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

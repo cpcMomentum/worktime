@@ -1003,7 +1003,12 @@
 		"Außer Haus: {days}, Spesen {amount}": "Off-site: {days}, expenses {amount}",
 		"Die Spesenpauschale muss ein Betrag zwischen 0 und %s Euro sein.": "The expense allowance must be an amount between 0 and %s euros.",
 		"Tage außer Haus:": "Off-site days:",
-		"Spesen (Euro):": "Expenses (euros):"
+		"Spesen (Euro):": "Expenses (euros):",
+		"WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.": "WerkPlus is no longer active for this Nextcloud. %s are now off; your saved data is kept.",
+		"WerkPlus verlängern": "Renew WerkPlus",
+		"Monatsabschluss durch Mitarbeitende": "Month closing by employees",
+		"Projektbudget und Spesen": "Project budget and expenses",
+		"Abwesenheiten im Projekt-Export": "Absences in the project export"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
