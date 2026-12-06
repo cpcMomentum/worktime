@@ -219,6 +219,21 @@
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
                     </p>
                 </div>
+                <div class="form-group">
+                    <label for="expenseAllowance">{{ t('worktime', 'Spesenpauschale je Tag außer Haus (Euro)') }} <InfoIcon>{{ t('worktime', 'Mitarbeitende markieren Buchungen als „außer Haus“. Je Tag zählt höchstens eine Pauschale. Sie erscheint in der Monatsübersicht und im Monats-PDF. Eine Änderung gilt nur für neue Markierungen.') }}</InfoIcon></label>
+                    <input id="expenseAllowance"
+                        v-model="settings.expense_allowance"
+                        type="number"
+                        min="0"
+                        max="10000"
+                        step="0.01"
+                        class="input-field input-small"
+                        :disabled="!projectBudgetLicensed"
+                        @change="saveSetting('expense_allowance')">
+                    <p v-if="!projectBudgetLicensed" class="help-text">
+                        {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                    </p>
+                </div>
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
@@ -226,10 +241,22 @@
                 id="sec-genehmigung" :name="t('worktime', 'Genehmigung')"
                 :description="t('worktime', 'Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden.')">
                 <div class="form-group">
-                    <NcCheckboxRadioSwitch v-model="settings.approval_required"
-                        @update:model-value="confirmApprovalToggle">
-                        {{ t('worktime', 'Genehmigung erforderlich') }} <InfoIcon>{{ t('worktime', 'Wenn aktiv, durchlaufen Zeiteinträge einen Freigabe-Workflow: Mitarbeitende reichen den Monat ein, Vorgesetzte genehmigen ihn. Ist die Option deaktiviert, entfällt dieser Schritt und die erfassten Zeiten gelten direkt. Die Stundenberechnung ist in beiden Fällen gleich.') }}</InfoIcon>
+                    <NcCheckboxRadioSwitch :model-value="approvalMode" value="off" name="approval-mode" type="radio"
+                        @update:model-value="selectApprovalMode">
+                        {{ t('worktime', 'Aus') }}
                     </NcCheckboxRadioSwitch>
+                    <NcCheckboxRadioSwitch :model-value="approvalMode" value="approval" name="approval-mode" type="radio"
+                        @update:model-value="selectApprovalMode">
+                        {{ t('worktime', 'Genehmigung durch Vorgesetzte') }} <InfoIcon>{{ t('worktime', 'Mitarbeitende reichen den Monat ein, Vorgesetzte genehmigen ihn. Ohne diese Option entfällt der Schritt und die erfassten Zeiten gelten direkt. Die Stundenberechnung ist in beiden Fällen gleich.') }}</InfoIcon>
+                    </NcCheckboxRadioSwitch>
+                    <NcCheckboxRadioSwitch :model-value="approvalMode" value="self_close" name="approval-mode" type="radio"
+                        :disabled="!monthCloseLicensed"
+                        @update:model-value="selectApprovalMode">
+                        {{ t('worktime', 'Selbstabschluss durch Mitarbeitende (WerkPlus)') }} <InfoIcon>{{ t('worktime', 'Mitarbeitende schließen ihren Monat ab dem letzten Tag selbst ab. Danach ist der Monat gesperrt. HR und Admins können ihn mit Begründung wieder öffnen.') }}</InfoIcon>
+                    </NcCheckboxRadioSwitch>
+                    <p v-if="!monthCloseLicensed" class="help-text">
+                        {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                    </p>
                 </div>
             </SettingsCard>
 
@@ -963,6 +990,7 @@ export default {
         return {
             loading: false,
             settings: {},
+            approvalMode: 'off',
             activeSection: null,
             holidayYear: getCurrentYear(),
             showEmployeeForm: false,
@@ -1022,7 +1050,7 @@ export default {
         }
     },
     computed: {
-        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed']),
+        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed', 'projectBudgetLicensed']),
         archiveFailedJobs() {
             return (this.archiveStatus.jobs || []).filter(j => j.status === 'failed')
         },
@@ -1283,6 +1311,7 @@ export default {
                     require_description: settings.require_description === '1',
                     allow_future_entries: settings.allow_future_entries === '1',
                     approval_required: settings.approval_required === '1',
+                    month_self_close: settings.month_self_close === '1',
                     punch_only: settings.punch_only === '1',
                     // #625/#626: Teiltages-Absenzen- und Notarbeit-Schalter.
                     hourly_sick_enabled: settings.hourly_sick_enabled === '1',
@@ -1292,6 +1321,7 @@ export default {
                     christmas_eve_half_day: this.specialDayMode(settings.christmas_eve_half_day),
                     new_years_eve_half_day: this.specialDayMode(settings.new_years_eve_half_day),
                 }
+                this.approvalMode = this.deriveApprovalMode()
             } catch (error) {
                 console.error('Failed to load settings:', error)
             } finally {
@@ -1300,7 +1330,7 @@ export default {
         },
         async saveSetting(key) {
             try {
-                await SettingsService.update(key, String(this.settings[key]))
+                await SettingsService.update(key, String(this.settings[key] ?? ''))
                 showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
             } catch (error) {
                 showErrorMessage(error.message)
@@ -1321,11 +1351,21 @@ export default {
             if (value === 'half' || value === '1') return 'half'
             return 'none'
         },
-        confirmApprovalToggle(newValue) {
-            const title = newValue
+        deriveApprovalMode() {
+            if (this.settings.month_self_close && this.monthCloseLicensed) return 'self_close'
+            return this.settings.approval_required ? 'approval' : 'off'
+        },
+        selectApprovalMode(mode) {
+            if (mode === this.approvalMode) return
+            if (mode === 'self_close') {
+                this.applyApprovalMode(mode)
+                return
+            }
+            const enable = mode === 'approval'
+            const title = enable
                 ? this.t('worktime', 'Genehmigung aktivieren')
                 : this.t('worktime', 'Genehmigung deaktivieren')
-            const message = newValue
+            const message = enable
                 ? this.t('worktime', 'Ab jetzt müssen Zeiten eingereicht und durch Vorgesetzte freigegeben werden.')
                 : this.t('worktime', 'Der Freigabe-Schritt entfällt für alle Mitarbeitenden. Erfasste Zeiten gelten dann direkt. Bereits genehmigte Einträge bleiben gesperrt und können im Aus-Modus nicht mehr aufgemacht werden.')
 
@@ -1336,23 +1376,48 @@ export default {
                     {
                         label: this.t('worktime', 'Abbrechen'),
                         variant: 'secondary',
-                        callback: () => {
-                            this.settings.approval_required = !newValue
-                        },
+                        callback: () => {},
                     },
                     {
                         label: this.t('worktime', 'Fortfahren'),
                         variant: 'primary',
                         callback: () => {
-                            this.saveSettingBool('approval_required')
+                            this.applyApprovalMode(mode)
                         },
                     },
                 ])
                 .build()
 
-            dialog.show().catch(() => {
-                this.settings.approval_required = !newValue
-            })
+            dialog.show().catch(() => {})
+        },
+        async applyApprovalMode(mode) {
+            const previous = {
+                mode: this.approvalMode,
+                approval: this.settings.approval_required,
+                selfClose: this.settings.month_self_close,
+            }
+            this.approvalMode = mode
+            try {
+                if (mode === 'self_close') {
+                    this.settings.month_self_close = true
+                    await SettingsService.update('month_self_close', '1')
+                } else {
+                    this.settings.month_self_close = false
+                    this.settings.approval_required = mode === 'approval'
+                    await SettingsService.updateMultiple({
+                        month_self_close: '0',
+                        approval_required: mode === 'approval' ? '1' : '0',
+                    })
+                }
+                await usePermissionsStore().fetchPermissions()
+                usePermissionsStore().setApprovalRequired(this.settings.approval_required && !usePermissionsStore().monthCloseActive)
+                showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
+            } catch (error) {
+                this.approvalMode = previous.mode
+                this.settings.approval_required = previous.approval
+                this.settings.month_self_close = previous.selfClose
+                showErrorMessage(error.message)
+            }
         },
         generateHolidays() {
             const dialog = new DialogBuilder()

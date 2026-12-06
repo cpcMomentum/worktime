@@ -7,7 +7,10 @@ namespace OCA\WorkTime\Tests\Unit\Notification;
 use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\ActivePunchMapper;
+use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Notification\Notifier;
+use OCP\Notification\AlreadyProcessedException;
+use OCP\Notification\IAction;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
@@ -42,6 +45,7 @@ class NotifierTest extends TestCase {
             $this->createMock(IURLGenerator::class),
             $l10nFactory,
             $this->activePunchMapper,
+            $this->createMock(EntitlementService::class),
         );
         $this->formatMonthYear = new ReflectionMethod(Notifier::class, 'formatMonthYear');
         $this->formatMonthYear->setAccessible(true);
@@ -170,7 +174,7 @@ class NotifierTest extends TestCase {
         $l10nFactory = $this->createMock(IFactory::class);
         $l10nFactory->method('get')->willReturn($l10n);
 
-        $notifier = new Notifier($urlGenerator, $l10nFactory, $this->createMock(ActivePunchMapper::class));
+        $notifier = new Notifier($urlGenerator, $l10nFactory, $this->createMock(ActivePunchMapper::class), $this->createMock(EntitlementService::class));
 
         $notification = $this->createMock(INotification::class);
         $notification->method('getApp')->willReturn(Application::APP_ID);
@@ -250,7 +254,7 @@ class NotifierTest extends TestCase {
         );
         $l10nFactory = $this->createMock(IFactory::class);
         $l10nFactory->method('get')->willReturn($l10n);
-        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper);
+        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper, $this->createMock(EntitlementService::class));
 
         $subject = null;
         $notification = $this->createMock(INotification::class);
@@ -293,7 +297,7 @@ class NotifierTest extends TestCase {
         );
         $l10nFactory = $this->createMock(IFactory::class);
         $l10nFactory->method('get')->willReturn($l10n);
-        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper);
+        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper, $this->createMock(EntitlementService::class));
 
         $rendered = null;
         $notification = $this->createMock(INotification::class);
@@ -324,5 +328,63 @@ class NotifierTest extends TestCase {
             'Deine Zeiteinträge für ',
             $this->renderSubject('time_entries_rejected', ['month' => 10, 'year' => 2026])
         );
+    }
+
+    private function endNotifier(string $tier): Notifier {
+        $l10n = $this->createMock(IL10N::class);
+        $l10n->method('t')->willReturnCallback(static fn (string $text, array $p = []): string => vsprintf($text, $p));
+        $l10nFactory = $this->createMock(IFactory::class);
+        $l10nFactory->method('get')->willReturn($l10n);
+        $urls = $this->createMock(IURLGenerator::class);
+        $urls->method('getAbsoluteURL')->willReturnArgument(0);
+        $urls->method('imagePath')->willReturn('/apps/worktime/img/app-dark.svg');
+        $entitlement = $this->createMock(EntitlementService::class);
+        $entitlement->method('tier')->willReturn($tier);
+        return new Notifier($urls, $l10nFactory, $this->activePunchMapper, $entitlement);
+    }
+
+    public function testWerkPlusEndNamesTheGatedFeaturesAndOffersRenewal(): void {
+        $notification = $this->createMock(INotification::class);
+        $notification->method('getApp')->willReturn(Application::APP_ID);
+        $notification->method('getSubject')->willReturn(Notifier::SUBJECT_WERKPLUS_END);
+        $notification->method('getSubjectParameters')->willReturn(['until' => 1796134323]);
+        $notification->method('setIcon')->willReturnSelf();
+        $action = $this->createMock(IAction::class);
+        $action->method('setLabel')->willReturnSelf();
+        $action->expects($this->once())->method('setParsedLabel')->with('WerkPlus verlängern')->willReturnSelf();
+        $action->method('setPrimary')->willReturnSelf();
+        $action->expects($this->once())->method('setLink')->with('https://werkwolke.de/preis?app=worktime', IAction::TYPE_WEB)->willReturnSelf();
+        $notification->method('createAction')->willReturn($action);
+        $notification->expects($this->once())->method('addParsedAction')->with($action)->willReturnSelf();
+        $notification->expects($this->once())->method('setParsedSubject')
+            ->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. Zeiterfassung nur über die Stempeluhr, Monatsabschluss durch Mitarbeitende, Projektbudget und Spesen, Abwesenheiten im Projekt-Export sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
+            ->willReturnSelf();
+
+        $this->endNotifier('free')->prepare($notification, 'de');
+    }
+
+    public function testWerkPlusEndIsOutdatedOnceWerkPlusIsActiveAgain(): void {
+        $notification = $this->createMock(INotification::class);
+        $notification->method('getApp')->willReturn(Application::APP_ID);
+        $notification->method('getSubject')->willReturn(Notifier::SUBJECT_WERKPLUS_END);
+        $this->expectException(AlreadyProcessedException::class);
+
+        $this->endNotifier('werkplus')->prepare($notification, 'de');
+    }
+
+    public function testEveryGatedFlagHasALabel(): void {
+        $l = $this->createMock(IL10N::class);
+        $l->method('t')->willReturnArgument(0);
+
+        foreach (EntitlementService::GATED_FLAGS as $flag) {
+            $this->assertArrayHasKey($flag, Notifier::featureLabels($l));
+        }
+    }
+
+    public function testEndNoticeMatchesTheEnglishContractText(): void {
+        $en = json_decode((string)file_get_contents(__DIR__ . '/../../../l10n/en.json'), true)['translations'];
+
+        $this->assertSame('WerkPlus is no longer active for this Nextcloud. %s are now off; your saved data is kept.', $en['WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.'] ?? null);
+        $this->assertSame('Renew WerkPlus', $en['WerkPlus verlängern'] ?? null);
     }
 }

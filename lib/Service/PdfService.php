@@ -121,7 +121,7 @@ class PdfService {
         $this->addHeader($pdf, $employee, $periodLabel, $startDate);
 
         // Time entries table
-        $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? []);
+        $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? [], $statistics['workingDayValues'] ?? null);
 
         // Absences section
         if (!empty($absences)) {
@@ -151,7 +151,7 @@ class PdfService {
      * @param array{totalMinutes: int, billableMinutes: int} $totals
      * @return string PDF content
      */
-    public function generateProjectEvaluation(string $label, array $entries, array $totals, array $filter = [], ?IL10N $l = null): string {
+    public function generateProjectEvaluation(string $label, array $entries, array $totals, array $filter = [], ?IL10N $l = null, int $absenceMinutes = 0): string {
         $this->useLanguage($l);
         $pdf = new TCPDF('L', 'mm', 'A4', true, 'UTF-8', false);
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Projektauswertung');
@@ -224,6 +224,12 @@ class PdfService {
         $pdf->Cell(20, 7, $this->minutesToHours($totals['totalMinutes']), 1, 0, 'R');
         $pdf->Cell(75, 7, '', 1, 0, 'L');
         $pdf->Ln();
+        if ($absenceMinutes > 0) {
+            $pdf->Cell(172, 7, $this->l->t('Abwesenheit'), 1, 0, 'R');
+            $pdf->Cell(20, 7, $this->minutesToHours($absenceMinutes), 1, 0, 'R');
+            $pdf->Cell(75, 7, '', 1, 0, 'L');
+            $pdf->Ln();
+        }
 
         return $pdf->Output('', 'S');
     }
@@ -235,7 +241,7 @@ class PdfService {
      * @param array<array{name: string, minutes: int}> $rows
      * @return string PDF content
      */
-    public function generateProjectAggregate(string $label, array $rows, int $totalMinutes, array $filter = [], ?IL10N $l = null): string {
+    public function generateProjectAggregate(string $label, array $rows, int $totalMinutes, array $filter = [], ?IL10N $l = null, bool $withAbsence = false): string {
         $this->useLanguage($l);
         $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Projektauswertung');
@@ -263,28 +269,41 @@ class PdfService {
         $this->addFilterContext($pdf, $filter);
         $pdf->Ln(4);
 
-        // Portrait A4 content width ~180mm: 110 + 35 + 35
+        // Portrait A4 content width ~180mm: 110 + 35 + 35 (with absence column 80 + 35 + 30 + 35)
+        $nameWidth = $withAbsence ? 80 : 110;
+        $shareWidth = $withAbsence ? 30 : 35;
         $total = max(1, $totalMinutes);
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
         $pdf->SetFillColor(240, 240, 240);
-        $pdf->Cell(110, 7, $this->l->t('Mitarbeiter'), 1, 0, 'L', true);
+        $pdf->Cell($nameWidth, 7, $this->l->t('Mitarbeiter'), 1, 0, 'L', true);
         $pdf->Cell(35, 7, $this->l->t('Stunden'), 1, 0, 'R', true);
-        $pdf->Cell(35, 7, $this->l->t('Anteil'), 1, 0, 'R', true);
+        $pdf->Cell($shareWidth, 7, $this->l->t('Anteil'), 1, 0, 'R', true);
+        if ($withAbsence) {
+            $pdf->Cell(35, 7, $this->l->t('Abwesenheit'), 1, 0, 'R', true);
+        }
         $pdf->Ln();
 
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
+        $absenceTotal = 0;
         foreach ($rows as $row) {
             $pct = round($row['minutes'] / $total * 100);
-            $pdf->Cell(110, 6, $this->truncate($row['name'], 110), 1, 0, 'L');
+            $pdf->Cell($nameWidth, 6, $this->truncate($row['name'], $nameWidth), 1, 0, 'L');
             $pdf->Cell(35, 6, $this->minutesToHours($row['minutes']), 1, 0, 'R');
-            $pdf->Cell(35, 6, $pct . ' %', 1, 0, 'R');
+            $pdf->Cell($shareWidth, 6, $pct . ' %', 1, 0, 'R');
+            if ($withAbsence) {
+                $absenceTotal += $row['absenceMinutes'] ?? 0;
+                $pdf->Cell(35, 6, $this->minutesToHours($row['absenceMinutes'] ?? 0), 1, 0, 'R');
+            }
             $pdf->Ln();
         }
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
-        $pdf->Cell(110, 7, $this->l->t('Gesamt'), 1, 0, 'R');
+        $pdf->Cell($nameWidth, 7, $this->l->t('Gesamt'), 1, 0, 'R');
         $pdf->Cell(35, 7, $this->minutesToHours($totalMinutes), 1, 0, 'R');
-        $pdf->Cell(35, 7, '100 %', 1, 0, 'R');
+        $pdf->Cell($shareWidth, 7, '100 %', 1, 0, 'R');
+        if ($withAbsence) {
+            $pdf->Cell(35, 7, $this->minutesToHours($absenceTotal), 1, 0, 'R');
+        }
         $pdf->Ln();
 
         return $pdf->Output('', 'S');
@@ -404,14 +423,14 @@ class PdfService {
     /**
      * Add time entries table
      */
-    private function addTimeEntriesTable(TCPDF $pdf, array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $dayCredits = []): void {
+    private function addTimeEntriesTable(TCPDF $pdf, array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $dayCredits = [], ?array $workingDayValues = null): void {
         // Project id -> name lookup (including inactive projects for historical entries).
         $projectNames = [];
         foreach ($this->projectMapper->findAll() as $project) {
             $projectNames[$project->getId()] = $project->getName();
         }
 
-        $rows = $this->buildDayRowsBetween($timeEntries, $absences, $holidays, $startDate, $endDate, $projectNames, $dayCredits);
+        $rows = $this->buildDayRowsBetween($timeEntries, $absences, $holidays, $startDate, $endDate, $projectNames, $dayCredits, $workingDayValues);
 
         // Table header
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
@@ -476,18 +495,17 @@ class PdfService {
      * @param Holiday[] $holidays
      * @param array<int, string> $projectNames id => name
      * @param array<string, int> $dayCredits Y-m-d => dem Ist gutgeschriebene Minuten (#833)
+     * @param array<string, float>|null $workingDayValues Y-m-d => Arbeitstag-Wert; null = Mo-Fr ohne Feiertag
      * @return list<array{date: string, day: string, start: string, end: string, break: string, work: string, project: string, note: string, fill: bool}>
      */
-    private function buildDayRowsBetween(array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $projectNames, array $dayCredits = []): array {
+    private function buildDayRowsBetween(array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $projectNames, array $dayCredits = [], ?array $workingDayValues = null): array {
         // Holiday lookup
         $holidayDates = [];
         foreach ($holidays as $holiday) {
             $holidayDates[$holiday->getDate()->format('Y-m-d')] = $holiday->getName();
         }
 
-        // Absence lookup per calendar day: expand each absence's start–end range
-        // to individual dates. Rejected/cancelled absences are ignored — they
-        // did not actually happen.
+        // Only working days carry the absence; rejected/cancelled ones did not happen.
         $absencesByDate = [];
         foreach ($absences as $absence) {
             if (in_array($absence->getStatus(), [Absence::STATUS_REJECTED, Absence::STATUS_CANCELLED], true)) {
@@ -496,7 +514,13 @@ class PdfService {
             $cursor = clone $absence->getStartDate();
             $absenceEnd = $absence->getEndDate();
             while ($cursor <= $absenceEnd) {
-                $absencesByDate[$cursor->format('Y-m-d')] = $absence;
+                $key = $cursor->format('Y-m-d');
+                $isAbsenceDay = $workingDayValues !== null
+                    ? ($workingDayValues[$key] ?? 0) > 0
+                    : (int)$cursor->format('N') <= 5 && !isset($holidayDates[$key]);
+                if ($isAbsenceDay) {
+                    $absencesByDate[$key] = $absence;
+                }
                 $cursor->modify('+1 day');
             }
         }
@@ -728,7 +752,7 @@ class PdfService {
      */
     private function addSummary(TCPDF $pdf, Employee $employee, array $statistics, string $workingDaysLabel): void {
         // Keep the whole summary block on one page.
-        $this->ensureSpace($pdf, 48);
+        $this->ensureSpace($pdf, 54);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 8, $this->l->t('Zusammenfassung'), 0, 1);
@@ -758,6 +782,14 @@ class PdfService {
         $pdf->Cell(50, 6, $this->l->t('Ist-Arbeitszeit:'), 0, 0);
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 6, $this->formatMinutes($statistics['actualMinutes']), 0, 1);
+
+        $allowance = $this->expenseAllowanceLine($statistics);
+        if ($allowance !== null) {
+            $pdf->Cell(50, 6, $allowance[0], 0, 0);
+            $pdf->Cell(30, 6, $allowance[1], 0, 0);
+            $pdf->Cell(50, 6, $allowance[2], 0, 0);
+            $pdf->Cell(0, 6, $allowance[3], 0, 1);
+        }
 
         // Overtime
         $pdf->Ln(2);
@@ -825,6 +857,20 @@ class PdfService {
         $pdf->Cell($lineWidth, 5, $this->l->t('Mitarbeiter'), 0, 0, 'C');
         $pdf->Cell($gap, 5, '', 0, 0);
         $pdf->Cell($lineWidth, 5, $this->l->t('Vorgesetzter'), 0, 1, 'C');
+    }
+
+    /** @return string[]|null Labels and values of the expense allowance row, null without WerkPlus or off-site days. */
+    private function expenseAllowanceLine(array $statistics): ?array {
+        $allowance = $statistics['expenseAllowance'] ?? null;
+        if (!is_array($allowance) || ($allowance['days'] ?? 0) < 1) {
+            return null;
+        }
+        return [
+            $this->l->t('Tage außer Haus:'),
+            (string)$allowance['days'],
+            $this->l->t('Spesen (Euro):'),
+            $this->fmt->number((float)$allowance['amount'], 2),
+        ];
     }
 
     /** Half holidays make day counts fractional; whole days stay without decimals. */

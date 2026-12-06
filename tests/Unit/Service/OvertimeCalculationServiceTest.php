@@ -317,4 +317,99 @@ class OvertimeCalculationServiceTest extends TestCase {
 
         $this->assertSame(1.0, $stats['holidayCount']);
     }
+
+    // ---------------------------------------------------------------------
+    // Arbeitstag-Karte für die Abwesenheitsanzeige
+    // ---------------------------------------------------------------------
+
+    /** The stubbed map echoes the range it was asked for: [start => 1.0, end => 1.0]. */
+    private function workingDayValuesService(string $pinnedToday): OvertimeCalculationService {
+        $ws = $this->createMock(WorkScheduleService::class);
+        $ws->method('getWorkingDayValues')->willReturnCallback(
+            static fn (int $id, DateTime $start, DateTime $end) => [$start->format('Y-m-d') => 1.0, $end->format('Y-m-d') => 1.0]
+        );
+
+        return new class(
+            $ws,
+            $this->createMock(YearlyCarryoverService::class),
+            $this->createMock(OvertimePayoutMapper::class),
+            $this->createMock(EmployeeService::class),
+            $this->createMock(TimeEntryService::class),
+            $this->createMock(AbsenceService::class),
+            $this->createMock(HolidayService::class),
+            $this->createMock(UserTimeZone::class),
+            $pinnedToday,
+        ) extends OvertimeCalculationService {
+            public function __construct(
+                WorkScheduleService $ws,
+                YearlyCarryoverService $co,
+                OvertimePayoutMapper $pm,
+                EmployeeService $es,
+                TimeEntryService $ts,
+                AbsenceService $as,
+                HolidayService $hs,
+                UserTimeZone $dtz,
+                private string $pinnedToday,
+            ) {
+                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz);
+            }
+
+            protected function currentDate(): DateTime {
+                return new DateTime($this->pinnedToday);
+            }
+        };
+    }
+
+    private function employeeWithPeriod(?string $entry = null, ?string $exit = null): Employee {
+        $employee = new Employee();
+        $employee->setId(1);
+        if ($entry !== null) {
+            $employee->setEntryDate(new DateTime($entry));
+        }
+        if ($exit !== null) {
+            $employee->setExitDate(new DateTime($exit));
+        }
+        return $employee;
+    }
+
+    public function testMonthlyStatsCarryWorkingDayValuesOfTheMonth(): void {
+        $stats = $this->workingDayValuesService('2026-07-15')->getMonthlyStats($this->employeeWithPeriod(), 2026, 6, [], [], []);
+
+        $this->assertSame(['2026-06-01', '2026-06-30'], array_keys($stats['workingDayValues']));
+    }
+
+    public function testFutureMonthStatsCarryWorkingDayValues(): void {
+        $stats = $this->workingDayValuesService('2026-01-01')->getMonthlyStats($this->employeeWithPeriod(), 2026, 6, [], [], []);
+
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame(['2026-06-01', '2026-06-30'], array_keys($stats['workingDayValues']));
+    }
+
+    public function testMonthlyWorkingDayValuesAreClippedToEmploymentPeriod(): void {
+        $stats = $this->workingDayValuesService('2026-07-15')->getMonthlyStats($this->employeeWithPeriod('2026-06-10', '2026-06-20'), 2026, 6, [], [], []);
+
+        $this->assertSame(['2026-06-10', '2026-06-20'], array_keys($stats['workingDayValues']));
+    }
+
+    public function testWorkingDayValuesAreEmptyBeforeEntryAndAfterExit(): void {
+        $service = $this->workingDayValuesService('2026-07-15');
+
+        $before = $service->getMonthlyStats($this->employeeWithPeriod('2026-07-10'), 2026, 6, [], [], []);
+        $after = $service->getMonthlyStats($this->employeeWithPeriod(null, '2026-05-31'), 2026, 6, [], [], []);
+
+        $this->assertSame([], $before['workingDayValues']);
+        $this->assertSame([], $after['workingDayValues']);
+    }
+
+    public function testRangeStatsCarryWorkingDayValuesOfTheClippedRange(): void {
+        $service = $this->workingDayValuesService('2026-07-15');
+
+        $stats = $service->getRangeStats($this->employeeWithPeriod(), new DateTime('2026-05-20'), new DateTime('2026-06-19'), [], [], []);
+        $clipped = $service->getRangeStats($this->employeeWithPeriod('2026-06-01'), new DateTime('2026-05-20'), new DateTime('2026-06-19'), [], [], []);
+        $outside = $service->getRangeStats($this->employeeWithPeriod(null, '2026-05-01'), new DateTime('2026-05-20'), new DateTime('2026-06-19'), [], [], []);
+
+        $this->assertSame(['2026-05-20', '2026-06-19'], array_keys($stats['workingDayValues']));
+        $this->assertSame(['2026-06-01', '2026-06-19'], array_keys($clipped['workingDayValues']));
+        $this->assertSame([], $outside['workingDayValues']);
+    }
 }

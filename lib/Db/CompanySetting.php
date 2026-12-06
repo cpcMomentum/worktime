@@ -49,6 +49,8 @@ class CompanySetting extends Entity implements JsonSerializable {
     // Leer = automatisch (default_timezone des Servers, sonst Europe/Berlin)
     public const KEY_TIMEZONE = 'timezone';
     public const KEY_PUNCH_ONLY = 'punch_only';
+    public const KEY_MONTH_SELF_CLOSE = 'month_self_close';
+    public const KEY_EXPENSE_ALLOWANCE = 'expense_allowance';
 
     public const DEFAULTS = [
         self::KEY_COMPANY_NAME => '',
@@ -75,6 +77,8 @@ class CompanySetting extends Entity implements JsonSerializable {
         self::KEY_EMERGENCY_WORK_REQUIRES_APPROVAL => '0',
         self::KEY_TIMEZONE => '',
         self::KEY_PUNCH_ONLY => '0',
+        self::KEY_MONTH_SELF_CLOSE => '0',
+        self::KEY_EXPENSE_ALLOWANCE => '',
     ];
 
     protected string $settingKey = '';

@@ -17,6 +17,9 @@ use OCA\WorkTime\Db\AuditLogMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\MonthCloseMapper;
+use OCA\WorkTime\Db\ProjectLeadMapper;
+use OCA\WorkTime\Db\ProjectRateMapper;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\ProjectEmployeeMapper;
 use OCA\WorkTime\Db\TimeEntryMapper;
@@ -56,6 +59,10 @@ class EmployeeDeletionService {
         private AuditLogService $auditLogService,
         private IDBConnection $db,
         private LoggerInterface $logger,
+        private MonthCloseMapper $monthCloseMapper,
+        private ProjectRateMapper $projectRateMapper,
+        private ProjectLeadMapper $projectLeadMapper,
+        private ProjectBudgetService $projectBudgetService,
     ) {
     }
 
@@ -146,6 +153,7 @@ class EmployeeDeletionService {
             // Collected before the rows go: afterwards there is no way left to
             // tell which log entries described this employee's records.
             $childIds = $this->childEntityIds($id);
+            $bookedProjectIds = $this->timeEntryMapper->findProjectIdsByEmployeeId($id);
 
             $removed = [
                 'supervisorLinksCleared' => $this->clearSupervisorLinks($id, $currentUserId),
@@ -158,6 +166,9 @@ class EmployeeDeletionService {
                 'projectAssignments' => $this->projectEmployeeMapper->deleteByEmployeeId($id),
                 'favoriteProjects' => $this->favoriteMapper->deleteByEmployeeId($id),
                 'archiveJobs' => $this->archiveQueueMapper->deleteByEmployeeId($id),
+                'monthCloses' => $this->monthCloseMapper->deleteByEmployeeId($id),
+                'projectRates' => $this->projectRateMapper->deleteByEmployeeId($id),
+                'projectLeads' => $this->projectLeadMapper->deleteByEmployeeId($id),
                 'auditLogs' => $this->auditLogMapper->deleteForEmployee($userId, $id),
             ];
 
@@ -180,6 +191,10 @@ class EmployeeDeletionService {
         } catch (\Throwable $e) {
             $this->db->rollBack();
             throw $e;
+        }
+
+        foreach ($bookedProjectIds as $projectId) {
+            $this->projectBudgetService->projectChanged($projectId);
         }
 
         $this->logger->info('WorkTime: employee {id} deleted with {rows} dependent rows', [

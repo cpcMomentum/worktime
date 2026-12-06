@@ -10,8 +10,12 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\CompanySetting;
+use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\CompanySettingsService;
+use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\MonthCloseService;
+use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\PunchOnlyService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -42,7 +46,11 @@ class SettingsController extends BaseController {
         private IUserManager $userManager,
         private IGroupManager $groupManager,
         private PunchOnlyService $punchOnlyService,
+        private EntitlementService $entitlementService,
         private IL10N $l10n,
+        private MonthCloseService $monthCloseService,
+        private ProjectBudgetService $projectBudgetService,
+        private ExpenseAllowanceService $expenseAllowanceService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -89,7 +97,12 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->refusePunchOnlyWithoutLicense([$key => $value])) {
+        $normalized = $this->normalizeSettings([$key => $value]);
+        if ($normalized === null) {
+            return $this->invalidAllowanceResponse();
+        }
+        $value = $normalized[$key];
+        if ($resp = $this->refuseWerkPlusSettingWithoutLicense([$key => $value])) {
             return $resp;
         }
 
@@ -118,7 +131,11 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->refusePunchOnlyWithoutLicense($settings)) {
+        $settings = $this->normalizeSettings($settings);
+        if ($settings === null) {
+            return $this->invalidAllowanceResponse();
+        }
+        if ($resp = $this->refuseWerkPlusSettingWithoutLicense($settings)) {
             return $resp;
         }
 
@@ -168,7 +185,10 @@ class SettingsController extends BaseController {
         }
 
         $permissions = $this->permissionService->getPermissionInfo($this->userId)
-            + $this->punchOnlyService->permissionFields($this->userId);
+            + $this->punchOnlyService->permissionFields($this->userId)
+            + $this->monthCloseService->permissionFields()
+            + $this->projectBudgetService->permissionFields($this->userId)
+            + ['licensedFlags' => $this->entitlementService->licensedFlags()];
 
         return $this->successResponse($permissions);
     }
@@ -244,14 +264,54 @@ class SettingsController extends BaseController {
 
     // Ausschalten geht immer, Einschalten nur mit WerkPlus.
     /** @param array<string, mixed> $settings */
-    private function refusePunchOnlyWithoutLicense(array $settings): ?JSONResponse {
-        $value = $settings[CompanySetting::KEY_PUNCH_ONLY] ?? null;
-        if ($value === null || (string)$value === '0' || $this->punchOnlyService->isLicensed()) {
+    private function refuseWerkPlusSettingWithoutLicense(array $settings): ?JSONResponse {
+        $gates = [
+            CompanySetting::KEY_PUNCH_ONLY => fn(): bool => $this->punchOnlyService->isLicensed(),
+            CompanySetting::KEY_MONTH_SELF_CLOSE => fn(): bool => $this->monthCloseService->isLicensed(),
+            CompanySetting::KEY_EXPENSE_ALLOWANCE => fn(): bool => $this->expenseAllowanceService->isLicensed(),
+        ];
+        $refused = false;
+        foreach ($gates as $key => $isLicensed) {
+            $value = trim((string)($settings[$key] ?? ''));
+            if ($value !== '' && $value !== '0' && !$isLicensed()) {
+                $refused = true;
+            }
+        }
+        if (!$refused) {
             return null;
         }
         return new JSONResponse(
             ['error' => $this->l10n->t('Diese Einstellung ist nur mit WerkPlus verfügbar.'), 'code' => 'werkplus_required'],
             Http::STATUS_FORBIDDEN,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     * @return array<string, mixed>|null null when the expense allowance is not a valid amount
+     */
+    private function normalizeSettings(array $settings): ?array {
+        if (!array_key_exists(CompanySetting::KEY_EXPENSE_ALLOWANCE, $settings)) {
+            return $settings;
+        }
+        $raw = $settings[CompanySetting::KEY_EXPENSE_ALLOWANCE];
+        if ($raw !== null && !is_scalar($raw)) {
+            return null;
+        }
+        try {
+            $cents = ExpenseAllowanceService::parseEuro((string)$raw);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+        // Null und 0 bedeuten beide: keine Pauschale; so bleibt Abschalten auch ohne Lizenz möglich.
+        $settings[CompanySetting::KEY_EXPENSE_ALLOWANCE] = $cents ? number_format($cents / 100, 2, '.', '') : '';
+        return $settings;
+    }
+
+    private function invalidAllowanceResponse(): JSONResponse {
+        return new JSONResponse(
+            ['error' => $this->l10n->t('Die Spesenpauschale muss ein Betrag zwischen 0 und %s Euro sein.', [ExpenseAllowanceService::MAX_CENTS / 100])],
+            Http::STATUS_BAD_REQUEST,
         );
     }
 }

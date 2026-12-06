@@ -35,6 +35,9 @@ class TimeEntryService {
         private LoggerInterface $logger,
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
+        private MonthCloseService $monthCloseService,
+        private ProjectBudgetService $projectBudgetService,
+        private ExpenseAllowanceService $expenseAllowanceService,
     ) {
     }
 
@@ -164,7 +167,8 @@ class TimeEntryService {
         string $currentUserId = '',
         ?string $reason = null,
         bool $allowLockedOverride = false,
-        bool $isEmergency = false
+        bool $isEmergency = false,
+        ?bool $offSite = null
     ): TimeEntry {
         $this->assertEmployeeNotResting($employeeId, $allowLockedOverride);
 
@@ -209,6 +213,7 @@ class TimeEntryService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->lockedMonthsInRange($employeeId, $dateObj, $dateObj);
         $effectiveReason = $this->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->assertNoSubmittedMonthTouched($employeeId, $dateObj, $dateObj, $allowLockedOverride);
 
         // Calculate work minutes
         $workMinutes = $this->calculateWorkMinutes($startTimeObj, $endTimeObj, $breakMinutes);
@@ -229,6 +234,7 @@ class TimeEntryService {
             $entry->setIsEmergency(1);
             $entry->setEmergencyApproved($emergency['approved']);
         }
+        $this->expenseAllowanceService->apply($entry, $offSite);
         $entry->setCreatedAt(new DateTime());
         $entry->setUpdatedAt(new DateTime());
 
@@ -237,7 +243,7 @@ class TimeEntryService {
         // Audit log (record the HR correction reason when present)
         if ($currentUserId) {
             $auditReason = $this->auditReason($effectiveReason, $allowLockedOverride, $reason);
-            $newValues = $entry->jsonSerialize();
+            $newValues = $entry->jsonSerialize() + ['offSiteAllowanceCents' => $entry->getOffSiteAllowanceCents()];
             if ($auditReason !== null) {
                 $newValues['reason'] = $auditReason;
             }
@@ -254,6 +260,8 @@ class TimeEntryService {
         if ($effectiveReason !== null) {
             $this->reopenLockedMonths($employeeId, $lockedMonths, $effectiveReason, $currentUserId);
         }
+
+        $this->projectBudgetService->projectChanged($entry->getProjectId());
 
         return $entry;
     }
@@ -272,11 +280,12 @@ class TimeEntryService {
         ?string $description = null,
         string $currentUserId = '',
         ?string $reason = null,
-        bool $allowLockedOverride = false
+        bool $allowLockedOverride = false,
+        ?bool $offSite = null
     ): TimeEntry {
         $entry = $this->find($id);
         $this->assertEmployeeNotResting($entry->getEmployeeId(), $allowLockedOverride);
-        $oldValues = $entry->jsonSerialize();
+        $oldValues = $entry->jsonSerialize() + ['offSiteAllowanceCents' => $entry->getOffSiteAllowanceCents()];
         $oldDate = clone $entry->getDate();
 
         $dateObj = $this->parseDateOrFail($date);
@@ -325,6 +334,7 @@ class TimeEntryService {
         $rangeEnd = $oldDate <= $dateObj ? $dateObj : $oldDate;
         $lockedMonths = $this->lockedMonthsInRange($entry->getEmployeeId(), $rangeStart, $rangeEnd);
         $effectiveReason = $this->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->assertNoSubmittedMonthTouched($entry->getEmployeeId(), $rangeStart, $rangeEnd, $allowLockedOverride);
 
         // Employees cannot edit approved/submitted entries; an HR correction may.
         if (!$allowLockedOverride) {
@@ -346,6 +356,7 @@ class TimeEntryService {
         $entry->setWorkMinutes($workMinutes);
         $entry->setProjectId($projectId);
         $entry->setDescription($description);
+        $this->expenseAllowanceService->apply($entry, $offSite);
         $entry->setUpdatedAt(new DateTime());
 
         if ($effectiveReason !== null) {
@@ -366,7 +377,7 @@ class TimeEntryService {
         // Audit log (record the HR correction reason when present)
         if ($currentUserId) {
             $auditReason = $this->auditReason($effectiveReason, $allowLockedOverride, $reason);
-            $newValues = $entry->jsonSerialize();
+            $newValues = $entry->jsonSerialize() + ['offSiteAllowanceCents' => $entry->getOffSiteAllowanceCents()];
             if ($auditReason !== null) {
                 $newValues['reason'] = $auditReason;
             }
@@ -376,6 +387,10 @@ class TimeEntryService {
         // Reopen the affected closed months for re-approval.
         if ($effectiveReason !== null) {
             $this->reopenLockedMonths($entry->getEmployeeId(), $lockedMonths, $effectiveReason, $currentUserId);
+        }
+
+        foreach (array_unique([$oldValues['projectId'] ?? null, $entry->getProjectId()]) as $projectId) {
+            $this->projectBudgetService->projectChanged($projectId);
         }
 
         return $entry;
@@ -393,6 +408,7 @@ class TimeEntryService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->lockedMonthsInRange($entry->getEmployeeId(), $entry->getDate(), $entry->getDate());
         $effectiveReason = $this->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->assertNoSubmittedMonthTouched($entry->getEmployeeId(), $entry->getDate(), $entry->getDate(), $allowLockedOverride);
 
         // Approved/submitted entries cannot be deleted — except by an HR correction
         // of a CLOSED month (which requires a reason and reopens the month). In open
@@ -422,6 +438,8 @@ class TimeEntryService {
         if ($effectiveReason !== null) {
             $this->reopenLockedMonths($entry->getEmployeeId(), $lockedMonths, $effectiveReason, $currentUserId);
         }
+
+        $this->projectBudgetService->projectChanged($entry->getProjectId());
     }
 
     /**
@@ -730,13 +748,13 @@ class TimeEntryService {
     }
 
     /**
-     * Reopen an approved month for correction: approved entries go back to draft.
+     * Reopen an approved or closed month for correction: approved entries go back to draft.
      * A reason is mandatory and recorded in the audit log.
      *
      * @return array{reopened: int, skipped: int}
      * @throws ValidationException
      */
-    public function reopenMonth(int $employeeId, int $year, int $month, string $reason, string $currentUserId = ''): array {
+    public function reopenMonth(int $employeeId, int $year, int $month, string $reason, string $currentUserId = '', bool $includeMonthClose = false): array {
         $reason = trim($reason);
         if ($reason === '') {
             throw ValidationException::fromSingleError('reason', $this->l->t('Begründung erforderlich'));
@@ -769,6 +787,11 @@ class TimeEntryService {
             } else {
                 $skipped++;
             }
+        }
+
+        // A self-closed month may only be reopened by HR/Admin, never via the supervisor reopen.
+        if ($includeMonthClose && $this->monthCloseService->removeClose($employeeId, $year, $month, $currentUserId, $reason)) {
+            $reopened++;
         }
 
         if ($reopened > 0) {
@@ -1182,14 +1205,17 @@ class TimeEntryService {
 
     /**
      * Whether a month is locked for employee self-service (#148): a month is
-     * locked when it is fully approved, or when it lies in a past calendar year
-     * (regardless of approval status). HR/Admin can still correct it via the
+     * locked when it is fully approved, closed by the employee, or when it
+     * lies in a past calendar year (regardless of approval status). HR/Admin can still correct it via the
      * HR correction flow (reason + month reopening).
      */
     public function isMonthLocked(int $employeeId, int $year, int $month): bool {
         // #716: das laufende Jahr in der Nutzer-Zeitzone bestimmen (Silvester/Neujahr).
         $currentYear = (int)$this->today()->format('Y');
         if ($year < $currentYear) {
+            return true;
+        }
+        if ($this->monthCloseService->isClosed($employeeId, $year, $month)) {
             return true;
         }
         return $this->isMonthApproved($employeeId, $year, $month);
@@ -1213,6 +1239,46 @@ class TimeEntryService {
             $cursor->modify('+1 month');
         }
         return $locked;
+    }
+
+    /**
+     * Months awaiting approval, by the same rule as the month badge in the UI.
+     *
+     * @return array<array{0: int, 1: int}> list of [year, month] pairs
+     */
+    public function submittedMonthsInRange(int $employeeId, DateTime $start, DateTime $end): array {
+        if (!$this->settingsMapper->getValueAsBool(CompanySetting::KEY_APPROVAL_REQUIRED)
+            || $this->monthCloseService->isActive()) {
+            return [];
+        }
+        $submitted = [];
+        $cursor = new DateTime($start->format('Y-m-01'));
+        $last = new DateTime($end->format('Y-m-01'));
+        while ($cursor <= $last) {
+            $year = (int)$cursor->format('Y');
+            $month = (int)$cursor->format('n');
+            $summary = $this->timeEntryMapper->getMonthlyStatusSummary($employeeId, $year, $month);
+            if ($summary['submitted'] > 0 && $summary['draft'] === 0 && $summary['rejected'] === 0) {
+                $submitted[] = [$year, $month];
+            }
+            $cursor->modify('+1 month');
+        }
+        return $submitted;
+    }
+
+    /**
+     * Corrections in a month awaiting approval go through "reject month" or HR.
+     *
+     * @throws ValidationException
+     */
+    public function assertNoSubmittedMonthTouched(int $employeeId, DateTime $start, DateTime $end, bool $allowOverride): void {
+        if ($allowOverride || $this->submittedMonthsInRange($employeeId, $start, $end) === []) {
+            return;
+        }
+        throw ValidationException::fromSingleError(
+            'period',
+            $this->l->t('Dieser Monat ist eingereicht und wartet auf Genehmigung. Für Änderungen muss er zuerst abgelehnt werden.')
+        );
     }
 
     /**
@@ -1274,7 +1340,7 @@ class TimeEntryService {
      */
     private function reopenLockedMonths(int $employeeId, array $lockedMonths, string $reason, string $currentUserId): void {
         foreach ($lockedMonths as [$year, $month]) {
-            $this->reopenMonth($employeeId, $year, $month, $reason, $currentUserId);
+            $this->reopenMonth($employeeId, $year, $month, $reason, $currentUserId, true);
         }
     }
 

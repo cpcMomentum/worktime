@@ -14,9 +14,11 @@ use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\TimeEntryMapper;
+use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\DateParser;
 use OCA\WorkTime\Service\EmployeeService;
+use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\LocalDate;
 use OCA\WorkTime\Service\OvertimeCalculationService;
@@ -60,6 +62,8 @@ class ReportController extends BaseController {
         private ProjectService $projectService,
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
+        private EntitlementService $entitlementService,
+        private ExpenseAllowanceService $expenseAllowanceService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -120,6 +124,7 @@ class ReportController extends BaseController {
 
             // Calculate statistics
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+            $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
             // Per-day labor-law warnings (#338): minimum break (§4 ArbZG) and max
             // daily hours, evaluated across all entries of each day.
@@ -322,7 +327,7 @@ class ReportController extends BaseController {
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
-    public function projectsCsv(int $year = 0, int $month = 0, string $period = 'month', bool $billableOnly = false, string $projectIds = '', string $employeeIds = '', string $mode = 'detail'): DataDownloadResponse|JSONResponse {
+    public function projectsCsv(int $year = 0, int $month = 0, string $period = 'month', bool $billableOnly = false, string $projectIds = '', string $employeeIds = '', string $mode = 'detail', bool $includeAbsences = false): DataDownloadResponse|JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -330,17 +335,27 @@ class ReportController extends BaseController {
             return $this->forbiddenResponse();
         }
         try {
-            [, , $label, $entries, $totals] = $this->collectProjectEntries($year, $month, $period, $billableOnly, $this->parseIds($projectIds), $this->parseIds($employeeIds));
+            $eIds = $this->parseIds($employeeIds);
+            [$start, $end, $label, $entries, $totals, , $employees] = $this->collectProjectEntries($year, $month, $period, $billableOnly, $this->parseIds($projectIds), $eIds);
+            $absenceRows = $this->absenceExportRows($includeAbsences, $start, $end, $eIds, $employees);
 
             if ($mode === 'agg') {
                 $total = max(1, $totals['totalMinutes']);
-                $lines = [implode(';', array_map([$this, 'csvCell'], [$this->l->t('Mitarbeiter'), $this->l->t('Stunden'), $this->l->t('Anteil')]))];
-                foreach ($this->aggregateByEmployee($entries) as $row) {
-                    $lines[] = implode(';', array_map([$this, 'csvCell'], [
+                $header = [$this->l->t('Mitarbeiter'), $this->l->t('Stunden'), $this->l->t('Anteil')];
+                if ($absenceRows !== null) {
+                    $header[] = $this->l->t('Abwesenheit');
+                }
+                $lines = [implode(';', array_map([$this, 'csvCell'], $header))];
+                foreach ($this->aggregateByEmployee($entries, $absenceRows) as $row) {
+                    $cells = [
                         $row['name'],
                         $this->minutesToDecimal($row['minutes']),
                         round($row['minutes'] / $total * 100) . ' %',
-                    ]));
+                    ];
+                    if ($absenceRows !== null) {
+                        $cells[] = $this->minutesToDecimal($row['absenceMinutes']);
+                    }
+                    $lines[] = implode(';', array_map([$this, 'csvCell'], $cells));
                 }
             } else {
                 $headers = [
@@ -349,7 +364,7 @@ class ReportController extends BaseController {
                 ];
                 $lines = [implode(';', array_map([$this, 'csvCell'], $headers))];
                 $fmt = new ReportFormatter($this->l);
-                foreach ($entries as $entry) {
+                foreach ($this->withAbsenceEntries($entries, $absenceRows) as $entry) {
                     $lines[] = implode(';', array_map([$this, 'csvCell'], [
                         $fmt->date(new DateTime($entry['date'])),
                         $this->formatTimeRange($entry['startTime'] ?? null, $entry['endTime'] ?? null, ''),
@@ -373,7 +388,7 @@ class ReportController extends BaseController {
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
-    public function projectsPdf(int $year = 0, int $month = 0, string $period = 'month', bool $billableOnly = false, string $projectIds = '', string $employeeIds = '', string $mode = 'detail'): DataDownloadResponse|JSONResponse {
+    public function projectsPdf(int $year = 0, int $month = 0, string $period = 'month', bool $billableOnly = false, string $projectIds = '', string $employeeIds = '', string $mode = 'detail', bool $includeAbsences = false): DataDownloadResponse|JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -383,11 +398,16 @@ class ReportController extends BaseController {
         try {
             $pIds = $this->parseIds($projectIds);
             $eIds = $this->parseIds($employeeIds);
-            [, , $label, $entries, $totals, $projects, $employees] = $this->collectProjectEntries($year, $month, $period, $billableOnly, $pIds, $eIds);
+            [$start, $end, $label, $entries, $totals, $projects, $employees] = $this->collectProjectEntries($year, $month, $period, $billableOnly, $pIds, $eIds);
             $filter = $this->selectionLabels($pIds, $eIds, $projects, $employees);
-            $pdf = $mode === 'agg'
-                ? $this->pdfService->generateProjectAggregate($label, $this->aggregateByEmployee($entries), $totals['totalMinutes'], $filter)
-                : $this->pdfService->generateProjectEvaluation($label, $entries, $totals, $filter);
+            $absenceRows = $this->absenceExportRows($includeAbsences, $start, $end, $eIds, $employees);
+            if ($mode === 'agg') {
+                $pdf = $this->pdfService->generateProjectAggregate($label, $this->aggregateByEmployee($entries, $absenceRows), $totals['totalMinutes'], $filter, null, $absenceRows !== null);
+            } elseif ($absenceRows !== null) {
+                $pdf = $this->pdfService->generateProjectEvaluation($label, $this->withAbsenceEntries($entries, $absenceRows), $totals, $filter, null, array_sum(array_column($absenceRows, 'minutes')));
+            } else {
+                $pdf = $this->pdfService->generateProjectEvaluation($label, $entries, $totals, $filter);
+            }
             return new DataDownloadResponse($pdf, $this->exportFilename($label) . '.pdf', 'application/pdf');
         } catch (\Exception $e) {
             return $this->handleException($e);
@@ -487,9 +507,10 @@ class ReportController extends BaseController {
      * Aggregate enriched entries to hours per employee, sorted by hours desc.
      *
      * @param array $entries
-     * @return array<array{name: string, minutes: int}>
+     * @param array<int, array{date: string, employeeId: int, employeeName: ?string, type: string, minutes: int}>|null $absenceRows
+     * @return array<array{name: string, minutes: int, absenceMinutes?: int}>
      */
-    private function aggregateByEmployee(array $entries): array {
+    private function aggregateByEmployee(array $entries, ?array $absenceRows = null): array {
         $byEmp = [];
         foreach ($entries as $e) {
             $id = $e['employeeId'];
@@ -498,9 +519,107 @@ class ReportController extends BaseController {
             }
             $byEmp[$id]['minutes'] += $e['minutes'];
         }
+        if ($absenceRows !== null) {
+            foreach ($byEmp as $id => $row) {
+                $byEmp[$id]['absenceMinutes'] = 0;
+            }
+            foreach ($absenceRows as $a) {
+                $id = $a['employeeId'];
+                $byEmp[$id] ??= ['name' => $a['employeeName'] ?? $this->l->t('Unbekannt'), 'minutes' => 0, 'absenceMinutes' => 0];
+                $byEmp[$id]['absenceMinutes'] += $a['minutes'];
+            }
+        }
         $rows = array_values($byEmp);
         usort($rows, static fn ($a, $b) => $b['minutes'] - $a['minutes']);
         return $rows;
+    }
+
+    /**
+     * Absence days for the export (null = option off or no flag), from getRangeStats like the monthly PDF.
+     *
+     * @param int[] $employeeIds filter (empty = all)
+     * @param array<int, Employee> $employees id-keyed map
+     * @return array<int, array{date: string, employeeId: int, employeeName: ?string, type: string, minutes: int}>|null
+     */
+    private function absenceExportRows(bool $include, DateTime $start, DateTime $end, array $employeeIds, array $employees): ?array {
+        if (!$include || !$this->entitlementService->hasFeature('wt_export_absences')) {
+            return null;
+        }
+        $filter = array_flip($employeeIds);
+        $rows = [];
+        $entriesByEmployee = null;
+        $holidaysByState = [];
+        foreach ($employees as $employee) {
+            if (!empty($filter) && !isset($filter[$employee->getId()])) {
+                continue;
+            }
+            $absences = array_filter(
+                $this->absenceService->findByEmployeeAndDateRange($employee->getId(), $start, $end),
+                static fn (Absence $a) => $a->isApproved(),
+            );
+            if ($absences === []) {
+                continue;
+            }
+            if ($entriesByEmployee === null) {
+                $entriesByEmployee = [];
+                foreach ($this->timeEntryMapper->findByDateRange($start, $end) as $te) {
+                    $entriesByEmployee[$te->getEmployeeId()][] = $te;
+                }
+            }
+            $timeEntries = $entriesByEmployee[$employee->getId()] ?? [];
+            $state = $employee->getFederalState();
+            $holidays = $holidaysByState[$state] ??= $this->holidayService->findHolidaysInRange($start, $end, $state);
+            $stats = $this->overtimeCalc->getRangeStats($employee, $start, $end, $timeEntries, $absences, $holidays);
+            $credits = $stats['paidAbsenceByDay'] ?? [];
+            $workingDays = $stats['workingDayValues'] ?? [];
+
+            $byDate = [];
+            foreach ($absences as $absence) {
+                $cursor = clone max($absence->getStartDate(), $start);
+                $last = min($absence->getEndDate(), $end);
+                while ($cursor <= $last) {
+                    $key = $cursor->format('Y-m-d');
+                    if (($workingDays[$key] ?? 0) > 0) {
+                        $byDate[$key] = $absence;
+                    }
+                    $cursor->modify('+1 day');
+                }
+            }
+            foreach ($byDate as $date => $absence) {
+                $rows[] = [
+                    'date' => $date,
+                    'employeeId' => $employee->getId(),
+                    'employeeName' => $employee->getFullName(),
+                    'type' => Absence::typeLabel($this->l, (string)$absence->getType()),
+                    'minutes' => (int)($credits[$date] ?? 0),
+                ];
+            }
+        }
+        return $rows;
+    }
+
+    /**
+     * Booking rows plus absence rows by date; unchanged without absences.
+     *
+     * @param array $entries
+     * @param array<int, array{date: string, employeeId: int, employeeName: ?string, type: string, minutes: int}>|null $absenceRows
+     */
+    private function withAbsenceEntries(array $entries, ?array $absenceRows): array {
+        if ($absenceRows === null) {
+            return $entries;
+        }
+        foreach ($absenceRows as $a) {
+            $entries[] = [
+                'date' => $a['date'],
+                'projectName' => $this->l->t('Abwesenheit'),
+                'employeeId' => $a['employeeId'],
+                'employeeName' => $a['employeeName'],
+                'minutes' => $a['minutes'],
+                'description' => $a['type'],
+            ];
+        }
+        usort($entries, static fn (array $x, array $y) => strcmp($x['date'], $y['date']));
+        return $entries;
     }
 
     /**
@@ -610,6 +729,7 @@ class ReportController extends BaseController {
             $holidays = $this->holidayService->findByMonth($year, $month, $employee->getFederalState());
 
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+            $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
             $pdfContent = $this->pdfService->generateMonthlyReport(
                 $employee,
@@ -684,6 +804,7 @@ class ReportController extends BaseController {
             $holidays = $this->holidayService->findHolidaysInRange($start, $end, $employee->getFederalState());
 
             $stats = $this->overtimeCalc->getRangeStats($employee, $start, $end, $timeEntries, $absences, $holidays);
+            $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
 
             $pdfContent = $this->pdfService->generateRangeReport(
                 $employee,

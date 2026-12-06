@@ -170,6 +170,8 @@ export default {
                 { id: 'submit', label: this.t('worktime', 'Eingereicht') },
                 { id: 'approve', label: this.t('worktime', 'Genehmigt') },
                 { id: 'reject', label: this.t('worktime', 'Abgelehnt') },
+                { id: 'close_month', label: this.t('worktime', 'Monat abgeschlossen') },
+                { id: 'reopen_month', label: this.t('worktime', 'Monat wieder geöffnet') },
             ]
         },
         entityTypeOptions() {
@@ -210,6 +212,8 @@ export default {
                 submit: this.t('worktime', 'Eingereicht'),
                 approve: this.t('worktime', 'Genehmigt'),
                 reject: this.t('worktime', 'Abgelehnt'),
+                close_month: this.t('worktime', 'Monat abgeschlossen'),
+                reopen_month: this.t('worktime', 'Monat wieder geöffnet'),
             }
             return map[action] || action
         },
@@ -349,6 +353,8 @@ export default {
 .action-submit { background: var(--wt-holiday, #c98b3a); color: #fff; }
 .action-approve { background: var(--wt-vacation, #4a9d63); color: #fff; }
 .action-reject { background: var(--wt-sick, #cc4b42); color: #fff; }
+.action-close_month { background: var(--wt-vacation, #4a9d63); color: #fff; }
+.action-reopen_month { background: var(--wt-holiday, #c98b3a); color: #fff; }
 
 .diff-cell {
     font-size: 0.8em;

@@ -9,6 +9,7 @@ use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\ActivePunchMapper;
+use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\CompanySettingMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
@@ -24,6 +25,7 @@ use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\CompanySettingsService;
+use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
 use OCA\WorkTime\Service\UserTimeZone;
@@ -58,6 +60,9 @@ class AbsenceServiceTest extends TestCase {
     private array $scheduleEntitlementByYear = [];
     private LoggerInterface $logger;
     private IL10N $l;
+    /** @var array<string,bool> */
+    private array $boolSettings = [];
+    private bool $monthClosed = false;
 
     protected function setUp(): void {
         $this->absenceMapper = $this->createMock(AbsenceMapper::class);
@@ -78,10 +83,14 @@ class AbsenceServiceTest extends TestCase {
         // Real TimeEntryService so the lock helpers (lockedMonthsInRange,
         // requireReasonForLockedMonths, auditReason, reopenMonth) run for real.
         $settingsMapper = $this->createMock(CompanySettingMapper::class);
+        $settingsMapper->method('getValueAsBool')
+            ->willReturnCallback(fn(string $key): bool => $this->boolSettings[$key] ?? false);
         $projectService = $this->createMock(ProjectService::class);
         $projectService->method('isProjectAllowedForEmployee')->willReturn(true);
         $timeEntryDateTimeZone = $this->createMock(UserTimeZone::class);
         $timeEntryDateTimeZone->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
+        $monthClose = $this->createMock(MonthCloseService::class);
+        $monthClose->method('isClosed')->willReturnCallback(fn (): bool => $this->monthClosed);
         $timeEntryService = new TimeEntryService(
             $this->timeEntryMapper,
             $settingsMapper,
@@ -93,6 +102,9 @@ class AbsenceServiceTest extends TestCase {
             $this->logger,
             $this->l,
             $timeEntryDateTimeZone,
+            $monthClose,
+            $this->createMock(\OCA\WorkTime\Service\ProjectBudgetService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
         $this->companySettingsService = $this->createMock(CompanySettingsService::class);
@@ -658,6 +670,22 @@ class AbsenceServiceTest extends TestCase {
         // Detail 'hidden': masked type with a translated name.
         $this->assertSame(Absence::TYPE_MASKED, $result[0]['absences'][0]['type']);
         $this->assertSame('Abwesend', $result[0]['absences'][0]['typeName']);
+    }
+
+    public function testAbsenceOverviewExposesDepartmentId(): void {
+        $withDept = $this->ovEmployee(1, 5, 'team');
+        $withDept->setDepartmentId(7);
+        $withoutDept = $this->ovEmployee(2, 5, 'team');
+        $this->employeeMapper->method('findAllActive')->willReturn([$withDept, $withoutDept]);
+        $this->employeeMapper->method('find')->willReturn($withoutDept);
+        $this->absenceMapper->method('findApprovedByEmployeeAndMonth')->willReturn([]);
+
+        $result = $this->service->getAbsenceOverview(2026, 6, 'peer', false, 2, []);
+
+        $byId = array_column($result, null, 'employeeId');
+        $this->assertSame(7, $byId[1]['departmentId']);
+        $this->assertArrayHasKey('departmentId', $byId[2]);
+        $this->assertNull($byId[2]['departmentId']);
     }
 
     // ---------------------------------------------------------------------
@@ -1872,5 +1900,84 @@ class AbsenceServiceTest extends TestCase {
         $this->expectException(ValidationException::class);
 
         $this->service->previewDays(7, '2026-01-01', '2029-01-01', 1.0, 'NW');
+    }
+
+    // --- #926: a submitted month accepts no employee changes ---
+
+    public function testDeleteBlockedForEmployeeInSubmittedMonth(): void {
+        $this->expectActiveEmployee();
+        $this->boolSettings[CompanySetting::KEY_APPROVAL_REQUIRED] = true;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 2, 'approved' => 0, 'rejected' => 0]);
+        $absence = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_PENDING, $this->currentMonthDate('01'), $this->currentMonthDate('01'));
+        $this->absenceMapper->method('find')->willReturn($absence);
+        $this->absenceMapper->expects($this->never())->method('delete');
+
+        try {
+            $this->service->delete(99, 'user1', null, false);
+            $this->fail('Expected ValidationException for a submitted month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
+
+    public function testDeleteAllowedInSubmittedMonthWhenApprovalNotRequired(): void {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 2, 'approved' => 0, 'rejected' => 0]);
+        $absence = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_PENDING, $this->currentMonthDate('01'), $this->currentMonthDate('01'));
+        $this->absenceMapper->method('find')->willReturn($absence);
+        $this->absenceMapper->expects($this->once())->method('delete');
+
+        $this->service->delete(99, 'user1', null, false);
+    }
+    private function primeSubmittedMonth(): void {
+        $this->expectActiveEmployee();
+        $this->boolSettings[CompanySetting::KEY_APPROVAL_REQUIRED] = true;
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 2, 'approved' => 0, 'rejected' => 0]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+    }
+
+    public function testCreateBlockedForEmployeeInSubmittedMonth(): void {
+        $this->primeSubmittedMonth();
+        $this->absenceMapper->expects($this->never())->method('insert');
+        $day = $this->currentMonthDate('01')->format('Y-m-d');
+        try {
+            $this->service->create(1, Absence::TYPE_COMPENSATORY, $day, $day, null, 'BY', 'user1');
+            $this->fail('Expected ValidationException for a submitted month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
+
+    public function testUpdateBlockedForEmployeeInSubmittedMonth(): void {
+        $this->primeSubmittedMonth();
+        $absence = $this->makeAbsence(Absence::TYPE_COMPENSATORY, Absence::STATUS_PENDING, $this->currentMonthDate('01'), $this->currentMonthDate('01'));
+        $this->absenceMapper->method('find')->willReturn($absence);
+        $this->absenceMapper->expects($this->never())->method('update');
+        $day = $this->currentMonthDate('01')->format('Y-m-d');
+        try {
+            $this->service->update(99, Absence::TYPE_COMPENSATORY, $day, $day, 'neu', 'BY', 'user1');
+            $this->fail('Expected ValidationException for a submitted month');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('period', $e->getErrors());
+        }
+    }
+    public function testCreateBlockedForEmployeeInClosedMonth(): void {
+        $this->expectActiveEmployee();
+        $this->monthClosed = true;
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+        $this->absenceMapper->expects($this->never())->method('insert');
+        $day = $this->currentMonthDate('01')->format('Y-m-d');
+
+        $this->expectException(ValidationException::class);
+        $this->service->create(1, Absence::TYPE_COMPENSATORY, $day, $day, null, 'BY', 'user1');
     }
 }

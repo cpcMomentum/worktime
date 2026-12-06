@@ -44,6 +44,22 @@ class EntitlementTokenVerifierTest extends TestCase {
         $this->assertSame(12, $read(12.0));
     }
 
+    public function testTrialAndLicenseValidUntilAreReadWhenPresent(): void {
+        $read = fn (array $claims) => $this->verifier()->verify($this->token($this->claims($claims)), self::UUID, self::NOW);
+
+        $token = $read(['trial' => true, 'licenseValidUntil' => self::NOW + 5 * 86400]);
+        $this->assertTrue($token->isTrial());
+        $this->assertSame(self::NOW + 5 * 86400, $token->licenseValidUntil);
+
+        $old = $read([]);
+        $this->assertFalse($old->isTrial());
+        $this->assertNull($old->licenseValidUntil);
+
+        $odd = $read(['trial' => 'yes', 'licenseValidUntil' => '123']);
+        $this->assertFalse($odd->isTrial());
+        $this->assertNull($odd->licenseValidUntil);
+    }
+
     public function testValidTokenYieldsTierAndFeatures(): void {
         $token = $this->verifier()->verify($this->token($this->claims()), self::UUID, self::NOW);
 

@@ -12,18 +12,27 @@ namespace OCA\WorkTime\Notification;
 use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunchMapper;
+use OCA\WorkTime\License\EntitlementService;
+use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
+use OCP\Notification\AlreadyProcessedException;
+use OCP\Notification\IAction;
 use OCP\Notification\INotification;
 use OCP\Notification\INotifier;
 use OCP\Notification\UnknownNotificationException;
 
 class Notifier implements INotifier {
 
+	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
+	public const OBJECT_WERKPLUS_END = 'werkplus_end';
+	public const RENEW_URL = 'https://werkwolke.de/preis?app=worktime';
+
 	public function __construct(
 		private IURLGenerator $urlGenerator,
 		private IFactory $l10nFactory,
 		private ActivePunchMapper $activePunchMapper,
+		private EntitlementService $entitlement,
 	) {
 	}
 
@@ -38,6 +47,9 @@ class Notifier implements INotifier {
 	public function prepare(INotification $notification, string $languageCode): INotification {
 		if ($notification->getApp() !== Application::APP_ID) {
 			throw new UnknownNotificationException();
+		}
+		if ($notification->getSubject() === self::SUBJECT_WERKPLUS_END) {
+			return $this->prepareWerkPlusEnd($notification, $this->l10nFactory->get(Application::APP_ID, $languageCode));
 		}
 
 		try {
@@ -221,6 +233,14 @@ class Notifier implements INotifier {
 				}
 				break;
 
+			case 'project_budget_threshold':
+				$notification->setParsedSubject(
+					(int)$params['level'] >= 100
+						? $l->t('Das Budget von Projekt %s ist ausgeschöpft', [$params['projectName']])
+						: $l->t('Projekt %1$s hat %2$s %% seines Budgets erreicht', [$params['projectName'], (string)$params['level']])
+				);
+				break;
+
 			case 'punch_pause_reminder':
 				// Lazy retract (#588): if the break is no longer running (resumed,
 				// punched out, or gone) the reminder is stale — discard it.
@@ -307,5 +327,32 @@ class Notifier implements INotifier {
 
 		// Without intl a numeric month still says which month is meant.
 		return sprintf('%02d/%04d', $month, $year);
+	}
+
+	private function prepareWerkPlusEnd(INotification $notification, IL10N $l10n): INotification {
+		if ($this->entitlement->tier() === 'werkplus') {
+			throw new AlreadyProcessedException();
+		}
+		$labels = self::featureLabels($l10n);
+		$features = implode(', ', array_map(static fn (string $flag) => $labels[$flag], EntitlementService::GATED_FLAGS));
+		$notification->setParsedSubject($l10n->t('WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.', [$features]));
+		$notification->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+		$renew = $notification->createAction();
+		$renew->setLabel('renew')
+			->setParsedLabel($l10n->t('WerkPlus verlängern'))
+			->setLink(self::RENEW_URL, IAction::TYPE_WEB)
+			->setPrimary(true);
+		$notification->addParsedAction($renew);
+		return $notification;
+	}
+
+	/** @return array<string, string> literale t()-Aufrufe, damit die Extraktion die Texte findet */
+	public static function featureLabels(IL10N $l10n): array {
+		return [
+			'wt_punch_only' => $l10n->t('Zeiterfassung nur über die Stempeluhr'),
+			'wt_month_close' => $l10n->t('Monatsabschluss durch Mitarbeitende'),
+			'wt_project_budget' => $l10n->t('Projektbudget und Spesen'),
+			'wt_export_absences' => $l10n->t('Abwesenheiten im Projekt-Export'),
+		];
 	}
 }

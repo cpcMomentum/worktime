@@ -25,6 +25,8 @@ class ProjectServiceTest extends TestCase {
     private ProjectEmployeeMapper $projectEmployeeMapper;
     private EmployeeFavoriteProjectMapper $favoriteMapper;
     private ProjectService $service;
+    private \OCA\WorkTime\Db\ProjectRateMapper $rateMapper;
+    private \OCA\WorkTime\Db\ProjectLeadMapper $leadMapper;
 
     protected function setUp(): void {
         $this->projectMapper = $this->createMock(ProjectMapper::class);
@@ -37,6 +39,8 @@ class ProjectServiceTest extends TestCase {
             $this->createMock(AuditLogService::class),
             $this->createMock(LoggerInterface::class),
             $this->l10nStub(),
+            $this->rateMapper = $this->createMock(\OCA\WorkTime\Db\ProjectRateMapper::class),
+            $this->leadMapper = $this->createMock(\OCA\WorkTime\Db\ProjectLeadMapper::class),
         );
     }
 
@@ -127,6 +131,8 @@ class ProjectServiceTest extends TestCase {
 
         // Memberships must be cleared before the project row itself is deleted.
         $this->projectEmployeeMapper->expects($this->once())->method('deleteForProject')->with(7);
+        $this->rateMapper->expects($this->once())->method('deleteForProject')->with(7);
+        $this->leadMapper->expects($this->once())->method('deleteForProject')->with(7);
         $this->projectMapper->expects($this->once())->method('delete')->with($project);
 
         $this->service->delete(7);

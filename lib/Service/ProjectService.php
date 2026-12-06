@@ -14,6 +14,8 @@ use OCA\WorkTime\Db\Project;
 use OCA\WorkTime\Db\ProjectMapper;
 use OCA\WorkTime\Db\ProjectEmployeeMapper;
 use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
+use OCA\WorkTime\Db\ProjectLeadMapper;
+use OCA\WorkTime\Db\ProjectRateMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Psr\Log\LoggerInterface;
 use OCP\IL10N;
@@ -27,6 +29,8 @@ class ProjectService {
         private AuditLogService $auditLogService,
         private LoggerInterface $logger,
         private IL10N $l,
+        private ProjectRateMapper $rateMapper,
+        private ProjectLeadMapper $leadMapper,
     ) {
     }
 
@@ -165,6 +169,8 @@ class ProjectService {
 
         $this->projectEmployeeMapper->deleteForProject($id);
         $this->favoriteMapper->deleteForProject($id);
+        $this->rateMapper->deleteForProject($id);
+        $this->leadMapper->deleteForProject($id);
         $this->projectMapper->delete($project);
     }
 

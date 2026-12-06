@@ -27,7 +27,8 @@ export const accessRules = {
 	team: (p) => !!(p.employeeId || p.isAdmin || p.isHrManager),
 	// Vorgesetzte (canApprove) genehmigen ihr Team — nicht nur Admin/HR. (#357)
 	approvals: (p) => !!(p.canApprove || p.isAdmin || p.isHrManager),
-	evaluation: (p) => !!(p.isAdmin || p.isHrManager),
+	// Projektleitungen sehen dort nur die Budgets ihrer Projekte (WerkPlus).
+	evaluation: (p) => !!(p.isAdmin || p.isHrManager || p.isProjectLead),
 	'my-settings': (p) => !!p.employeeId,
 	// Admin (canManageSettings) ODER HR (canManageEmployees); Admin-only-Sektionen
 	// bleiben in der View per v-if gegated. (#394)

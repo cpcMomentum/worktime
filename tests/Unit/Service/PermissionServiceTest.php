@@ -512,4 +512,19 @@ class PermissionServiceTest extends TestCase {
         sort($ids);
         $this->assertSame([2, 3], $ids); // each visited once, no infinite loop
     }
+
+    public function testHrManagerUserIdsResolveUsersAndGroups(): void {
+        $this->config->method('getAppValue')->willReturnCallback(
+            fn ($app, $key, $default) => $key === 'hr_managers' ? json_encode(['user:anna', 'group:hr', 'group:missing', 42]) : $default
+        );
+        $ben = $this->createMock(\OCP\IUser::class);
+        $ben->method('getUID')->willReturn('ben');
+        $anna = $this->createMock(\OCP\IUser::class);
+        $anna->method('getUID')->willReturn('anna');
+        $group = $this->createMock(\OCP\IGroup::class);
+        $group->method('getUsers')->willReturn([$ben, $anna]);
+        $this->groupManager->method('get')->willReturnCallback(fn (string $gid) => $gid === 'hr' ? $group : null);
+
+        $this->assertSame(['anna', 'ben'], $this->service->getHrManagerUserIds());
+    }
 }

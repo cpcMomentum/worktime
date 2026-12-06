@@ -13,6 +13,7 @@ use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\Project;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Db\TimeEntryMapper;
+use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\HolidayService;
@@ -77,6 +78,8 @@ class ReportControllerTest extends TestCase {
             $this->projectService,
             $l,
             $this->dtzMock(),
+            $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
     }
 
@@ -187,6 +190,8 @@ class ReportControllerTest extends TestCase {
             $this->createMock(OvertimeCalculationService::class), $this->projectService,
             $this->createMock(IL10N::class),
             $this->dtzMock(),
+            $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
         $this->assertSame(403, $controller->projects(2026, 6, 'month')->getStatus());
@@ -335,6 +340,8 @@ class ReportControllerTest extends TestCase {
             $this->createMock(ProjectService::class),
             $this->createMock(IL10N::class),
             $this->dtzMock(),
+            $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
     }
 
@@ -424,6 +431,8 @@ class ReportControllerTest extends TestCase {
             $this->createMock(ProjectService::class),
             $this->createMock(IL10N::class),
             $this->dtzMock(),
+            $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
         // Future year → the month loop breaks immediately, only dailyMinutes is computed.

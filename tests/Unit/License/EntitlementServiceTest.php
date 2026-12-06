@@ -12,6 +12,8 @@ namespace OCA\WorkTime\Tests\Unit\License;
 use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\License\WerkPlusClient;
+use OCA\WorkTime\License\WerkPlusEndNoticeService;
+use OCA\WorkTime\Notification\NotificationService;
 use OCA\WorkTime\License\WerkwolkeStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -36,6 +38,9 @@ class EntitlementServiceTest extends TestCase {
     private array $installedApps = [];
     private int $now = self::NOW;
     private WerkPlusClient&MockObject $client;
+    private NotificationService&MockObject $notifications;
+    /** @var array<string, int> */
+    private array $reads = [];
     private LoggerInterface&MockObject $logger;
 
     protected function setUp(): void {
@@ -46,12 +51,17 @@ class EntitlementServiceTest extends TestCase {
         $this->now = self::NOW;
         $this->client = $this->createMock(WerkPlusClient::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->notifications = $this->createMock(NotificationService::class);
+        $this->reads = [];
     }
 
     private function service(): EntitlementService {
         $appConfig = $this->createMock(IAppConfig::class);
         $appConfig->method('getValueString')->willReturnCallback(
-            fn (string $app, string $key, string $default = '') => $this->config["$app/$key"] ?? $default
+            function (string $app, string $key, string $default = '') {
+                $this->reads["$app/$key"] = ($this->reads["$app/$key"] ?? 0) + 1;
+                return $this->config["$app/$key"] ?? $default;
+            }
         );
         $appConfig->method('setValueString')->willReturnCallback(
             function (string $app, string $key, string $value, bool $lazy = false, bool $sensitive = false): bool {
@@ -75,15 +85,17 @@ class EntitlementServiceTest extends TestCase {
         $appManager->method('getAppVersion')->willReturnCallback(fn (string $app) => $this->installedApps[$app] ?? '0');
         $appManager->method('isEnabledForAnyone')->willReturnCallback(fn (string $app) => isset($this->installedApps[$app]));
 
+        $store = new WerkwolkeStore($appConfig);
         return new EntitlementService(
             $appConfig,
             $config,
-            new WerkwolkeStore($appConfig),
+            $store,
             $time,
             $this->client,
             $this->verifier(),
             $appManager,
             $this->logger,
+            new WerkPlusEndNoticeService($appConfig, $store, $this->verifier(), $this->notifications, $time, $this->logger),
         );
     }
 
@@ -154,6 +166,15 @@ class EntitlementServiceTest extends TestCase {
         $this->assertTrue($service->hasFeature('api_keys'));
         $this->assertFalse($service->hasFeature('kontingent'));
         $service->getStatus();
+    }
+
+    public function testNewFlagsAreKnownAndListedAsLicensedOnlyWithTheToken(): void {
+        $this->storeToken(['features' => ['wt_export_absences', 'wt_month_close', 'pw_multi_board']]);
+        $service = $this->service();
+
+        $this->assertTrue($service->hasFeature('wt_export_absences'));
+        $this->assertFalse($service->hasFeature('wt_project_budget'));
+        $this->assertSame(['wt_month_close', 'wt_export_absences'], $service->licensedFlags());
     }
 
     public function testKeyEnteredInAnotherWerkAppShowsAnActiveLicense(): void {
@@ -620,7 +641,14 @@ class EntitlementServiceTest extends TestCase {
                 $this->assertSame('storeTooNew', $e->getMessage());
             }
         }
-        $this->assertSame($before, $this->config);
+        $this->assertSame($before, $this->withoutEndNotice($this->config));
+    }
+
+    private function withoutEndNotice(array $config): array {
+        foreach (['werkplus_end_checked_at', 'werkplus_seen_key', 'werkplus_seen_until', 'werkplus_notice_end'] as $key) {
+            unset($config["worktime/$key"]);
+        }
+        return $config;
     }
 
     public function testStatusHidesAnOldErrorWhenNoKeyIsStored(): void {
@@ -764,5 +792,32 @@ class EntitlementServiceTest extends TestCase {
         $this->assertFalse($status['licensed']);
         $this->assertSame('free', $status['tier']);
         $this->assertSame('valid', $status['state']);
+    }
+
+    public function testEveryLicenseQueryReportsTheEndOfWerkPlus(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 10 * 86400]);
+        $this->assertTrue($this->service()->hasFeature('wt_mobile'));
+
+        unset($this->config['werkwolke/token']);
+        $this->now += 86400;
+        $this->notifications->expects($this->once())->method('notifyAdminsAboutWerkPlusEnd')->with(self::NOW + 10 * 86400);
+
+        $this->assertFalse($this->service()->hasFeature('wt_mobile'));
+    }
+
+    public function testEndIsCheckedOncePerProcessAndDay(): void {
+        $this->storeToken();
+        $service = $this->service();
+
+        $service->hasFeature('wt_mobile');
+        $afterFirst = $this->reads['worktime/' . WerkPlusEndNoticeService::K_CHECKED_AT];
+        $service->hasFeature('api_keys');
+        $service->tier();
+
+        $this->assertSame($afterFirst, $this->reads['worktime/' . WerkPlusEndNoticeService::K_CHECKED_AT]);
+    }
+
+    public function testOnlyFlagsKnownToTheAppAreGated(): void {
+        $this->assertSame([], array_diff(EntitlementService::GATED_FLAGS, EntitlementService::FLAGS));
     }
 }

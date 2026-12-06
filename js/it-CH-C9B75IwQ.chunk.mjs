@@ -1,4 +1,4 @@
-import { i as e, n as t, r as n, t as r } from "./match-B-e1JrQm.chunk.mjs";
+import { i as e, n as t, r as n, t as r } from "./match-DMNQ_TYi.chunk.mjs";
 import { i } from "./buildMatchPatternFn-BB3ClLLf.chunk.mjs";
 var a = {
 	date: i({
@@ -6,7 +6,7 @@ var a = {
 			full: "EEEE d MMMM y",
 			long: "d MMMM y",
 			medium: "d MMM y",
-			short: "dd/MM/y"
+			short: "dd.MM.y"
 		},
 		defaultWidth: "full"
 	}),
@@ -29,7 +29,7 @@ var a = {
 		defaultWidth: "full"
 	})
 }, o = {
-	code: "it",
+	code: "it-CH",
 	formatDistance: e,
 	formatLong: a,
 	formatRelative: n,
@@ -40,4 +40,4 @@ var a = {
 		firstWeekContainsDate: 4
 	}
 };
-export { o as default, o as it };
+export { o as default, o as itCH };

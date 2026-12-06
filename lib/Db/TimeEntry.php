@@ -50,6 +50,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setApprovedAt(?DateTime $approvedAt)
  * @method int|null getApprovedBy()
  * @method void setApprovedBy(?int $approvedBy)
+ * @method int getIsOffSite()
+ * @method void setIsOffSite(int $isOffSite)
+ * @method int|null getOffSiteAllowanceCents()
+ * @method void setOffSiteAllowanceCents(?int $offSiteAllowanceCents)
  */
 class TimeEntry extends Entity implements JsonSerializable {
 
@@ -77,6 +81,9 @@ class TimeEntry extends Entity implements JsonSerializable {
     protected ?int $submittedBy = null;
     protected ?DateTime $approvedAt = null;
     protected ?int $approvedBy = null;
+    protected int $isOffSite = 0;
+    // Pauschale zum Zeitpunkt der Markierung, damit spätere Änderungen alte Monate nicht verschieben.
+    protected ?int $offSiteAllowanceCents = null;
 
     public function __construct() {
         $this->addType('id', 'integer');
@@ -95,6 +102,8 @@ class TimeEntry extends Entity implements JsonSerializable {
         $this->addType('submittedBy', 'integer');
         $this->addType('approvedAt', 'datetime');
         $this->addType('approvedBy', 'integer');
+        $this->addType('isOffSite', 'integer');
+        $this->addType('offSiteAllowanceCents', 'integer');
     }
 
     public function isEmergency(): bool {
@@ -138,6 +147,7 @@ class TimeEntry extends Entity implements JsonSerializable {
             'submittedBy' => $this->submittedBy,
             'approvedAt' => $this->approvedAt?->format('c'),
             'approvedBy' => $this->approvedBy,
+            'isOffSite' => $this->isOffSite === 1,
         ];
     }
 }

@@ -375,6 +375,16 @@ class WorkScheduleService {
      * @return float Working days (fractional for half-holidays)
      */
     public function countWorkingDays(int $employeeId, DateTime $start, DateTime $end, array $holidays): float {
+        return array_sum($this->getWorkingDayValues($employeeId, $start, $end, $holidays));
+    }
+
+    /**
+     * Working-day value per date: 1.0 for a scheduled day, 0.5 for a half holiday,
+     * days with value 0 (off in the schedule, full holiday) are left out.
+     *
+     * @return array<string, float> Y-m-d => value
+     */
+    public function getWorkingDayValues(int $employeeId, DateTime $start, DateTime $end, array $holidays): array {
         $segments = $this->buildSegments($employeeId, $start, $end);
 
         $holidayMap = [];
@@ -382,7 +392,7 @@ class WorkScheduleService {
             $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
         }
 
-        $workingDays = 0.0;
+        $values = [];
 
         foreach ($segments as $segment) {
             /** @var WorkSchedule $schedule */
@@ -396,10 +406,11 @@ class WorkScheduleService {
                 $dateStr = $current->format('Y-m-d');
 
                 if ($schedule->isWorkingDay($dow)) {
-                    if (isset($holidayMap[$dateStr])) {
-                        $workingDays += (1.0 - $holidayMap[$dateStr]->getScopeValue());
-                    } else {
-                        $workingDays += 1.0;
+                    $value = isset($holidayMap[$dateStr])
+                        ? 1.0 - $holidayMap[$dateStr]->getScopeValue()
+                        : 1.0;
+                    if ($value > 0) {
+                        $values[$dateStr] = $value;
                     }
                 }
 
@@ -407,7 +418,7 @@ class WorkScheduleService {
             }
         }
 
-        return $workingDays;
+        return $values;
     }
 
     /** Holidays that lower the target: scheduled working days only, half holidays count 0.5. */

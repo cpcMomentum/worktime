@@ -546,16 +546,19 @@ class EmployeeService {
         $employee = $this->findByUserId($userId);
         $oldValues = $employee->jsonSerialize();
 
-        // Validate time format (HH:MM)
-        if ($defaultStartTime !== null && !preg_match('/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $defaultStartTime)) {
-            throw ValidationException::fromSingleError('defaultStartTime', 'Invalid time format. Use HH:MM.');
-        }
-        if ($defaultEndTime !== null && !preg_match('/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $defaultEndTime)) {
-            throw ValidationException::fromSingleError('defaultEndTime', 'Invalid time format. Use HH:MM.');
+        // null = not sent (keep), '' = clear; the AppFramework turns a JSON null into the default.
+        foreach (['defaultStartTime' => $defaultStartTime, 'defaultEndTime' => $defaultEndTime] as $field => $value) {
+            if ($value !== null && $value !== '' && !preg_match('/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/', $value)) {
+                throw ValidationException::fromSingleError($field, $this->l->t('Ungültiges Zeitformat. Erwartet wird HH:MM.'));
+            }
         }
 
-        $employee->setDefaultStartTime($defaultStartTime ? new DateTime($defaultStartTime) : null);
-        $employee->setDefaultEndTime($defaultEndTime ? new DateTime($defaultEndTime) : null);
+        if ($defaultStartTime !== null) {
+            $employee->setDefaultStartTime($defaultStartTime !== '' ? new DateTime($defaultStartTime) : null);
+        }
+        if ($defaultEndTime !== null) {
+            $employee->setDefaultEndTime($defaultEndTime !== '' ? new DateTime($defaultEndTime) : null);
+        }
 
         // #696: personal default break. UNSET_BREAK = field not sent → leave it
         // untouched (a partial save, e.g. visibility only, must not wipe it).
@@ -568,7 +571,7 @@ class EmployeeService {
         // can never be undercut.
         if ($defaultBreakMinutes !== self::UNSET_BREAK) {
             if ($defaultBreakMinutes !== null && ($defaultBreakMinutes < 0 || $defaultBreakMinutes > self::MAX_BREAK_MINUTES)) {
-                throw ValidationException::fromSingleError('defaultBreakMinutes', 'Break must be between 0 and 480 minutes.');
+                throw ValidationException::fromSingleError('defaultBreakMinutes', $this->l->t('Die Pause muss zwischen 0 und %d Minuten liegen.', [self::MAX_BREAK_MINUTES]));
             }
             $employee->setDefaultBreakMinutes($defaultBreakMinutes);
         }
@@ -605,7 +608,7 @@ class EmployeeService {
 
         // A user cannot be their own deputy.
         if ($deputyId === $employee->getId()) {
-            throw ValidationException::fromSingleError('deputyId', 'You cannot be your own deputy');
+            throw ValidationException::fromSingleError('deputyId', $this->l->t('Die Vertretung muss eine andere Person sein.'));
         }
 
         $employee->setDeputyId($deputyId);

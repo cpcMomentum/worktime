@@ -213,6 +213,7 @@ class AbsenceService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($employeeId, $startDateObj, $endDateObj);
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->timeEntryService->assertNoSubmittedMonthTouched($employeeId, $startDateObj, $endDateObj, $allowLockedOverride);
 
         // Calculate working days and apply scope (schedule-aware)
         $workingDays = $this->calculateWorkingDays($startDateObj, $endDateObj, $federalState, $employeeId);
@@ -273,7 +274,7 @@ class AbsenceService {
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
             foreach ($lockedMonths as [$lockedYear, $lockedMonth]) {
-                $this->timeEntryService->reopenMonth($employeeId, $lockedYear, $lockedMonth, $effectiveReason, $currentUserId);
+                $this->timeEntryService->reopenMonth($employeeId, $lockedYear, $lockedMonth, $effectiveReason, $currentUserId, true);
             }
         }
 
@@ -721,6 +722,7 @@ class AbsenceService {
         $rangeEnd = max($oldEnd, $endDateObj);
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $rangeStart, $rangeEnd);
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $rangeStart, $rangeEnd, $allowLockedOverride);
 
         // Calculate working days and apply scope (schedule-aware)
         $workingDays = $this->calculateWorkingDays($startDateObj, $endDateObj, $federalState, $absence->getEmployeeId());
@@ -776,7 +778,7 @@ class AbsenceService {
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
             foreach ($lockedMonths as [$lockedYear, $lockedMonth]) {
-                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId);
+                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId, true);
             }
         }
 
@@ -795,6 +797,7 @@ class AbsenceService {
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate());
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
+        $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate(), $allowLockedOverride);
 
         // Approved absences cannot be deleted (they are cancelled instead) — except by
         // an HR correction of a CLOSED month. In open months the rule applies to
@@ -820,7 +823,7 @@ class AbsenceService {
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
             foreach ($lockedMonths as [$lockedYear, $lockedMonth]) {
-                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId);
+                $this->timeEntryService->reopenMonth($absence->getEmployeeId(), $lockedYear, $lockedMonth, $effectiveReason, $currentUserId, true);
             }
         }
     }
@@ -1444,7 +1447,7 @@ class AbsenceService {
      * Get absence overview for all visible employees in a given month.
      *
      * @param int[] $subtreeEmployeeIds Employees the viewer supervises (recursively, #347) — shown unmasked incl. pending. Empty for non-supervisors.
-     * @return array[] Array of { employeeId, employeeName, absences }
+     * @return array[] Array of { employeeId, employeeName, departmentId, absences }
      */
     public function getAbsenceOverview(int $year, int $month, string $currentUserId, bool $isPrivileged, ?int $currentEmployeeId, array $subtreeEmployeeIds = []): array {
         $allEmployees = $this->employeeMapper->findAllActive();
@@ -1491,6 +1494,7 @@ class AbsenceService {
             $result[] = [
                 'employeeId' => $employee->getId(),
                 'employeeName' => $employee->getFullName(),
+                'departmentId' => $employee->getDepartmentId(),
                 'absences' => $absenceData,
             ];
         }

@@ -9,6 +9,7 @@ use OCA\WorkTime\Db\ArchiveQueueMapper;
 use OCA\WorkTime\Db\AuditLogMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\MonthCloseMapper;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
 use OCA\WorkTime\Db\ProjectEmployeeMapper;
@@ -28,6 +29,11 @@ use Psr\Log\LoggerInterface;
  */
 class EmployeeDeletionServiceTest extends TestCase {
 
+    private MonthCloseMapper $monthCloseMapper;
+    private \OCA\WorkTime\Db\ProjectRateMapper $projectRateMapper;
+    private \OCA\WorkTime\Db\ProjectLeadMapper $projectLeadMapper;
+    private \OCA\WorkTime\Service\ProjectBudgetService $projectBudget;
+
     private EmployeeMapper $employeeMapper;
     private TimeEntryMapper $timeEntryMapper;
     private AbsenceMapper $absenceMapper;
@@ -42,6 +48,10 @@ class EmployeeDeletionServiceTest extends TestCase {
     private IDBConnection $db;
 
     protected function setUp(): void {
+        $this->monthCloseMapper = $this->createMock(MonthCloseMapper::class);
+        $this->projectRateMapper = $this->createMock(\OCA\WorkTime\Db\ProjectRateMapper::class);
+        $this->projectLeadMapper = $this->createMock(\OCA\WorkTime\Db\ProjectLeadMapper::class);
+        $this->projectBudget = $this->createMock(\OCA\WorkTime\Service\ProjectBudgetService::class);
         $this->employeeMapper = $this->createMock(EmployeeMapper::class);
         $this->timeEntryMapper = $this->createMock(TimeEntryMapper::class);
         $this->absenceMapper = $this->createMock(AbsenceMapper::class);
@@ -97,6 +107,10 @@ class EmployeeDeletionServiceTest extends TestCase {
             $this->auditLogService,
             $this->db,
             $this->createMock(LoggerInterface::class),
+            $this->monthCloseMapper,
+            $this->projectRateMapper,
+            $this->projectLeadMapper,
+            $this->projectBudget,
         );
     }
 
@@ -129,6 +143,14 @@ class EmployeeDeletionServiceTest extends TestCase {
         $this->overtimePayoutMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(1);
         $this->projectEmployeeMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(5);
         $this->archiveQueueMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(0);
+        $this->monthCloseMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(4);
+        $this->projectRateMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(2);
+        $this->projectLeadMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(1);
+        $this->timeEntryMapper->method('findProjectIdsByEmployeeId')->with(7)->willReturn([4, 9]);
+        $checked = [];
+        $this->projectBudget->method('projectChanged')->willReturnCallback(function (?int $id) use (&$checked): void {
+            $checked[] = $id;
+        });
         $this->auditLogMapper->expects($this->once())->method('deleteForEmployee')->with('jdoe', 7)->willReturn(42);
         $this->employeeMapper->expects($this->once())->method('delete');
 
@@ -137,6 +159,10 @@ class EmployeeDeletionServiceTest extends TestCase {
         $this->assertSame(128, $removed['timeEntries']);
         $this->assertSame(14, $removed['absences']);
         $this->assertSame(42, $removed['auditLogs']);
+        $this->assertSame(4, $removed['monthCloses']);
+        $this->assertSame(2, $removed['projectRates']);
+        $this->assertSame(1, $removed['projectLeads']);
+        $this->assertSame([4, 9], $checked);
     }
 
     /**

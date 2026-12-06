@@ -1,7 +1,7 @@
-import { r as e, t } from "./rolldown-runtime-QGRDbDUS.chunk.mjs";
-import { a as n, f as r, g as i, i as a, l as o, m as s, n as c, o as l, p as u, r as d, s as f, t as p } from "./NcTextField-DCMWhriQ.chunk.mjs";
-import { $ as m, $n as h, Ar as g, Cr as _, Fr as v, G as y, Ir as b, Jn as x, L as ee, Ln as te, Lr as S, Nr as ne, Or as re, Qn as C, Qr as ie, R as ae, Rn as oe, Tr as se, U as ce, W as le, Xr as ue, Yn as de, Zn as fe, _n as pe, ai as me, ar as w, br as he, c as ge, d as _e, ei as ve, er as T, f as ye, gn as be, hn as xe, hr as Se, i as Ce, ir as we, jr as Te, l as Ee, ln as De, mr as E, n as Oe, ni as D, nn as ke, nr as O, nt as Ae, oi as k, pr as je, qn as Me, qr as A, r as Ne, ri as Pe, rn as Fe, rr as Ie, sr as Le, t as Re, tr as j, u as ze, un as Be, ur as Ve, wr as He, xr as M, yr as Ue, z as We, zn as Ge } from "./NcActionRouter-Ca-mCYkz.chunk.mjs";
-import { n as Ke, t as qe } from "./public-DCNW_wOS.chunk.mjs";
+import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
+import { a as n, f as r, g as i, i as a, l as o, m as s, n as c, o as l, p as u, r as d, s as f, t as p } from "./NcTextField-DXz0yVXL.chunk.mjs";
+import { $ as m, $n as h, Ar as g, Cr as _, Fr as v, G as y, Ir as b, Jn as x, L as ee, Ln as te, Lr as S, Nr as ne, Or as re, Qn as C, Qr as ie, R as ae, Rn as oe, Tr as se, U as ce, W as le, Xr as ue, Yn as de, Zn as fe, _n as pe, ai as me, ar as w, br as he, c as ge, d as _e, ei as ve, er as T, f as ye, gn as be, hn as xe, hr as Se, i as Ce, ir as we, jr as Te, l as Ee, ln as De, mr as E, n as Oe, ni as D, nn as ke, nr as O, nt as Ae, oi as k, pr as je, qn as Me, qr as A, r as Ne, ri as Pe, rn as Fe, rr as Ie, sr as Le, t as Re, tr as j, u as ze, un as Be, ur as Ve, wr as He, xr as M, yr as Ue, z as We, zn as Ge } from "./NcActionRouter-CkzeaVz9.chunk.mjs";
+import { n as Ke, t as qe } from "./public-DEBOIzmH.chunk.mjs";
 // node_modules/@nextcloud/dialogs/dist/chunks/_plugin-vue_export-helper-BOaGB7Aw.js
 var N = (e, t) => {
 	let n = e.__vccOpts || e;
@@ -455,7 +455,7 @@ function _t(e, t) {
 		}
 		if (o && (c = () => {
 			l(gt(o));
-		}, o.addEventListener("abort", c, { once: !0 })), e.then(t, l), n === Infinity) return;
+		}, o.addEventListener("abort", c, { once: !0 })), e.then(t, l), n === 1e400) return;
 		let u = new ht();
 		s = a.setTimeout.call(void 0, () => {
 			if (r) try {
@@ -561,9 +561,9 @@ var yt = 100, bt = class {
 	constructor(e) {
 		if (super(), e = {
 			carryoverIntervalCount: !1,
-			intervalCap: Infinity,
+			intervalCap: 1e400,
 			interval: 0,
-			concurrency: Infinity,
+			concurrency: 1e400,
 			autoStart: !0,
 			queueClass: bt,
 			strict: !1,
@@ -571,8 +571,8 @@ var yt = 100, bt = class {
 		}, !(typeof e.intervalCap == "number" && e.intervalCap >= 1)) throw TypeError(`Expected \`intervalCap\` to be a number from 1 and up, got \`${e.intervalCap?.toString() ?? ""}\` (${typeof e.intervalCap})`);
 		if (e.interval === void 0 || !(Number.isFinite(e.interval) && e.interval >= 0)) throw TypeError(`Expected \`interval\` to be a finite number >= 0, got \`${e.interval?.toString() ?? ""}\` (${typeof e.interval})`);
 		if (e.strict && e.interval === 0) throw TypeError("The `strict` option requires a non-zero `interval`");
-		if (e.strict && e.intervalCap === Infinity) throw TypeError("The `strict` option requires a finite `intervalCap`");
-		if (this.#e = e.carryoverIntervalCount ?? e.carryoverConcurrencyCount ?? !1, this.#t = e.intervalCap === Infinity || e.interval === 0, this.#r = e.intervalCap, this.#o = e.interval, this.#u = e.strict, this.#p = new e.queueClass(), this.#m = e.queueClass, this.concurrency = e.concurrency, e.timeout !== void 0 && !(Number.isFinite(e.timeout) && e.timeout > 0)) throw TypeError(`Expected \`timeout\` to be a positive finite number, got \`${e.timeout}\` (${typeof e.timeout})`);
+		if (e.strict && e.intervalCap === 1e400) throw TypeError("The `strict` option requires a finite `intervalCap`");
+		if (this.#e = e.carryoverIntervalCount ?? e.carryoverConcurrencyCount ?? !1, this.#t = e.intervalCap === 1e400 || e.interval === 0, this.#r = e.intervalCap, this.#o = e.interval, this.#u = e.strict, this.#p = new e.queueClass(), this.#m = e.queueClass, this.concurrency = e.concurrency, e.timeout !== void 0 && !(Number.isFinite(e.timeout) && e.timeout > 0)) throw TypeError(`Expected \`timeout\` to be a positive finite number, got \`${e.timeout}\` (${typeof e.timeout})`);
 		this.timeout = e.timeout, this.#_ = e.autoStart === !1, this.#R();
 	}
 	#x(e) {
@@ -1427,7 +1427,7 @@ var rn = /* @__PURE__ */ pe(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 				return e << 32 - t | e >>> t;
 			},
 			endian: function(e) {
-				if (e.constructor == Number) return 16711935 & n.rotl(e, 8) | 4278255360 & n.rotl(e, 24);
+				if (e.constructor == Number) return 0xff00ff & n.rotl(e, 8) | 0xff00ff00 & n.rotl(e, 24);
 				for (var t = 0; t < e.length; t++) e[t] = n.endian(e[t]);
 				return e;
 			},
@@ -1477,12 +1477,12 @@ var rn = /* @__PURE__ */ pe(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 		(function() {
 			var t = n(298), r = n(526).utf8, i = n(135), a = n(526).bin, o = function(e, n) {
 				e.constructor == String ? e = n && n.encoding === "binary" ? a.stringToBytes(e) : r.stringToBytes(e) : i(e) ? e = Array.prototype.slice.call(e, 0) : Array.isArray(e) || e.constructor === Uint8Array || (e = e.toString());
-				for (var s = t.bytesToWords(e), c = 8 * e.length, l = 1732584193, u = -271733879, d = -1732584194, f = 271733878, p = 0; p < s.length; p++) s[p] = 16711935 & (s[p] << 8 | s[p] >>> 24) | 4278255360 & (s[p] << 24 | s[p] >>> 8);
+				for (var s = t.bytesToWords(e), c = 8 * e.length, l = 0x67452301, u = -271733879, d = -0x67452302, f = 271733878, p = 0; p < s.length; p++) s[p] = 0xff00ff & (s[p] << 8 | s[p] >>> 24) | 0xff00ff00 & (s[p] << 24 | s[p] >>> 8);
 				s[c >>> 5] |= 128 << c % 32, s[14 + (c + 64 >>> 9 << 4)] = c;
 				var m = o._ff, h = o._gg, g = o._hh, _ = o._ii;
 				for (p = 0; p < s.length; p += 16) {
 					var v = l, y = u, b = d, x = f;
-					l = m(l, u, d, f, s[p + 0], 7, -680876936), f = m(f, l, u, d, s[p + 1], 12, -389564586), d = m(d, f, l, u, s[p + 2], 17, 606105819), u = m(u, d, f, l, s[p + 3], 22, -1044525330), l = m(l, u, d, f, s[p + 4], 7, -176418897), f = m(f, l, u, d, s[p + 5], 12, 1200080426), d = m(d, f, l, u, s[p + 6], 17, -1473231341), u = m(u, d, f, l, s[p + 7], 22, -45705983), l = m(l, u, d, f, s[p + 8], 7, 1770035416), f = m(f, l, u, d, s[p + 9], 12, -1958414417), d = m(d, f, l, u, s[p + 10], 17, -42063), u = m(u, d, f, l, s[p + 11], 22, -1990404162), l = m(l, u, d, f, s[p + 12], 7, 1804603682), f = m(f, l, u, d, s[p + 13], 12, -40341101), d = m(d, f, l, u, s[p + 14], 17, -1502002290), l = h(l, u = m(u, d, f, l, s[p + 15], 22, 1236535329), d, f, s[p + 1], 5, -165796510), f = h(f, l, u, d, s[p + 6], 9, -1069501632), d = h(d, f, l, u, s[p + 11], 14, 643717713), u = h(u, d, f, l, s[p + 0], 20, -373897302), l = h(l, u, d, f, s[p + 5], 5, -701558691), f = h(f, l, u, d, s[p + 10], 9, 38016083), d = h(d, f, l, u, s[p + 15], 14, -660478335), u = h(u, d, f, l, s[p + 4], 20, -405537848), l = h(l, u, d, f, s[p + 9], 5, 568446438), f = h(f, l, u, d, s[p + 14], 9, -1019803690), d = h(d, f, l, u, s[p + 3], 14, -187363961), u = h(u, d, f, l, s[p + 8], 20, 1163531501), l = h(l, u, d, f, s[p + 13], 5, -1444681467), f = h(f, l, u, d, s[p + 2], 9, -51403784), d = h(d, f, l, u, s[p + 7], 14, 1735328473), l = g(l, u = h(u, d, f, l, s[p + 12], 20, -1926607734), d, f, s[p + 5], 4, -378558), f = g(f, l, u, d, s[p + 8], 11, -2022574463), d = g(d, f, l, u, s[p + 11], 16, 1839030562), u = g(u, d, f, l, s[p + 14], 23, -35309556), l = g(l, u, d, f, s[p + 1], 4, -1530992060), f = g(f, l, u, d, s[p + 4], 11, 1272893353), d = g(d, f, l, u, s[p + 7], 16, -155497632), u = g(u, d, f, l, s[p + 10], 23, -1094730640), l = g(l, u, d, f, s[p + 13], 4, 681279174), f = g(f, l, u, d, s[p + 0], 11, -358537222), d = g(d, f, l, u, s[p + 3], 16, -722521979), u = g(u, d, f, l, s[p + 6], 23, 76029189), l = g(l, u, d, f, s[p + 9], 4, -640364487), f = g(f, l, u, d, s[p + 12], 11, -421815835), d = g(d, f, l, u, s[p + 15], 16, 530742520), l = _(l, u = g(u, d, f, l, s[p + 2], 23, -995338651), d, f, s[p + 0], 6, -198630844), f = _(f, l, u, d, s[p + 7], 10, 1126891415), d = _(d, f, l, u, s[p + 14], 15, -1416354905), u = _(u, d, f, l, s[p + 5], 21, -57434055), l = _(l, u, d, f, s[p + 12], 6, 1700485571), f = _(f, l, u, d, s[p + 3], 10, -1894986606), d = _(d, f, l, u, s[p + 10], 15, -1051523), u = _(u, d, f, l, s[p + 1], 21, -2054922799), l = _(l, u, d, f, s[p + 8], 6, 1873313359), f = _(f, l, u, d, s[p + 15], 10, -30611744), d = _(d, f, l, u, s[p + 6], 15, -1560198380), u = _(u, d, f, l, s[p + 13], 21, 1309151649), l = _(l, u, d, f, s[p + 4], 6, -145523070), f = _(f, l, u, d, s[p + 11], 10, -1120210379), d = _(d, f, l, u, s[p + 2], 15, 718787259), u = _(u, d, f, l, s[p + 9], 21, -343485551), l = l + v >>> 0, u = u + y >>> 0, d = d + b >>> 0, f = f + x >>> 0;
+					l = m(l, u, d, f, s[p + 0], 7, -680876936), f = m(f, l, u, d, s[p + 1], 12, -389564586), d = m(d, f, l, u, s[p + 2], 17, 606105819), u = m(u, d, f, l, s[p + 3], 22, -0x3e423112), l = m(l, u, d, f, s[p + 4], 7, -0xa83f051), f = m(f, l, u, d, s[p + 5], 12, 0x4787c62a), d = m(d, f, l, u, s[p + 6], 17, -0x57cfb9ed), u = m(u, d, f, l, s[p + 7], 22, -45705983), l = m(l, u, d, f, s[p + 8], 7, 0x698098d8), f = m(f, l, u, d, s[p + 9], 12, -0x74bb0851), d = m(d, f, l, u, s[p + 10], 17, -42063), u = m(u, d, f, l, s[p + 11], 22, -0x76a32842), l = m(l, u, d, f, s[p + 12], 7, 0x6b901122), f = m(f, l, u, d, s[p + 13], 12, -40341101), d = m(d, f, l, u, s[p + 14], 17, -0x5986bc72), l = h(l, u = m(u, d, f, l, s[p + 15], 22, 0x49b40821), d, f, s[p + 1], 5, -0x9e1da9e), f = h(f, l, u, d, s[p + 6], 9, -0x3fbf4cc0), d = h(d, f, l, u, s[p + 11], 14, 643717713), u = h(u, d, f, l, s[p + 0], 20, -373897302), l = h(l, u, d, f, s[p + 5], 5, -701558691), f = h(f, l, u, d, s[p + 10], 9, 38016083), d = h(d, f, l, u, s[p + 15], 14, -660478335), u = h(u, d, f, l, s[p + 4], 20, -405537848), l = h(l, u, d, f, s[p + 9], 5, 568446438), f = h(f, l, u, d, s[p + 14], 9, -0x3cc8f82a), d = h(d, f, l, u, s[p + 3], 14, -0xb2af279), u = h(u, d, f, l, s[p + 8], 20, 0x455a14ed), l = h(l, u, d, f, s[p + 13], 5, -0x561c16fb), f = h(f, l, u, d, s[p + 2], 9, -51403784), d = h(d, f, l, u, s[p + 7], 14, 0x676f02d9), l = g(l, u = h(u, d, f, l, s[p + 12], 20, -0x72d5b376), d, f, s[p + 5], 4, -378558), f = g(f, l, u, d, s[p + 8], 11, -0x788e097f), d = g(d, f, l, u, s[p + 11], 16, 0x6d9d6122), u = g(u, d, f, l, s[p + 14], 23, -35309556), l = g(l, u, d, f, s[p + 1], 4, -0x5b4115bc), f = g(f, l, u, d, s[p + 4], 11, 0x4bdecfa9), d = g(d, f, l, u, s[p + 7], 16, -0x944b4a0), u = g(u, d, f, l, s[p + 10], 23, -0x41404390), l = g(l, u, d, f, s[p + 13], 4, 681279174), f = g(f, l, u, d, s[p + 0], 11, -358537222), d = g(d, f, l, u, s[p + 3], 16, -722521979), u = g(u, d, f, l, s[p + 6], 23, 76029189), l = g(l, u, d, f, s[p + 9], 4, -640364487), f = g(f, l, u, d, s[p + 12], 11, -421815835), d = g(d, f, l, u, s[p + 15], 16, 530742520), l = _(l, u = g(u, d, f, l, s[p + 2], 23, -995338651), d, f, s[p + 0], 6, -0xbd6ddbc), f = _(f, l, u, d, s[p + 7], 10, 0x432aff97), d = _(d, f, l, u, s[p + 14], 15, -0x546bdc59), u = _(u, d, f, l, s[p + 5], 21, -57434055), l = _(l, u, d, f, s[p + 12], 6, 0x655b59c3), f = _(f, l, u, d, s[p + 3], 10, -0x70f3336e), d = _(d, f, l, u, s[p + 10], 15, -1051523), u = _(u, d, f, l, s[p + 1], 21, -0x7a7ba22f), l = _(l, u, d, f, s[p + 8], 6, 0x6fa87e4f), f = _(f, l, u, d, s[p + 15], 10, -30611744), d = _(d, f, l, u, s[p + 6], 15, -0x5cfebcec), u = _(u, d, f, l, s[p + 13], 21, 0x4e0811a1), l = _(l, u, d, f, s[p + 4], 6, -0x8ac817e), f = _(f, l, u, d, s[p + 11], 10, -0x42c50dcb), d = _(d, f, l, u, s[p + 2], 15, 718787259), u = _(u, d, f, l, s[p + 9], 21, -343485551), l = l + v >>> 0, u = u + y >>> 0, d = d + b >>> 0, f = f + x >>> 0;
 				}
 				return t.endian([
 					l,
@@ -1606,10 +1606,10 @@ var rn = /* @__PURE__ */ pe(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 						for (var b = s && !C.post.length && !ie, x = 0; b && x < a.length; x++) a[x] && (b = !1);
 						l = [];
 						var ee = 0;
-						t: for (var te = 0; te < y.length; te++) for (var S = v(y[te], t, n, !1), ne = 0; ne < S.length; ne++) {
+						e: for (var te = 0; te < y.length; te++) for (var S = v(y[te], t, n, !1), ne = 0; ne < S.length; ne++) {
 							var re = S[ne];
 							if (!b || re) {
-								if (l.length >= t || ee + re.length > n) break t;
+								if (l.length >= t || ee + re.length > n) break e;
 								l.push(re), ee += re.length;
 							}
 						}
@@ -2423,7 +2423,7 @@ var Qn = I(285), $n = (e) => {
 	let n = t;
 	if (e.charAt(n) !== "[") throw Error("not in a brace expression");
 	let r = [], i = [], a = n + 1, o = !1, s = !1, c = !1, l = !1, u = n, d = "";
-	t: for (; a < e.length;) {
+	e: for (; a < e.length;) {
 		let t = e.charAt(a);
 		if (t !== "!" && t !== "^" || a !== n + 1) {
 			if (t === "]" && o && !c) {
@@ -2440,7 +2440,7 @@ var Qn = I(285), $n = (e) => {
 							!0
 						];
 						a += t.length, l ? i.push(o) : r.push(o), s ||= c;
-						continue t;
+						continue e;
 					}
 				}
 				c = !1, d ? (t > d ? r.push(tr(d) + "-" + tr(t)) : t === d && r.push(tr(t)), d = "", a++) : e.startsWith("-]", a + 1) ? (r.push(tr(t + "-")), a += 2) : e.startsWith("-", a + 1) ? (d = t, a += 2) : (r.push(tr(t)), a++);

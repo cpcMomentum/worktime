@@ -162,6 +162,7 @@ class PunchService {
 		?string $endTimeOverride,
 		bool $confirmOverlong,
 		bool $allowEndCorrection = true,
+		?bool $offSite = null,
 	): TimeEntry {
 		$punch = $this->requireOpen($employeeId);
 
@@ -285,6 +286,7 @@ class PunchService {
 				null,
 				false,
 				$isEmergency,
+				$offSite,
 			);
 			$this->db->commit();
 			return $entry;
