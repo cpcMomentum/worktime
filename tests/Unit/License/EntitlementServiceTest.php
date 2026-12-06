@@ -12,6 +12,7 @@ namespace OCA\WorkTime\Tests\Unit\License;
 use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\License\WerkPlusClient;
+use OCA\WorkTime\License\TrialNoticeService;
 use OCA\WorkTime\License\WerkPlusEndNoticeService;
 use OCA\WorkTime\Notification\NotificationService;
 use OCA\WorkTime\License\WerkwolkeStore;
@@ -95,6 +96,7 @@ class EntitlementServiceTest extends TestCase {
             $this->verifier(),
             $appManager,
             $this->logger,
+            new TrialNoticeService($store, $this->notifications, $time),
             new WerkPlusEndNoticeService($appConfig, $store, $this->verifier(), $this->notifications, $time, $this->logger),
         );
     }
@@ -110,14 +112,14 @@ class EntitlementServiceTest extends TestCase {
     private function storeToken(array $overrides = []): void {
         $this->config['werkwolke/store_version'] = '1';
         $this->config['werkwolke/key'] = self::KEY;
-        $this->config['werkwolke/token'] = $this->token($this->claims($overrides));
+        $this->config['werkwolke/token'] = $this->token($this->claims($overrides + ['trial' => false]));
     }
 
     /**
      * @return array{token: string, expiresAt: string, graceUntil: string}
      */
     private function response(array $overrides = []): array {
-        return ['token' => $this->token($this->claims($overrides)), 'expiresAt' => 'x', 'graceUntil' => 'y'];
+        return ['token' => $this->token($this->claims($overrides + ['trial' => false])), 'expiresAt' => 'x', 'graceUntil' => 'y'];
     }
 
     /**
@@ -819,5 +821,150 @@ class EntitlementServiceTest extends TestCase {
 
     public function testOnlyFlagsKnownToTheAppAreGated(): void {
         $this->assertSame([], array_diff(EntitlementService::GATED_FLAGS, EntitlementService::FLAGS));
+    }
+
+    public function testStatusOfATrialShowsTheTrialAndItsEndFromTheLicenseClaim(): void {
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => self::NOW + 20 * 86400]);
+        $status = $this->service()->getStatus();
+
+        $this->assertTrue($status['trial']);
+        $this->assertSame(gmdate('Y-m-d\TH:i:s\Z', self::NOW + 20 * 86400), $status['licenseValidUntil']);
+        $this->assertFalse($status['trialEnded']);
+        $this->assertSame(self::NOW + 20 * 86400, $this->service()->trialEndsAt());
+    }
+
+    public function testStatusOfABoughtKeyShowsTheLicenseEndAndNeverTheTokenExpiry(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 365 * 86400]);
+        $status = $this->service()->getStatus();
+
+        $this->assertFalse($status['trial']);
+        $this->assertSame(gmdate('Y-m-d\TH:i:s\Z', self::NOW + 365 * 86400), $status['licenseValidUntil']);
+        $this->assertNull($this->service()->trialEndsAt());
+    }
+
+    public function testWithoutTheLicenseClaimThereIsNoLicenseEnd(): void {
+        $this->storeToken(['trial' => null]);
+        $status = $this->service()->getStatus();
+
+        $this->assertFalse($status['trial']);
+        $this->assertNull($status['licenseValidUntil']);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, bool}>
+     */
+    public static function expiredAnswers(): array {
+        return [
+            'Testzeitraum' => [['trial' => true], true],
+            'gekauft' => [['trial' => false], false],
+            'ohne trial' => [[], false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('expiredAnswers')]
+    public function testKeyExpiredRemembersWhetherTheTrialEnded(array $answer, bool $trialEnded): void {
+        $this->storeToken();
+        $this->client->method('validate')->willThrowException(
+            new WerkPlusApiException('KEY_EXPIRED', 'abgelaufen', null, $answer['trial'] ?? false)
+        );
+        try {
+            $this->service()->refresh();
+        } catch (WerkPlusApiException) {
+        }
+        $status = $this->service()->getStatus();
+
+        $this->assertNull($this->shared('token'));
+        $this->assertSame($trialEnded, $status['trialEnded']);
+    }
+
+    public function testTheTrialEndNoticeAloneDoesNotMeanTheTrialEnded(): void {
+        $this->storeToken();
+        unset($this->config['werkwolke/token']);
+        $this->config['werkwolke/trial_notice_end'] = (string)self::NOW;
+
+        $this->assertFalse($this->service()->getStatus()['trialEnded']);
+    }
+
+    public function testTheTrialEndNoticeGoesOutBeforeKeyExpiredDropsTheToken(): void {
+        $end = self::NOW + 2 * 86400;
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => $end]);
+        $this->now = $end + 3600;
+        $this->notifications->expects($this->once())->method('notifyAdminsAboutTrial')
+            ->willReturnCallback(function (string $stage, int $until) use ($end): void {
+                $this->assertSame(['end', $end], [$stage, $until]);
+                $this->assertNotNull($this->shared('token'));
+            });
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException('KEY_EXPIRED', '', null, true));
+        try {
+            $this->service()->refresh();
+        } catch (WerkPlusApiException) {
+        }
+
+        $this->assertNull($this->shared('token'));
+        $this->assertSame((string)$end, $this->shared('trial_notice_end'));
+    }
+
+    public function testTheServerSayingTrialSendsTheEndNoticeEvenForATokenWithoutTheClaim(): void {
+        $end = self::NOW + 2 * 86400;
+        $this->storeToken(['trial' => null, 'licenseValidUntil' => $end]);
+        $this->notifications->expects($this->once())->method('notifyAdminsAboutTrial')->with('end', $end);
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException('KEY_EXPIRED', '', null, true));
+        try {
+            $this->service()->refresh();
+        } catch (WerkPlusApiException) {
+        }
+    }
+
+    public function testRevocationOfATrialSendsNoTrialEndNotice(): void {
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => self::NOW + 2 * 86400]);
+        $this->notifications->expects($this->never())->method('notifyAdminsAboutTrial');
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException('KEY_REVOKED'));
+        try {
+            $this->service()->refresh();
+        } catch (WerkPlusApiException) {
+        }
+        $this->assertNull($this->shared('token'));
+    }
+
+    public function testTheBackgroundJobSendsTheDueTrialReminderOnce(): void {
+        $end = self::NOW + 5 * 86400;
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => $end]);
+        $this->notifications->expects($this->once())->method('notifyAdminsAboutTrial')->with('7d', $end);
+
+        $this->service()->sendTrialNotices();
+        $this->service()->sendTrialNotices();
+    }
+
+    public function testTrialRemindersNeverThrow(): void {
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => self::NOW + 3600]);
+        $this->notifications->method('notifyAdminsAboutTrial')->willThrowException(new \RuntimeException('kaputt'));
+
+        $this->service()->sendTrialNotices();
+        $this->addToAssertionCount(1);
+    }
+
+    public function testATokenWithoutTheTrialClaimIsRenewedOnceRightAway(): void {
+        $this->storeToken(['trial' => null]);
+        $this->now = self::NOW + 3600;
+        $this->assertTrue($this->service()->isRefreshDue());
+
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException('SERVER_ERROR'));
+        $this->service()->refreshIfDue();
+
+        $this->now += 6 * 3600;
+        $this->assertFalse($this->service()->isRefreshDue());
+        $this->now += 86400;
+        $this->assertTrue($this->service()->isRefreshDue());
+    }
+
+    public function testRemoveKeyAlsoForgetsTheClaimsRenewal(): void {
+        $this->storeToken(['trial' => null]);
+        $this->now = self::NOW + 3600;
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException('SERVER_ERROR'));
+        $this->service()->refreshIfDue();
+        $this->assertNotNull($this->own('werkplus_claims_refresh_at'));
+
+        $this->service()->removeKey();
+        $this->assertNull($this->own('werkplus_claims_refresh_at'));
     }
 }

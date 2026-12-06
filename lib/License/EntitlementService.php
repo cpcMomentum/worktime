@@ -54,6 +54,9 @@ class EntitlementService {
 
     private const K_LAST_ATTEMPT = 'werkplus_last_attempt_at';
     private const K_LAST_ERROR = 'werkplus_last_error';
+    // Ein Token ohne Anspruch `trial` stammt von vor dessen Einfuehrung und wird einmal sofort erneuert.
+    private const K_CLAIMS_REFRESH = 'werkplus_claims_refresh_at';
+    private const CLAIMS_REFRESH_AFTER = 86400;
 
     /** @var array{jwt: string, token: ?EntitlementToken, state: string}|null */
     private ?array $current = null;
@@ -69,6 +72,7 @@ class EntitlementService {
         private readonly EntitlementTokenVerifier $verifier,
         private readonly IAppManager $appManager,
         private readonly LoggerInterface $logger,
+        private readonly TrialNoticeService $trialNotices,
         private readonly WerkPlusEndNoticeService $endNotices,
     ) {
     }
@@ -93,6 +97,11 @@ class EntitlementService {
 
     public function state(): string {
         return $this->current()['state'];
+    }
+
+    public function trialEndsAt(): ?int {
+        $token = $this->activeToken();
+        return $token !== null && $token->isTrial() ? TrialNoticeService::trialEnd($token) : null;
     }
 
     /** UUIDv5 aus der `instanceid` der Nextcloud; wird nie gespeichert. */
@@ -183,10 +192,26 @@ class EntitlementService {
         if (!$this->isRefreshDue()) {
             return;
         }
+        $token = $this->current()['token'];
+        if ($token !== null && $token->trial === null) {
+            $this->appConfig->setValueString(Application::APP_ID, self::K_CLAIMS_REFRESH, (string)$this->now());
+        }
         try {
             $this->refresh();
         } catch (\Throwable $e) {
             $this->logger->info('WorkTime: WerkPlus-Lizenz nicht erneuert', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
+        }
+    }
+
+    // Fuer den Hintergrundjob: wirft nie.
+    public function sendTrialNotices(): void {
+        try {
+            $token = $this->activeToken() ?? $this->current()['token'];
+            if ($token !== null) {
+                $this->trialNotices->sendDue($token);
+            }
+        } catch (\Throwable $e) {
+            $this->logger->info('WorkTime: Erinnerung zum WerkPlus-Testzeitraum nicht verschickt', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
         }
     }
 
@@ -209,6 +234,9 @@ class EntitlementService {
         if ($token === null) {
             return true;
         }
+        if ($token->trial === null && $now - (int)$this->own(self::K_CLAIMS_REFRESH) >= self::CLAIMS_REFRESH_AFTER) {
+            return true;
+        }
         return $now - $token->issuedAt >= self::RENEW_AFTER
             || $token->expiresAt - $now < self::RENEW_BEFORE_EXPIRY;
     }
@@ -217,7 +245,7 @@ class EntitlementService {
     public function removeKey(): void {
         $this->assertStoreWritable();
         $this->store->clear();
-        foreach ([self::K_LAST_ATTEMPT, self::K_LAST_ERROR] as $configKey) {
+        foreach ([self::K_LAST_ATTEMPT, self::K_LAST_ERROR, self::K_CLAIMS_REFRESH] as $configKey) {
             $this->appConfig->deleteKey(Application::APP_ID, $configKey);
         }
         $this->current = null;
@@ -240,6 +268,9 @@ class EntitlementService {
             'features' => $active?->features ?? [],
             'licensedEmployees' => $active?->licensedEmployees,
             'expiresAt' => $token !== null ? $this->iso($token->expiresAt) : null,
+            'trial' => $token?->isTrial() ?? false,
+            'licenseValidUntil' => $token?->licenseValidUntil !== null ? $this->iso($token->licenseValidUntil) : null,
+            'trialEnded' => $key !== '' && $token === null && ($this->lastError()['trialExpired'] ?? false),
             'graceUntil' => $token !== null ? $this->iso($token->graceUntil) : null,
             // Aus dem gemeinsamen Token, damit auch eine Erneuerung durch eine andere Werk-App zaehlt.
             'lastCheckAt' => $token !== null ? $this->iso($token->issuedAt) : null,
@@ -263,7 +294,7 @@ class EntitlementService {
     }
 
     /**
-     * @return array{code: string, serverMessage: string, at: int}|null
+     * @return array{code: string, serverMessage: string, at: int, trialExpired: bool}|null
      */
     public function lastError(): ?array {
         $data = json_decode($this->own(self::K_LAST_ERROR), true);
@@ -284,6 +315,7 @@ class EntitlementService {
             'code' => $data['code'],
             'serverMessage' => is_string($data['serverMessage'] ?? null) ? $data['serverMessage'] : '',
             'at' => $at,
+            'trialExpired' => $data['code'] === 'KEY_EXPIRED' && ($data['trial'] ?? false) === true,
         ];
     }
 
@@ -339,11 +371,30 @@ class EntitlementService {
             'serverMessage' => $e->getServerMessage(),
             'at' => $now,
             'key' => self::fingerprint($storedKey),
+            'trial' => $e->isTrial(),
         ], JSON_THROW_ON_ERROR));
         if (in_array($e->getErrorCode(), self::DROP_TOKEN, true)) {
+            $this->sendTrialEndBeforeDrop($e, $storedKey);
             $this->store->deleteTokenOfKey($storedKey);
         }
         $this->current = null;
+    }
+
+    // Danach fehlt das Token, aus dem das Ende des Testzeitraums hervorgeht.
+    private function sendTrialEndBeforeDrop(WerkPlusApiException $e, #[\SensitiveParameter] string $storedKey): void {
+        if ($e->getErrorCode() !== 'KEY_EXPIRED' || $this->store->getKey() !== $storedKey) {
+            return;
+        }
+        $this->current = null;
+        $token = $this->current()['token'];
+        if ($token === null) {
+            return;
+        }
+        try {
+            $this->trialNotices->sendEnd($token, $e->isTrial());
+        } catch (\Throwable $t) {
+            $this->logger->info('WorkTime: Meldung zum Ende des WerkPlus-Testzeitraums nicht verschickt', ['reason' => get_class($t) . ': ' . $t->getMessage()]);
+        }
     }
 
     /**

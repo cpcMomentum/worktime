@@ -217,6 +217,7 @@
                     </NcCheckboxRadioSwitch>
                     <p v-if="!punchOnlyLicensed" class="help-text">
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                        <WerkPlusUnlockLink />
                     </p>
                 </div>
                 <div class="form-group">
@@ -232,6 +233,7 @@
                         @change="saveSetting('expense_allowance')">
                     <p v-if="!projectBudgetLicensed" class="help-text">
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                        <WerkPlusUnlockLink />
                     </p>
                 </div>
             </SettingsCard>
@@ -256,6 +258,7 @@
                     </NcCheckboxRadioSwitch>
                     <p v-if="!monthCloseLicensed" class="help-text">
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                        <WerkPlusUnlockLink />
                     </p>
                 </div>
             </SettingsCard>
@@ -948,6 +951,7 @@ import OvertimePayoutService from '../services/OvertimePayoutService.js'
 import ReportService from '../services/ReportService.js'
 import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
+import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
 
 function round2(value) {
@@ -957,6 +961,7 @@ function round2(value) {
 export default {
     name: 'SettingsView',
     components: {
+        WerkPlusUnlockLink,
         InfoIcon,
         NcLoadingIcon,
         NcButton,
@@ -1333,7 +1338,7 @@ export default {
                 await SettingsService.update(key, String(this.settings[key] ?? ''))
                 showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
             } catch (error) {
-                showErrorMessage(error.message)
+                showErrorMessage(error.message, error)
             }
         },
         async saveSettingBool(key) {
@@ -1341,7 +1346,7 @@ export default {
                 await SettingsService.update(key, this.settings[key] ? '1' : '0')
                 showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
             } catch (error) {
-                showErrorMessage(error.message)
+                showErrorMessage(error.message, error)
             }
         },
         // #569: normalise a special-day setting value to a mode string, still
@@ -1416,7 +1421,7 @@ export default {
                 this.approvalMode = previous.mode
                 this.settings.approval_required = previous.approval
                 this.settings.month_self_close = previous.selfClose
-                showErrorMessage(error.message)
+                showErrorMessage(error.message, error)
             }
         },
         generateHolidays() {

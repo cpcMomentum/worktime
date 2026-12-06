@@ -104,6 +104,7 @@
             <label class="form-group-label">{{ t('worktime', 'Budget und Stundensätze') }}</label>
             <p v-if="!budgetLicensed" class="field-hint werkplus-hint">
                 {{ t('worktime', 'Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
+                <WerkPlusUnlockLink />
             </p>
             <p v-else-if="budgetLoadFailed" class="field-hint">
                 {{ t('worktime', 'Das Budget konnte nicht geladen werden. Beim Speichern bleibt es unverändert.') }}
@@ -210,6 +211,7 @@
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
+import WerkPlusUnlockLink from './WerkPlusUnlockLink.vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcColorPicker from '@nextcloud/vue/components/NcColorPicker'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -233,6 +235,7 @@ export default {
     name: 'ProjectForm',
     emits: ['cancel', 'saved'],
     components: {
+        WerkPlusUnlockLink,
         NcButton,
         NcCheckboxRadioSwitch,
         NcColorPicker,
@@ -426,7 +429,7 @@ export default {
                         await ProjectBudgetService.saveSettings(saved.id, budgetPayload(this.budget))
                     } catch (error) {
                         // Das Projekt selbst ist gespeichert; nur das Budget nicht.
-                        showErrorMessage(this.t('worktime', 'Projekt gespeichert, Budget nicht: {message}', { message: error.message }))
+                        showErrorMessage(this.t('worktime', 'Projekt gespeichert, Budget nicht: {message}', { message: error.message }), error)
                         if (!this.isEdit) this.$emit('saved')
                         return
                     }

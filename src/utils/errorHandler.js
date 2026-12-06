@@ -1,4 +1,6 @@
-import { showError, showWarning, showSuccess, getDialogBuilder } from '@nextcloud/dialogs'
+import { showError, showMessage, showWarning, showSuccess, getDialogBuilder, ToastType } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
+import { werkplusLink } from '../werkplusLinks.js'
 
 /**
  * Handle and display API errors
@@ -28,11 +30,26 @@ export function showWarningMessage(message) {
 }
 
 /**
- * Show an error message
+ * Show an error message; at a limit of the free tier with the unlock link
  * @param {string} message
+ * @param {object|null} error
  */
-export function showErrorMessage(message) {
-    showError(message)
+export function showErrorMessage(message, error = null) {
+    const href = error?.werkplusLimit === true ? werkplusLink('buy') : ''
+    if (!href) {
+        showError(message)
+        return
+    }
+    const node = document.createElement('span')
+    node.append(document.createTextNode(message + ' '))
+    const link = document.createElement('a')
+    link.href = href
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = t('worktime', 'Mit WerkPlus freischalten')
+    link.style.textDecoration = 'underline'
+    node.append(link)
+    showMessage(node, { type: ToastType.ERROR })
 }
 
 /**

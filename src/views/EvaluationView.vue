@@ -242,6 +242,7 @@
                     </NcCheckboxRadioSwitch>
                     <p v-if="!exportAbsencesLicensed" class="help-text">
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
+                        <WerkPlusUnlockLink />
                     </p>
                 </div>
                 <NcButton variant="secondary" @click="exportData('csv')">
@@ -339,6 +340,7 @@
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
+import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import ChevronLeftIcon from 'vue-material-design-icons/ChevronLeft.vue'
@@ -377,6 +379,7 @@ import { departmentFilterOptions, matchesDepartment } from '../utils/departmentF
 export default {
     name: 'EvaluationView',
     components: {
+        WerkPlusUnlockLink,
         NcButton,
         NcCheckboxRadioSwitch,
         NcLoadingIcon,

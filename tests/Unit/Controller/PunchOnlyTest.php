@@ -211,7 +211,9 @@ class PunchOnlyTest extends TestCase {
         $this->settings->expects($this->never())->method('setMultiple');
         $controller = $this->settingsController();
 
-        $this->assertSame('werkplus_required', $controller->update(CompanySetting::KEY_PUNCH_ONLY, '1')->getData()['code']);
+        $data = $controller->update(CompanySetting::KEY_PUNCH_ONLY, '1')->getData();
+        $this->assertSame('werkplus_required', $data['code']);
+        $this->assertTrue($data['werkplusLimit']);
         $this->assertSame(403, $controller->updateMultiple([CompanySetting::KEY_PUNCH_ONLY => '1'])->getStatus());
     }
 
@@ -221,7 +223,9 @@ class PunchOnlyTest extends TestCase {
         $this->settings->expects($this->never())->method('setMultiple');
         $controller = $this->settingsController();
 
-        $this->assertSame('werkplus_required', $controller->update(CompanySetting::KEY_MONTH_SELF_CLOSE, '1')->getData()['code']);
+        $data = $controller->update(CompanySetting::KEY_MONTH_SELF_CLOSE, '1')->getData();
+        $this->assertSame('werkplus_required', $data['code']);
+        $this->assertTrue($data['werkplusLimit']);
         $this->assertSame(403, $controller->updateMultiple([CompanySetting::KEY_MONTH_SELF_CLOSE => '1', CompanySetting::KEY_APPROVAL_REQUIRED => '0'])->getStatus());
     }
 
@@ -231,7 +235,9 @@ class PunchOnlyTest extends TestCase {
         $this->settings->expects($this->never())->method('setMultiple');
         $controller = $this->settingsController();
 
-        $this->assertSame('werkplus_required', $controller->update(CompanySetting::KEY_EXPENSE_ALLOWANCE, '28')->getData()['code']);
+        $data = $controller->update(CompanySetting::KEY_EXPENSE_ALLOWANCE, '28')->getData();
+        $this->assertSame('werkplus_required', $data['code']);
+        $this->assertTrue($data['werkplusLimit']);
         $this->assertSame(403, $controller->updateMultiple([CompanySetting::KEY_EXPENSE_ALLOWANCE => '28'])->getStatus());
     }
 

@@ -51,6 +51,7 @@ export function handleApiError(error) {
         // #584 confirmation_required) so callers can react beyond the message.
         if (data?.code) err.code = data.code
         if (data?.suggested) err.suggested = data.suggested
+        if (data?.werkplusLimit === true) err.werkplusLimit = true
         throw err
     }
     throw error

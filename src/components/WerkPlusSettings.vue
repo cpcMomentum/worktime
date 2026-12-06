@@ -5,8 +5,13 @@
 <template>
     <div class="wt-werkplus">
         <p class="wt-werkplus__hint">
-            {{ t('worktime', 'Ohne Schlüssel ist WorkTime vollständig nutzbar. Mit WerkPlus lässt sich die Zeiterfassung auf die Stempeluhr beschränken.') }}
+            {{ t('worktime', 'Ohne Schlüssel ist WorkTime vollständig nutzbar. WerkPlus schaltet zusätzliche Funktionen frei.') }}
             {{ t('worktime', 'Der Schlüssel gilt für alle Werk-Apps dieser Nextcloud und muss nur in einer davon eingetragen werden.') }}
+            <a v-if="featuresUrl"
+                class="wt-werkplus__link"
+                :href="featuresUrl"
+                target="_blank"
+                rel="noopener noreferrer">{{ t('worktime', 'Welche Funktionen WerkPlus bietet') }}</a>
         </p>
 
         <NcNoteCard v-if="loadError" type="error">
@@ -32,11 +37,21 @@
             </NcNoteCard>
             <NcNoteCard v-if="actionInfo" type="info">
                 {{ actionInfo }}
+                <a v-if="actionCode === 'TRIAL_UNAVAILABLE' && trialUrl"
+                    class="wt-werkplus__link"
+                    :href="trialUrl"
+                    target="_blank"
+                    rel="noopener noreferrer">{{ t('worktime', 'Testzeitraum auf werkwolke.de') }}</a>
             </NcNoteCard>
             <NcNoteCard v-if="actionError" type="error">
                 {{ actionError }}
+                <a v-if="actionCode === 'TRIAL_UNAVAILABLE' && trialUrl"
+                    class="wt-werkplus__link"
+                    :href="trialUrl"
+                    target="_blank"
+                    rel="noopener noreferrer">{{ t('worktime', 'Testzeitraum auf werkwolke.de') }}</a>
             </NcNoteCard>
-            <NcNoteCard v-else-if="status.lastError" type="warning">
+            <NcNoteCard v-else-if="status.lastError && !trialOver" type="warning">
                 {{ status.lastError.message }}
             </NcNoteCard>
 
@@ -47,9 +62,17 @@
                     <dt>{{ t('worktime', 'Lizenzierte Mitarbeitende') }}</dt>
                     <dd>{{ status.licensedEmployees }}</dd>
                 </template>
-                <template v-if="status.expiresAt">
-                    <dt>{{ t('worktime', 'Gültig bis') }}</dt>
-                    <dd>{{ formatDate(status.expiresAt) }}</dd>
+                <template v-if="trialRunning && status.licenseValidUntil">
+                    <dt>{{ t('worktime', 'Testzeitraum läuft bis') }}</dt>
+                    <dd>{{ formatDate(status.licenseValidUntil) }} ({{ daysLeftLabel }})</dd>
+                </template>
+                <template v-if="license && !license.graceUntil">
+                    <dt>{{ t('worktime', 'Laufzeit bis') }}</dt>
+                    <dd>{{ formatDate(license.until) }}</dd>
+                </template>
+                <template v-else-if="license && license.graceUntil">
+                    <dt>{{ t('worktime', 'Laufzeit') }}</dt>
+                    <dd>{{ t('worktime', 'abgelaufen, Karenz bis {date}', { date: formatDate(license.graceUntil) }) }}</dd>
                 </template>
                 <dt>{{ t('worktime', 'Letzte erfolgreiche Prüfung') }}</dt>
                 <dd>{{ status.lastCheckAt ? formatDateTime(status.lastCheckAt) : t('worktime', 'noch keine') }}</dd>
@@ -69,6 +92,17 @@
                     autocomplete="off"
                     spellcheck="false"
                     :placeholder="status.keySet ? t('worktime', 'gespeichert, leer lassen') : 'wp_…'">
+            </div>
+
+            <div v-if="offer && buyUrl" class="wt-werkplus__buy">
+                <NcButton :variant="offer === 'buyNow' ? 'primary' : 'secondary'"
+                    :href="buyUrl"
+                    target="_blank">
+                    {{ offer === 'buyNow' ? t('worktime', 'Jetzt kaufen') : t('worktime', 'WerkPlus kaufen') }}
+                </NcButton>
+                <p v-if="status.keySet" class="wt-werkplus__hint">
+                    {{ t('worktime', 'Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel.') }}
+                </p>
             </div>
 
             <div v-if="canEdit" class="wt-werkplus__actions">
@@ -106,12 +140,14 @@
 
 <script>
 import { usePermissionsStore } from '../stores/permissions.ts'
-import { translate as t } from '@nextcloud/l10n'
+import { translate as t, translatePlural as n } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import LicenseService from '../services/LicenseService.js'
 import { confirmAction } from '../utils/errorHandler.js'
 import { getLocale } from '../utils/dateUtils.js'
+import { buyOffer, daysLeft, isTrialOver, isTrialRunning, licenseEnd } from '../utils/werkplusStatus.js'
+import { werkplusLink } from '../werkplusLinks.js'
 
 // Kein Fehler im eigentlichen Sinn, der Vertrag verlangt eine ruhige Anzeige.
 const CALM_CODES = ['TRIAL_ALREADY_USED']
@@ -127,7 +163,11 @@ export default {
             loadError: '',
             actionError: '',
             actionInfo: '',
+            actionCode: '',
             trialKey: '',
+            buyUrl: werkplusLink('buy'),
+            featuresUrl: werkplusLink('features'),
+            trialUrl: werkplusLink('trial'),
         }
     },
     computed: {
@@ -137,11 +177,33 @@ export default {
         licenseActive() {
             return ['valid', 'grace'].includes(this.status?.state)
         },
+        trialRunning() {
+            return isTrialRunning(this.status)
+        },
+        trialOver() {
+            return isTrialOver(this.status)
+        },
+        offer() {
+            return buyOffer(this.status)
+        },
+        license() {
+            return licenseEnd(this.status, Date.now())
+        },
+        daysLeftLabel() {
+            const days = daysLeft(this.status.licenseValidUntil, Date.now())
+            return n('worktime', 'noch %n Tag', 'noch %n Tage', days)
+        },
         tierLabel() {
-            return this.status?.tier === 'werkplus' ? 'WerkPlus' : t('worktime', 'Frei')
+            if (this.status?.tier !== 'werkplus') {
+                return t('worktime', 'Frei')
+            }
+            return this.trialRunning ? t('worktime', 'WerkPlus – Testzeitraum') : 'WerkPlus'
         },
         stateNote() {
             const s = this.status
+            if (this.trialOver) {
+                return { type: 'warning', text: t('worktime', 'Der Testzeitraum ist beendet. WorkTime arbeitet im freien Umfang weiter, deine Daten bleiben erhalten.') }
+            }
             switch (s?.state) {
             case 'valid':
                 return { type: 'success', text: t('worktime', 'WerkPlus ist aktiv.') }
@@ -182,6 +244,7 @@ export default {
             this.busy = true
             this.actionError = ''
             this.actionInfo = ''
+            this.actionCode = ''
             try {
                 this.status = await action()
                 this.keyInput = ''
@@ -189,6 +252,7 @@ export default {
                 usePermissionsStore().fetchPermissions()
             } catch (e) {
                 const text = e.message || t('worktime', 'WerkPlus hat einen Fehler gemeldet. Bitte versuche es später erneut.')
+                this.actionCode = e.code || ''
                 if (e.code && CALM_CODES.includes(e.code)) {
                     this.actionInfo = text
                 } else {
@@ -276,6 +340,19 @@ export default {
 .wt-werkplus__field input {
     width: 100%;
     max-width: 480px;
+}
+
+.wt-werkplus__link {
+    color: var(--color-primary-element);
+    text-decoration: underline;
+}
+
+.wt-werkplus__buy {
+    margin: 12px 0 16px;
+}
+
+.wt-werkplus__buy .wt-werkplus__hint {
+    margin-top: 8px;
 }
 
 .wt-werkplus__actions {
