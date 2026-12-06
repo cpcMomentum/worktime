@@ -10,7 +10,12 @@ use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Notification\NotificationService;
+use OCA\WorkTime\Notification\Notifier;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use OCP\IGroup;
+use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +50,8 @@ class NotificationServiceTest extends TestCase {
 			$this->employeeMapper,
 			$this->createMock(LoggerInterface::class),
 			$this->jobList,
+			$this->adminGroup('admin', 'zweitadmin'),
+			$this->clock(),
 		);
 	}
 
@@ -223,7 +230,7 @@ class NotificationServiceTest extends TestCase {
 			->willReturnSelf();
 		$notificationManager = $this->createMock(INotificationManager::class);
 		$notificationManager->method('createNotification')->willReturn($notification);
-		$service = new NotificationService($notificationManager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList);
+		$service = new NotificationService($notificationManager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup(), $this->clock());
 
 		$service->notifyTimeEntriesRejected(1, 2026, 10, 'Bitte 14.10. prüfen');
 	}
@@ -253,5 +260,76 @@ class NotificationServiceTest extends TestCase {
 		$employee->setUserId('erika');
 		$employee->setSupervisorId(null);
 		$this->employeeMapper->method('find')->willReturn($employee);
+	}
+
+	private function adminGroup(string ...$uids): IGroupManager {
+		$users = array_map(function (string $uid): IUser {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			return $user;
+		}, $uids);
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn($users);
+		$groupManager = $this->createMock(IGroupManager::class);
+		$groupManager->method('get')->willReturnCallback(fn (string $gid) => $gid === 'admin' && $uids !== [] ? $group : null);
+		return $groupManager;
+	}
+
+	private function clock(): ITimeFactory {
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getTime')->willReturn(1_792_332_723);
+		return $time;
+	}
+
+	public function testWerkPlusEndGoesToEachAdmin(): void {
+		$recipients = [];
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setDateTime'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notification->method('setUser')->willReturnCallback(function (string $uid) use (&$recipients, $notification) {
+			$recipients[] = $uid;
+			return $notification;
+		});
+		$notification->expects($this->exactly(2))->method('setObject')->with(Notifier::OBJECT_WERKPLUS_END, '1796134323')->willReturnSelf();
+		$notification->expects($this->exactly(2))->method('setSubject')
+			->with(Notifier::SUBJECT_WERKPLUS_END, ['until' => 1796134323])->willReturnSelf();
+		$notificationManager = $this->createMock(INotificationManager::class);
+		$notificationManager->method('createNotification')->willReturn($notification);
+		$notificationManager->expects($this->exactly(2))->method('notify');
+		$this->jobList->expects($this->never())->method('add');
+
+		$service = new NotificationService($notificationManager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup('admin', 'zweitadmin'), $this->clock());
+		$service->notifyAdminsAboutWerkPlusEnd(1796134323);
+
+		$this->assertSame(['admin', 'zweitadmin'], $recipients);
+	}
+
+	public function testWerkPlusEndReachesTheNextAdminWhenOneDeliveryFails(): void {
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setUser', 'setDateTime', 'setObject', 'setSubject'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notificationManager = $this->createMock(INotificationManager::class);
+		$notificationManager->method('createNotification')->willReturn($notification);
+		$calls = 0;
+		$notificationManager->expects($this->exactly(2))->method('notify')->willReturnCallback(function () use (&$calls): void {
+			if (++$calls === 1) {
+				throw new \RuntimeException('kaputt');
+			}
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning');
+
+		$service = new NotificationService($notificationManager, $this->employeeMapper, $logger, $this->jobList, $this->adminGroup('admin', 'zweitadmin'), $this->clock());
+		$service->notifyAdminsAboutWerkPlusEnd(1796134323);
+	}
+
+	public function testWerkPlusEndWithoutAdminGroupSendsNothing(): void {
+		$notificationManager = $this->createMock(INotificationManager::class);
+		$notificationManager->expects($this->never())->method('notify');
+
+		(new NotificationService($notificationManager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup(), $this->clock()))
+			->notifyAdminsAboutWerkPlusEnd(1796134323);
 	}
 }

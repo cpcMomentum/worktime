@@ -15,7 +15,9 @@ use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use OCP\IGroupManager;
 use OCP\Notification\IManager as INotificationManager;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +35,35 @@ class NotificationService {
 		private EmployeeMapper $employeeMapper,
 		private LoggerInterface $logger,
 		private IJobList $jobList,
+		private IGroupManager $groupManager,
+		private ITimeFactory $timeFactory,
 	) {
+	}
+
+	/** An die Gruppe `admin` laut entitlement-v1 Abschnitt 6; `until` ist das gemeldete Laufzeitende. */
+	public function notifyAdminsAboutWerkPlusEnd(int $until): void {
+		foreach ($this->adminUserIds() as $userId) {
+			try {
+				$notification = $this->notificationManager->createNotification();
+				$notification->setApp(Application::APP_ID)
+					->setUser($userId)
+					->setDateTime(new \DateTime('@' . $this->timeFactory->getTime()))
+					->setObject(Notifier::OBJECT_WERKPLUS_END, (string)$until)
+					->setSubject(Notifier::SUBJECT_WERKPLUS_END, ['until' => $until]);
+				$this->notificationManager->notify($notification);
+			} catch (\Throwable $e) {
+				$this->logger->warning('WorkTime: Meldung zum Ende von WerkPlus nicht zugestellt', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
+			}
+		}
+	}
+
+	/** @return string[] */
+	private function adminUserIds(): array {
+		$adminGroup = $this->groupManager->get('admin');
+		if ($adminGroup === null) {
+			return [];
+		}
+		return array_values(array_map(static fn ($user) => $user->getUID(), $adminGroup->getUsers()));
 	}
 
 	/**
