@@ -22,6 +22,6 @@ concurrency:
 
 jobs:
   compat:
-    uses: cpcMomentum/nc-app-tooling/.github/workflows/nc-compat.yml@v1.21.0
+    uses: cpcMomentum/nc-app-tooling/.github/workflows/nc-compat.yml@v1.25.0
     with:
       simuliere-nc: ${{ github.event.inputs.simuliere_nc }}
