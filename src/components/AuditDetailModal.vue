@@ -218,6 +218,9 @@ export default {
 .action-reject { background: var(--wt-sick, #cc4b42); color: #fff; }
 .action-close_month { background: var(--wt-vacation, #4a9d63); color: #fff; }
 .action-reopen_month { background: var(--wt-holiday, #c98b3a); color: #fff; }
+.action-reopen { background: var(--wt-holiday, #c98b3a); color: #fff; }
+.action-cancel { background: var(--wt-sick, #cc4b42); color: #fff; }
+.action-approve_emergency { background: var(--wt-vacation, #4a9d63); color: #fff; }
 
 .audit-detail__changes {
     width: 100%;
