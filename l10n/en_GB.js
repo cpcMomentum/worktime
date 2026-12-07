@@ -1020,6 +1020,14 @@ OC.L10N.register(
     "Der WerkPlus-Testzeitraum ist beendet." : "The WerkPlus trial has ended.",
     "WorkTime läuft im freien Umfang weiter, deine Daten bleiben erhalten." : "WorkTime continues with the free features, your data is kept.",
     "Der WerkPlus-Testzeitraum endet am %s." : "The WerkPlus trial ends on %s.",
-    "Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten." : "After that, WorkTime continues with the free features, your data is kept."
+    "Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten." : "After that, WorkTime continues with the free features, your data is kept.",
+    "Urlaub %1$s (Stand %2$s)" : "Vacation %1$s (as of %2$s)",
+    "Anspruch %s:" : "Entitlement %s:",
+    "Übertrag aus %s:" : "Carried over from %s:",
+    "Genommen bis %s:" : "Taken until %s:",
+    "Genehmigt, noch nicht genommen:" : "Approved, not yet taken:",
+    "Resturlaub:" : "Remaining vacation:",
+    "Sonderurlaub genommen:" : "Special leave taken:",
+    "Vor Eintritt verbraucht:" : "Used before joining:"
 },
 "nplurals=2; plural=(n != 1);");

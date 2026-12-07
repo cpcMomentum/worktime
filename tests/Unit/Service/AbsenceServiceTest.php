@@ -2035,4 +2035,156 @@ class AbsenceServiceTest extends TestCase {
         $this->expectException(ValidationException::class);
         $this->service->create(1, Absence::TYPE_COMPENSATORY, $day, $day, null, 'BY', 'user1');
     }
+
+    private function absenceWithDays(string $type, string $status, string $start, string $end, string $days): Absence {
+        $absence = $this->makeAbsence($type, $status, new DateTime($start), new DateTime($end));
+        $absence->setDays($days);
+        return $absence;
+    }
+
+    public function testVacationBalanceAtSplitsTakenAndPlannedAtCutoff(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->with(1, 2026)->willReturn(3.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        // Vacation 30.03.–03.04.: 2 working days in March, 3 in April.
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            static fn(int $empId, DateTime $start, DateTime $end, array $holidays): float
+                => $end->format('Y-m-d') <= '2026-03-31' ? 2.0 : 3.0
+        );
+        $this->absenceMapper->method('findByEmployeeAndYear')->with(1, 2026)->willReturn([
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-03-02', '2026-03-06', '5.00'),
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-03-30', '2026-04-03', '5.00'),
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-08-03', '2026-08-14', '10.00'),
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, '2026-10-05', '2026-10-06', '2.00'),
+            $this->absenceWithDays(Absence::TYPE_SPECIAL, Absence::STATUS_APPROVED, '2026-02-10', '2026-02-11', '2.00'),
+            $this->absenceWithDays(Absence::TYPE_SPECIAL, Absence::STATUS_APPROVED, '2026-05-04', '2026-05-04', '1.00'),
+            $this->absenceWithDays(Absence::TYPE_SICK, Absence::STATUS_APPROVED, '2026-01-12', '2026-01-14', '3.00'),
+        ]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-03-31'));
+
+        $this->assertSame(2026, $balance['year']);
+        $this->assertSame('2026-03-31', $balance['cutoff']);
+        $this->assertSame(30.0, $balance['entitlement']);
+        $this->assertSame(3.0, $balance['carryover']);
+        $this->assertSame(7.0, $balance['taken']);
+        $this->assertSame(13.0, $balance['planned']);
+        $this->assertSame(13.0, $balance['remaining']);
+        $this->assertSame(2.0, $balance['specialTaken']);
+    }
+
+    public function testVacationBalanceAtYearEndIgnoresNextYearPortion(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            static fn(int $empId, DateTime $start, DateTime $end, array $holidays): float
+                => $start->format('Y') === '2026' ? 3.0 : 1.0
+        );
+        $this->absenceMapper->method('findByEmployeeAndYear')->with(1, 2026)->willReturn([
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-12-28', '2027-01-04', '4.00'),
+        ]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-12-31'));
+
+        $this->assertSame(3.0, $balance['taken']);
+        $this->assertSame(0.0, $balance['planned']);
+        $this->assertSame(27.0, $balance['remaining']);
+    }
+
+    public function testVacationBalanceAtShowsDaysUsedBeforeEntryLikeTheOverview(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $employee->setEntryDate(new DateTime('2026-03-01'));
+        $employee->setVacationTransferred(true);
+        $employee->setVacationDaysUsed('4.0');
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(2.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-06-30'));
+
+        $this->assertSame(30.0, $balance['entitlement']);
+        $this->assertSame(4.0, $balance['usedBeforeEntry']);
+        $this->assertSame(2.0, $balance['carryover']);
+        $this->assertSame(28.0, $balance['remaining']);
+    }
+
+    public function testVacationBalanceAtRemainingMatchesTheOverviewWhenStoredDaysDiffer(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        // Live recount gives 2 + 2 = 4, but the booking stored 5 (holidays changed since).
+        $this->workScheduleService->method('countWorkingDays')->willReturn(2.0);
+        $straddling = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-03-30', '2026-04-03', '5.00');
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$straddling]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-03-31'));
+        $overview = $this->service->getVacationStats(1, 2026, $this->service->effectiveVacationDays(1, 2026));
+
+        $this->assertSame($overview['remaining'], $balance['remaining']);
+        $this->assertSame($overview['used'], $balance['taken'] + $balance['planned']);
+        $this->assertSame(2.0, $balance['taken']);
+        $this->assertSame(3.0, $balance['planned']);
+    }
+
+    public function testVacationBalanceAtSplitsHalfDayVacationAtCutoff(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            static fn(int $empId, DateTime $start, DateTime $end, array $holidays): float
+                => $end->format('Y-m-d') <= '2026-03-31' ? 2.0 : 3.0
+        );
+        $halfDays = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-03-30', '2026-04-03', '2.50');
+        $halfDays->setScope('0.5');
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$halfDays]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-03-31'));
+
+        $this->assertSame(1.0, $balance['taken']);
+        $this->assertSame(1.5, $balance['planned']);
+        $this->assertSame(27.5, $balance['remaining']);
+    }
+
+    public function testVacationBalanceAtCountsOnlyThisYearsPartOfVacationFromLastYear(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            static fn(int $empId, DateTime $start, DateTime $end, array $holidays): float
+                => $start->format('Y') === '2025' ? 3.0 : 2.0
+        );
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2025-12-29', '2026-01-05', '5.00'),
+        ]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-01-31'));
+
+        $this->assertSame(2.0, $balance['taken']);
+        $this->assertSame(0.0, $balance['planned']);
+        $this->assertSame(28.0, $balance['remaining']);
+    }
 }

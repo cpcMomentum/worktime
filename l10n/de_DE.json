@@ -1028,7 +1028,15 @@
 		"Der WerkPlus-Testzeitraum ist beendet.": "Der WerkPlus-Testzeitraum ist beendet.",
 		"WorkTime läuft im freien Umfang weiter, deine Daten bleiben erhalten.": "WorkTime läuft im freien Umfang weiter, Ihre Daten bleiben erhalten.",
 		"Der WerkPlus-Testzeitraum endet am %s.": "Der WerkPlus-Testzeitraum endet am %s.",
-		"Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten.": "Danach läuft WorkTime im freien Umfang weiter, Ihre Daten bleiben erhalten."
+		"Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten.": "Danach läuft WorkTime im freien Umfang weiter, Ihre Daten bleiben erhalten.",
+		"Urlaub %1$s (Stand %2$s)": "Urlaub %1$s (Stand %2$s)",
+		"Anspruch %s:": "Anspruch %s:",
+		"Übertrag aus %s:": "Übertrag aus %s:",
+		"Genommen bis %s:": "Genommen bis %s:",
+		"Genehmigt, noch nicht genommen:": "Genehmigt, noch nicht genommen:",
+		"Resturlaub:": "Resturlaub:",
+		"Sonderurlaub genommen:": "Sonderurlaub genommen:",
+		"Vor Eintritt verbraucht:": "Vor Eintritt verbraucht:"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

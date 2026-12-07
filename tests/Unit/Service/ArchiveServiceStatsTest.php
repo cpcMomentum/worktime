@@ -40,6 +40,10 @@ class ArchiveServiceStatsTest extends TestCase {
         $timeEntryService->method('findByEmployeeAndMonth')->with(7, 2026, 8)->willReturn($entries);
         $absenceService = $this->createMock(AbsenceService::class);
         $absenceService->method('findByEmployeeAndMonth')->with(7, 2026, 8)->willReturn($absences);
+        $balance = ['year' => 2026, 'cutoff' => '2026-08-31'];
+        $absenceService->expects($this->once())->method('vacationBalanceAt')
+            ->with(7, $this->callback(static fn (\DateTime $cutoff): bool => $cutoff->format('Y-m-d') === '2026-08-31'))
+            ->willReturn($balance);
         $holidayService = $this->createMock(HolidayService::class);
         $holidayService->method('findByMonth')->with(2026, 8, 'NW')->willReturn($holidays);
         $settings = $this->createMock(CompanySettingsService::class);
@@ -55,7 +59,7 @@ class ArchiveServiceStatsTest extends TestCase {
 
         $pdf = $this->createMock(PdfService::class);
         $pdf->expects($this->once())->method('generateMonthlyReport')
-            ->with($employee, 2026, 8, $entries, $absences, $holidays, $stats + ['expenseAllowance' => ['days' => 2, 'amount' => 56.0]])
+            ->with($employee, 2026, 8, $entries, $absences, $holidays, $stats + ['expenseAllowance' => ['days' => 2, 'amount' => 56.0], 'vacationBalance' => $balance])
             ->willReturn('%PDF');
 
         $l10nFactory = $this->createMock(IFactory::class);

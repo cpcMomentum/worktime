@@ -1043,24 +1043,72 @@ class AbsenceService {
      * this method.
      */
     public function vacationDaysInYear(Absence $absence, int $year, string $federalState): float {
-        $yearStart = new DateTime("$year-01-01");
-        $yearEnd = new DateTime("$year-12-31");
+        return $this->absenceDaysBetween($absence, new DateTime("$year-01-01"), new DateTime("$year-12-31"), $federalState);
+    }
+
+    /**
+     * Days of an absence that fall into [$from, $to]: the stored value when it lies fully
+     * inside, otherwise the clipped working days, so a split never counts a day twice.
+     */
+    private function absenceDaysBetween(Absence $absence, DateTime $from, DateTime $to, string $federalState): float {
         $start = $absence->getStartDate();
         $end = $absence->getEndDate();
 
-        // No overlap with the year at all.
-        if ($end < $yearStart || $start > $yearEnd) {
+        if ($from > $to || $end < $from || $start > $to) {
             return 0.0;
         }
-        // Fully within the year → the stored value already reflects it exactly.
-        if ($start >= $yearStart && $end <= $yearEnd) {
+        if ($start >= $from && $end <= $to) {
             return (float)$absence->getDays();
         }
-        // Spans the year boundary → count only the clipped, in-year working days.
-        $clipStart = $start < $yearStart ? $yearStart : $start;
-        $clipEnd = $end > $yearEnd ? $yearEnd : $end;
+        $clipStart = $start < $from ? $from : $start;
+        $clipEnd = $end > $to ? $to : $end;
         return $this->calculateWorkingDays($clipStart, $clipEnd, $federalState, $absence->getEmployeeId())
             * $absence->getScopeValue();
+    }
+
+    /**
+     * Vacation balance of the cutoff's calendar year as of the cutoff day, for the timesheet PDF.
+     * Same figures as the vacation overview: remaining already deducts approved vacation later in the year.
+     *
+     * @return array{year: int, cutoff: string, entitlement: float, usedBeforeEntry: float, carryover: float, taken: float, planned: float, remaining: float, specialTaken: float}
+     */
+    public function vacationBalanceAt(int $employeeId, DateTime $cutoff): array {
+        $year = (int)$cutoff->format('Y');
+        $yearStart = new DateTime("$year-01-01");
+        $yearEnd = new DateTime("$year-12-31");
+        $cutoffDay = new DateTime($cutoff->format('Y-m-d'));
+        $federalState = $this->employeeMapper->find($employeeId)->getFederalState();
+
+        $effective = $this->effectiveVacationDays($employeeId, $year);
+        $carryover = $this->carryoverService->getVacationCarryoverDays($employeeId, $year);
+
+        $taken = 0.0;
+        $yearTotal = 0.0;
+        $specialTaken = 0.0;
+        foreach ($this->absenceMapper->findByEmployeeAndYear($employeeId, $year) as $absence) {
+            if ($absence->getStatus() !== Absence::STATUS_APPROVED) {
+                continue;
+            }
+            if ($absence->getType() === Absence::TYPE_VACATION) {
+                // The year total uses the same day source as the overview, so remaining always matches it.
+                $yearTotal += $this->vacationDaysInYear($absence, $year, $federalState);
+                $taken += $this->absenceDaysBetween($absence, $yearStart, $cutoffDay, $federalState);
+            } elseif ($absence->getType() === Absence::TYPE_SPECIAL) {
+                $specialTaken += $this->absenceDaysBetween($absence, $yearStart, $cutoffDay, $federalState);
+            }
+        }
+
+        return [
+            'year' => $year,
+            'cutoff' => $cutoffDay->format('Y-m-d'),
+            'entitlement' => (float)$this->workScheduleService->getVacationDaysForYear($employeeId, $year),
+            'usedBeforeEntry' => $this->vacationDaysUsedInYear($employeeId, $year),
+            'carryover' => $carryover,
+            'taken' => min($taken, $yearTotal),
+            'planned' => max(0.0, $yearTotal - $taken),
+            'remaining' => $effective - $yearTotal,
+            'specialTaken' => $specialTaken,
+        ];
     }
 
     /**

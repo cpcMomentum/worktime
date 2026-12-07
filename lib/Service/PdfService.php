@@ -131,6 +131,10 @@ class PdfService {
         // Summary
         $this->addSummary($pdf, $employee, $statistics, $workingDaysLabel);
 
+        if (isset($statistics['vacationBalance']['year'])) {
+            $this->addVacationBalance($pdf, $statistics['vacationBalance']);
+        }
+
         // Signature section
         $this->addSignatureSection($pdf);
 
@@ -821,6 +825,47 @@ class PdfService {
         }
 
         $pdf->Ln(5);
+    }
+
+    /**
+     * Vacation balance as of the period end, so the archived timesheet also shows the administration what is left.
+     *
+     * @param array{year: int, cutoff: string, entitlement: float, usedBeforeEntry?: float, carryover: float, taken: float, planned: float, remaining: float, specialTaken: float} $balance
+     */
+    private function addVacationBalance(TCPDF $pdf, array $balance): void {
+        $this->ensureSpace($pdf, 40);
+
+        $year = (int)$balance['year'];
+        $cutoff = new DateTime($balance['cutoff']);
+
+        $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
+        $pdf->Cell(0, 8, $this->l->t('Urlaub %1$s (Stand %2$s)', [$year, $this->fmt->date($cutoff)]), 0, 1);
+        $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
+
+        $rows = [
+            [$this->l->t('Anspruch %s:', [$year]), $balance['entitlement'], $this->l->t('Übertrag aus %s:', [$year - 1]), $balance['carryover']],
+        ];
+        if ((float)($balance['usedBeforeEntry'] ?? 0) > 0) {
+            $rows[] = [$this->l->t('Vor Eintritt verbraucht:'), $balance['usedBeforeEntry']];
+        }
+        $rows[] = [$this->l->t('Genommen bis %s:', [$this->fmt->dayMonth($cutoff)]), $balance['taken'], $this->l->t('Genehmigt, noch nicht genommen:'), $balance['planned']];
+        $last = [$this->l->t('Resturlaub:'), $balance['remaining']];
+        if ((float)$balance['specialTaken'] > 0) {
+            $last[] = $this->l->t('Sonderurlaub genommen:');
+            $last[] = $balance['specialTaken'];
+        }
+        $rows[] = $last;
+
+        foreach ($rows as $row) {
+            $pdf->Cell(50, 6, $row[0], 0, 0);
+            $pdf->Cell(30, 6, $this->formatDayCount((float)$row[1]), 0, isset($row[2]) ? 0 : 1);
+            if (isset($row[2])) {
+                $pdf->Cell(65, 6, $row[2], 0, 0);
+                $pdf->Cell(0, 6, $this->formatDayCount((float)$row[3]), 0, 1);
+            }
+        }
+
+        $pdf->Ln(3);
     }
 
     /**
