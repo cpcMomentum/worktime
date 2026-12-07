@@ -11,6 +11,7 @@ namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\PermissionService;
@@ -38,6 +39,11 @@ class SettingsController extends BaseController {
         CompanySetting::KEY_APPROVAL_REQUIRED,
     ];
 
+    private const SPECIAL_DAY_SETTINGS = [
+        CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY,
+        CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY,
+    ];
+
     public function __construct(
         IRequest $request,
         ?string $userId,
@@ -51,6 +57,7 @@ class SettingsController extends BaseController {
         private MonthCloseService $monthCloseService,
         private ProjectBudgetService $projectBudgetService,
         private ExpenseAllowanceService $expenseAllowanceService,
+        private AbsenceService $absenceService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -117,6 +124,9 @@ class SettingsController extends BaseController {
         }
 
         $setting = $this->settingsService->set($key, $value, $this->userId);
+        if ($error = $this->applySpecialDayChanges([$key])) {
+            return $error;
+        }
 
         return $this->successResponse($setting);
     }
@@ -140,6 +150,9 @@ class SettingsController extends BaseController {
         }
 
         $this->settingsService->setMultiple($settings, $this->userId);
+        if ($error = $this->applySpecialDayChanges(array_keys($settings))) {
+            return $error;
+        }
 
         return $this->successResponse($this->settingsService->getAll());
     }
@@ -155,6 +168,9 @@ class SettingsController extends BaseController {
         }
 
         $setting = $this->settingsService->reset($key, $this->userId);
+        if ($error = $this->applySpecialDayChanges([$key])) {
+            return $error;
+        }
 
         if ($setting) {
             return $this->successResponse($setting);
@@ -174,6 +190,9 @@ class SettingsController extends BaseController {
         }
 
         $this->settingsService->resetAll($this->userId);
+        if ($error = $this->applySpecialDayChanges(self::SPECIAL_DAY_SETTINGS)) {
+            return $error;
+        }
 
         return $this->successResponse($this->settingsService->getAll());
     }
@@ -260,6 +279,23 @@ class SettingsController extends BaseController {
         usort($principals, fn($a, $b) => strcasecmp($a['label'], $b['label']));
 
         return $this->successResponse($principals);
+    }
+
+    /**
+     * Re-applies the special days whenever one is saved, so saving again also repairs a failed run.
+     *
+     * @param list<string> $keys
+     */
+    private function applySpecialDayChanges(array $keys): ?JSONResponse {
+        if (array_intersect(self::SPECIAL_DAY_SETTINGS, $keys) === []) {
+            return null;
+        }
+        try {
+            $this->absenceService->applySpecialDaySettings();
+        } catch (\Exception $e) {
+            return $this->handleException($e, 'apply special days');
+        }
+        return null;
     }
 
     // Ausschalten geht immer, Einschalten nur mit WerkPlus.

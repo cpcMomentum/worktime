@@ -15,6 +15,7 @@ use OCA\WorkTime\Db\ArchiveQueueMapper;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\ArchiveService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\EmployeeService;
@@ -134,6 +135,7 @@ class PunchOnlyTest extends TestCase {
             $this->monthClose(),
             $this->projectBudget(),
             $this->expenseAllowance(),
+            $this->createMock(AbsenceService::class),
         );
     }
 

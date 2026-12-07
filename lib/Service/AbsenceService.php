@@ -1064,6 +1064,39 @@ class AbsenceService {
     }
 
     /**
+     * After a special-day setting changed: re-apply it to generated holidays from today on
+     * and refresh the stored days of future vacation.
+     *
+     * @return int number of absences rewritten
+     */
+    public function applySpecialDaySettings(): int {
+        $this->holidayService->refreshSpecialDays(LocalDate::today($this->dateTimeZone->getTimeZone()));
+        return $this->recomputeFutureVacationDaysForAll();
+    }
+
+    /** @return int number of absences rewritten */
+    public function recomputeFutureVacationDaysForAll(): int {
+        $updated = 0;
+        foreach ($this->employeeMapper->findAllActive() as $employee) {
+            try {
+                $result = $this->recomputeFutureVacationDays($employee->getId());
+            } catch (\Exception $e) {
+                $this->logger->error('Recomputing future vacation failed', ['employeeId' => $employee->getId(), 'exception' => $e]);
+                continue;
+            }
+            $updated += $result['updated'];
+            foreach ($result['quotaWarnings'] as $warning) {
+                $this->logger->warning('Vacation quota exceeded after holiday change', [
+                    'employeeId' => $employee->getId(),
+                    'year' => $warning['year'],
+                    'over' => $warning['over'],
+                ]);
+            }
+        }
+        return $updated;
+    }
+
+    /**
      * #717: after a work-schedule change, future vacation deductions can be
      * stale. The per-absence `days` is computed and stored at creation from the
      * schedule active then (see create()); a later profile change (more/fewer

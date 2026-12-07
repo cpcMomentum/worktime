@@ -280,6 +280,64 @@ class HolidayServiceTest extends TestCase {
         $this->assertArrayNotHasKey('12-31', $scopes);
     }
 
+    /**
+     * @param array<string,string> $modes
+     * @param list<array{year:int, federalState:string}> $pairs
+     * @return array<string, ?float> 'Y-m-d state' => scope, null = auto row removed
+     */
+    private function refreshed(string $from, array $modes, array $pairs): array {
+        $this->settingsMapper->method('getValue')->willReturnCallback(
+            static fn (string $key, ?string $default = null): ?string => $modes[$key] ?? $default
+        );
+        $this->holidayMapper->method('findAutoYearStatesFrom')->willReturn($pairs);
+        $calls = [];
+        $this->holidayMapper->method('replaceAutoOnDate')->willReturnCallback(
+            function (DateTime $date, string $state, ?Holiday $h) use (&$calls): void {
+                $calls[$date->format('Y-m-d') . ' ' . $state] = $h?->getScopeValue();
+            }
+        );
+        $this->service->refreshSpecialDays(new DateTime($from));
+        return $calls;
+    }
+
+    public function testRefreshSpecialDaysRewritesYearsThatWereAlreadyGenerated(): void {
+        $calls = $this->refreshed('2026-12-07', [
+            'christmas_eve_half_day' => 'full',
+            'new_years_eve_half_day' => 'full',
+        ], [['year' => 2026, 'federalState' => 'BW'], ['year' => 2027, 'federalState' => 'BY']]);
+
+        $this->assertSame([
+            '2026-12-24 BW' => 1.0,
+            '2026-12-31 BW' => 1.0,
+            '2027-12-24 BY' => 1.0,
+            '2027-12-31 BY' => 1.0,
+        ], $calls);
+    }
+
+    public function testRefreshToRegularWorkingDayRemovesTheAutoRows(): void {
+        $calls = $this->refreshed('2026-12-07', [
+            'christmas_eve_half_day' => 'none',
+            'new_years_eve_half_day' => 'half',
+        ], [['year' => 2026, 'federalState' => 'BW']]);
+
+        $this->assertSame(['2026-12-24 BW' => null, '2026-12-31 BW' => 0.5], $calls);
+    }
+
+    public function testRefreshLeavesSpecialDaysBeforeTodayAlone(): void {
+        $calls = $this->refreshed('2026-12-28', [
+            'christmas_eve_half_day' => 'full',
+            'new_years_eve_half_day' => 'full',
+        ], [['year' => 2026, 'federalState' => 'BW']]);
+
+        $this->assertSame(['2026-12-31 BW' => 1.0], $calls);
+    }
+
+    public function testRefreshAsksOnlyForYearsFromTodayOn(): void {
+        $this->holidayMapper->expects($this->once())->method('findAutoYearStatesFrom')->with(2027)->willReturn([]);
+        $this->holidayMapper->expects($this->never())->method('replaceAutoOnDate');
+        $this->service->refreshSpecialDays(new DateTime('2027-01-02 15:00'));
+    }
+
     // ---------------------------------------------------------------------
     // Ostersonntag / Pfingstsonntag (nur Brandenburg)
     // ---------------------------------------------------------------------
