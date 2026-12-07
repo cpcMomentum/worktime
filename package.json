@@ -49,7 +49,7 @@
         "@vue/tsconfig": "^0.9.1",
         "eslint": "^10.14.0",
         "happy-dom": "^21.0.4",
-        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.28.0",
+        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.26.0",
         "typescript": "^5.7.2",
         "vite": "^8.4.0",
         "vitest": "^4.1.12"
