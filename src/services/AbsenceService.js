@@ -124,6 +124,15 @@ export default {
         }
     },
 
+    async getApproved() {
+        try {
+            const response = await api.get('/absences/approved')
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
     async getInformational() {
         try {
             const response = await api.get('/absences/informational')

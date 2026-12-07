@@ -494,7 +494,6 @@ OC.L10N.register(
     "Offen" : "Otevřené",
     "Filter" : "Filtr",
     "Genehmigt am" : "Schváleno dne",
-    "Keine genehmigten Monate" : "Žádné schválené měsíce",
     "Warum wird der Monat zurückgewiesen?" : "Proč se měsíc zamítá?",
     "Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen." : "Měsíc bude znovu uvolněn ke zpracování. Zaměstnanec může provést opravu a znovu jej odeslat.",
     "{count} Einträge genehmigt – PDF wird im Hintergrund archiviert (kann einige Minuten dauern)." : "{count} záznamů schváleno – PDF se archivuje na pozadí (může trvat několik minut).",
@@ -1028,6 +1027,10 @@ OC.L10N.register(
     "Genehmigt, noch nicht genommen:" : "Schváleno, zatím nečerpáno:",
     "Resturlaub:" : "Zbývající dovolená:",
     "Sonderurlaub genommen:" : "Čerpáno zvláštního volna:",
-    "Vor Eintritt verbraucht:" : "Vyčerpáno před nástupem:"
+    "Vor Eintritt verbraucht:" : "Vyčerpáno před nástupem:",
+    "von {name}" : "od {name}",
+    "Keine Einträge für diesen Filter" : "Pro tento filtr nejsou žádné záznamy",
+    "Noch nichts genehmigt" : "Zatím nic neschváleno",
+    "Nicht alle genehmigten Einträge konnten geladen werden." : "Nepodařilo se načíst všechny schválené záznamy."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
