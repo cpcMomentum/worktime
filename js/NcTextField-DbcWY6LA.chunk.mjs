@@ -1,7 +1,7 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { $n as n, B as r, Bn as i, Cr as a, Ct as o, D as s, Dr as c, Dt as l, Er as u, Et as d, F as f, Fr as p, Ft as m, H as h, Ir as ee, J as g, Jn as _, Jt as v, Kn as y, L as te, Lr as b, Lt as x, Mr as ne, Nr as S, Or as C, Ot as w, P as re, Pr as T, Pt as ie, Q as ae, Qn as E, Qr as oe, Qt as se, Rr as D, Tr as O, Tt as ce, Un as le, X as ue, Xn as de, Xt as k, Y as A, Yn as j, Z as fe, _n as M, _t as pe, ar as N, at as me, br as he, cr as ge, ct as _e, er as P, gn as F, hn as I, hr as ve, ii as L, ir as R, jr as z, kr as ye, lr as B, mr as V, mt as be, ni as H, nr as U, nt as W, oi as G, pr as K, pt as xe, q as Se, qn as Ce, qr as we, qt as Te, ri as q, rr as Ee, rt as De, s as Oe, sr as J, tr as Y, ur as ke, ut as Ae, vn as je, wr as X, wt as Me, xr as Z, y as Ne, yr as Pe } from "./NcActionRouter-CkzeaVz9.chunk.mjs";
+import { $n as n, $r as r, $t as i, Ar as a, B as o, D as s, Dr as c, Dt as l, Er as u, Et as d, F as f, Fr as p, Ft as m, H as h, Ir as ee, It as g, J as _, Jn as v, Jr as te, Jt as y, L as ne, Lr as re, Mr as b, Nr as ie, Or as x, Ot as S, P as ae, Pr as C, Q as oe, Rr as w, Rt as se, Sr as T, Tr as E, Tt as ce, Vn as D, Wn as le, X as ue, Xn as O, Y as de, Yn as fe, Yt as pe, Z as me, Zn as he, Zt as k, _n as A, _t as ge, ai as j, ar as M, at as N, br as _e, cr as P, ct as ve, dr as F, er as I, gn as L, gr as ye, hr as R, ii as z, ir as be, kr as xe, kt as B, lr as Se, mr as V, mt as Ce, nr as H, nt as U, or as W, pt as we, q as Te, qn as G, ri as K, rr as q, rt as Ee, s as De, si as J, tr as Y, ur as X, ut as Oe, vn as Z, wr as ke, wt as Ae, xr as je, y as Me, yn as Ne, zr as Q } from "./NcActionRouter-BHz_9m1K.chunk.mjs";
 // node_modules/@nextcloud/vue/dist/chunks/ChevronDown.mjs
-var Fe = {
+var Pe = {
 	name: "ChevronDownIcon",
 	emits: ["click"],
 	props: {
@@ -15,27 +15,27 @@ var Fe = {
 			default: 24
 		}
 	}
-}, Ie = ["aria-hidden", "aria-label"], Le = [
+}, Fe = ["aria-hidden", "aria-label"], Ie = [
 	"fill",
 	"width",
 	"height"
-], Re = { key: 0 };
-function ze(e, t, r, i, a, o) {
-	return Z(), U("span", V(e.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], Le = { key: 0 };
+function Re(e, t, n, r, i, a) {
+	return T(), q("span", R(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon chevron-down-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(Z(), U("svg", {
-		fill: r.fillColor,
+	}), [(T(), q("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), U("title", Re, G(r.title), 1)) : Y("", !0), t[1] ||= n("path", { d: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" }, null, -1)], 8, Le))], 16, Ie);
+	}, [n.title ? (T(), q("title", Le, J(n.title), 1)) : H("", !0), t[1] ||= I("path", { d: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" }, null, -1)], 8, Ie))], 16, Fe);
 }
-var Be = /* @__PURE__ */ M(Fe, [["render", ze]]), Ve = {
+var ze = /* @__PURE__ */ Z(Pe, [["render", Re]]), Be = {
 	name: "CloseIcon",
 	emits: ["click"],
 	props: {
@@ -49,80 +49,80 @@ var Be = /* @__PURE__ */ M(Fe, [["render", ze]]), Ve = {
 			default: 24
 		}
 	}
-}, He = ["aria-hidden", "aria-label"], Ue = [
+}, Ve = ["aria-hidden", "aria-label"], He = [
 	"fill",
 	"width",
 	"height"
-], We = { key: 0 };
-function Ge(e, t, r, i, a, o) {
-	return Z(), U("span", V(e.$attrs, {
-		"aria-hidden": r.title ? null : "true",
-		"aria-label": r.title,
+], Ue = { key: 0 };
+function We(e, t, n, r, i, a) {
+	return T(), q("span", R(e.$attrs, {
+		"aria-hidden": n.title ? null : "true",
+		"aria-label": n.title,
 		class: "material-design-icon close-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(Z(), U("svg", {
-		fill: r.fillColor,
+	}), [(T(), q("svg", {
+		fill: n.fillColor,
 		class: "material-design-icon__svg",
-		width: r.size,
-		height: r.size,
+		width: n.size,
+		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [r.title ? (Z(), U("title", We, G(r.title), 1)) : Y("", !0), t[1] ||= n("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, Ue))], 16, He);
+	}, [n.title ? (T(), q("title", Ue, J(n.title), 1)) : H("", !0), t[1] ||= I("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, He))], 16, Ve);
 }
-var Ke = /* @__PURE__ */ M(Ve, [["render", Ge]]), qe = ["aria-labelledby"], Je = {
+var Ge = /* @__PURE__ */ Z(Be, [["render", We]]), Ke = ["aria-labelledby"], qe = {
 	key: 0,
 	class: "empty-content__icon",
 	"aria-hidden": "true"
-}, Ye = ["id"], Xe = {
+}, Je = ["id"], Ye = {
 	key: 2,
 	class: "empty-content__description"
-}, Ze = {
+}, Xe = {
 	key: 3,
 	class: "empty-content__action"
-}, Qe = /* @__PURE__ */ M(/* @__PURE__ */ J({
+}, Ze = /* @__PURE__ */ Z(/* @__PURE__ */ P({
 	__name: "NcEmptyContent",
 	props: {
 		description: { default: "" },
 		name: { default: "" }
 	},
 	setup(e) {
-		let t = W();
-		return (n, r) => (Z(), U("div", {
-			"aria-labelledby": H(t),
+		let t = U();
+		return (n, r) => (T(), q("div", {
+			"aria-labelledby": K(t),
 			class: "empty-content",
 			role: "note"
 		}, [
-			n.$slots.icon ? (Z(), U("div", Je, [X(n.$slots, "icon", {}, void 0, !0)])) : Y("", !0),
-			e.name !== "" || n.$slots.name ? (Z(), U("div", {
+			n.$slots.icon ? (T(), q("div", qe, [E(n.$slots, "icon", {}, void 0, !0)])) : H("", !0),
+			e.name !== "" || n.$slots.name ? (T(), q("div", {
 				key: 1,
-				id: H(t),
+				id: K(t),
 				class: "empty-content__name"
-			}, [X(n.$slots, "name", {}, () => [R(G(e.name), 1)], !0)], 8, Ye)) : Y("", !0),
-			e.description !== "" || n.$slots.description ? (Z(), U("p", Xe, [X(n.$slots, "description", {}, () => [R(G(e.description), 1)], !0)])) : Y("", !0),
-			n.$slots.action ? (Z(), U("div", Ze, [X(n.$slots, "action", {}, void 0, !0)])) : Y("", !0)
-		], 8, qe));
+			}, [E(n.$slots, "name", {}, () => [M(J(e.name), 1)], !0)], 8, Je)) : H("", !0),
+			e.description !== "" || n.$slots.description ? (T(), q("p", Ye, [E(n.$slots, "description", {}, () => [M(J(e.description), 1)], !0)])) : H("", !0),
+			n.$slots.action ? (T(), q("div", Xe, [E(n.$slots, "action", {}, void 0, !0)])) : H("", !0)
+		], 8, Ke));
 	}
-}), [["__scopeId", "data-v-8609a4c1"]]);
+}), [["__scopeId", "data-v-53782678"]]);
 // node_modules/@nextcloud/vue/dist/chunks/NcModal.mjs
-function $e(e) {
-	return e.parent ? "vapor" in e || "vapor" in e.parent ? (T("Vapor instances are not supported in useScopeIdAttrs :("), null) : e.parent.subTree === e.vnode ? e.parent : null : null;
+function Qe(e) {
+	return e.parent ? "vapor" in e || "vapor" in e.parent ? (p("Vapor instances are not supported in useScopeIdAttrs :("), null) : e.parent.subTree === e.vnode ? e.parent : null : null;
 }
-function et(e) {
-	let t = [e], n = $e(e);
-	for (; n;) t.push(n), n = $e(n);
+function $e(e) {
+	let t = [e], n = Qe(e);
+	for (; n;) t.push(n), n = Qe(n);
 	return t;
 }
-function tt() {
-	let e = ge();
+function et() {
+	let e = Se();
 	if (!e) throw Error("useScopeId must be called within a setup context");
-	let t = et(e).map((e) => e.vnode.scopeId).filter(Boolean);
+	let t = $e(e).map((e) => e.vnode.scopeId).filter(Boolean);
 	return Object.fromEntries(t.map((e) => [e, ""]));
 }
-l(x, v);
-var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "data-theme-dark"], it = ["id"], at = { class: "icons-menu" }, ot = ["title"], st = ["id"], ct = { class: "modal-container__content" }, lt = /* @__PURE__ */ M(/* @__PURE__ */ J({
+S(se, pe);
+var tt = ["aria-labelledby", "aria-describedby"], nt = ["data-theme-light", "data-theme-dark"], rt = ["id"], it = { class: "icons-menu" }, at = ["title"], ot = ["id"], st = { class: "modal-container__content" }, ct = /* @__PURE__ */ Z(/* @__PURE__ */ P({
 	inheritAttrs: !1,
 	__name: "NcModal",
-	props: /* @__PURE__ */ K({
+	props: /* @__PURE__ */ V({
 		name: { default: "" },
 		hasPrevious: { type: Boolean },
 		hasNext: { type: Boolean },
@@ -155,7 +155,7 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 		},
 		slideshowRunningModifiers: {}
 	}),
-	emits: /* @__PURE__ */ K([
+	emits: /* @__PURE__ */ V([
 		"next",
 		"previous",
 		"close",
@@ -163,81 +163,81 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 	], ["update:show", "update:slideshowRunning"]),
 	setup(e, { emit: t }) {
 		le((e) => ({
-			v56de492e: ce.value,
-			v7a929c18: ae.value
+			v44e3b60a: se.value,
+			v12024fc7: x.value
 		}));
-		let a = z(e, "show"), c = z(e, "slideshowRunning"), l = e, u = t, f = tt(), m = W(), h = S("mask"), g;
-		he(() => _e()), p(() => l.additionalTrapElements, (e) => {
-			g && g.updateContainerElements([h.value, ...e]);
+		let i = b(e, "show"), a = b(e, "slideshowRunning"), c = e, u = t, d = et(), f = U(), m = C("mask"), h;
+		je(() => N()), ee(() => c.additionalTrapElements, (e) => {
+			h && h.updateContainerElements([m.value, ...e]);
 		});
-		let { isActive: v, pause: x, resume: C } = re(k, oe(() => l.slideshowDelay), { immediate: !1 }), ie = we(0);
-		ee(() => {
-			c.value && !l.slideshowPaused ? C() : v.value && x();
+		let { isActive: g, pause: _, resume: v } = ae(O, r(() => c.slideshowDelay), { immediate: !1 }), y = te(0);
+		re(() => {
+			a.value && !c.slideshowPaused ? v() : g.value && _();
 		});
-		let ae = E(() => `${l.slideshowDelay}ms`), { stop: se } = s(h, { onSwipeEnd: j });
-		he(se), Oe("Escape", () => {
-			De().at(-1) === g && M();
-		}, { allowInModal: !0 }), Oe(["ArrowLeft", "ArrowRight"], (e) => {
-			(!document.activeElement || h.value.contains(document.activeElement)) && (e.key === "ArrowLeft" === r ? k() : A());
+		let x = n(() => `${c.slideshowDelay}ms`), { stop: S } = s(m, { onSwipeEnd: pe });
+		je(S), De("Escape", () => {
+			Ee().at(-1) === h && k();
+		}, { allowInModal: !0 }), De(["ArrowLeft", "ArrowRight"], (e) => {
+			(!document.activeElement || m.value.contains(document.activeElement)) && (e.key === "ArrowLeft" === o ? O() : de());
 		}, { allowInModal: !0 });
-		let O = ne(), ce = E(() => {
+		let oe = ie(), se = n(() => {
 			let e = 0;
-			return l.hasNext && l.enableSlideshow && e++, !l.noClose && l.closeButtonOutside && e++, O.actions && e++, e;
-		}), ue = E(() => l.name.trim() !== "" || ce.value > 0);
-		Pe(() => {
-			!l.name && !l.labelId && T("[NcModal] You need either set the name or set a `labelId` for accessibility.");
+			return c.hasNext && c.enableSlideshow && e++, !c.noClose && c.closeButtonOutside && e++, oe.actions && e++, e;
+		}), ue = n(() => c.name.trim() !== "" || se.value > 0);
+		_e(() => {
+			!c.name && !c.labelId && p("[NcModal] You need either set the name or set a `labelId` for accessibility.");
 		});
-		function k(e) {
-			l.hasNext ? (e && v.value && fe(), u("next", e)) : c.value = !1;
+		function O(e) {
+			c.hasNext ? (e && g.value && me(), u("next", e)) : a.value = !1;
 		}
-		function A(e) {
-			l.hasPrevious && (e && v.value && fe(), u("previous", e));
+		function de(e) {
+			c.hasPrevious && (e && g.value && me(), u("previous", e));
 		}
-		function j(e, t) {
-			if (!l.disableSwipe) {
+		function pe(e, t) {
+			if (!c.disableSwipe) {
 				if (t !== "left" && t !== "right") return;
-				t === "left" === r ? A(e) : k(e);
+				t === "left" === o ? de(e) : O(e);
 			}
 		}
-		function fe() {
-			x(), C(), ie.value++;
+		function me() {
+			_(), v(), y.value++;
 		}
-		function M(e) {
-			l.noClose || (a.value = !1, setTimeout(() => {
+		function k(e) {
+			c.noClose || (i.value = !1, setTimeout(() => {
 				u("close", e);
 			}, 300));
 		}
-		function me(e) {
-			l.closeOnClickOutside && M(e);
+		function j(e) {
+			c.closeOnClickOutside && k(e);
 		}
-		async function ge() {
-			if (g) return;
-			await ve();
+		async function M() {
+			if (h || !i.value) return;
+			await ye();
 			let e = {
 				allowOutsideClick: !0,
-				fallbackFocus: h.value,
-				trapStack: De(),
+				fallbackFocus: m.value,
+				trapStack: Ee(),
 				escapeDeactivates: !1,
-				setReturnFocus: l.setReturnFocus
+				setReturnFocus: c.setReturnFocus
 			};
-			g = d([h.value, ...l.additionalTrapElements], e), g.activate();
+			h = l([m.value, ...c.additionalTrapElements], e), h.activate();
 		}
-		function _e() {
-			g &&= (g?.deactivate(), void 0);
+		function N() {
+			h &&= (h?.deactivate(), void 0);
 		}
-		return (t, r) => (Z(), P(de, {
+		return (t, n) => (T(), Y(he, {
 			disabled: e.container === null,
 			to: e.container
-		}, [N(i, {
+		}, [W(D, {
 			name: "fade",
 			appear: "",
-			onAfterEnter: ge,
-			onBeforeLeave: _e,
+			onAfterEnter: M,
+			onBeforeLeave: N,
 			persisted: ""
 		}, {
-			default: b(() => [D(n("div", V({
+			default: w(() => [Q(I("div", R({
 				...t.$attrs,
-				...H(f)
+				...K(d)
 			}, {
 				ref: "mask",
 				class: ["modal-mask", {
@@ -246,136 +246,136 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 				}],
 				role: "dialog",
 				"aria-modal": "true",
-				"aria-labelledby": e.labelId || `modal-name-${H(m)}`,
-				"aria-describedby": "modal-description-" + H(m),
+				"aria-labelledby": e.labelId || `modal-name-${K(f)}`,
+				"aria-describedby": "modal-description-" + K(f),
 				tabindex: "-1"
-			}), [N(i, {
+			}), [W(D, {
 				name: "fade-visibility",
 				appear: ""
 			}, {
-				default: b(() => [ue.value ? (Z(), U("div", {
+				default: w(() => [ue.value ? (T(), q("div", {
 					key: 0,
-					class: q(["modal-header", { "modal-header--name-start": e.size === "full" }]),
+					class: z(["modal-header", { "modal-header--name-start": e.size === "full" }]),
 					"data-theme-light": e.lightBackdrop || void 0,
 					"data-theme-dark": !e.lightBackdrop || void 0
-				}, [e.name.trim() === "" ? Y("", !0) : (Z(), U("h2", {
+				}, [e.name.trim() === "" ? H("", !0) : (T(), q("h2", {
 					key: 0,
-					id: "modal-name-" + H(m),
+					id: "modal-name-" + K(f),
 					class: "modal-header__name"
-				}, G(e.name), 9, it)), n("div", at, [
-					e.hasNext && e.enableSlideshow ? (Z(), U("button", {
+				}, J(e.name), 9, rt)), I("div", it, [
+					e.hasNext && e.enableSlideshow ? (T(), q("button", {
 						key: 0,
-						class: q(["play-pause-icons", { "play-pause-icons--paused": e.slideshowPaused }]),
-						title: H(v) ? H(w)("Pause slideshow") : H(w)("Start slideshow"),
+						class: z(["play-pause-icons", { "play-pause-icons--paused": e.slideshowPaused }]),
+						title: K(g) ? K(B)("Pause slideshow") : K(B)("Start slideshow"),
 						type: "button",
-						onClick: r[0] ||= (e) => c.value = !c.value
-					}, [N(I, {
+						onClick: n[0] ||= (e) => a.value = !a.value
+					}, [W(L, {
 						class: "play-pause-icons__icon",
 						inline: "",
-						name: H(v) ? H(w)("Pause slideshow") : H(w)("Start slideshow"),
-						path: H(v) ? H(o) : H(Me)
-					}, null, 8, ["name", "path"]), H(v) ? (Z(), U("svg", {
-						key: `${H(m)}-animation-${ie.value}`,
+						name: K(g) ? K(B)("Pause slideshow") : K(B)("Start slideshow"),
+						path: K(g) ? K(Ae) : K(ce)
+					}, null, 8, ["name", "path"]), K(g) ? (T(), q("svg", {
+						key: `${K(f)}-animation-${y.value}`,
 						class: "progress-ring"
-					}, [...r[1] ||= [n("circle", {
+					}, [...n[1] ||= [I("circle", {
 						class: "progress-ring__circle",
 						stroke: "white",
 						"stroke-width": "2",
 						fill: "transparent",
 						cx: "50%",
 						cy: "50%"
-					}, null, -1)]])) : Y("", !0)], 10, ot)) : Y("", !0),
-					N(te, {
+					}, null, -1)]])) : H("", !0)], 10, at)) : H("", !0),
+					W(ne, {
 						class: "header-actions",
 						inline: e.inlineActions
 					}, {
-						default: b(() => [X(t.$slots, "actions", {}, void 0, !0)]),
+						default: w(() => [E(t.$slots, "actions", {}, void 0, !0)]),
 						_: 3
 					}, 8, ["inline"]),
-					!e.noClose && e.closeButtonOutside ? (Z(), P(F, {
+					!e.noClose && e.closeButtonOutside ? (T(), Y(A, {
 						key: 1,
-						"aria-label": H(w)("Close"),
+						"aria-label": K(B)("Close"),
 						class: "header-close",
 						variant: "tertiary",
-						onClick: M
+						onClick: k
 					}, {
-						icon: b(() => [N(I, { path: H(pe) }, null, 8, ["path"])]),
+						icon: w(() => [W(L, { path: K(ge) }, null, 8, ["path"])]),
 						_: 1
-					}, 8, ["aria-label"])) : Y("", !0)
-				])], 10, rt)) : Y("", !0)]),
+					}, 8, ["aria-label"])) : H("", !0)
+				])], 10, nt)) : H("", !0)]),
 				_: 3
-			}), N(i, {
+			}), W(D, {
 				name: `modal-${e.outTransition ? "out" : "in"}`,
 				appear: "",
 				persisted: ""
 			}, {
-				default: b(() => [D(n("div", {
-					class: q(["modal-wrapper", [`modal-wrapper--${e.size}`, {
+				default: w(() => [Q(I("div", {
+					class: z(["modal-wrapper", [`modal-wrapper--${e.size}`, {
 						"modal-wrapper--spread-navigation": e.spreadNavigation,
 						"modal-wrapper--no-header": !ue.value
 					}]]),
-					onMousedown: _(me, ["self"])
+					onMousedown: fe(j, ["self"])
 				}, [
-					N(i, {
+					W(D, {
 						name: "fade-visibility",
 						appear: "",
 						persisted: ""
 					}, {
-						default: b(() => [D(N(F, {
-							"aria-label": H(w)("Previous"),
+						default: w(() => [Q(W(A, {
+							"aria-label": K(B)("Previous"),
 							class: "prev",
 							variant: "tertiary-no-background",
-							onClick: A
+							onClick: de
 						}, {
-							icon: b(() => [N(I, {
+							icon: w(() => [W(L, {
 								directional: "",
-								path: H(xe),
+								path: K(we),
 								size: 40
 							}, null, 8, ["path"])]),
 							_: 1
-						}, 8, ["aria-label"]), [[y, e.hasPrevious]])]),
+						}, 8, ["aria-label"]), [[G, e.hasPrevious]])]),
 						_: 1
 					}),
-					n("div", {
-						id: "modal-description-" + H(m),
+					I("div", {
+						id: "modal-description-" + K(f),
 						class: "modal-container"
-					}, [n("div", ct, [X(t.$slots, "default", {}, void 0, !0)]), !e.noClose && !e.closeButtonOutside ? (Z(), P(F, {
+					}, [I("div", st, [E(t.$slots, "default", {}, void 0, !0)]), !e.noClose && !e.closeButtonOutside ? (T(), Y(A, {
 						key: 0,
-						"aria-label": H(w)("Close"),
+						"aria-label": K(B)("Close"),
 						class: "modal-container__close",
 						variant: "tertiary",
-						onClick: M
+						onClick: k
 					}, {
-						icon: b(() => [N(I, { path: H(pe) }, null, 8, ["path"])]),
+						icon: w(() => [W(L, { path: K(ge) }, null, 8, ["path"])]),
 						_: 1
-					}, 8, ["aria-label"])) : Y("", !0)], 8, st),
-					N(i, {
+					}, 8, ["aria-label"])) : H("", !0)], 8, ot),
+					W(D, {
 						name: "fade-visibility",
 						appear: "",
 						persisted: ""
 					}, {
-						default: b(() => [D(N(F, {
-							"aria-label": H(w)("Next"),
+						default: w(() => [Q(W(A, {
+							"aria-label": K(B)("Next"),
 							class: "next",
 							variant: "tertiary-no-background",
-							onClick: k
+							onClick: O
 						}, {
-							icon: b(() => [N(I, {
+							icon: w(() => [W(L, {
 								directional: "",
-								path: H(be),
+								path: K(Ce),
 								size: 40
 							}, null, 8, ["path"])]),
 							_: 1
-						}, 8, ["aria-label"]), [[y, e.hasNext]])]),
+						}, 8, ["aria-label"]), [[G, e.hasNext]])]),
 						_: 1
 					})
-				], 34), [[y, a.value]])]),
+				], 34), [[G, i.value]])]),
 				_: 3
-			}, 8, ["name"])], 16, nt), [[y, a.value]])]),
+			}, 8, ["name"])], 16, tt), [[G, i.value]])]),
 			_: 3
 		})], 8, ["disabled", "to"]));
 	}
-}), [["__scopeId", "data-v-8a979e50"]]), ut = {
+}), [["__scopeId", "data-v-e9af9506"]]), lt = {
 	mounted(e, { instance: t }) {
 		if (t.appendToBody) {
 			document.body.appendChild(e);
@@ -390,7 +390,7 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 	unmounted(e, { instance: t }) {
 		t.appendToBody && (e.unbindPosition && typeof e.unbindPosition == "function" && e.unbindPosition(), e.parentNode && e.parentNode.removeChild(e));
 	}
-}, dt = {
+}, ut = {
 	props: { loading: {
 		type: Boolean,
 		default: !1
@@ -409,7 +409,7 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 	methods: { toggleLoading(e = null) {
 		return this.mutableLoading = e ?? !this.mutableLoading;
 	} }
-}, ft = {
+}, dt = {
 	props: { autoscroll: {
 		type: Boolean,
 		default: !0
@@ -439,7 +439,7 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 			};
 		}
 	}
-}, pt = {
+}, ft = {
 	data() {
 		return { typeAheadPointer: -1 };
 	},
@@ -482,46 +482,46 @@ var nt = ["aria-labelledby", "aria-describedby"], rt = ["data-theme-light", "dat
 		}
 	}
 };
-function mt(e) {
+function pt(e) {
 	let t = {};
 	return Object.keys(e).sort().forEach((n) => {
 		t[n] = e[n];
 	}), JSON.stringify(t);
 }
-var ht = 0;
-function gt() {
-	return ++ht;
+var mt = 0;
+function ht() {
+	return ++mt;
 }
-var _t = (e, t) => {
+var gt = (e, t) => {
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, vt = {}, yt = {
+}, _t = {}, vt = {
 	xmlns: "http://www.w3.org/2000/svg",
 	width: "10",
 	height: "10"
 };
-function bt(e, t) {
-	return Z(), U("svg", yt, [...t[0] ||= [n("path", { d: "M6.895455 5l2.842897-2.842898c.348864-.348863.348864-.914488 0-1.263636L9.106534.261648c-.348864-.348864-.914489-.348864-1.263636 0L5 3.104545 2.157102.261648c-.348863-.348864-.914488-.348864-1.263636 0L.261648.893466c-.348864.348864-.348864.914489 0 1.263636L3.104545 5 .261648 7.842898c-.348864.348863-.348864.914488 0 1.263636l.631818.631818c.348864.348864.914773.348864 1.263636 0L5 6.895455l2.842898 2.842897c.348863.348864.914772.348864 1.263636 0l.631818-.631818c.348864-.348864.348864-.914489 0-1.263636L6.895455 5z" }, null, -1)]]);
+function yt(e, t) {
+	return T(), q("svg", vt, [...t[0] ||= [I("path", { d: "M6.895455 5l2.842897-2.842898c.348864-.348863.348864-.914488 0-1.263636L9.106534.261648c-.348864-.348864-.914489-.348864-1.263636 0L5 3.104545 2.157102.261648c-.348863-.348864-.914488-.348864-1.263636 0L.261648.893466c-.348864.348864-.348864.914489 0 1.263636L3.104545 5 .261648 7.842898c-.348864.348863-.348864.914488 0 1.263636l.631818.631818c.348864.348864.914773.348864 1.263636 0L5 6.895455l2.842898 2.842897c.348863.348864.914772.348864 1.263636 0l.631818-.631818c.348864-.348864.348864-.914489 0-1.263636L6.895455 5z" }, null, -1)]]);
 }
-var xt = /* @__PURE__ */ _t(vt, [["render", bt]]), St = {}, Ct = {
+var bt = /* @__PURE__ */ gt(_t, [["render", yt]]), xt = {}, St = {
 	xmlns: "http://www.w3.org/2000/svg",
 	width: "14",
 	height: "10"
 };
-function wt(e, t) {
-	return Z(), U("svg", Ct, [...t[0] ||= [n("path", { d: "M9.211364 7.59931l4.48338-4.867229c.407008-.441854.407008-1.158247 0-1.60046l-.73712-.80023c-.407008-.441854-1.066904-.441854-1.474243 0L7 5.198617 2.51662.33139c-.407008-.441853-1.066904-.441853-1.474243 0l-.737121.80023c-.407008.441854-.407008 1.158248 0 1.600461l4.48338 4.867228L7 10l2.211364-2.40069z" }, null, -1)]]);
+function Ct(e, t) {
+	return T(), q("svg", St, [...t[0] ||= [I("path", { d: "M9.211364 7.59931l4.48338-4.867229c.407008-.441854.407008-1.158247 0-1.60046l-.73712-.80023c-.407008-.441854-1.066904-.441854-1.474243 0L7 5.198617 2.51662.33139c-.407008-.441853-1.066904-.441853-1.474243 0l-.737121.80023c-.407008.441854-.407008 1.158248 0 1.600461l4.48338 4.867228L7 10l2.211364-2.40069z" }, null, -1)]]);
 }
-var Tt = {
-	Deselect: xt,
-	OpenIndicator: /* @__PURE__ */ _t(St, [["render", wt]])
-}, Et = {
-	components: { ...Tt },
-	directives: { appendToBody: ut },
+var wt = {
+	Deselect: bt,
+	OpenIndicator: /* @__PURE__ */ gt(xt, [["render", Ct]])
+}, Tt = {
+	components: { ...wt },
+	directives: { appendToBody: lt },
 	mixins: [
+		dt,
 		ft,
-		pt,
-		dt
+		ut
 	],
 	props: {
 		modelValue: {},
@@ -610,7 +610,7 @@ var Tt = {
 		getOptionLabel: {
 			type: Function,
 			default(e) {
-				return typeof e == "object" ? Object.hasOwn(e, this.label) ? e[this.label] : T(`[vue-select warn]: Label key "option.${this.label}" does not exist in options object ${JSON.stringify(e)}.
+				return typeof e == "object" ? Object.hasOwn(e, this.label) ? e[this.label] : p(`[vue-select warn]: Label key "option.${this.label}" does not exist in options object ${JSON.stringify(e)}.
 https://vue-select.org/api/props.html#getoptionlabel`) : e;
 			}
 		},
@@ -619,9 +619,9 @@ https://vue-select.org/api/props.html#getoptionlabel`) : e;
 			default(e) {
 				if (typeof e != "object") return e;
 				try {
-					return Object.hasOwn(e, "id") ? e.id : mt(e);
+					return Object.hasOwn(e, "id") ? e.id : pt(e);
 				} catch (t) {
-					return T("[vue-select warn]: Could not stringify this option to generate unique key. Please provide'getOptionKey' prop to return a unique key for each option.\nhttps://vue-select.org/api/props.html#getoptionkey", e, t);
+					return p("[vue-select warn]: Could not stringify this option to generate unique key. Please provide'getOptionKey' prop to return a unique key for each option.\nhttps://vue-select.org/api/props.html#getoptionkey", e, t);
 				}
 			}
 		},
@@ -729,7 +729,7 @@ https://vue-select.org/api/props.html#getoptionlabel`) : e;
 		},
 		uid: {
 			type: [String, Number],
-			default: () => gt()
+			default: () => ht()
 		}
 	},
 	emits: [
@@ -839,7 +839,7 @@ https://vue-select.org/api/props.html#getoptionlabel`) : e;
 		},
 		childComponents() {
 			return {
-				...Tt,
+				...wt,
 				...this.components
 			};
 		},
@@ -1023,136 +1023,136 @@ https://vue-select.org/api/props.html#getoptionlabel`) : e;
 			!this.open && e.keyCode === 32 && (e.preventDefault(), this.open = !0);
 		}
 	}
-}, Dt = ["id", "dir"], Ot = {
+}, Et = ["id", "dir"], Dt = {
 	ref: "toggle",
 	class: "vs__dropdown-toggle"
-}, kt = [
+}, Ot = [
 	"disabled",
 	"title",
 	"aria-label",
 	"onMousedown",
 	"onKeydown"
-], At = {
+], kt = {
 	ref: "actions",
 	class: "vs__actions"
-}, jt = [
+}, At = [
 	"disabled",
 	"title",
 	"aria-label"
-], Mt = { class: "vs__spinner" }, Nt = [
+], jt = { class: "vs__spinner" }, Mt = [
 	"id",
 	"aria-label",
 	"aria-multiselectable"
-], Pt = [
+], Nt = [
 	"id",
 	"aria-selected",
 	"onMousemove",
 	"onClick"
-], Ft = {
+], Pt = {
 	key: 0,
 	class: "vs__no-options"
-}, It = ["id", "aria-label"];
-function Lt(e, t, r, o, s, l) {
-	let d = u("append-to-body");
-	return Z(), U("div", {
-		id: `v-select-${r.uid}`,
-		dir: r.dir,
-		class: q(["v-select", l.stateClasses])
+}, Ft = ["id", "aria-label"];
+function It(e, t, n, r, i, a) {
+	let o = c("append-to-body");
+	return T(), q("div", {
+		id: `v-select-${n.uid}`,
+		dir: n.dir,
+		class: z(["v-select", a.stateClasses])
 	}, [
-		X(e.$slots, "header", L(B(l.scope.header))),
-		n("div", Ot, [n("div", {
+		E(e.$slots, "header", j(X(a.scope.header))),
+		I("div", Dt, [I("div", {
 			ref: "selectedOptions",
 			class: "vs__selected-options",
-			onMousedown: t[0] ||= (...e) => l.toggleDropdown && l.toggleDropdown(...e)
-		}, [(Z(!0), U(j, null, a(l.selectedValue, (t, n) => X(e.$slots, "selected-option-container", {
-			option: l.normalizeOptionForSlot(t),
-			deselect: l.deselect,
-			multiple: r.multiple,
-			disabled: r.disabled
-		}, () => [(Z(), U("span", {
-			key: r.getOptionKey(t),
+			onMousedown: t[0] ||= (...e) => a.toggleDropdown && a.toggleDropdown(...e)
+		}, [(T(!0), q(O, null, ke(a.selectedValue, (t, r) => E(e.$slots, "selected-option-container", {
+			option: a.normalizeOptionForSlot(t),
+			deselect: a.deselect,
+			multiple: n.multiple,
+			disabled: n.disabled
+		}, () => [(T(), q("span", {
+			key: n.getOptionKey(t),
 			class: "vs__selected"
-		}, [X(e.$slots, "selected-option", V({ ref_for: !0 }, l.normalizeOptionForSlot(t)), () => [R(G(r.getOptionLabel(t)), 1)]), r.multiple ? (Z(), U("button", {
+		}, [E(e.$slots, "selected-option", R({ ref_for: !0 }, a.normalizeOptionForSlot(t)), () => [M(J(n.getOptionLabel(t)), 1)]), n.multiple ? (T(), q("button", {
 			key: 0,
 			ref_for: !0,
-			ref: (e) => s.deselectButtons[n] = e,
-			disabled: r.disabled,
+			ref: (e) => i.deselectButtons[r] = e,
+			disabled: n.disabled,
 			type: "button",
 			class: "vs__deselect",
-			title: r.ariaLabelDeselectOption(r.getOptionLabel(t)),
-			"aria-label": r.ariaLabelDeselectOption(r.getOptionLabel(t)),
-			onMousedown: _((e) => l.deselect(t), ["stop"]),
-			onKeydown: Ce((e) => l.keyboardDeselect(t, n), ["enter"])
-		}, [(Z(), P(c(l.childComponents.Deselect)))], 40, kt)) : Y("", !0)]))])), 256)), X(e.$slots, "search", L(B(l.scope.search)), () => [n("input", V({ class: "vs__search" }, l.scope.search.attributes, C(l.scope.search.events, !0)), null, 16)])], 544), n("div", At, [
-			D(n("button", {
+			title: n.ariaLabelDeselectOption(n.getOptionLabel(t)),
+			"aria-label": n.ariaLabelDeselectOption(n.getOptionLabel(t)),
+			onMousedown: fe((e) => a.deselect(t), ["stop"]),
+			onKeydown: v((e) => a.keyboardDeselect(t, r), ["enter"])
+		}, [(T(), Y(x(a.childComponents.Deselect)))], 40, Ot)) : H("", !0)]))])), 256)), E(e.$slots, "search", j(X(a.scope.search)), () => [I("input", R({ class: "vs__search" }, a.scope.search.attributes, xe(a.scope.search.events, !0)), null, 16)])], 544), I("div", kt, [
+			Q(I("button", {
 				ref: "clearButton",
-				disabled: r.disabled,
+				disabled: n.disabled,
 				type: "button",
 				class: "vs__clear",
-				title: r.ariaLabelClearSelected,
-				"aria-label": r.ariaLabelClearSelected,
-				onClick: t[1] ||= (...e) => l.clearSelection && l.clearSelection(...e)
-			}, [(Z(), P(c(l.childComponents.Deselect)))], 8, jt), [[y, l.showClearButton]]),
-			r.noDrop ? Y("", !0) : (Z(), U("button", {
+				title: n.ariaLabelClearSelected,
+				"aria-label": n.ariaLabelClearSelected,
+				onClick: t[1] ||= (...e) => a.clearSelection && a.clearSelection(...e)
+			}, [(T(), Y(x(a.childComponents.Deselect)))], 8, At), [[G, a.showClearButton]]),
+			n.noDrop ? H("", !0) : (T(), q("button", {
 				key: 0,
 				ref: "openIndicatorButton",
 				class: "vs__open-indicator-button",
 				type: "button",
 				tabindex: "-1",
 				"aria-hidden": "true",
-				onMousedown: t[2] ||= (...e) => l.toggleDropdown && l.toggleDropdown(...e)
-			}, [X(e.$slots, "open-indicator", L(B(l.scope.openIndicator)), () => [(Z(), P(c(l.childComponents.OpenIndicator), L(B(l.scope.openIndicator.attributes)), null, 16))])], 544)),
-			X(e.$slots, "spinner", L(B(l.scope.spinner)), () => [D(n("div", Mt, " Loading... ", 512), [[y, e.mutableLoading]])])
+				onMousedown: t[2] ||= (...e) => a.toggleDropdown && a.toggleDropdown(...e)
+			}, [E(e.$slots, "open-indicator", j(X(a.scope.openIndicator)), () => [(T(), Y(x(a.childComponents.OpenIndicator), j(X(a.scope.openIndicator.attributes)), null, 16))])], 544)),
+			E(e.$slots, "spinner", j(X(a.scope.spinner)), () => [Q(I("div", jt, " Loading... ", 512), [[G, e.mutableLoading]])])
 		], 512)], 512),
-		N(i, { name: r.transition }, {
-			default: b(() => [l.dropdownOpen ? D((Z(), U("ul", {
-				id: `vs-${r.uid}__listbox`,
+		W(D, { name: n.transition }, {
+			default: w(() => [a.dropdownOpen ? Q((T(), q("ul", {
+				id: `vs-${n.uid}__listbox`,
 				ref: "dropdownMenu",
-				key: `vs-${r.uid}__listbox`,
+				key: `vs-${n.uid}__listbox`,
 				class: "vs__dropdown-menu",
 				role: "listbox",
-				"aria-label": r.ariaLabelListbox,
-				"aria-multiselectable": r.multiple ? "true" : null,
+				"aria-label": n.ariaLabelListbox,
+				"aria-multiselectable": n.multiple ? "true" : null,
 				tabindex: "-1",
-				onMousedown: t[3] ||= _((...e) => l.onMousedown && l.onMousedown(...e), ["prevent"]),
-				onMouseup: t[4] ||= (...e) => l.onMouseUp && l.onMouseUp(...e)
+				onMousedown: t[3] ||= fe((...e) => a.onMousedown && a.onMousedown(...e), ["prevent"]),
+				onMouseup: t[4] ||= (...e) => a.onMouseUp && a.onMouseUp(...e)
 			}, [
-				X(e.$slots, "list-header", L(B(l.scope.listHeader))),
-				(Z(!0), U(j, null, a(l.filteredOptions, (t, n) => (Z(), U("li", {
-					id: `vs-${r.uid}__option-${n}`,
-					key: r.getOptionKey(t),
+				E(e.$slots, "list-header", j(X(a.scope.listHeader))),
+				(T(!0), q(O, null, ke(a.filteredOptions, (t, r) => (T(), q("li", {
+					id: `vs-${n.uid}__option-${r}`,
+					key: n.getOptionKey(t),
 					role: "option",
-					class: q(["vs__dropdown-option", {
-						"vs__dropdown-option--deselect": l.isOptionDeselectable(t) && n === e.typeAheadPointer,
-						"vs__dropdown-option--selected": l.isOptionSelected(t),
-						"vs__dropdown-option--highlight": n === e.typeAheadPointer,
-						"vs__dropdown-option--kb-focus": l.hasKeyboardFocusBorder(n),
-						"vs__dropdown-option--disabled": !r.selectable(t)
+					class: z(["vs__dropdown-option", {
+						"vs__dropdown-option--deselect": a.isOptionDeselectable(t) && r === e.typeAheadPointer,
+						"vs__dropdown-option--selected": a.isOptionSelected(t),
+						"vs__dropdown-option--highlight": r === e.typeAheadPointer,
+						"vs__dropdown-option--kb-focus": a.hasKeyboardFocusBorder(r),
+						"vs__dropdown-option--disabled": !n.selectable(t)
 					}]),
-					"aria-selected": l.optionAriaSelected(t),
-					onMousemove: (e) => l.onMouseMove(t, n),
-					onClick: _((e) => r.selectable(t) ? l.select(t) : null, ["prevent", "stop"])
-				}, [X(e.$slots, "option", V({ ref_for: !0 }, l.normalizeOptionForSlot(t)), () => [R(G(r.getOptionLabel(t)), 1)])], 42, Pt))), 128)),
-				l.filteredOptions.length === 0 ? (Z(), U("li", Ft, [X(e.$slots, "no-options", L(B(l.scope.noOptions)), () => [t[5] ||= R(" Sorry, no matching options. ", -1)])])) : Y("", !0),
-				X(e.$slots, "list-footer", L(B(l.scope.listFooter)))
-			], 40, Nt)), [[d]]) : (Z(), U("ul", {
+					"aria-selected": a.optionAriaSelected(t),
+					onMousemove: (e) => a.onMouseMove(t, r),
+					onClick: fe((e) => n.selectable(t) ? a.select(t) : null, ["prevent", "stop"])
+				}, [E(e.$slots, "option", R({ ref_for: !0 }, a.normalizeOptionForSlot(t)), () => [M(J(n.getOptionLabel(t)), 1)])], 42, Nt))), 128)),
+				a.filteredOptions.length === 0 ? (T(), q("li", Pt, [E(e.$slots, "no-options", j(X(a.scope.noOptions)), () => [t[5] ||= M(" Sorry, no matching options. ", -1)])])) : H("", !0),
+				E(e.$slots, "list-footer", j(X(a.scope.listFooter)))
+			], 40, Mt)), [[o]]) : (T(), q("ul", {
 				key: 1,
-				id: `vs-${r.uid}__listbox`,
+				id: `vs-${n.uid}__listbox`,
 				role: "listbox",
-				"aria-label": r.ariaLabelListbox,
+				"aria-label": n.ariaLabelListbox,
 				style: {
 					display: "none",
 					visibility: "hidden"
 				}
-			}, null, 8, It))]),
+			}, null, 8, Ft))]),
 			_: 3
 		}, 8, ["name"]),
-		X(e.$slots, "footer", L(B(l.scope.footer)))
-	], 10, Dt);
+		E(e.$slots, "footer", j(X(a.scope.footer)))
+	], 10, Et);
 }
-var Q = /* @__PURE__ */ _t(Et, [["render", Lt]]);
+var $ = /* @__PURE__ */ gt(Tt, [["render", It]]);
 // node_modules/@nextcloud/vue/dist/chunks/NcHighlight.vue_vue_type_script_lang.mjs
-function Rt(e, t) {
+function Lt(e, t) {
 	let n = [], r = 0, i = e.toLowerCase().indexOf(t.toLowerCase(), r), a = 0;
 	for (; i > -1 && a++ < e.length;) r = i + t.length, n.push({
 		start: i,
@@ -1161,9 +1161,9 @@ function Rt(e, t) {
 	return n;
 }
 // node_modules/@nextcloud/vue/dist/chunks/NcEllipsisedOption.mjs
-var zt = {
+var Rt = {
 	name: "NcEllipsisedOption",
-	components: { NcHighlight: J({
+	components: { NcHighlight: P({
 		name: "NcHighlight",
 		props: {
 			text: {
@@ -1182,7 +1182,7 @@ var zt = {
 		computed: {
 			ranges() {
 				let e = [];
-				return !this.search && this.highlight.length === 0 || (e = this.highlight.length > 0 ? this.highlight : Rt(this.text, this.search), e.forEach((t, n) => {
+				return !this.search && this.highlight.length === 0 || (e = this.highlight.length > 0 ? this.highlight : Lt(this.text, this.search), e.forEach((t, n) => {
 					t.end < t.start && (e[n] = {
 						start: t.end,
 						end: t.start
@@ -1232,7 +1232,7 @@ var zt = {
 			}
 		},
 		render() {
-			return this.ranges.length ? ke("span", {}, this.chunks.map((e) => e.highlight ? ke("strong", {}, e.text) : e.text)) : ke("span", {}, this.text);
+			return this.ranges.length ? F("span", {}, this.chunks.map((e) => e.highlight ? F("strong", {}, e.text) : e.text)) : F("span", {}, this.text);
 		}
 	}) },
 	props: {
@@ -1259,7 +1259,7 @@ var zt = {
 			return this.needsTruncate ? this.name.slice(this.split) : "";
 		},
 		highlight1() {
-			return this.search ? Rt(this.name, this.search) : [];
+			return this.search ? Lt(this.name, this.search) : [];
 		},
 		highlight2() {
 			return this.highlight1.map((e) => ({
@@ -1268,14 +1268,14 @@ var zt = {
 			}));
 		}
 	}
-}, Bt = ["title"];
-function Vt(e, t, n, r, i, a) {
-	let o = O("NcHighlight");
-	return Z(), U("span", {
+}, zt = ["title"];
+function Bt(e, t, n, r, i, a) {
+	let o = u("NcHighlight");
+	return T(), q("span", {
 		dir: "auto",
 		class: "name-parts",
 		title: n.name
-	}, [N(o, {
+	}, [W(o, {
 		class: "name-parts__first",
 		text: a.part1,
 		search: n.search,
@@ -1284,7 +1284,7 @@ function Vt(e, t, n, r, i, a) {
 		"text",
 		"search",
 		"highlight"
-	]), a.part2 ? (Z(), P(o, {
+	]), a.part2 ? (T(), Y(o, {
 		key: 0,
 		class: "name-parts__last",
 		text: a.part2,
@@ -1294,25 +1294,25 @@ function Vt(e, t, n, r, i, a) {
 		"text",
 		"search",
 		"highlight"
-	])) : Y("", !0)], 8, Bt);
+	])) : H("", !0)], 8, zt);
 }
-var Ht = /* @__PURE__ */ M(zt, [["render", Vt], ["__scopeId", "data-v-c843f2cd"]]), Ut = { class: "input-field__main-wrapper" }, Wt = [
+var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]]), Ht = { class: "input-field__main-wrapper" }, Ut = [
 	"id",
 	"aria-describedby",
 	"disabled",
 	"placeholder",
 	"type",
 	"value"
-], Gt = ["for"], Kt = { class: "input-field__icon input-field__icon--leading" }, qt = {
+], Wt = ["for"], Gt = { class: "input-field__icon input-field__icon--leading" }, Kt = {
 	key: 2,
 	class: "input-field__icon input-field__icon--trailing"
-}, Jt = ["id"], Yt = /* @__PURE__ */ M(/* @__PURE__ */ J({
+}, qt = ["id"], Jt = /* @__PURE__ */ Z(/* @__PURE__ */ P({
 	inheritAttrs: !1,
 	__name: "NcInputField",
-	props: /* @__PURE__ */ K({
+	props: /* @__PURE__ */ V({
 		class: { default: "" },
 		inputClass: { default: "" },
-		id: { default: () => W() },
+		id: { default: () => U() },
 		label: { default: void 0 },
 		labelOutside: { type: Boolean },
 		type: { default: "text" },
@@ -1328,100 +1328,100 @@ var Ht = /* @__PURE__ */ M(zt, [["render", Vt], ["__scopeId", "data-v-c843f2cd"]
 		modelValue: { required: !0 },
 		modelModifiers: {}
 	}),
-	emits: /* @__PURE__ */ K(["trailingButtonClick"], ["update:modelValue"]),
+	emits: /* @__PURE__ */ V(["trailingButtonClick"], ["update:modelValue"]),
 	setup(e, { expose: t, emit: r }) {
-		let i = z(e, "modelValue"), a = e, o = r;
+		let i = b(e, "modelValue"), o = e, s = r;
 		t({
-			focus: p,
-			select: m
+			focus: h,
+			select: ee
 		});
-		let s = ye(), c = S("input"), l = E(() => a.showTrailingButton || a.success), u = E(() => {
-			if (a.placeholder) return a.placeholder;
-			if (a.label) return je ? a.label : "";
-		}), d = E(() => {
-			let e = a.label || a.labelOutside;
-			return e || T("You need to add a label to the NcInputField component. Either use the prop label or use an external one, as per the example in the documentation."), e;
-		}), f = E(() => {
+		let c = a(), l = C("input"), u = n(() => o.showTrailingButton || o.success), d = n(() => {
+			if (o.placeholder) return o.placeholder;
+			if (o.label) return Ne ? o.label : "";
+		}), f = n(() => {
+			let e = o.label || o.labelOutside;
+			return e || p("You need to add a label to the NcInputField component. Either use the prop label or use an external one, as per the example in the documentation."), e;
+		}), m = n(() => {
 			let e = [];
-			return a.helperText && e.push(`${a.id}-helper-text`), s["aria-describedby"] && e.push(String(s["aria-describedby"])), e.join(" ") || void 0;
+			return o.helperText && e.push(`${o.id}-helper-text`), c["aria-describedby"] && e.push(String(c["aria-describedby"])), e.join(" ") || void 0;
 		});
-		function p(e) {
-			c.value.focus(e);
-		}
-		function m() {
-			c.value.select();
-		}
 		function h(e) {
-			let t = e.target;
-			i.value = a.type === "number" && typeof i.value == "number" ? parseFloat(t.value) : t.value;
+			l.value.focus(e);
 		}
-		return (t, r) => (Z(), U("div", { class: q(["input-field", [{
+		function ee() {
+			l.value.select();
+		}
+		function g(e) {
+			let t = e.target;
+			i.value = o.type === "number" && typeof i.value == "number" ? parseFloat(t.value) : t.value;
+		}
+		return (t, n) => (T(), q("div", { class: z(["input-field", [{
 			"input-field--disabled": e.disabled,
 			"input-field--error": e.error,
-			"input-field--label-outside": e.labelOutside || !d.value,
+			"input-field--label-outside": e.labelOutside || !f.value,
 			"input-field--leading-icon": !!t.$slots.icon,
-			"input-field--trailing-icon": l.value,
+			"input-field--trailing-icon": u.value,
 			"input-field--pill": e.pill,
 			"input-field--success": e.success,
-			"input-field--legacy": H(je)
-		}, t.$props.class]]) }, [n("div", Ut, [
-			n("input", V(t.$attrs, {
+			"input-field--legacy": K(Ne)
+		}, t.$props.class]]) }, [I("div", Ht, [
+			I("input", R(t.$attrs, {
 				id: e.id,
 				ref: "input",
-				"aria-describedby": f.value,
+				"aria-describedby": m.value,
 				"aria-live": "polite",
 				class: ["input-field__input", e.inputClass],
 				disabled: e.disabled,
-				placeholder: u.value,
+				placeholder: d.value,
 				type: e.type,
 				value: i.value.toString(),
-				onInput: h
-			}), null, 16, Wt),
-			!e.labelOutside && d.value ? (Z(), U("label", {
+				onInput: g
+			}), null, 16, Ut),
+			!e.labelOutside && f.value ? (T(), q("label", {
 				key: 0,
 				class: "input-field__label",
 				for: e.id
-			}, G(e.label), 9, Gt)) : Y("", !0),
-			D(n("div", Kt, [X(t.$slots, "icon", {}, void 0, !0)], 512), [[y, !!t.$slots.icon]]),
-			e.showTrailingButton ? (Z(), P(F, {
+			}, J(e.label), 9, Wt)) : H("", !0),
+			Q(I("div", Gt, [E(t.$slots, "icon", {}, void 0, !0)], 512), [[G, !!t.$slots.icon]]),
+			e.showTrailingButton ? (T(), Y(A, {
 				key: 1,
 				class: "input-field__trailing-button",
 				"aria-label": e.trailingButtonLabel,
 				disabled: e.disabled,
 				variant: "tertiary-no-background",
-				onClick: r[0] ||= (e) => o("trailingButtonClick", e)
+				onClick: n[0] ||= (e) => s("trailingButtonClick", e)
 			}, {
-				icon: b(() => [X(t.$slots, "trailing-button-icon", {}, void 0, !0)]),
+				icon: w(() => [E(t.$slots, "trailing-button-icon", {}, void 0, !0)]),
 				_: 3
-			}, 8, ["aria-label", "disabled"])) : e.success || e.error ? (Z(), U("div", qt, [e.success ? (Z(), P(I, {
+			}, 8, ["aria-label", "disabled"])) : e.success || e.error ? (T(), q("div", Kt, [e.success ? (T(), Y(L, {
 				key: 0,
-				path: H(Ae)
-			}, null, 8, ["path"])) : (Z(), P(I, {
+				path: K(Oe)
+			}, null, 8, ["path"])) : (T(), Y(L, {
 				key: 1,
-				path: H(me)
-			}, null, 8, ["path"]))])) : Y("", !0)
-		]), e.helperText ? (Z(), U("p", {
+				path: K(N)
+			}, null, 8, ["path"]))])) : H("", !0)
+		]), e.helperText ? (T(), q("p", {
 			key: 0,
 			id: `${e.id}-helper-text`,
 			class: "input-field__helper-text-message"
-		}, [e.success ? (Z(), P(I, {
+		}, [e.success ? (T(), Y(L, {
 			key: 0,
 			class: "input-field__helper-text-message__icon",
-			path: H(Ae),
+			path: K(Oe),
 			inline: ""
-		}, null, 8, ["path"])) : e.error ? (Z(), P(I, {
+		}, null, 8, ["path"])) : e.error ? (T(), Y(L, {
 			key: 1,
 			class: "input-field__helper-text-message__icon",
-			path: H(me),
+			path: K(N),
 			inline: ""
-		}, null, 8, ["path"])) : Y("", !0), R(" " + G(e.helperText), 1)], 8, Jt)) : Y("", !0)], 2));
+		}, null, 8, ["path"])) : H("", !0), M(" " + J(e.helperText), 1)], 8, qt)) : H("", !0)], 2));
 	}
 }), [["__scopeId", "data-v-feb04bef"]]);
 // node_modules/@nextcloud/vue/dist/chunks/NcTextField.vue_vue_type_script_setup_true_lang.mjs
-l(m, k);
-var Xt = /* @__PURE__ */ J({
+S(g, k);
+var Yt = /* @__PURE__ */ P({
 	__name: "NcTextField",
-	props: /* @__PURE__ */ K({
+	props: /* @__PURE__ */ V({
 		class: {},
 		inputClass: {},
 		id: {},
@@ -1443,68 +1443,68 @@ var Xt = /* @__PURE__ */ J({
 	}),
 	emits: ["update:modelValue"],
 	setup(e, { expose: t }) {
-		let n = z(e, "modelValue"), r = e;
+		let r = b(e, "modelValue"), i = e;
 		t({
-			focus: c,
-			select: l
+			focus: l,
+			select: u
 		});
-		let i = S("inputField"), a = {
-			arrowEnd: w("Save changes"),
-			close: w("Clear text"),
-			undo: w("Undo changes")
-		}, o = new Set(Object.keys(Yt.props)), s = E(() => {
-			let e = Object.fromEntries(Object.entries(r).filter(([e]) => o.has(e)));
-			return e.trailingButtonLabel ??= a[r.trailingButtonIcon], e;
+		let a = C("inputField"), o = {
+			arrowEnd: B("Save changes"),
+			close: B("Clear text"),
+			undo: B("Undo changes")
+		}, s = new Set(Object.keys(Jt.props)), c = n(() => {
+			let e = Object.fromEntries(Object.entries(i).filter(([e]) => s.has(e)));
+			return e.trailingButtonLabel ??= o[i.trailingButtonIcon], e;
 		});
-		function c(e) {
-			i.value.focus(e);
+		function l(e) {
+			a.value.focus(e);
 		}
-		function l() {
-			i.value.select();
+		function u() {
+			a.value.select();
 		}
-		return (t, r) => (Z(), P(H(Yt), V(s.value, {
+		return (t, n) => (T(), Y(K(Jt), R(c.value, {
 			ref: "inputField",
-			modelValue: n.value,
-			"onUpdate:modelValue": r[0] ||= (e) => n.value = e
-		}), Ee({ _: 2 }, [t.$slots.icon ? {
+			modelValue: r.value,
+			"onUpdate:modelValue": n[0] ||= (e) => r.value = e
+		}), be({ _: 2 }, [t.$slots.icon ? {
 			name: "icon",
-			fn: b(() => [X(t.$slots, "icon")]),
+			fn: w(() => [E(t.$slots, "icon")]),
 			key: "0"
 		} : void 0, e.type === "search" ? void 0 : {
 			name: "trailing-button-icon",
-			fn: b(() => [e.trailingButtonIcon === "arrowEnd" ? (Z(), P(H(I), {
+			fn: w(() => [e.trailingButtonIcon === "arrowEnd" ? (T(), Y(K(L), {
 				key: 0,
 				directional: "",
-				path: H(_e)
-			}, null, 8, ["path"])) : (Z(), P(H(I), {
+				path: K(ve)
+			}, null, 8, ["path"])) : (T(), Y(K(L), {
 				key: 1,
-				path: e.trailingButtonIcon === "undo" ? H(ce) : H(pe)
+				path: e.trailingButtonIcon === "undo" ? K(d) : K(ge)
 			}, null, 8, ["path"]))]),
 			key: "1"
 		}]), 1040, ["modelValue"]));
 	}
 });
 // node_modules/@nextcloud/vue/dist/chunks/NcSelect.mjs
-l(ie);
-var Zt = {
+S(m);
+var Xt = {
 	name: "NcSelect",
 	components: {
-		ChevronDown: Be,
-		NcEllipsisedOption: Ht,
-		NcIconSvgWrapper: I,
+		ChevronDown: ze,
+		NcEllipsisedOption: Vt,
+		NcIconSvgWrapper: L,
 		NcLoadingIcon: f,
-		NcTextField: Xt,
-		VueSelect: Q
+		NcTextField: Yt,
+		VueSelect: $
 	},
 	props: {
-		...Q.props,
-		...Q.mixins.reduce((e, t) => ({
+		...$.props,
+		...$.mixins.reduce((e, t) => ({
 			...e,
 			...t.props
 		}), {}),
 		ariaLabelClearSelected: {
 			type: String,
-			default: w("Clear selected")
+			default: B("Clear selected")
 		},
 		ariaLabelCombobox: {
 			type: String,
@@ -1512,11 +1512,11 @@ var Zt = {
 		},
 		ariaLabelListbox: {
 			type: String,
-			default: w("Options")
+			default: B("Options")
 		},
 		ariaLabelDeselectOption: {
 			type: Function,
-			default: (e) => w("Deselect {option}", { option: e })
+			default: (e) => B("Deselect {option}", { option: e })
 		},
 		appendToBody: {
 			type: Boolean,
@@ -1532,7 +1532,7 @@ var Zt = {
 		},
 		components: {
 			type: Object,
-			default: () => ({ Deselect: { render: () => ke(Ke, {
+			default: () => ({ Deselect: { render: () => F(Ge, {
 				size: 20,
 				fillColor: "var(--vs-controls-color)",
 				style: [{ cursor: "pointer" }]
@@ -1560,7 +1560,7 @@ var Zt = {
 		},
 		inputId: {
 			type: String,
-			default: () => W()
+			default: () => U()
 		},
 		inputLabel: {
 			type: String,
@@ -1623,7 +1623,7 @@ var Zt = {
 		},
 		uid: {
 			type: String,
-			default: () => W()
+			default: () => U()
 		},
 		placement: {
 			type: String,
@@ -1652,9 +1652,9 @@ var Zt = {
 	setup() {
 		return {
 			avatarSize: Number.parseInt(window.getComputedStyle(document.body).getPropertyValue("--default-clickable-area")) - 2 * Number.parseInt(window.getComputedStyle(document.body).getPropertyValue("--default-grid-baseline")),
-			isLegacy: je,
-			mdiAlertCircleOutline: me,
-			mdiCheck: Ae
+			isLegacy: Ne,
+			mdiAlertCircleOutline: N,
+			mdiCheck: Oe
 		};
 	},
 	data() {
@@ -1678,15 +1678,15 @@ var Zt = {
 						return t.$el.classList.toggle("select--drop-up", n === "top"), e.classList.toggle("vs__dropdown-menu--floating-placement-top", n === "top"), {};
 					}
 				};
-				return Se(t.$refs.toggle, e, () => {
-					g(t.$refs.toggle, e, {
+				return Te(t.$refs.toggle, e, () => {
+					_(t.$refs.toggle, e, {
 						placement: this.placement,
 						middleware: [
-							A(),
+							de(),
 							r,
 							i,
-							fe(({ placement: e }) => e.startsWith("top") ? 10 : -1),
-							ae({ limiter: ue() })
+							me(({ placement: e }) => e.startsWith("top") ? 10 : -1),
+							oe({ limiter: ue() })
 						]
 					}).then(({ x: n, y: r }) => {
 						Object.assign(e.style, {
@@ -1699,13 +1699,13 @@ var Zt = {
 			} : this.calculatePosition;
 		},
 		localFilterBy() {
-			return this.filterBy ?? Q.props.filterBy.default;
+			return this.filterBy ?? $.props.filterBy.default;
 		},
 		localLabel() {
-			return this.label ?? Q.props.label.default;
+			return this.label ?? $.props.label.default;
 		},
 		propsToForward() {
-			let e = [...Object.keys(Q.props), ...Q.mixins.flatMap((e) => Object.keys(e.props ?? {}))];
+			let e = [...Object.keys($.props), ...$.mixins.flatMap((e) => Object.keys(e.props ?? {}))];
 			return {
 				...Object.fromEntries(Object.entries(this.$props).filter(([t, n]) => e.includes(t))),
 				calculatePosition: this.localCalculatePosition,
@@ -1716,40 +1716,40 @@ var Zt = {
 		}
 	},
 	mounted() {
-		this.labelOutside || this.inputLabel || this.ariaLabelCombobox || T("[NcSelect] An `inputLabel` or `ariaLabelCombobox` should be set. If an external label is used, `labelOutside` should be set to `true`."), this.inputLabel && this.ariaLabelCombobox && T("[NcSelect] Only one of `inputLabel` or `ariaLabelCombobox` should to be set.");
+		this.labelOutside || this.inputLabel || this.ariaLabelCombobox || p("[NcSelect] An `inputLabel` or `ariaLabelCombobox` should be set. If an external label is used, `labelOutside` should be set to `true`."), this.inputLabel && this.ariaLabelCombobox && p("[NcSelect] Only one of `inputLabel` or `ariaLabelCombobox` should to be set.");
 	},
 	methods: {
-		t: w,
+		t: B,
 		forwardedSlots() {
 			return Object.keys(this.$slots).filter((e) => e !== "footer");
 		}
 	}
-}, Qt = ["for"], $t = ["id"];
-function en(e, t, r, i, o, s) {
-	let c = O("NcTextField"), l = O("ChevronDown"), u = O("NcEllipsisedOption"), d = O("NcLoadingIcon"), f = O("NcIconSvgWrapper"), p = O("VueSelect");
-	return Z(), P(p, V({ class: ["select nc-select", {
-		"select--legacy": i.isLegacy,
-		"select--no-wrap": r.noWrap
-	}] }, s.propsToForward, {
-		onSearch: t[0] ||= (e) => o.search = e,
+}, Zt = ["for"], Qt = ["id"];
+function $t(e, t, n, r, i, a) {
+	let o = u("NcTextField"), s = u("ChevronDown"), c = u("NcEllipsisedOption"), l = u("NcLoadingIcon"), d = u("NcIconSvgWrapper"), f = u("VueSelect");
+	return T(), Y(f, R({ class: ["select nc-select", {
+		"select--legacy": r.isLegacy,
+		"select--no-wrap": n.noWrap
+	}] }, a.propsToForward, {
+		onSearch: t[0] ||= (e) => i.search = e,
 		"onUpdate:modelValue": t[1] ||= (t) => e.$emit("update:modelValue", t)
-	}), Ee({
-		search: b(({ attributes: e, events: t }) => [N(c, {
+	}), be({
+		search: w(({ attributes: e, events: t }) => [W(o, {
 			id: e.id,
-			class: q(["vs__search", [r.inputClass]]),
+			class: z(["vs__search", [n.inputClass]]),
 			type: e.type,
 			modelValue: e.value,
-			placeholder: r.multiple || r.modelValue ? "" : r.placeholder || "",
-			label: !r.labelOutside && !r.multiple && r.inputLabel ? r.inputLabel : "",
-			labelOutside: r.labelOutside || r.multiple,
-			disabled: r.disabled,
-			required: s.inputRequired,
+			placeholder: n.multiple || n.modelValue ? "" : n.placeholder || "",
+			label: !n.labelOutside && !n.multiple && n.inputLabel ? n.inputLabel : "",
+			labelOutside: n.labelOutside || n.multiple,
+			disabled: n.disabled,
+			required: a.inputRequired,
 			role: e.role,
 			tabindex: e.tabindex,
 			readonly: e.readonly,
 			autocomplete: e.autocomplete,
 			"aria-label": e["aria-label"],
-			"aria-describedby": [e["aria-describedby"], r.helperText ? `${r.inputId}-helper-text` : null].filter(Boolean).join(" ") || void 0,
+			"aria-describedby": [e["aria-describedby"], n.helperText ? `${n.inputId}-helper-text` : null].filter(Boolean).join(" ") || void 0,
 			"aria-autocomplete": e["aria-autocomplete"],
 			"aria-controls": e["aria-controls"],
 			"aria-owns": e["aria-owns"],
@@ -1763,60 +1763,60 @@ function en(e, t, r, i, o, s) {
 			onCompositionend: t.compositionend,
 			"onUpdate:modelValue": (e) => t.input({ target: { value: e } })
 		}, null, 8, /* @__PURE__ */ "id.class.type.modelValue.placeholder.label.labelOutside.disabled.required.role.tabindex.readonly.autocomplete.aria-label.aria-describedby.aria-autocomplete.aria-controls.aria-owns.aria-expanded.aria-activedescendant.onKeydown.onKeypress.onFocus.onBlur.onCompositionstart.onCompositionend.onUpdate:modelValue".split("."))]),
-		"open-indicator": b(({ attributes: e }) => [N(l, V(e, {
+		"open-indicator": w(({ attributes: e }) => [W(s, R(e, {
 			fillColor: "var(--vs-controls-color)",
-			style: { cursor: r.disabled ? null : "pointer" },
+			style: { cursor: n.disabled ? null : "pointer" },
 			size: 20
 		}), null, 16, ["style"])]),
-		option: b((t) => [X(e.$slots, "option", L(B(t)), () => [N(u, {
-			name: String(t[s.localLabel]),
-			search: o.search
+		option: w((t) => [E(e.$slots, "option", j(X(t)), () => [W(c, {
+			name: String(t[a.localLabel]),
+			search: i.search
 		}, null, 8, ["name", "search"])])]),
-		"selected-option": b((t) => [X(e.$slots, "selected-option", L(B(t)), () => [N(u, {
-			name: String(t[s.localLabel]),
-			search: o.search
+		"selected-option": w((t) => [E(e.$slots, "selected-option", j(X(t)), () => [W(c, {
+			name: String(t[a.localLabel]),
+			search: i.search
 		}, null, 8, ["name", "search"])])]),
-		spinner: b((e) => [e.loading ? (Z(), P(d, { key: 0 })) : Y("", !0)]),
-		"no-options": b(() => [R(G(s.t("No results")), 1)]),
+		spinner: w((e) => [e.loading ? (T(), Y(l, { key: 0 })) : H("", !0)]),
+		"no-options": w(() => [M(J(a.t("No results")), 1)]),
 		_: 2
 	}, [
-		r.multiple && !r.labelOutside && r.inputLabel ? {
+		n.multiple && !n.labelOutside && n.inputLabel ? {
 			name: "header",
-			fn: b(() => [n("label", {
-				for: r.inputId,
+			fn: w(() => [I("label", {
+				for: n.inputId,
 				class: "select__label"
-			}, G(r.inputLabel), 9, Qt)]),
+			}, J(n.inputLabel), 9, Zt)]),
 			key: "0"
 		} : void 0,
-		r.helperText || e.$slots.footer ? {
+		n.helperText || e.$slots.footer ? {
 			name: "footer",
-			fn: b((t) => [r.helperText ? (Z(), U("p", {
+			fn: w((t) => [n.helperText ? (T(), q("p", {
 				key: 0,
-				id: `${r.inputId}-helper-text`,
-				class: q(["select__helper-text", {
-					"select__helper-text--error": r.error,
-					"select__helper-text--success": r.success
+				id: `${n.inputId}-helper-text`,
+				class: z(["select__helper-text", {
+					"select__helper-text--error": n.error,
+					"select__helper-text--success": n.success
 				}])
-			}, [r.success ? (Z(), P(f, {
+			}, [n.success ? (T(), Y(d, {
 				key: 0,
 				class: "select__helper-text-icon",
-				path: i.mdiCheck,
+				path: r.mdiCheck,
 				inline: ""
-			}, null, 8, ["path"])) : r.error ? (Z(), P(f, {
+			}, null, 8, ["path"])) : n.error ? (T(), Y(d, {
 				key: 1,
 				class: "select__helper-text-icon",
-				path: i.mdiAlertCircleOutline,
+				path: r.mdiAlertCircleOutline,
 				inline: ""
-			}, null, 8, ["path"])) : Y("", !0), R(" " + G(r.helperText), 1)], 10, $t)) : Y("", !0), X(e.$slots, "footer", L(B(t)))]),
+			}, null, 8, ["path"])) : H("", !0), M(" " + J(n.helperText), 1)], 10, Qt)) : H("", !0), E(e.$slots, "footer", j(X(t)))]),
 			key: "1"
 		} : void 0,
-		a(s.forwardedSlots(), (t) => ({
+		ke(a.forwardedSlots(), (t) => ({
 			name: t,
-			fn: b((n) => [X(e.$slots, t, L(B(n)))])
+			fn: w((n) => [E(e.$slots, t, j(X(n)))])
 		}))
 	]), 1040, ["class"]);
 }
-var tn = /* @__PURE__ */ M(Zt, [["render", en]]), nn = /* @__PURE__ */ e((/* @__PURE__ */ t(((e, t, n) => {
+var en = /* @__PURE__ */ Z(Xt, [["render", $t]]), tn = /* @__PURE__ */ e((/* @__PURE__ */ t(((e, t, n) => {
 	(function(e, n) {
 		typeof t == "object" && t.exports ? t.exports = n() : e.Toastify = n();
 	})(n, function(e) {
@@ -1935,7 +1935,7 @@ var tn = /* @__PURE__ */ M(Zt, [["render", en]]), nn = /* @__PURE__ */ e((/* @__
 		}
 		return t.lib.init.prototype = t.lib, t;
 	});
-})))(), 1), rn = se().detectLanguage();
+})))(), 1), nn = i().detectLanguage();
 for (let e of [
 	{
 		language: "ar",
@@ -16341,16 +16341,16 @@ for (let e of [
 		headers: {},
 		translations: { "": Object.fromEntries(n.map((e) => [e.msgid, e])) }
 	};
-	rn.addTranslation(t, r);
+	nn.addTranslation(t, r);
 }
-var an = rn.build(), on = an.ngettext.bind(an), sn = an.gettext.bind(an), cn = /* @__PURE__ */ function(e) {
+var rn = nn.build(), an = rn.ngettext.bind(rn), on = rn.gettext.bind(rn), sn = /* @__PURE__ */ function(e) {
 	return e.ERROR = "toast-error", e.WARNING = "toast-warning", e.INFO = "toast-info", e.SUCCESS = "toast-success", e.UNDO = "toast-undo", e.LOADING = "toast-loading", e;
-}({}), ln = "polite", un = "assertive", dn = /* @__PURE__ */ function(e) {
-	return e[e.OFF = "off"] = "OFF", e[e.POLITE = ln] = "POLITE", e[e.ASSERTIVE = un] = "ASSERTIVE", e;
-}({}), fn = 7e3;
-function $(e, t) {
+}({}), cn = "polite", ln = "assertive", un = /* @__PURE__ */ function(e) {
+	return e[e.OFF = "off"] = "OFF", e[e.POLITE = cn] = "POLITE", e[e.ASSERTIVE = ln] = "ASSERTIVE", e;
+}({}), dn = 7e3;
+function fn(e, t) {
 	if (t = {
-		timeout: fn,
+		timeout: dn,
 		isHTML: !1,
 		type: void 0,
 		selector: void 0,
@@ -16364,9 +16364,9 @@ function $(e, t) {
 	}
 	let n = t.type ?? "";
 	typeof t.onClick == "function" && (n += " toast-with-click ");
-	let r = e instanceof Node, i = dn.POLITE;
-	t.ariaLive ? i = t.ariaLive : (t.type === "toast-error" || t.type === "toast-undo") && (i = dn.ASSERTIVE);
-	let a = (0, nn.default)({
+	let r = e instanceof Node, i = un.POLITE;
+	t.ariaLive ? i = t.ariaLive : (t.type === "toast-error" || t.type === "toast-undo") && (i = un.ASSERTIVE);
+	let a = (0, tn.default)({
 		[r ? "node" : "text"]: e,
 		duration: t.timeout,
 		callback: t.onRemove,
@@ -16383,19 +16383,19 @@ function $(e, t) {
 	return a.showToast(), a;
 }
 function pn(e, t) {
-	return $(e, {
+	return fn(e, {
 		...t,
 		type: "toast-error"
 	});
 }
 function mn(e, t) {
-	return $(e, {
+	return fn(e, {
 		...t,
 		type: "toast-warning"
 	});
 }
 function hn(e, t) {
-	return $(e, {
+	return fn(e, {
 		...t,
 		type: "toast-success"
 	});
@@ -16426,8 +16426,8 @@ function xn(...e) {
 	return i ? s + "/" : s;
 }
 // node_modules/@nextcloud/vue/dist/chunks/NcDialogButton.vue_vue_type_script_setup_true_lang.mjs
-l(Te);
-var Sn = /* @__PURE__ */ J({
+S(y);
+var Sn = /* @__PURE__ */ P({
 	__name: "NcDialogButton",
 	props: {
 		callback: {
@@ -16445,7 +16445,7 @@ var Sn = /* @__PURE__ */ J({
 	},
 	emits: ["click"],
 	setup(e, { emit: t }) {
-		let n = e, r = t, i = we(!1);
+		let n = e, r = t, i = te(!1);
 		async function a(e) {
 			if (!i.value) {
 				i.value = !0;
@@ -16457,21 +16457,21 @@ var Sn = /* @__PURE__ */ J({
 				}
 			}
 		}
-		return (t, n) => (Z(), P(H(F), {
+		return (t, n) => (T(), Y(K(A), {
 			"aria-label": e.label,
 			disabled: e.disabled,
 			type: e.type,
 			variant: e.variant,
 			onClick: a
 		}, {
-			icon: b(() => [X(t.$slots, "icon", {}, () => [i.value ? (Z(), P(H(f), {
+			icon: w(() => [E(t.$slots, "icon", {}, () => [i.value ? (T(), Y(K(f), {
 				key: 0,
-				name: H(w)("Loading\xA0…")
-			}, null, 8, ["name"])) : e.icon === void 0 ? Y("", !0) : (Z(), P(H(I), {
+				name: K(B)("Loading\xA0…")
+			}, null, 8, ["name"])) : e.icon === void 0 ? H("", !0) : (T(), Y(K(L), {
 				key: 1,
 				svg: e.icon
 			}, null, 8, ["svg"]))])]),
-			default: b(() => [R(G(e.label) + " ", 1)]),
+			default: w(() => [M(J(e.label) + " ", 1)]),
 			_: 3
 		}, 8, [
 			"aria-label",
@@ -16480,9 +16480,9 @@ var Sn = /* @__PURE__ */ J({
 			"variant"
 		]));
 	}
-}), Cn = ["id", "textContent"], wn = ["aria-label", "aria-labelledby"], Tn = { class: "dialog__text" }, En = { class: "dialog__actions" }, Dn = /* @__PURE__ */ M(/* @__PURE__ */ J({
+}), Cn = ["id", "textContent"], wn = ["aria-label", "aria-labelledby"], Tn = { class: "dialog__text" }, En = { class: "dialog__actions" }, Dn = /* @__PURE__ */ Z(/* @__PURE__ */ P({
 	__name: "NcDialog",
-	props: /* @__PURE__ */ K({
+	props: /* @__PURE__ */ V({
 		name: {},
 		message: { default: "" },
 		additionalTrapElements: { default: () => [] },
@@ -16505,73 +16505,73 @@ var Sn = /* @__PURE__ */ J({
 		},
 		openModifiers: {}
 	}),
-	emits: /* @__PURE__ */ K([
+	emits: /* @__PURE__ */ V([
 		"closing",
 		"reset",
 		"submit"
 	], ["update:open"]),
 	setup(e, { emit: t }) {
-		let r = z(e, "open"), i = e, o = t, s = ne(), l = S("wrapper"), { width: u } = Ne(l, {
+		let r = b(e, "open"), i = e, a = t, o = ie(), s = C("wrapper"), { width: c } = Me(s, {
 			width: 900,
 			height: 0
-		}), d = E(() => u.value < 876), f = E(() => s?.navigation !== void 0), p = W(), m = E(() => i.navigationAriaLabel || void 0), h = E(() => {
-			if (!i.navigationAriaLabel) return i.navigationAriaLabelledby || p;
-		}), ee = S("dialogElement"), g = E(() => i.isForm && !f.value ? "form" : "div"), _ = E(() => g.value === "form" ? {
+		}), l = n(() => c.value < 876), u = n(() => o?.navigation !== void 0), d = U(), f = n(() => i.navigationAriaLabel || void 0), p = n(() => {
+			if (!i.navigationAriaLabel) return i.navigationAriaLabelledby || d;
+		}), m = C("dialogElement"), h = n(() => i.isForm && !u.value ? "form" : "div"), ee = n(() => h.value === "form" ? {
 			submit(e) {
-				e.preventDefault(), o("submit", e);
+				e.preventDefault(), a("submit", e);
 			},
 			reset(e) {
-				e.preventDefault(), o("reset", e);
+				e.preventDefault(), a("reset", e);
 			}
-		} : {}), v = we(!0);
-		function y(e, t) {
-			e.type === "submit" && g.value === "form" && "reportValidity" in ee.value && !ee.value.reportValidity() || (te(t), window.setTimeout(() => x(), 300));
+		} : {}), g = te(!0);
+		function _(e, t) {
+			e.type === "submit" && h.value === "form" && "reportValidity" in m.value && !m.value.reportValidity() || (v(t), window.setTimeout(() => y(), 300));
 		}
-		function te(e) {
-			v.value = !1, o("closing", e);
+		function v(e) {
+			g.value = !1, a("closing", e);
 		}
-		function x() {
-			v.value = !0, r.value = !1;
+		function y() {
+			g.value = !0, r.value = !1;
 		}
-		let w = E(() => ({
+		let ne = n(() => ({
 			noClose: i.noClose,
 			container: i.container === void 0 ? "body" : i.container,
-			labelId: p,
+			labelId: d,
 			size: i.size,
-			show: r.value && v.value,
+			show: r.value && g.value,
 			outTransition: i.outTransition,
 			closeOnClickOutside: i.closeOnClickOutside,
 			additionalTrapElements: i.additionalTrapElements
 		}));
-		return (t, i) => r.value ? (Z(), P(H(lt), V({
+		return (t, n) => r.value ? (T(), Y(K(ct), R({
 			key: 0,
 			class: "dialog__modal",
 			disableSwipe: ""
-		}, w.value, {
-			onClose: x,
-			"onUpdate:show": i[0] ||= (e) => te()
+		}, ne.value, {
+			onClose: y,
+			"onUpdate:show": n[0] ||= (e) => v()
 		}), {
-			default: b(() => [n("h2", {
-				id: H(p),
+			default: w(() => [I("h2", {
+				id: K(d),
 				class: "dialog__name",
-				textContent: G(e.name)
-			}, null, 8, Cn), (Z(), P(c(g.value), V({
+				textContent: J(e.name)
+			}, null, 8, Cn), (T(), Y(x(h.value), R({
 				ref: "dialogElement",
 				class: ["dialog", e.dialogClasses]
-			}, C(_.value)), {
-				default: b(() => [n("div", {
+			}, xe(ee.value)), {
+				default: w(() => [I("div", {
 					ref: "wrapper",
-					class: q(["dialog__wrapper", [{ "dialog__wrapper--collapsed": d.value }]])
-				}, [f.value ? (Z(), U("nav", {
+					class: z(["dialog__wrapper", [{ "dialog__wrapper--collapsed": l.value }]])
+				}, [u.value ? (T(), q("nav", {
 					key: 0,
-					class: q(["dialog__navigation", e.navigationClasses]),
-					"aria-label": m.value,
-					"aria-labelledby": h.value
-				}, [X(t.$slots, "navigation", { isCollapsed: d.value }, void 0, !0)], 10, wn)) : Y("", !0), n("div", { class: q(["dialog__content", e.contentClasses]) }, [X(t.$slots, "default", {}, () => [n("p", Tn, G(e.message), 1)], !0)], 2)], 2), n("div", En, [X(t.$slots, "actions", {}, () => [(Z(!0), U(j, null, a(e.buttons, (e, t) => (Z(), P(H(Sn), V({ key: t }, { ref_for: !0 }, e, { onClick: (t, n) => y(e, n) }), null, 16, ["onClick"]))), 128))], !0)])]),
+					class: z(["dialog__navigation", e.navigationClasses]),
+					"aria-label": f.value,
+					"aria-labelledby": p.value
+				}, [E(t.$slots, "navigation", { isCollapsed: l.value }, void 0, !0)], 10, wn)) : H("", !0), I("div", { class: z(["dialog__content", e.contentClasses]) }, [E(t.$slots, "default", {}, () => [I("p", Tn, J(e.message), 1)], !0)], 2)], 2), I("div", En, [E(t.$slots, "actions", {}, () => [(T(!0), q(O, null, ke(e.buttons, (e, t) => (T(), Y(K(Sn), R({ key: t }, { ref_for: !0 }, e, { onClick: (t, n) => _(e, n) }), null, 16, ["onClick"]))), 128))], !0)])]),
 				_: 3
 			}, 16, ["class"]))]),
 			_: 3
-		}, 16)) : Y("", !0);
+		}, 16)) : H("", !0);
 	}
-}), [["__scopeId", "data-v-adda232f"]]);
-export { lt as _, bn as a, Be as b, cn as c, $ as d, hn as f, Xt as g, tn as h, _n as i, on as l, sn as m, vn as n, xn as o, mn as p, yn as r, gn as s, Dn as t, pn as u, Qe as v, Ke as y };
+}), [["__scopeId", "data-v-8d0e57ee"]]);
+export { ct as _, bn as a, ze as b, sn as c, fn as d, hn as f, Yt as g, en as h, _n as i, an as l, on as m, vn as n, xn as o, mn as p, yn as r, gn as s, Dn as t, pn as u, Ze as v, Ge as y };
