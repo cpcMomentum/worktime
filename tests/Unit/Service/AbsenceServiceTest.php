@@ -1779,6 +1779,61 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame('4.00', $captured->getDays());
     }
 
+    private function employeeWithId(int $id): Employee {
+        $employee = $this->employeeForRecompute();
+        $employee->setId($id);
+        return $employee;
+    }
+
+    public function testRecomputeForAllActiveEmployeesRefreshesEachOne(): void {
+        $this->employeeMapper->method('findAllActive')->willReturn([$this->employeeWithId(1), $this->employeeWithId(2)]);
+        $this->employeeMapper->method('find')->willReturnCallback(fn (int $id) => $this->employeeWithId($id));
+        $this->absenceMapper->expects($this->exactly(2))->method('findFutureVacationByEmployee')
+            ->willReturnCallback(fn () => [$this->futureVacation('2099-12-23', '2100-01-03', '5.00')]);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
+        $this->absenceMapper->expects($this->exactly(2))->method('update')->willReturnArgument(0);
+
+        $this->assertSame(2, $this->service->recomputeFutureVacationDaysForAll());
+    }
+
+    public function testRecomputeForAllContinuesAfterOneEmployeeFails(): void {
+        $this->employeeMapper->method('findAllActive')->willReturn([$this->employeeWithId(1), $this->employeeWithId(2)]);
+        $this->employeeMapper->method('find')->willReturnCallback(function (int $id) {
+            if ($id === 1) {
+                throw new \RuntimeException('broken');
+            }
+            return $this->employeeWithId($id);
+        });
+        $this->absenceMapper->method('findFutureVacationByEmployee')
+            ->willReturn([$this->futureVacation('2099-12-23', '2100-01-03', '5.00')]);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+
+        $this->assertSame(1, $this->service->recomputeFutureVacationDaysForAll());
+    }
+
+    public function testApplySpecialDaySettingsRefreshesHolidaysBeforeVacation(): void {
+        $order = [];
+        $this->holidayService->expects($this->once())->method('refreshSpecialDays')
+            ->willReturnCallback(function () use (&$order): void {
+                $order[] = 'holidays';
+            });
+        $this->employeeMapper->method('findAllActive')->willReturnCallback(function () use (&$order): array {
+            $order[] = 'vacation';
+            return [];
+        });
+
+        $this->service->applySpecialDaySettings();
+
+        $this->assertSame(['holidays', 'vacation'], $order);
+    }
+
     public function testRecomputeLeavesPastVacationUntouched(): void {
         // A past vacation must not be rewritten, even if the schedule now differs.
         // The mapper filters to the future, but the service keeps a defensive

@@ -195,4 +195,48 @@ class HolidayMapper extends QBMapper {
 
         return $qb->executeStatement();
     }
+
+    /**
+     * @return list<array{year: int, federalState: string}>
+     */
+    public function findAutoYearStatesFrom(int $fromYear): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->selectDistinct(['year', 'federal_state'])
+            ->from($this->getTableName())
+            ->where($qb->expr()->gte('year', $qb->createNamedParameter($fromYear, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('is_manual', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+
+        $result = $qb->executeQuery();
+        $pairs = [];
+        while ($row = $result->fetch()) {
+            $pairs[] = ['year' => (int)$row['year'], 'federalState' => (string)$row['federal_state']];
+        }
+        $result->closeCursor();
+
+        return $pairs;
+    }
+
+    /**
+     * Swap the auto-generated holiday on a date for $replacement (null = none) in one transaction.
+     * A manual holiday on that date wins and stays.
+     */
+    public function replaceAutoOnDate(DateTime $date, string $federalState, ?Holiday $replacement): void {
+        $this->db->beginTransaction();
+        try {
+            $qb = $this->db->getQueryBuilder();
+            $qb->delete($this->getTableName())
+                ->where($qb->expr()->eq('date', $qb->createNamedParameter($date, IQueryBuilder::PARAM_DATE)))
+                ->andWhere($qb->expr()->eq('federal_state', $qb->createNamedParameter($federalState)))
+                ->andWhere($qb->expr()->eq('is_manual', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+            $qb->executeStatement();
+
+            if ($replacement !== null && !$this->isHoliday($date, $federalState)) {
+                $this->insert($replacement);
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
 }
