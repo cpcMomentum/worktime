@@ -730,6 +730,7 @@ class ReportController extends BaseController {
 
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
+            $stats['vacationBalance'] = $this->absenceService->vacationBalanceAt($employeeId, (new DateTime(sprintf('%d-%02d-01', $year, $month)))->modify('last day of this month'));
 
             $pdfContent = $this->pdfService->generateMonthlyReport(
                 $employee,
@@ -805,6 +806,7 @@ class ReportController extends BaseController {
 
             $stats = $this->overtimeCalc->getRangeStats($employee, $start, $end, $timeEntries, $absences, $holidays);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
+            $stats['vacationBalance'] = $this->absenceService->vacationBalanceAt($employeeId, $end);
 
             $pdfContent = $this->pdfService->generateRangeReport(
                 $employee,

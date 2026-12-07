@@ -100,6 +100,7 @@ class ArchiveService {
 
         $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
         $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
+        $stats['vacationBalance'] = $this->absenceService->vacationBalanceAt($employee->getId(), (new DateTime(sprintf('%d-%02d-01', $year, $month)))->modify('last day of this month'));
 
         $approvalInfo = [
             'submittedBy' => $employee,

@@ -431,6 +431,60 @@ class PdfServiceTest extends TestCase {
         $this->assertStringNotContainsString('Timesheet', $text);
     }
 
+    private function vacationBalance(float $specialTaken = 0.0): array {
+        return [
+            'year' => 2026, 'cutoff' => '2026-06-30', 'entitlement' => 30.0, 'carryover' => 3.0,
+            'taken' => 7.5, 'planned' => 10.0, 'remaining' => 15.5, 'specialTaken' => $specialTaken,
+        ];
+    }
+
+    public function testMonthlyPdfShowsTheVacationBalance(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], $this->stats() + ['vacationBalance' => $this->vacationBalance(2.0)]
+        ));
+
+        foreach (['Urlaub 2026', 'Stand 30.06.2026', 'Anspruch 2026:', 'aus 2025:', 'Genommen bis 30.6.:', 'Genehmigt, noch nicht genommen:', 'Resturlaub:', 'Sonderurlaub genommen:', '7,5', '15,5'] as $expected) {
+            $this->assertStringContainsString($expected, $text);
+        }
+    }
+
+    public function testVacationBalanceOmitsSpecialLeaveWhenNoneTaken(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], $this->stats() + ['vacationBalance' => $this->vacationBalance()]
+        ));
+
+        $this->assertStringContainsString('Resturlaub:', $text);
+        $this->assertStringNotContainsString('Sonderurlaub', $text);
+    }
+
+    public function testVacationBalanceShowsDaysUsedBeforeEntryOnlyWhenSet(): void {
+        $generate = fn (array $balance): string => $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], $this->stats() + ['vacationBalance' => $balance]
+        ));
+
+        $this->assertStringContainsString('Vor Eintritt verbraucht:', $generate($this->vacationBalance() + ['usedBeforeEntry' => 4.5]));
+        $this->assertStringNotContainsString('Vor Eintritt', $generate($this->vacationBalance() + ['usedBeforeEntry' => 0.0]));
+    }
+
+    public function testPdfWithoutVacationBalanceHasNoVacationBlock(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats()));
+
+        $this->assertStringNotContainsString('Resturlaub', $text);
+    }
+
+    public function testEnglishVacationBalanceIsTranslated(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], $this->stats() + ['vacationBalance' => $this->vacationBalance(2.0)], null, $this->l10n('en', 'en_US')
+        ));
+
+        foreach (['Vacation 2026', 'as of', 'Entitlement 2026:', 'Carried over from 2025:', 'Taken until', 'Approved, not yet taken:', 'Remaining vacation:', 'Special leave taken:'] as $english) {
+            $this->assertStringContainsString($english, $text);
+        }
+        foreach (['Urlaub', 'Anspruch', 'Genommen', 'Resturlaub', 'Sonderurlaub'] as $german) {
+            $this->assertStringNotContainsString($german, $text);
+        }
+    }
+
     private function employee(): Employee {
         $employee = new Employee();
         $employee->setId(1);

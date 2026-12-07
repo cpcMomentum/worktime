@@ -1030,7 +1030,15 @@
 		"Der WerkPlus-Testzeitraum ist beendet.": "Zkušební období WerkPlus skončilo.",
 		"WorkTime läuft im freien Umfang weiter, deine Daten bleiben erhalten.": "WorkTime pokračuje v bezplatném rozsahu, vaše data zůstávají zachována.",
 		"Der WerkPlus-Testzeitraum endet am %s.": "Zkušební období WerkPlus končí %s.",
-		"Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten.": "Poté WorkTime pokračuje v bezplatném rozsahu, vaše data zůstávají zachována."
+		"Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten.": "Poté WorkTime pokračuje v bezplatném rozsahu, vaše data zůstávají zachována.",
+		"Urlaub %1$s (Stand %2$s)": "Dovolená %1$s (stav k %2$s)",
+		"Anspruch %s:": "Nárok %s:",
+		"Übertrag aus %s:": "Převod z %s:",
+		"Genommen bis %s:": "Čerpáno do %s:",
+		"Genehmigt, noch nicht genommen:": "Schváleno, zatím nečerpáno:",
+		"Resturlaub:": "Zbývající dovolená:",
+		"Sonderurlaub genommen:": "Čerpáno zvláštního volna:",
+		"Vor Eintritt verbraucht:": "Vyčerpáno před nástupem:"
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }
