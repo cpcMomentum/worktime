@@ -38,6 +38,12 @@ class HolidayService {
         '2. Weihnachtstag' => ['month' => 12, 'day' => 26, 'all' => true],
     ];
 
+    /** [month, day, name, setting key] */
+    private const SPECIAL_DAYS = [
+        [12, 24, 'Heiligabend', CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY],
+        [12, 31, 'Silvester', CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY],
+    ];
+
     /**
      * States with Fronleichnam
      */
@@ -200,6 +206,24 @@ class HolidayService {
         return $holidays;
     }
 
+    /** Re-apply the special-day settings from $from on; earlier dates keep their scope. */
+    public function refreshSpecialDays(DateTime $from): void {
+        $from = (clone $from)->setTime(0, 0);
+        foreach ($this->holidayMapper->findAutoYearStatesFrom((int)$from->format('Y')) as $pair) {
+            foreach (self::SPECIAL_DAYS as [$month, $day, $name, $settingKey]) {
+                $date = new DateTime(sprintf('%d-%02d-%02d', $pair['year'], $month, $day));
+                if ($date < $from) {
+                    continue;
+                }
+                $scope = $this->specialDayScope($settingKey);
+                $replacement = $scope > 0.0
+                    ? $this->buildHoliday($pair['year'], $month, $day, $name, $pair['federalState'], $scope)
+                    : null;
+                $this->holidayMapper->replaceAutoOnDate($date, $pair['federalState'], $replacement);
+            }
+        }
+    }
+
     /**
      * Generate special days (Christmas Eve, New Year's Eve) based on company
      * settings. Each day can be a regular working day, a half day off, or a full
@@ -210,17 +234,12 @@ class HolidayService {
      */
     private function generateSpecialDays(int $year, string $federalState): array {
         $holidays = [];
-
-        $christmasScope = $this->specialDayScope(CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY);
-        if ($christmasScope > 0.0) {
-            $holidays[] = $this->createHoliday($year, 12, 24, 'Heiligabend', $federalState, $christmasScope);
+        foreach (self::SPECIAL_DAYS as [$month, $day, $name, $settingKey]) {
+            $scope = $this->specialDayScope($settingKey);
+            if ($scope > 0.0) {
+                $holidays[] = $this->createHoliday($year, $month, $day, $name, $federalState, $scope);
+            }
         }
-
-        $newYearsScope = $this->specialDayScope(CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY);
-        if ($newYearsScope > 0.0) {
-            $holidays[] = $this->createHoliday($year, 12, 31, 'Silvester', $federalState, $newYearsScope);
-        }
-
         return $holidays;
     }
 
@@ -276,7 +295,7 @@ class HolidayService {
      *
      * @param float $scope 1.0 = full day, 0.5 = half day
      */
-    private function createHoliday(int $year, int $month, int $day, string $name, string $federalState, float $scope = 1.0): Holiday {
+    private function buildHoliday(int $year, int $month, int $day, string $name, string $federalState, float $scope = 1.0): Holiday {
         $holiday = new Holiday();
         $holiday->setDate(new DateTime("$year-$month-$day"));
         $holiday->setName($name);
@@ -284,6 +303,11 @@ class HolidayService {
         $holiday->setScopeValue($scope);
         $holiday->setYear($year);
         $holiday->setCreatedAt(new DateTime());
+        return $holiday;
+    }
+
+    private function createHoliday(int $year, int $month, int $day, string $name, string $federalState, float $scope = 1.0): Holiday {
+        $holiday = $this->buildHoliday($year, $month, $day, $name, $federalState, $scope);
 
         try {
             return $this->holidayMapper->insert($holiday);

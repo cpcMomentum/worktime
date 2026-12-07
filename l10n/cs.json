@@ -850,7 +850,6 @@
 		"Bitte bewahre ihn sicher auf. Er ist hinterlegt, wird aber nur jetzt vollständig angezeigt.": "Uschovejte ho prosím bezpečně. Je uložen, ale celý se zobrazí jen nyní.",
 		"Tarif": "Tarif",
 		"Lizenzierte Mitarbeitende": "Licencovaní zaměstnanci",
-		"Gültig bis": "Platné do",
 		"Letzte erfolgreiche Prüfung": "Poslední úspěšné ověření",
 		"noch keine": "zatím žádné",
 		"Schlüssel": "Klíč",
@@ -895,7 +894,6 @@
 		"Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.": "Pracovní doba se zaznamenává jen přes píchačky. Opravy provádí HR.",
 		"Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte schließe diesen Dialog, verwirf die Stempelung und gib HR Bescheid, damit die Zeit nachgetragen wird.": "Toto píchnutí je otevřené déle než 24 hodin a nelze ho zaúčtovat jako jeden časový záznam. Zavřete prosím tento dialog, píchnutí zahoďte a dejte vědět HR, aby čas doplnilo.",
 		"seit {time}": "od {time}",
-		"Ohne Schlüssel ist WorkTime vollständig nutzbar. Mit WerkPlus lässt sich die Zeiterfassung auf die Stempeluhr beschränken.": "Bez klíče lze WorkTime plně používat. S WerkPlus lze evidenci času omezit na píchačky.",
 		"Zeiterfassung nur über die Stempeluhr": "Evidence času jen přes píchačky",
 		"Wenn aktiv, können Mitarbeitende nur ein- und ausstempeln und Pausen setzen. Einträge anlegen, ändern oder löschen können nur HR und Admins.": "Je-li zapnuto, zaměstnanci mohou jen píchat příchod a odchod a dělat přestávky. Záznamy vytvářet, měnit nebo mazat mohou jen HR a správci.",
 		"Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.": "Dostupné jen s WerkPlus. Klíč zadáte v části Licence › WerkPlus.",
@@ -1009,7 +1007,30 @@
 		"WerkPlus verlängern": "Prodloužit WerkPlus",
 		"Monatsabschluss durch Mitarbeitende": "Uzávěrka měsíce zaměstnanci",
 		"Projektbudget und Spesen": "Rozpočet projektu a výdaje",
-		"Abwesenheiten im Projekt-Export": "Nepřítomnosti v exportu projektu"
+		"Abwesenheiten im Projekt-Export": "Nepřítomnosti v exportu projektu",
+		"Wieder geöffnet": "Znovu otevřeno",
+		"Ohne Schlüssel ist WorkTime vollständig nutzbar. WerkPlus schaltet zusätzliche Funktionen frei.": "Bez klíče je WorkTime plně použitelný. WerkPlus odemyká další funkce.",
+		"Welche Funktionen WerkPlus bietet": "Co WerkPlus nabízí",
+		"Testzeitraum auf werkwolke.de": "Zkušební období na werkwolke.de",
+		"Testzeitraum läuft bis": "Zkušební období běží do",
+		"Laufzeit bis": "Platnost licence do",
+		"Laufzeit": "Platnost licence",
+		"abgelaufen, Karenz bis {date}": "vypršela, ochranná lhůta do {date}",
+		"Jetzt kaufen": "Koupit nyní",
+		"WerkPlus kaufen": "Koupit WerkPlus",
+		"Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel.": "Nákupem získáte vlastní klíč. Zadejte ho zde, nahradí zkušební klíč.",
+		"WerkPlus – Testzeitraum": "WerkPlus – zkušební období",
+		"Der Testzeitraum ist beendet. WorkTime arbeitet im freien Umfang weiter, deine Daten bleiben erhalten.": "Zkušební období skončilo. WorkTime pokračuje v bezplatném rozsahu, vaše data zůstávají zachována.",
+		"_noch %n Tag_::_noch %n Tage_": [
+			"zbývá %n den",
+			"zbývají %n dny",
+			"zbývá %n dní"
+		],
+		"Mit WerkPlus freischalten": "Odemknout s WerkPlus",
+		"Der WerkPlus-Testzeitraum ist beendet.": "Zkušební období WerkPlus skončilo.",
+		"WorkTime läuft im freien Umfang weiter, deine Daten bleiben erhalten.": "WorkTime pokračuje v bezplatném rozsahu, vaše data zůstávají zachována.",
+		"Der WerkPlus-Testzeitraum endet am %s.": "Zkušební období WerkPlus končí %s.",
+		"Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten.": "Poté WorkTime pokračuje v bezplatném rozsahu, vaše data zůstávají zachována."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

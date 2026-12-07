@@ -165,7 +165,7 @@ export default {
                     await this.select(this.projects[0].projectId)
                 }
             } catch (error) {
-                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'))
+                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'), error)
             } finally {
                 this.loading = false
             }
@@ -179,7 +179,7 @@ export default {
             } catch (error) {
                 if (this.selectedId !== projectId) return
                 this.detail = null
-                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'))
+                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'), error)
             }
         },
         csvUrl(projectId) {

@@ -13,6 +13,11 @@ use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunchMapper;
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\License\TrialNoticeService;
+use OCA\WorkTime\License\WerkPlusLinks;
+use OCA\WorkTime\Service\UserTimeZone;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IDateTimeFormatter;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
@@ -26,13 +31,17 @@ class Notifier implements INotifier {
 
 	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
 	public const OBJECT_WERKPLUS_END = 'werkplus_end';
-	public const RENEW_URL = 'https://werkwolke.de/preis?app=worktime';
+	public const SUBJECT_TRIAL = 'werkplus_trial';
+	public const OBJECT_TRIAL = 'werkplus_trial';
 
 	public function __construct(
 		private IURLGenerator $urlGenerator,
 		private IFactory $l10nFactory,
 		private ActivePunchMapper $activePunchMapper,
 		private EntitlementService $entitlement,
+		private IDateTimeFormatter $dateTimeFormatter,
+		private UserTimeZone $userTimeZone,
+		private ITimeFactory $timeFactory,
 	) {
 	}
 
@@ -50,6 +59,9 @@ class Notifier implements INotifier {
 		}
 		if ($notification->getSubject() === self::SUBJECT_WERKPLUS_END) {
 			return $this->prepareWerkPlusEnd($notification, $this->l10nFactory->get(Application::APP_ID, $languageCode));
+		}
+		if ($notification->getSubject() === self::SUBJECT_TRIAL) {
+			return $this->prepareTrial($notification, $this->l10nFactory->get(Application::APP_ID, $languageCode));
 		}
 
 		try {
@@ -340,10 +352,48 @@ class Notifier implements INotifier {
 		$renew = $notification->createAction();
 		$renew->setLabel('renew')
 			->setParsedLabel($l10n->t('WerkPlus verlängern'))
-			->setLink(self::RENEW_URL, IAction::TYPE_WEB)
+			->setLink(WerkPlusLinks::BUY, IAction::TYPE_WEB)
 			->setPrimary(true);
 		$notification->addParsedAction($renew);
 		return $notification;
+	}
+
+	private function prepareTrial(INotification $notification, IL10N $l10n): INotification {
+		$params = $notification->getSubjectParameters();
+		$stage = $params['stage'] ?? null;
+		$trialEnd = (int)($params['trialEnd'] ?? 0);
+		if (!$this->isTrialNoticeCurrent($stage, $trialEnd)) {
+			throw new AlreadyProcessedException();
+		}
+		if ($stage === TrialNoticeService::STAGE_END) {
+			$notification->setParsedSubject($l10n->t('Der WerkPlus-Testzeitraum ist beendet.'));
+			$notification->setParsedMessage($l10n->t('WorkTime läuft im freien Umfang weiter, deine Daten bleiben erhalten.'));
+		} else {
+			$zone = $this->userTimeZone->getTimeZone($trialEnd, $notification->getUser());
+			$date = $this->dateTimeFormatter->formatDate($trialEnd, 'long', $zone, $l10n);
+			$notification->setParsedSubject($l10n->t('Der WerkPlus-Testzeitraum endet am %s.', [$date]));
+			$notification->setParsedMessage($l10n->t('Danach läuft WorkTime im freien Umfang weiter, deine Daten bleiben erhalten.'));
+		}
+		$notification->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg')));
+		$buy = $notification->createAction();
+		$buy->setLabel('buy')
+			->setParsedLabel($l10n->t('Jetzt kaufen'))
+			->setLink(WerkPlusLinks::BUY, IAction::TYPE_WEB)
+			->setPrimary(true);
+		$notification->addParsedAction($buy);
+		return $notification;
+	}
+
+	// Vorab-Erinnerungen enden mit Kauf, naechster Stufe oder neuem Testzeitraum; die Endmeldung nur mit Kauf.
+	private function isTrialNoticeCurrent(mixed $stage, int $trialEnd): bool {
+		$trialEndsAt = $this->entitlement->trialEndsAt();
+		$now = $this->timeFactory->getTime();
+		return match ($stage) {
+			TrialNoticeService::STAGE_7D => $trialEndsAt === $trialEnd && $now < $trialEnd - 86400,
+			TrialNoticeService::STAGE_1D => $trialEndsAt === $trialEnd && $now < $trialEnd,
+			TrialNoticeService::STAGE_END => !($this->entitlement->tier() === 'werkplus' && $trialEndsAt === null),
+			default => false,
+		};
 	}
 
 	/** @return array<string, string> literale t()-Aufrufe, damit die Extraktion die Texte findet */

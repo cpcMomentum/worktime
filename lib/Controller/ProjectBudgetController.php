@@ -37,7 +37,7 @@ class ProjectBudgetController extends BaseController {
             return null;
         }
         return new JSONResponse(
-            ['error' => $this->l10n->t('Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv.'), 'code' => 'werkplus_required'],
+            ['error' => $this->l10n->t('Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv.'), 'code' => 'werkplus_required', 'werkplusLimit' => true],
             Http::STATUS_FORBIDDEN,
         );
     }

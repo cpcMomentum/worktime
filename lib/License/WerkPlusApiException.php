@@ -16,6 +16,7 @@ class WerkPlusApiException extends \RuntimeException {
         private readonly string $errorCode,
         private readonly string $serverMessage = '',
         ?\Throwable $previous = null,
+        private readonly bool $trial = false,
     ) {
         parent::__construct('WerkPlus: ' . $errorCode, 0, $previous);
     }
@@ -26,5 +27,10 @@ class WerkPlusApiException extends \RuntimeException {
 
     public function getServerMessage(): string {
         return $this->serverMessage;
+    }
+
+    // Nur bei KEY_EXPIRED eines Testschluessels gesetzt.
+    public function isTrial(): bool {
+        return $this->trial;
     }
 }

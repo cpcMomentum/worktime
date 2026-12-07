@@ -57,6 +57,23 @@ class NotificationService {
 		}
 	}
 
+	// Stufe als Objekt-ID, damit Nextcloud jede Stufe einzeln fuehrt.
+	public function notifyAdminsAboutTrial(string $stage, int $trialEnd): void {
+		foreach ($this->adminUserIds() as $userId) {
+			try {
+				$notification = $this->notificationManager->createNotification();
+				$notification->setApp(Application::APP_ID)
+					->setUser($userId)
+					->setDateTime(new \DateTime('@' . $this->timeFactory->getTime()))
+					->setObject(Notifier::OBJECT_TRIAL, $stage)
+					->setSubject(Notifier::SUBJECT_TRIAL, ['stage' => $stage, 'trialEnd' => $trialEnd]);
+				$this->notificationManager->notify($notification);
+			} catch (\Throwable $e) {
+				$this->logger->warning('WorkTime: Erinnerung zum WerkPlus-Testzeitraum nicht zugestellt', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
+			}
+		}
+	}
+
 	/** @return string[] */
 	private function adminUserIds(): array {
 		$adminGroup = $this->groupManager->get('admin');

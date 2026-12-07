@@ -25,11 +25,11 @@
                             {{ t('worktime', 'Zu finden unter') }}
                             <b>{{ entry.where }}</b><span v-if="entry.adminOnly">{{ ' ' + t('worktime', '(nur für Administratoren)') }}</span>
                         </p>
-                        <a v-if="entry.plus"
+                        <a v-if="entry.plus && featuresUrl"
                             class="whatsnew__link"
-                            :href="WERKPLUS_URL"
+                            :href="featuresUrl"
                             target="_blank"
-                            rel="noreferrer noopener">
+                            rel="noopener noreferrer">
                             {{ t('worktime', 'Mehr zu WerkPlus') }}
                         </a>
                     </div>
@@ -66,9 +66,8 @@ import StarIcon from 'vue-material-design-icons/Star.vue'
 import TranslateIcon from 'vue-material-design-icons/Translate.vue'
 import WhatsNewService from '../services/WhatsNewService.js'
 import { archiveGroups, shouldOpen } from '../utils/whatsnew.js'
+import { werkplusLink } from '../werkplusLinks.js'
 
-/** Zielseite der WerkPlus-Eintraege (Konzept v1.1, Abschnitt 2). */
-const WERKPLUS_URL = 'https://werkwolke.de'
 
 /**
  * NcModal beschriftet sich ueber `name` mit einer eigenen Kopfzeile, die am
@@ -110,7 +109,7 @@ export default {
             // Popup: genau die neueste ungesehene Version; Archiv: alle
             groups: [],
             archive: false,
-            WERKPLUS_URL,
+            featuresUrl: werkplusLink('features'),
             TITLE_ID,
         }
     },

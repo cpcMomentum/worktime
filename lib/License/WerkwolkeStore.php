@@ -20,6 +20,7 @@ class WerkwolkeStore {
     private const K_VERSION = 'store_version';
     private const K_KEY = 'key';
     private const K_TOKEN = 'token';
+    private const K_TRIAL_NOTICE = 'trial_notice_';
 
     public function __construct(
         private readonly IAppConfig $appConfig,
@@ -101,6 +102,20 @@ class WerkwolkeStore {
         }
         $this->appConfig->deleteKey(self::APP, self::K_KEY);
         $this->appConfig->deleteKey(self::APP, self::K_TOKEN);
+    }
+
+    // Frisch gelesen, damit der Vermerk einer anderen Werk-App im selben Lauf zaehlt.
+    public function getTrialNotice(string $stage): string {
+        $this->appConfig->clearCache(true);
+        return $this->appConfig->getValueString(self::APP, self::K_TRIAL_NOTICE . $stage);
+    }
+
+    public function setTrialNotice(string $stage, string $value): bool {
+        if ($this->isTooNew()) {
+            return false;
+        }
+        $this->appConfig->setValueString(self::APP, self::K_TRIAL_NOTICE . $stage, $value);
+        return true;
     }
 
     private function writeVersion(): void {

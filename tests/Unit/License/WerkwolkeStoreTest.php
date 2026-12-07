@@ -76,6 +76,30 @@ class WerkwolkeStoreTest extends TestCase {
         $this->assertSame($before, $this->config);
     }
 
+    public function testTrialNoticeIsStoredUnderTheContractNameAsPlainString(): void {
+        $store = $this->store();
+        $this->assertSame('', $store->getTrialNotice('7d'));
+        $this->assertTrue($store->setTrialNotice('7d', '1796134323'));
+
+        $this->assertSame('1796134323', $this->config['werkwolke/trial_notice_7d']);
+        $this->assertFalse($this->sensitive['werkwolke/trial_notice_7d']);
+        $this->assertSame('1796134323', $store->getTrialNotice('7d'));
+    }
+
+    public function testTrialNoticeIsReadFreshSoAnotherAppsNoticeCounts(): void {
+        $appConfig = $this->createMock(IAppConfig::class);
+        $appConfig->expects($this->once())->method('clearCache')->with(true);
+        $appConfig->method('getValueString')->willReturn('1796134323');
+
+        $this->assertSame('1796134323', (new WerkwolkeStore($appConfig))->getTrialNotice('1d'));
+    }
+
+    public function testNoTrialNoticeIsWrittenIntoANewerFormat(): void {
+        $this->config = ['werkwolke/store_version' => '2'];
+        $this->assertFalse($this->store()->setTrialNotice('end', '1'));
+        $this->assertSame(['werkwolke/store_version' => '2'], $this->config);
+    }
+
     public function testClearKeepsTheFormatVersion(): void {
         $this->config = ['werkwolke/store_version' => '1', 'werkwolke/key' => 'wp_A', 'werkwolke/token' => 't'];
         $this->store()->clear();
