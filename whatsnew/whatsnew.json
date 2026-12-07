@@ -1,4 +1,26 @@
 {
+	"0.28.1": [
+		{
+			"title": {
+				"de": "Sondertage gelten sofort",
+				"en": "Special days apply immediately",
+				"cs": "Speciální dny platí okamžitě"
+			},
+			"text": {
+				"de": "Wird Heiligabend oder Silvester umgestellt, z. B. auf ganzen freien Tag, passt WorkTime die Feiertage ab heute und die Tage künftiger Urlaube jetzt sofort an.",
+				"en": "If you change Christmas Eve or New Year's Eve to a different extent, e.g. a full day off, WorkTime now updates the holidays from today and the days of future vacations right away.",
+				"cs": "Pokud změníte rozsah Štědrého dne nebo Silvestra, např. na celý den volna, WorkTime nyní ihned upraví svátky od dnešního dne i dny budoucích dovolených."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Sondertage",
+				"en": "Management › Special Days",
+				"cs": "Správa › Speciální dny"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.28.0": [
 		{
 			"title": {

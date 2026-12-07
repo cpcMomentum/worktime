@@ -7,6 +7,17 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-07
+
+### Fixed
+- **Sondertage wirken auch auf bestehende Feiertage (#915)**: Heiligabend und Silvester lassen sich unter Verwaltung › Sondertage als Arbeitstag, halber oder ganzer freier Tag festlegen. Bisher galt eine Änderung nur für Jahre, deren Feiertage noch nicht erzeugt waren. Jetzt passt WorkTime beim Speichern den 24.12. und 31.12. ab heute an und rechnet die Tage künftiger Urlaube neu. Vergangene Tage und von Hand angelegte Feiertage bleiben unverändert. Beispiel: Urlaub vom 23.12. bis 03.01. zählt mit „Ganzer freier Tag“ 4 statt 5 Tage.
+- **Aktionen im Audit-Log übersetzt**: Wieder geöffnet, Storniert und Notarbeit freigegeben erschienen im Audit-Log als interner Schlüssel.
+
+### Changed
+- **WerkPlus-Bereich (#869)**: Zeigt den Testzeitraum mit Datum und verbleibenden Tagen sowie die Laufzeit der Lizenz. Admins erhalten 7 Tage und 1 Tag vor Ende des Testzeitraums sowie zum Ende eine Erinnerung. Hinweise an Funktionen, die WerkPlus brauchen, verlinken direkt zur Freischaltung.
+- **App Store**: Neuer Screenshot der Budget-Auswertung.
+- **Abhängigkeiten aktualisiert**: @nextcloud/vue 9.15.0, vue 3.5.47, vue-router 5.6.1, vite 8.4.1.
+
 ## [0.28.0] - 2026-12-06
 
 ### Added
