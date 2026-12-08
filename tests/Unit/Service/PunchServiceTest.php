@@ -119,6 +119,26 @@ class PunchServiceTest extends TestCase {
 		$this->service->punchIn(7, null, null, 'web');
 	}
 
+	public function testPunchInOnAProjectWhoseTermEndedThrowsConflict(): void {
+		$this->mapper->method('findByEmployeeOrNull')->willReturn(null);
+		$this->timeEntryService->method('punchInBlockMessage')->willReturn(null);
+		$this->timeEntryService->expects($this->once())->method('projectTermBlockMessage')
+			->with(3, $this->isInstanceOf(DateTime::class))
+			->willReturn('Laufzeit beendet');
+		$this->mapper->expects($this->never())->method('insert');
+
+		$this->expectException(PunchConflictException::class);
+		$this->service->punchIn(7, 3, null, 'web');
+	}
+
+	public function testPunchInWithoutProjectSkipsTheTermCheck(): void {
+		$this->mapper->method('findByEmployeeOrNull')->willReturn(null);
+		$this->timeEntryService->expects($this->never())->method('projectTermBlockMessage');
+		$this->mapper->method('insert')->willReturnCallback(fn (ActivePunch $p): ActivePunch => $p);
+
+		$this->service->punchIn(7, null, null, 'web');
+	}
+
 	public function testPunchInAllowedOnEmergencyEligibleVacationDay(): void {
 		// #664: emergency work enabled on a full vacation day → not blocked; the clock
 		// starts and punch-out will ask for the reason.

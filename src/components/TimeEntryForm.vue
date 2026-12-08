@@ -48,6 +48,7 @@
             <ProjectSelect
                 v-model="form.projectId"
                 input-id="project"
+                :date="bookingDay"
                 :has-error="projectMissing"
                 @loaded="onProjectsLoaded" />
             <p v-if="projectMissing" class="field-hint field-hint--error">
@@ -176,6 +177,9 @@ export default {
         }
     },
     computed: {
+        bookingDay() {
+            return this.form.date ? formatDateISO(this.form.date) : ''
+        },
         ...mapState(usePermissionsStore, ['isCorrectionMode', 'requireProject', 'requireDescription', 'projectBudgetLicensed']),
         ...mapState(useEmployeesStore, ['currentEmployee']),
         requiredBreak() {

@@ -63,6 +63,7 @@ export const usePermissionsStore = defineStore('permissions', () => {
 	const projectBudgetLicensed = computed(() => permissions.value.projectBudgetLicensed)
 	const isProjectLead = computed(() => permissions.value.isProjectLead)
 	const exportAbsencesLicensed = computed(() => (permissions.value.licensedFlags ?? []).includes('wt_export_absences'))
+	const projectTermLicensed = computed(() => (permissions.value.licensedFlags ?? []).includes('wt_project_term'))
 
 	function initFromInitialState(initial: Partial<Permissions>): void {
 		permissions.value = { ...permissions.value, ...initial }
@@ -137,6 +138,7 @@ export const usePermissionsStore = defineStore('permissions', () => {
 		projectBudgetLicensed,
 		isProjectLead,
 		exportAbsencesLicensed,
+		projectTermLicensed,
 		initFromInitialState,
 		fetchPermissions,
 		setApprovalRequired,

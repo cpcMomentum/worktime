@@ -11,8 +11,11 @@ namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Project;
+use OCA\WorkTime\Service\DateParser;
+use OCA\WorkTime\Service\LocalDate;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
+use OCA\WorkTime\Service\UserTimeZone;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -24,6 +27,7 @@ class ProjectController extends BaseController {
         ?string $userId,
         private ProjectService $projectService,
         private PermissionService $permissionService,
+        private UserTimeZone $dateTimeZone,
     ) {
         parent::__construct($request, $userId);
     }
@@ -55,7 +59,7 @@ class ProjectController extends BaseController {
      * book on. Result size is capped (default 20, hard max 100).
      */
     #[NoAdminRequired]
-    public function search(string $q = '', int $limit = 20): JSONResponse {
+    public function search(string $q = '', int $limit = 20, ?string $date = null): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -68,6 +72,10 @@ class ProjectController extends BaseController {
         } else {
             $projects = $this->projectService->getProjectsForEmployee($employee->getId());
         }
+
+        // Projects whose term ended before the booking day are not offered (WerkPlus wt_project_term).
+        $day = ($date !== null ? DateParser::parseIsoDate($date) : null) ?? LocalDate::today($this->dateTimeZone->getTimeZone());
+        $projects = $this->projectService->filterBookableOn($projects, $day);
 
         $scoped = $this->projectService->search($projects, $q, $limit);
         return $this->successResponse($this->withFavorites($scoped, $employee));
@@ -186,7 +194,8 @@ class ProjectController extends BaseController {
         bool $isBillable = true,
         ?string $customer = null,
         bool $allEmployees = true,
-        ?array $memberIds = null
+        ?array $memberIds = null,
+        ?string $termEnd = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -207,7 +216,8 @@ class ProjectController extends BaseController {
                 $this->userId,
                 $customer,
                 $allEmployees,
-                $memberIds
+                $memberIds,
+                $termEnd
             );
 
             $data = $project->jsonSerialize();
@@ -229,7 +239,8 @@ class ProjectController extends BaseController {
         bool $isBillable = true,
         ?string $customer = null,
         bool $allEmployees = true,
-        ?array $memberIds = null
+        ?array $memberIds = null,
+        ?string $termEnd = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -251,7 +262,8 @@ class ProjectController extends BaseController {
                 $this->userId,
                 $customer,
                 $allEmployees,
-                $memberIds
+                $memberIds,
+                $termEnd
             );
 
             $data = $project->jsonSerialize();

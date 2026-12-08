@@ -79,6 +79,9 @@ class PunchService {
 		// nach der Begründung.
 		$startLocalDate = (clone $now)->setTimezone($this->dateTimeZone->getTimeZone());
 		$blockMessage = $this->timeEntryService->punchInBlockMessage($employeeId, $startLocalDate);
+		if ($blockMessage === null && $projectId !== null) {
+			$blockMessage = $this->timeEntryService->projectTermBlockMessage($projectId, $startLocalDate);
+		}
 		if ($blockMessage !== null) {
 			throw new PunchConflictException($blockMessage);
 		}

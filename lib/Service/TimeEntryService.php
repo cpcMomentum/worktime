@@ -209,6 +209,7 @@ class TimeEntryService {
         if ($projectId !== null && !$this->projectService->isProjectAllowedForEmployee($projectId, $employeeId)) {
             throw ValidationException::fromSingleError('projectId', $this->l->t('Dieses Projekt ist dem Mitarbeiter nicht zugeordnet.'));
         }
+        $this->assertProjectTermOpen($projectId, $dateObj);
 
         // Closed-month rules (#148): block employees, require a reason for HR corrections.
         $lockedMonths = $this->lockedMonthsInRange($employeeId, $dateObj, $dateObj);
@@ -325,6 +326,10 @@ class TimeEntryService {
             && $projectId !== $entry->getProjectId()
             && !$this->projectService->isProjectAllowedForEmployee($projectId, $entry->getEmployeeId())) {
             throw ValidationException::fromSingleError('projectId', $this->l->t('Dieses Projekt ist dem Mitarbeiter nicht zugeordnet.'));
+        }
+        // Corrections on an entry that already sits after the term stay possible; only a new project or day is checked.
+        if ($projectId !== $entry->getProjectId() || $dateObj->format('Y-m-d') !== $oldDate->format('Y-m-d')) {
+            $this->assertProjectTermOpen($projectId, $dateObj);
         }
 
         // Closed-month rules (#148): block employees, require a reason for HR
@@ -604,6 +609,21 @@ class TimeEntryService {
      */
     public function isEmergencyEligible(int $employeeId, DateTime $date): bool {
         return $this->resolveEmergency($employeeId, $date, true)['eligible'];
+    }
+
+    public function projectTermBlockMessage(int $projectId, DateTime $date): ?string {
+        return $this->projectService->termBlockMessage($projectId, $date);
+    }
+
+    /** @throws ValidationException */
+    private function assertProjectTermOpen(?int $projectId, DateTime $date): void {
+        if ($projectId === null) {
+            return;
+        }
+        $message = $this->projectService->termBlockMessage($projectId, $date);
+        if ($message !== null) {
+            throw ValidationException::fromSingleError('projectId', $message);
+        }
     }
 
     /**
