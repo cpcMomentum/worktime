@@ -1040,6 +1040,14 @@ OC.L10N.register(
     "Buchungssperre nach Projektlaufzeit" : "Blokace účtování po skončení projektu",
     "Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen." : "Doba trvání projektu „%1$s“ skončila %2$s. Po tomto dni na něj již nelze nic zaúčtovat.",
     "Bitte ein gültiges Datum für das Laufzeitende angeben." : "Zadejte platné datum konce doby trvání.",
-    "Projektlaufzeit bis" : "Doba trvání projektu do"
+    "Projektlaufzeit bis" : "Doba trvání projektu do",
+    "inkl. {percent} % Projektzuschlag" : "vč. {percent} % projektové přirážky",
+    "Projektzuschlag in Prozent" : "Projektová přirážka v procentech",
+    "Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert." : "Zvyšuje částky v eurech u všech záznamů na tomto projektu, a tím se započítává i do rozpočtu. Hodiny zůstávají beze změny.",
+    "Gespeichert: {percent} %" : "Uloženo: {percent} %",
+    "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektové přirážky jsou součástí WerkPlus a momentálně nejsou aktivní. Uložené hodnoty zůstávají zachovány.",
+    "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
+    "Projektzuschläge" : "Projektové přirážky",
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

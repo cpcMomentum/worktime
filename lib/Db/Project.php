@@ -37,6 +37,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setBudgetCents(?int $budgetCents)
  * @method int|null getBudgetNotifiedLevel()
  * @method void setBudgetNotifiedLevel(?int $budgetNotifiedLevel)
+ * @method int|null getSurchargeBasisPoints()
+ * @method void setSurchargeBasisPoints(?int $surchargeBasisPoints)
  * @method DateTime|null getTermEnd()
  * @method void setTermEnd(?DateTime $termEnd)
  * @method DateTime getCreatedAt()
@@ -59,6 +61,7 @@ class Project extends Entity implements JsonSerializable {
     protected ?int $budgetCents = null;
     protected ?int $budgetNotifiedLevel = null;
     protected ?DateTime $termEnd = null;
+    protected ?int $surchargeBasisPoints = null;
     protected ?DateTime $createdAt = null;
     protected ?DateTime $updatedAt = null;
 
@@ -71,6 +74,7 @@ class Project extends Entity implements JsonSerializable {
         $this->addType('budgetCents', 'integer');
         $this->addType('budgetNotifiedLevel', 'integer');
         $this->addType('termEnd', 'date');
+        $this->addType('surchargeBasisPoints', 'integer');
         $this->addType('createdAt', 'datetime');
         $this->addType('updatedAt', 'datetime');
     }

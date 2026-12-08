@@ -117,10 +117,10 @@ class ProjectBudgetControllerTest extends TestCase {
         $this->isHr = true;
         $rates = [['employeeId' => 1, 'hourlyRate' => 90, 'validFrom' => '2026-11-01']];
         $this->budget->expects($this->once())->method('saveSettings')
-            ->with(5, 'PO-1', 12.5, null, $rates, [3], 'pia')
+            ->with(5, 'PO-1', 12.5, null, $rates, [3], 'pia', 15.0)
             ->willReturn(['poNumber' => 'PO-1']);
 
-        $this->assertSame(200, $this->controller()->save(5, 'PO-1', 12.5, null, $rates, [3])->getStatus());
+        $this->assertSame(200, $this->controller()->save(5, 'PO-1', 12.5, null, $rates, [3], 15.0)->getStatus());
     }
 
     public function testCsvDownloadWorksAsPlainLink(): void {
@@ -152,5 +152,30 @@ class ProjectBudgetControllerTest extends TestCase {
         $this->assertStringContainsString('"Lea ""L"" Lang";"3,50";"310,00";"0,00"', $body);
         $this->assertStringContainsString('"2026-11";"4,50";"310,00";"4,50";"310,00";"5,50";"690,00"', $body);
         $this->assertStringContainsString('"PO-1"', $body);
+    }
+
+    public function testCsvNamesTheSurchargeWhenOneApplies(): void {
+        $this->isHr = true;
+        $usage = $this->usage();
+        $usage['surchargePercent'] = 15.0;
+        $this->budget->method('usage')->willReturn($usage);
+
+        $this->assertStringContainsString('"Projektzuschlag (Prozent)";"15,00"', $this->controller()->csv(5)->render());
+    }
+
+    public function testCsvLeavesTheSurchargeOutWithoutOne(): void {
+        $this->isHr = true;
+        $this->budget->method('usage')->willReturn($this->usage());
+
+        $this->assertStringNotContainsString('Projektzuschlag', $this->controller()->csv(5)->render());
+    }
+
+    public function testSaveWithoutSurchargeKeepsTheStoredOne(): void {
+        $this->isHr = true;
+        $this->budget->expects($this->once())->method('saveSettings')
+            ->with(5, null, null, null, [], [], 'pia', null)
+            ->willReturn([]);
+
+        $this->controller()->save(5);
     }
 }

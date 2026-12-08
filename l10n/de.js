@@ -1040,6 +1040,14 @@ OC.L10N.register(
     "Buchungssperre nach Projektlaufzeit" : "Buchungssperre nach Projektlaufzeit",
     "Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen." : "Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen.",
     "Bitte ein gültiges Datum für das Laufzeitende angeben." : "Bitte ein gültiges Datum für das Laufzeitende angeben.",
-    "Projektlaufzeit bis" : "Projektlaufzeit bis"
+    "Projektlaufzeit bis" : "Projektlaufzeit bis",
+    "inkl. {percent} % Projektzuschlag" : "inkl. {percent} % Projektzuschlag",
+    "Projektzuschlag in Prozent" : "Projektzuschlag in Prozent",
+    "Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert." : "Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.",
+    "Gespeichert: {percent} %" : "Gespeichert: {percent} %",
+    "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.",
+    "Projektzuschlag (Prozent)" : "Projektzuschlag (Prozent)",
+    "Projektzuschläge" : "Projektzuschläge",
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen."
 },
 "nplurals=2; plural=(n != 1);");
