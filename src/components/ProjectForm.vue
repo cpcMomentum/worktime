@@ -161,6 +161,26 @@
                             class="input-field">
                     </div>
                 </div>
+                <div class="form-group">
+                    <label for="projectSurcharge">{{ t('worktime', 'Projektzuschlag in Prozent') }}</label>
+                    <template v-if="surchargeLicensed">
+                        <input id="projectSurcharge"
+                            v-model="budget.surchargePercent"
+                            type="number"
+                            min="0"
+                            max="1000"
+                            step="0.5"
+                            class="input-field surcharge-input">
+                        <p class="field-hint">
+                            {{ t('worktime', 'Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.') }}
+                        </p>
+                    </template>
+                    <p v-else class="field-hint werkplus-hint">
+                        <span v-if="budget.surchargePercent">{{ t('worktime', 'Gespeichert: {percent} %', { percent: formatPercent(budget.surchargePercent) }) }}</span>
+                        {{ t('worktime', 'Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
+                        <WerkPlusUnlockLink />
+                    </p>
+                </div>
                 <p class="field-hint">
                     {{ t('worktime', 'HR und die Projektleitung werden benachrichtigt, sobald 80 % und 100 % des Budgets erreicht sind. Buchungen bleiben auch darüber möglich.') }}
                 </p>
@@ -240,7 +260,7 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ProjectBudgetService from '../services/ProjectBudgetService.js'
 import { usePermissionsStore } from '../stores/permissions.ts'
-import { formatDate, formatDateISO, parseISODate } from '../utils/dateUtils.js'
+import { formatDate, formatDateISO, getLocale, parseISODate } from '../utils/dateUtils.js'
 import { emptyBudget, budgetPayload, mayStoreBudget } from '../utils/projectBudget.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
@@ -292,7 +312,7 @@ export default {
     computed: {
         ...mapState(useEmployeesStore, ['employees']),
         ...mapState(useProjectsStore, ['projects']),
-        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed', termLicensed: 'projectTermLicensed' }),
+        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed', termLicensed: 'projectTermLicensed', surchargeLicensed: 'projectSurchargesLicensed' }),
         selectedLeads: {
             get() {
                 return this.employeeOptions.filter(o => this.budget.leadIds.includes(o.id))
@@ -411,6 +431,7 @@ export default {
                     budgetAmount: data.budgetAmount,
                     leadIds: [...data.leadIds],
                     rates: data.rates.map(r => ({ ...r, key: nextRateKey(), validFrom: parseISODate(r.validFrom) })),
+                    surchargePercent: data.surchargePercent,
                 }
                 this.budgetLoaded = true
             } catch (error) {
@@ -428,6 +449,9 @@ export default {
             this.form.color = color || null
         },
         formatDate,
+        formatPercent(value) {
+            return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value)
+        },
         cancel() {
             this.$emit('cancel')
         },
@@ -471,6 +495,10 @@ export default {
 </script>
 
 <style scoped>
+.surcharge-input {
+    max-width: 160px;
+}
+
 .term-date {
     max-width: 220px;
 }

@@ -1048,7 +1048,15 @@
 		"Buchungssperre nach Projektlaufzeit": "Booking lock after the project term",
 		"Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen.": "The term of project “%1$s” ended on %2$s. Nothing can be booked on it after that day.",
 		"Bitte ein gültiges Datum für das Laufzeitende angeben.": "Please enter a valid date for the end of the term.",
-		"Projektlaufzeit bis": "Project term until"
+		"Projektlaufzeit bis": "Project term until",
+		"inkl. {percent} % Projektzuschlag": "incl. {percent} % project surcharge",
+		"Projektzuschlag in Prozent": "Project surcharge in percent",
+		"Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.": "Raises the euro amounts of all bookings on this project and therefore also counts against the budget. Hours stay unchanged.",
+		"Gespeichert: {percent} %": "Saved: {percent} %",
+		"Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.": "Project surcharges are part of WerkPlus and currently not active. Saved values are kept.",
+		"Projektzuschlag (Prozent)": "Project surcharge (percent)",
+		"Projektzuschläge": "Project surcharges",
+		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -9,6 +9,7 @@ describe('projectBudget', () => {
 			budgetAmount: '',
 			leadIds: [3],
 			rates: [{ key: 1, employeeId: 2, hourlyRate: '95.5', validFrom: new Date(2026, 10, 1) }],
+			surchargePercent: '15',
 		})
 		expect(payload).toEqual({
 			poNumber: 'PO-1',
@@ -16,11 +17,12 @@ describe('projectBudget', () => {
 			budgetAmount: null,
 			leadIds: [3],
 			rates: [{ employeeId: 2, hourlyRate: 95.5, validFrom: '2026-11-01' }],
+			surchargePercent: 15,
 		})
 	})
 
-	it('sends null for an empty form', () => {
-		expect(budgetPayload(emptyBudget())).toEqual({ poNumber: null, budgetHours: null, budgetAmount: null, leadIds: [], rates: [] })
+	it('sends null for empty budget fields and 0 for an empty surcharge', () => {
+		expect(budgetPayload(emptyBudget())).toEqual({ poNumber: null, budgetHours: null, budgetAmount: null, leadIds: [], rates: [], surchargePercent: 0 })
 	})
 
 	it('never stores a budget that was not loaded', () => {

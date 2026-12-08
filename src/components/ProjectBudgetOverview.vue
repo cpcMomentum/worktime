@@ -58,6 +58,9 @@
                         <div class="pb-kpi__lab">{{ t('worktime', 'Verbraucht') }}</div>
                         <div class="pb-kpi__num">{{ hours(detail.usedHours) }}</div>
                         <div class="pb-kpi__sub">{{ euro(detail.usedAmount) }}</div>
+                        <div v-if="detail.surchargePercent" class="pb-kpi__sub">
+                            {{ t('worktime', 'inkl. {percent} % Projektzuschlag', { percent: percent(detail.surchargePercent) }) }}
+                        </div>
                     </div>
                     <div class="pb-kpi">
                         <div class="pb-kpi__lab">{{ t('worktime', 'Verbleibend') }}</div>
@@ -184,6 +187,9 @@ export default {
         },
         csvUrl(projectId) {
             return ProjectBudgetService.csvUrl(projectId)
+        },
+        percent(value) {
+            return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value)
         },
         number(value, digits) {
             return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)

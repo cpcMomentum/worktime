@@ -2,7 +2,7 @@ import { formatDateISO } from './dateUtils.js'
 
 /** Leere Budgetfelder für ein neues Projekt. */
 export function emptyBudget() {
-	return { poNumber: '', budgetHours: null, budgetAmount: null, rates: [], leadIds: [] }
+	return { poNumber: '', budgetHours: null, budgetAmount: null, rates: [], leadIds: [], surchargePercent: null }
 }
 
 const toNumber = (value) => (value === null || value === undefined || value === '' ? null : Number(value))
@@ -24,6 +24,8 @@ export function budgetPayload(budget) {
 			hourlyRate: toNumber(r.hourlyRate),
 			validFrom: r.validFrom ? formatDateISO(r.validFrom) : null,
 		})),
+		// An empty field removes the surcharge; null would keep the stored one.
+		surchargePercent: toNumber(budget.surchargePercent) ?? 0,
 	}
 }
 

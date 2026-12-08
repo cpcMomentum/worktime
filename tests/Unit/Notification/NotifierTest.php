@@ -363,7 +363,7 @@ class NotifierTest extends TestCase {
         $notification->method('createAction')->willReturn($action);
         $notification->expects($this->once())->method('addParsedAction')->with($action)->willReturnSelf();
         $notification->expects($this->once())->method('setParsedSubject')
-            ->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. Zeiterfassung nur über die Stempeluhr, Monatsabschluss durch Mitarbeitende, Projektbudget und Spesen, Abwesenheiten im Projekt-Export, Buchungssperre nach Projektlaufzeit sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
+            ->with('WerkPlus ist für diese Nextcloud nicht mehr aktiv. Zeiterfassung nur über die Stempeluhr, Monatsabschluss durch Mitarbeitende, Projektbudget und Spesen, Abwesenheiten im Projekt-Export, Buchungssperre nach Projektlaufzeit, Projektzuschläge sind jetzt aus, deine gespeicherten Daten bleiben erhalten.')
             ->willReturnSelf();
 
         $this->endNotifier('free')->prepare($notification, 'de');
