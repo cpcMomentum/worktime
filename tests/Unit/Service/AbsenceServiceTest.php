@@ -2187,4 +2187,23 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(0.0, $balance['planned']);
         $this->assertSame(28.0, $balance['remaining']);
     }
+
+    public function testApprovedOverviewAsksOnlyForApprovalTypesSinceTheGivenYear(): void {
+        $this->absenceMapper->expects($this->once())
+            ->method('findApprovedByEmployeeIds')
+            ->with(
+                [3, 4],
+                [Absence::TYPE_VACATION, Absence::TYPE_SPECIAL, Absence::TYPE_TRAINING, Absence::TYPE_UNPAID, Absence::TYPE_COMPENSATORY],
+                '2025-01-01'
+            )
+            ->willReturn([]);
+
+        $this->assertSame([], $this->service->findApprovedForOverview([3, 4], 2025));
+    }
+
+    public function testApprovedOverviewWithoutEmployeesSkipsTheQuery(): void {
+        $this->absenceMapper->expects($this->never())->method('findApprovedByEmployeeIds');
+
+        $this->assertSame([], $this->service->findApprovedForOverview([], 2025));
+    }
 }

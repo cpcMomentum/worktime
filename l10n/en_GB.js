@@ -234,7 +234,6 @@ OC.L10N.register(
     "Zeitraum" : "Period",
     "Offen" : "Open",
     "Genehmigt am" : "Approved on",
-    "Keine genehmigten Monate" : "No approved months",
     "Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen." : "The month is unlocked for editing again. The employee can correct it and resubmit.",
     "Art" : "Type",
     "Umfang" : "Scope",
@@ -1028,6 +1027,10 @@ OC.L10N.register(
     "Genehmigt, noch nicht genommen:" : "Approved, not yet taken:",
     "Resturlaub:" : "Remaining vacation:",
     "Sonderurlaub genommen:" : "Special leave taken:",
-    "Vor Eintritt verbraucht:" : "Used before joining:"
+    "Vor Eintritt verbraucht:" : "Used before joining:",
+    "von {name}" : "by {name}",
+    "Keine Einträge für diesen Filter" : "No entries for this filter",
+    "Noch nichts genehmigt" : "Nothing approved yet",
+    "Nicht alle genehmigten Einträge konnten geladen werden." : "Not all approved entries could be loaded."
 },
 "nplurals=2; plural=(n != 1);");

@@ -12,6 +12,7 @@ namespace OCA\WorkTime\Controller;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\LocalDate;
+use OCA\WorkTime\Service\NotFoundException;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
@@ -510,6 +511,47 @@ class AbsenceController extends BaseController {
         }
 
         return $this->successResponse($this->enrichWithEmployeeData($absences));
+    }
+
+    #[NoAdminRequired]
+    public function approved(): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+
+        $team = [];
+        foreach ($this->permissionService->getTeamMembers($this->userId) as $member) {
+            $team[$member->getId()] = $member;
+        }
+        if ($team === []) {
+            return $this->successResponse([]);
+        }
+
+        $sinceYear = (int)LocalDate::today($this->dateTimeZone->getTimeZone())->format('Y') - 1;
+        $absences = $this->absenceService->findApprovedForOverview(array_keys($team), $sinceYear);
+
+        // Names come from the team already loaded; only the few approvers are looked up.
+        $approverNames = [];
+        $result = [];
+        foreach ($absences as $absence) {
+            $data = $absence->jsonSerialize();
+            $employee = $team[$absence->getEmployeeId()] ?? null;
+            $data['employeeName'] = $employee?->getFullName() ?? '';
+            $data['employeeUserId'] = $employee?->getUserId() ?? '';
+
+            $approverId = $absence->getApprovedBy();
+            if ($approverId !== null && !array_key_exists($approverId, $approverNames)) {
+                try {
+                    $approverNames[$approverId] = ($team[$approverId] ?? $this->employeeService->find($approverId))->getFullName();
+                } catch (NotFoundException) {
+                    $approverNames[$approverId] = '';
+                }
+            }
+            $data['approvedByName'] = $approverId === null ? '' : $approverNames[$approverId];
+            $result[] = $data;
+        }
+
+        return $this->successResponse($result);
     }
 
     #[NoAdminRequired]

@@ -161,6 +161,19 @@ class AbsenceService {
     }
 
     /**
+     * Approved absences that went through an approval, ending in $sinceYear or later.
+     *
+     * @param int[] $employeeIds
+     * @return Absence[]
+     */
+    public function findApprovedForOverview(array $employeeIds, int $sinceYear): array {
+        if ($employeeIds === []) {
+            return [];
+        }
+        return $this->absenceMapper->findApprovedByEmployeeIds($employeeIds, Absence::APPROVAL_TYPES, sprintf('%04d-01-01', $sinceYear));
+    }
+
+    /**
      * @throws NotFoundException
      */
     public function find(int $id): Absence {
