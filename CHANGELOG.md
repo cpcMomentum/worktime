@@ -7,6 +7,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Projektlaufzeit mit Buchungssperre (#909, WerkPlus)**: Projekte bekommen ein optionales Feld „Laufzeit bis“. Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen, auch nicht per Stempeluhr, und die Projektauswahl bietet es für spätere Tage nicht mehr an. Bestehende Einträge lassen sich weiter korrigieren. In der Projektliste steht die Laufzeit, ein abgelaufenes Projekt ist markiert. Ohne WerkPlus bleibt das gespeicherte Datum erhalten, sperrt aber nichts. Projekte deaktivieren bleibt wie bisher frei.
+
 ## [0.28.1] - 2026-12-07
 
 ### Fixed

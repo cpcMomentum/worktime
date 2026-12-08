@@ -1433,6 +1433,50 @@ class TimeEntryServiceTest extends TestCase {
         $this->assertEqualsCanonicalizing([4, 5], $checked);
     }
 
+    public function testCreateRejectsBookingAfterTheProjectTerm(): void {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->projectService->method('termBlockMessage')->willReturn('Laufzeit beendet');
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 5, null, 'user1');
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('projectId'));
+        }
+    }
+
+    public function testUpdateOfAnEntryOnAnExpiredProjectStaysPossibleWhenProjectAndDateAreUnchanged(): void {
+        $entry = $this->draftEntryOnProject(5);
+        $this->projectService->expects($this->never())->method('termBlockMessage');
+
+        $this->service->update(99, $entry->getDate()->format('Y-m-d'), '08:00', '13:00', 0, 5, 'korrigiert', 'user1');
+    }
+
+    public function testUpdateRejectsMovingAnEntryOntoAnExpiredProject(): void {
+        $this->draftEntryOnProject(4);
+        $this->projectService->method('termBlockMessage')->willReturn('Laufzeit beendet');
+        $this->timeEntryMapper->expects($this->never())->method('update');
+
+        try {
+            $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 5, null, 'user1');
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('projectId'));
+        }
+    }
+
+    public function testUpdateChecksTheTermAgainWhenTheDateChanges(): void {
+        $this->draftEntryOnProject(5);
+        $this->projectService->expects($this->once())->method('termBlockMessage')->willReturn('Laufzeit beendet');
+        $this->timeEntryMapper->expects($this->never())->method('update');
+
+        $this->expectException(ValidationException::class);
+        $this->service->update(99, (new DateTime('first day of last month'))->format('Y-m-d'), '08:00', '12:00', 0, 5, null, 'user1');
+    }
+
     public function testDeleteChecksTheBudgetOfTheProject(): void {
         $this->draftEntryOnProject(4);
         $this->projectBudget->expects($this->once())->method('projectChanged')->with(4);

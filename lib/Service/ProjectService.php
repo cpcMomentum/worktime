@@ -16,11 +16,14 @@ use OCA\WorkTime\Db\ProjectEmployeeMapper;
 use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
 use OCA\WorkTime\Db\ProjectLeadMapper;
 use OCA\WorkTime\Db\ProjectRateMapper;
+use OCA\WorkTime\License\EntitlementService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Psr\Log\LoggerInterface;
 use OCP\IL10N;
 
 class ProjectService {
+
+    public const TERM_FLAG = 'wt_project_term';
 
     public function __construct(
         private ProjectMapper $projectMapper,
@@ -31,7 +34,69 @@ class ProjectService {
         private IL10N $l,
         private ProjectRateMapper $rateMapper,
         private ProjectLeadMapper $leadMapper,
+        private EntitlementService $entitlementService,
     ) {
+    }
+
+    public function isTermLicensed(): bool {
+        return $this->entitlementService->hasFeature(self::TERM_FLAG);
+    }
+
+    /** Message why a booking on that day is refused because the project term ended, null when it is allowed. */
+    public function termBlockMessage(int $projectId, DateTime $date): ?string {
+        if (!$this->isTermLicensed()) {
+            return null;
+        }
+        try {
+            $project = $this->find($projectId);
+        } catch (NotFoundException) {
+            return null;
+        }
+        if (!self::termEndedBefore($project, $date)) {
+            return null;
+        }
+        return $this->l->t('Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen.', [
+            $project->getDisplayName(),
+            $project->getTermEnd()->format('d.m.Y'),
+        ]);
+    }
+
+    /**
+     * @param Project[] $projects
+     * @return Project[]
+     */
+    public function filterBookableOn(array $projects, DateTime $date): array {
+        if (!$this->isTermLicensed()) {
+            return $projects;
+        }
+        return array_values(array_filter($projects, static fn (Project $p): bool => !self::termEndedBefore($p, $date)));
+    }
+
+    private static function termEndedBefore(Project $project, DateTime $date): bool {
+        $termEnd = $project->getTermEnd();
+        return $termEnd !== null && $date->format('Y-m-d') > $termEnd->format('Y-m-d');
+    }
+
+    /**
+     * null (field not sent) and a missing WerkPlus flag keep the stored term end; '' clears it.
+     *
+     * @param array<string, string[]> $errors
+     */
+    private function applyTermEnd(Project $project, ?string $termEnd, array &$errors): void {
+        if ($termEnd === null || !$this->isTermLicensed()) {
+            return;
+        }
+        $termEnd = trim($termEnd);
+        if ($termEnd === '') {
+            $project->setTermEnd(null);
+            return;
+        }
+        $parsed = DateParser::parseIsoDate($termEnd);
+        if ($parsed === null) {
+            $errors['termEnd'] = [$this->l->t('Bitte ein gültiges Datum für das Laufzeitende angeben.')];
+            return;
+        }
+        $project->setTermEnd($parsed);
     }
 
     /**
@@ -72,15 +137,16 @@ class ProjectService {
         string $currentUserId = '',
         ?string $customer = null,
         bool $allEmployees = true,
-        ?array $memberIds = null
+        ?array $memberIds = null,
+        ?string $termEnd = null
     ): Project {
-        // Validate
+        $project = new Project();
         $errors = $this->validate($name, $code);
+        $this->applyTermEnd($project, $termEnd, $errors);
         if (!empty($errors)) {
             throw new ValidationException($errors);
         }
 
-        $project = new Project();
         $project->setName($name);
         $project->setCode($code);
         $project->setDescription($description);
@@ -121,13 +187,14 @@ class ProjectService {
         string $currentUserId = '',
         ?string $customer = null,
         bool $allEmployees = true,
-        ?array $memberIds = null
+        ?array $memberIds = null,
+        ?string $termEnd = null
     ): Project {
         $project = $this->find($id);
         $oldValues = $project->jsonSerialize();
 
-        // Validate
         $errors = $this->validate($name, $code, $id);
+        $this->applyTermEnd($project, $termEnd, $errors);
         if (!empty($errors)) {
             throw new ValidationException($errors);
         }

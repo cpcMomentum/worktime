@@ -37,6 +37,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setBudgetCents(?int $budgetCents)
  * @method int|null getBudgetNotifiedLevel()
  * @method void setBudgetNotifiedLevel(?int $budgetNotifiedLevel)
+ * @method DateTime|null getTermEnd()
+ * @method void setTermEnd(?DateTime $termEnd)
  * @method DateTime getCreatedAt()
  * @method void setCreatedAt(DateTime $createdAt)
  * @method DateTime getUpdatedAt()
@@ -56,6 +58,7 @@ class Project extends Entity implements JsonSerializable {
     protected ?int $budgetMinutes = null;
     protected ?int $budgetCents = null;
     protected ?int $budgetNotifiedLevel = null;
+    protected ?DateTime $termEnd = null;
     protected ?DateTime $createdAt = null;
     protected ?DateTime $updatedAt = null;
 
@@ -67,6 +70,7 @@ class Project extends Entity implements JsonSerializable {
         $this->addType('budgetMinutes', 'integer');
         $this->addType('budgetCents', 'integer');
         $this->addType('budgetNotifiedLevel', 'integer');
+        $this->addType('termEnd', 'date');
         $this->addType('createdAt', 'datetime');
         $this->addType('updatedAt', 'datetime');
     }
@@ -114,6 +118,7 @@ class Project extends Entity implements JsonSerializable {
             'isActive' => (bool)$this->isActive,
             'isBillable' => (bool)$this->isBillable,
             'allEmployees' => (bool)$this->allEmployees,
+            'termEnd' => $this->termEnd?->format('Y-m-d'),
             'createdAt' => $this->createdAt?->format('c'),
             'updatedAt' => $this->updatedAt?->format('c'),
         ];

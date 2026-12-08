@@ -100,6 +100,26 @@
             </div>
         </div>
 
+        <div class="form-group">
+            <label class="form-group-label">{{ t('worktime', 'Projektlaufzeit bis') }}</label>
+            <template v-if="termLicensed">
+                <NcDateTimePicker v-model="form.termEnd"
+                    class="term-date"
+                    :aria-label="t('worktime', 'Projektlaufzeit bis')"
+                    type="date"
+                    format="dd.MM.yyyy"
+                    clearable />
+                <p class="field-hint">
+                    {{ t('worktime', 'Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit.') }}
+                </p>
+            </template>
+            <p v-else class="field-hint werkplus-hint">
+                <span v-if="form.termEnd">{{ t('worktime', 'Gespeichert: bis {date}', { date: formatDate(form.termEnd) }) }}</span>
+                {{ t('worktime', 'Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
+                <WerkPlusUnlockLink />
+            </p>
+        </div>
+
         <div class="form-group budget-section">
             <label class="form-group-label">{{ t('worktime', 'Budget und Stundensätze') }}</label>
             <p v-if="!budgetLicensed" class="field-hint werkplus-hint">
@@ -220,7 +240,7 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ProjectBudgetService from '../services/ProjectBudgetService.js'
 import { usePermissionsStore } from '../stores/permissions.ts'
-import { parseISODate } from '../utils/dateUtils.js'
+import { formatDate, formatDateISO, parseISODate } from '../utils/dateUtils.js'
 import { emptyBudget, budgetPayload, mayStoreBudget } from '../utils/projectBudget.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
@@ -262,6 +282,7 @@ export default {
                 isBillable: true,
                 allEmployees: true,
                 memberIds: [],
+                termEnd: null,
             },
             budget: emptyBudget(),
             budgetLoaded: true,
@@ -271,7 +292,7 @@ export default {
     computed: {
         ...mapState(useEmployeesStore, ['employees']),
         ...mapState(useProjectsStore, ['projects']),
-        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed' }),
+        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed', termLicensed: 'projectTermLicensed' }),
         selectedLeads: {
             get() {
                 return this.employeeOptions.filter(o => this.budget.leadIds.includes(o.id))
@@ -339,6 +360,7 @@ export default {
                         isBillable: project.isBillable ?? true,
                         allEmployees: project.allEmployees ?? true,
                         memberIds: Array.isArray(project.memberIds) ? [...project.memberIds] : [],
+                        termEnd: project.termEnd ? parseISODate(project.termEnd) : null,
                     }
                     this.loadBudget(project.id)
                 } else {
@@ -372,6 +394,7 @@ export default {
                 isBillable: true,
                 allEmployees: true,
                 memberIds: [],
+                termEnd: null,
             }
         },
         async loadBudget(projectId) {
@@ -404,6 +427,7 @@ export default {
             // Wert bedeutet das "geleert".
             this.form.color = color || null
         },
+        formatDate,
         cancel() {
             this.$emit('cancel')
         },
@@ -419,6 +443,7 @@ export default {
                     isBillable: this.form.isBillable,
                     allEmployees: this.form.allEmployees,
                     memberIds: this.form.allEmployees ? [] : this.form.memberIds,
+                    termEnd: this.form.termEnd ? formatDateISO(this.form.termEnd) : '',
                 }
 
                 const saved = this.isEdit
@@ -446,6 +471,10 @@ export default {
 </script>
 
 <style scoped>
+.term-date {
+    max-width: 220px;
+}
+
 .project-form {
     padding: 20px;
 }

@@ -1039,7 +1039,16 @@
 		"von {name}": "von {name}",
 		"Keine Einträge für diesen Filter": "Keine Einträge für diesen Filter",
 		"Noch nichts genehmigt": "Noch nichts genehmigt",
-		"Nicht alle genehmigten Einträge konnten geladen werden.": "Nicht alle genehmigten Einträge konnten geladen werden."
+		"Nicht alle genehmigten Einträge konnten geladen werden.": "Nicht alle genehmigten Einträge konnten geladen werden.",
+		"Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit.": "Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit.",
+		"Gespeichert: bis {date}": "Gespeichert: bis {date}",
+		"Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.": "Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.",
+		"Laufzeit endete am {date}": "Laufzeit endete am {date}",
+		"Laufzeit bis {date}": "Laufzeit bis {date}",
+		"Buchungssperre nach Projektlaufzeit": "Buchungssperre nach Projektlaufzeit",
+		"Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen.": "Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen.",
+		"Bitte ein gültiges Datum für das Laufzeitende angeben.": "Bitte ein gültiges Datum für das Laufzeitende angeben.",
+		"Projektlaufzeit bis": "Projektlaufzeit bis"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

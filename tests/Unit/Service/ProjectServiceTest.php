@@ -8,6 +8,7 @@ use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
 use OCA\WorkTime\Db\Project;
 use OCA\WorkTime\Db\ProjectEmployeeMapper;
 use OCA\WorkTime\Db\ProjectMapper;
+use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\NotFoundException;
@@ -27,6 +28,8 @@ class ProjectServiceTest extends TestCase {
     private ProjectService $service;
     private \OCA\WorkTime\Db\ProjectRateMapper $rateMapper;
     private \OCA\WorkTime\Db\ProjectLeadMapper $leadMapper;
+    private EntitlementService $entitlement;
+    private bool $termLicensed = true;
 
     protected function setUp(): void {
         $this->projectMapper = $this->createMock(ProjectMapper::class);
@@ -41,7 +44,9 @@ class ProjectServiceTest extends TestCase {
             $this->l10nStub(),
             $this->rateMapper = $this->createMock(\OCA\WorkTime\Db\ProjectRateMapper::class),
             $this->leadMapper = $this->createMock(\OCA\WorkTime\Db\ProjectLeadMapper::class),
+            $this->entitlement = $this->createMock(EntitlementService::class),
         );
+        $this->entitlement->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $flag === 'wt_project_term' && $this->termLicensed);
     }
 
     private function makeProject(int $id, bool $allEmployees): Project {
@@ -237,9 +242,123 @@ class ProjectServiceTest extends TestCase {
         $this->service->removeFavorite(7, 4);
     }
 
+    private function projectEndingOn(?string $termEnd, int $id = 3): Project {
+        $project = $this->makeProject($id, true);
+        $project->setCode('PRJ');
+        $project->setTermEnd($termEnd === null ? null : new \DateTime($termEnd));
+        return $project;
+    }
+
+    public function testBookingOnTheLastDayOfTheTermIsAllowed(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn('2026-06-30'));
+
+        $this->assertNull($this->service->termBlockMessage(3, new \DateTime('2026-06-30')));
+    }
+
+    public function testBookingAfterTheTermIsBlocked(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn('2026-06-30'));
+
+        $message = $this->service->termBlockMessage(3, new \DateTime('2026-07-01'));
+
+        $this->assertNotNull($message);
+        $this->assertStringContainsString('30.06.2026', $message);
+    }
+
+    public function testProjectWithoutTermIsNeverBlocked(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn(null));
+
+        $this->assertNull($this->service->termBlockMessage(3, new \DateTime('2030-01-01')));
+    }
+
+    public function testWithoutTheFlagTheTermDoesNotBlock(): void {
+        $this->termLicensed = false;
+        $this->projectMapper->expects($this->never())->method('find');
+
+        $this->assertNull($this->service->termBlockMessage(3, new \DateTime('2026-07-01')));
+    }
+
+    public function testUnknownProjectIsLeftToTheAssignmentCheck(): void {
+        $this->projectMapper->method('find')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException(''));
+
+        $this->assertNull($this->service->termBlockMessage(3, new \DateTime('2026-07-01')));
+    }
+
+    public function testBookableFilterDropsProjectsWhoseTermEndedBeforeTheDay(): void {
+        $ended = $this->projectEndingOn('2026-06-30', 1);
+        $running = $this->projectEndingOn('2026-07-31', 2);
+        $open = $this->projectEndingOn(null, 4);
+
+        $this->assertSame([$running, $open], $this->service->filterBookableOn([$ended, $running, $open], new \DateTime('2026-07-01')));
+    }
+
+    public function testBookableFilterKeepsEverythingWithoutTheFlag(): void {
+        $this->termLicensed = false;
+        $ended = $this->projectEndingOn('2026-06-30', 1);
+
+        $this->assertSame([$ended], $this->service->filterBookableOn([$ended], new \DateTime('2026-07-01')));
+    }
+
+    public function testUpdateStoresTheTermEnd(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn(null));
+        $this->projectMapper->method('findAll')->willReturn([]);
+        $this->projectMapper->method('update')->willReturnArgument(0);
+
+        $project = $this->service->update(3, 'P3', termEnd: '2026-12-31');
+
+        $this->assertSame('2026-12-31', $project->getTermEnd()?->format('Y-m-d'));
+        $this->assertSame('2026-12-31', $project->jsonSerialize()['termEnd']);
+    }
+
+    public function testUpdateWithAnEmptyTermEndRemovesIt(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn('2026-06-30'));
+        $this->projectMapper->method('findAll')->willReturn([]);
+        $this->projectMapper->method('update')->willReturnArgument(0);
+
+        $this->assertNull($this->service->update(3, 'P3', termEnd: '')->getTermEnd());
+    }
+
+    public function testUpdateFromAClientWithoutTheFieldKeepsTheStoredTermEnd(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn('2026-06-30'));
+        $this->projectMapper->method('update')->willReturnArgument(0);
+
+        $this->assertSame('2026-06-30', $this->service->update(3, 'P3')->getTermEnd()?->format('Y-m-d'));
+    }
+
+    public function testUpdateWithoutTheFlagKeepsTheStoredTermEnd(): void {
+        $this->termLicensed = false;
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn('2026-06-30'));
+        $this->projectMapper->method('findAll')->willReturn([]);
+        $this->projectMapper->method('update')->willReturnArgument(0);
+
+        $project = $this->service->update(3, 'P3', termEnd: '');
+
+        $this->assertSame('2026-06-30', $project->getTermEnd()?->format('Y-m-d'));
+    }
+
+    public function testUpdateRejectsAnInvalidTermEnd(): void {
+        $this->projectMapper->method('find')->willReturn($this->projectEndingOn(null));
+        $this->projectMapper->method('findAll')->willReturn([]);
+        $this->projectMapper->expects($this->never())->method('update');
+
+        try {
+            $this->service->update(3, 'P3', termEnd: '2026-02-30');
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('termEnd'));
+        }
+    }
+
+    public function testCreateWithoutTheFlagIgnoresTheTermEnd(): void {
+        $this->termLicensed = false;
+        $this->projectMapper->method('findAll')->willReturn([]);
+        $this->projectMapper->method('insert')->willReturnArgument(0);
+
+        $this->assertNull($this->service->create('Neu', termEnd: '2026-12-31')->getTermEnd());
+    }
+
     private function l10nStub(): IL10N {
         $l = $this->createMock(IL10N::class);
-        $l->method('t')->willReturnCallback(static fn(string $text, array $params = []): string => $text);
+        $l->method('t')->willReturnCallback(static fn(string $text, array $params = []): string => $params === [] ? $text : vsprintf($text, $params));
         return $l;
     }
 }

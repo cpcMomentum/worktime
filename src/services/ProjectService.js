@@ -22,9 +22,10 @@ export default {
     // #682: server-side search over the bookable, visibility-scoped projects.
     // Returns only matches (name or code), capped by `limit`, so the client
     // never has to load the whole project list.
-    async search(query = '', limit = 20) {
+    // `date` (YYYY-MM-DD): the booking day; projects whose term ended before it are left out.
+    async search(query = '', limit = 20, date = undefined) {
         try {
-            const response = await api.get('/projects/search', { params: { q: query, limit } })
+            const response = await api.get('/projects/search', { params: { q: query, limit, ...(date ? { date } : {}) } })
             return response.data
         } catch (error) {
             handleApiError(error)

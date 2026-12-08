@@ -1031,6 +1031,15 @@ OC.L10N.register(
     "von {name}" : "od {name}",
     "Keine Einträge für diesen Filter" : "Pro tento filtr nejsou žádné záznamy",
     "Noch nichts genehmigt" : "Zatím nic neschváleno",
-    "Nicht alle genehmigten Einträge konnten geladen werden." : "Nepodařilo se načíst všechny schválené záznamy."
+    "Nicht alle genehmigten Einträge konnten geladen werden." : "Nepodařilo se načíst všechny schválené záznamy.",
+    "Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit." : "Po tomto dni již na projekt nelze nic zaúčtovat. Ponechte prázdné pro neomezenou dobu trvání.",
+    "Gespeichert: bis {date}" : "Uloženo: do {date}",
+    "Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Blokace účtování po skončení doby trvání je součástí WerkPlus a momentálně není aktivní. Uložené hodnoty zůstávají zachovány.",
+    "Laufzeit endete am {date}" : "Doba trvání skončila {date}",
+    "Laufzeit bis {date}" : "Doba trvání do {date}",
+    "Buchungssperre nach Projektlaufzeit" : "Blokace účtování po skončení projektu",
+    "Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen." : "Doba trvání projektu „%1$s“ skončila %2$s. Po tomto dni na něj již nelze nic zaúčtovat.",
+    "Bitte ein gültiges Datum für das Laufzeitende angeben." : "Zadejte platné datum konce doby trvání.",
+    "Projektlaufzeit bis" : "Doba trvání projektu do"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

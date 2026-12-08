@@ -1031,6 +1031,15 @@ OC.L10N.register(
     "von {name}" : "by {name}",
     "Keine Einträge für diesen Filter" : "No entries for this filter",
     "Noch nichts genehmigt" : "Nothing approved yet",
-    "Nicht alle genehmigten Einträge konnten geladen werden." : "Not all approved entries could be loaded."
+    "Nicht alle genehmigten Einträge konnten geladen werden." : "Not all approved entries could be loaded.",
+    "Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit." : "After this day nothing can be booked on the project. Leave empty for an unlimited term.",
+    "Gespeichert: bis {date}" : "Saved: until {date}",
+    "Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "The booking lock after the end of the term is part of WerkPlus and currently not active. Saved values are kept.",
+    "Laufzeit endete am {date}" : "Term ended on {date}",
+    "Laufzeit bis {date}" : "Term until {date}",
+    "Buchungssperre nach Projektlaufzeit" : "Booking lock after the project term",
+    "Die Laufzeit des Projekts „%1$s“ endete am %2$s. Danach lässt sich darauf nichts mehr buchen." : "The term of project “%1$s” ended on %2$s. Nothing can be booked on it after that day.",
+    "Bitte ein gültiges Datum für das Laufzeitende angeben." : "Please enter a valid date for the end of the term.",
+    "Projektlaufzeit bis" : "Project term until"
 },
 "nplurals=2; plural=(n != 1);");
