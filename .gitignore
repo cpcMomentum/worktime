@@ -52,3 +52,7 @@ sessions/
 
 # Claude Code: Tech-Stack-Beschreibung, lokal mit der gemeinsamen Datei aller Apps verlinkt
 .claude/techstack.md
+
+# Playwright E2E
+playwright-report/
+tests/e2e/.auth/
