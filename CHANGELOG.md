@@ -11,6 +11,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Projektlaufzeit mit Buchungssperre (#909, WerkPlus)**: Projekte bekommen ein optionales Feld „Laufzeit bis“. Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen, auch nicht per Stempeluhr, und die Projektauswahl bietet es für spätere Tage nicht mehr an. Bestehende Einträge lassen sich weiter korrigieren. In der Projektliste steht die Laufzeit, ein abgelaufenes Projekt ist markiert. Ohne WerkPlus bleibt das gespeicherte Datum erhalten, sperrt aber nichts. Projekte deaktivieren bleibt wie bisher frei.
 - **Projektzuschlag (#790, WerkPlus)**: Im Budget eines Projekts lässt sich ein Zuschlag in Prozent festlegen. Er erhöht die Euro-Beträge aller Buchungen auf dem Projekt und zählt damit auch gegen das Budget und die Benachrichtigungen bei 80 % und 100 %. Die Stunden bleiben unverändert. Die Budget-Auswertung und der CSV-Export nennen den Zuschlag. Ohne WerkPlus bleibt der gespeicherte Wert erhalten, wird aber nicht eingerechnet.
 
+### Changed
+- Wartung: nc-app-tooling 1.30.0. `vendor/` wird mit `npm run vendor:build` (nc-vendor-build) gebaut, der Release prüft `vendor/` gegen `composer.lock`
+
 ### Fixed
 - **PDF-Tabellen**: Leere Bemerkungszellen behalten ihren Rahmen. Zeilenumbrüche in einzeiligen Zellen (z. B. Tätigkeit im Projekt-Export) sprengen die Zeile nicht mehr.
 

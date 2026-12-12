@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Post-processes Strauss output (composer vendor:build): it misses \constant('NAME') and read-only constants.
+// Post-processes Strauss output (nc-vendor-build post-build): it misses \constant('NAME') and read-only constants.
 
 declare(strict_types=1);
 
