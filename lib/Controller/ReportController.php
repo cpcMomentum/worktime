@@ -862,6 +862,7 @@ class ReportController extends BaseController {
             $holidays = $this->getHolidaysCached($year, $month, $employee->getFederalState());
 
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+            unset($stats['absenceDaysById']);
             $statusSummary = $allStatusSummaries[$empId] ?? ['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0];
 
             $report[] = [
