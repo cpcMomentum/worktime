@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f14fcbae0a37c3ae658926f4b0bfd6c5",
+    "content-hash": "6990cb012b88701f45d265d673fdf315",
     "packages": [
         {
             "name": "tecnickcom/tc-lib-barcode",

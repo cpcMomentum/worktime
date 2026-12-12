@@ -28,19 +28,6 @@
     "scripts": {
         "test": "phpunit",
         "test:unit": "phpunit --testsuite Unit",
-        "strauss:fetch": [
-            "sh -c 'test -f bin/strauss.phar || curl --proto \"=https\" --tlsv1.2 -fsSL -o bin/strauss.phar.tmp https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar'",
-            "@php -r \"\\$f = is_file('bin/strauss.phar.tmp') ? 'bin/strauss.phar.tmp' : 'bin/strauss.phar'; if (hash_file('sha256', \\$f) !== '9315eda6276c0dc1bf4f485109762346e240c52ca874fde600876d132a061a93') { @unlink(\\$f); fwrite(STDERR, 'strauss.phar checksum mismatch'.PHP_EOL); exit(1); }\"",
-            "sh -c 'if [ -f bin/strauss.phar.tmp ]; then mv bin/strauss.phar.tmp bin/strauss.phar; fi'"
-        ],
-        "vendor:build": [
-            "rm -rf vendor",
-            "@composer install --no-dev --no-interaction",
-            "@strauss:fetch",
-            "@php bin/strauss.phar",
-            "@php bin/prefix-fixups.php",
-            "rm -f vendor/composer/autoload_aliases.php"
-        ],
         "fonts:build": "sh bin/build-fonts.sh"
     },
     "config": {
@@ -75,6 +62,9 @@
                     "#/(context7\\.json|codecov\\.yml|CHANGELOG\\.md)$#"
                 ]
             }
+        },
+        "nc-vendor-build": {
+            "post-build": "bin/prefix-fixups.php"
         }
     }
 }

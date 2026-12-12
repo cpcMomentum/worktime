@@ -110,9 +110,9 @@ npm run build
 npm test
 ```
 
-`vendor/` wird erzeugt und eingecheckt: Die PDF-Engine (tcpdf 7) liegt mit Strauss gescopt unter `vendor/prefixed`. Neu bauen mit `composer vendor:build`, die PDF-Schriften in `lib/Resources/fonts` mit `composer fonts:build`.
+`vendor/` wird erzeugt und eingecheckt: Die PDF-Engine (tcpdf 7) liegt mit Strauss gescopt unter `vendor/prefixed`. Neu bauen mit `npm run vendor:build` (nc-vendor-build aus nc-app-tooling, braucht Docker), die PDF-Schriften in `lib/Resources/fonts` mit `composer fonts:build`.
 
-Ein einfaches `composer install` im Arbeitsbaum legt die Entwicklungspakete und das ungescopte tcpdf ins eingecheckte `vendor/`. Die Tests deshalb in einer Wegwerf-Kopie laufen lassen oder den eingecheckten Stand danach mit `composer vendor:build` wiederherstellen.
+Ein einfaches `composer install` im Arbeitsbaum legt die Entwicklungspakete und das ungescopte tcpdf ins eingecheckte `vendor/`. Die Tests deshalb in einer Wegwerf-Kopie laufen lassen oder den eingecheckten Stand danach mit `npm run vendor:build` wiederherstellen.
 
 ## Datenbank-Tabellen
 
