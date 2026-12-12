@@ -29,9 +29,9 @@ class AbsenceService {
     /** Largest start-to-end year difference the day preview accepts. */
     public const PREVIEW_MAX_YEAR_SPAN = 2;
 
-    /** #15 Stufe 2: Überhang-Behandlung wenn der Resturlaub die Betriebsferien nicht deckt. */
     private const SICK_AUDIT_REASON = 'Krankmeldung';
 
+    /** #15 Stufe 2: Überhang-Behandlung wenn der Resturlaub die Betriebsferien nicht deckt. */
     public const OVERAGE_SKIP = 'skip';
     public const OVERAGE_CLOSURE = 'closure';
     public const OVERAGE_COMPENSATORY = 'compensatory';
