@@ -670,13 +670,16 @@
                                 <span v-if="emp.wasActive" class="carryover-year-value">
                                     {{ t('worktime', 'Jahr: {value}', { value: formatHours(emp.yearOvertimeHours) }) }}
                                 </span>
+                                <span v-if="emp.wasActive && emp.paidOutOvertimeHours > 0" class="carryover-year-value">
+                                    {{ t('worktime', 'Ausgezahlt: {value}', { value: formatHours(-emp.paidOutOvertimeHours) }) }}
+                                </span>
                                 <span v-else class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"
                                     v-model.number="emp.overtimeHours"
                                     type="number"
-                                    step="0.5"
+                                    step="any"
                                     class="input-field input-small carryover-input"
                                     @change="autoSaveCarryover(emp)">
                                 <span v-else class="carryover-locked-value">{{ formatHours(emp.overtimeHours) }}</span>
@@ -1898,6 +1901,7 @@ export default {
                         wasActive,
                         actualOvertimeHours: wasActive ? (actuals.overtimeEndHours ?? null) : null,
                         yearOvertimeHours: wasActive ? (actuals.overtimeYearHours ?? null) : null,
+                        paidOutOvertimeHours: wasActive ? (actuals.overtimePaidOutHours ?? 0) : 0,
                         actualVacationRemaining: wasActive ? (actuals.vacationEndDays ?? null) : null,
                         yearVacationDays: wasActive ? (actuals.vacationYearDays ?? null) : null,
                         hasValues: existing

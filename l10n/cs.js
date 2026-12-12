@@ -1051,6 +1051,8 @@ OC.L10N.register(
     "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
     "Ausgezahlt" : "Vyplaceno",
     "Endstand" : "Konečný stav",
-    "Jahr: {value}" : "Rok: {value}"
+    "Jahr: {value}" : "Rok: {value}",
+    "Ausgezahlt: {value}" : "Vyplaceno: {value}",
+    "Ungültiges Jahr oder ungültiger Monat." : "Neplatný rok nebo měsíc."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

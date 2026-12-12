@@ -1051,6 +1051,8 @@ OC.L10N.register(
     "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "The project surcharge must be between 0 and %s %%.",
     "Ausgezahlt" : "Paid out",
     "Endstand" : "Closing balance",
-    "Jahr: {value}" : "Year: {value}"
+    "Jahr: {value}" : "Year: {value}",
+    "Ausgezahlt: {value}" : "Paid out: {value}",
+    "Ungültiges Jahr oder ungültiger Monat." : "Invalid year or month."
 },
 "nplurals=2; plural=(n != 1);");

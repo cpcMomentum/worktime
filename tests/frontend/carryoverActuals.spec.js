@@ -10,10 +10,12 @@ const row = {
 }
 
 describe('carryoverActuals', () => {
-	it('overtime end balance is previous carryover + year - payouts, year value excludes the carryover', () => {
+	it('end balance is previous carryover + year - payouts; year value is before payouts and without the carryover', () => {
 		const a = carryoverActuals(row)
 		expect(a.overtimeEndHours).toBe(14)
-		expect(a.overtimeYearHours).toBe(11)
+		expect(a.overtimeYearHours).toBe(16)
+		expect(a.overtimePaidOutHours).toBe(5)
+		expect(a.overtimeYearHours + 3 - a.overtimePaidOutHours).toBe(a.overtimeEndHours)
 	})
 
 	it('vacation end balance is the remaining days, year value excludes the carryover', () => {
@@ -31,7 +33,8 @@ describe('carryoverActuals', () => {
 	it('handles a negative balance caused by payouts', () => {
 		const a = carryoverActuals({ carryoverMinutes: 0, paidOutMinutes: 600, totalOvertimeMinutes: -120, vacationStats: {} })
 		expect(a.overtimeEndHours).toBe(-2)
-		expect(a.overtimeYearHours).toBe(-2)
+		expect(a.overtimeYearHours).toBe(8)
+		expect(a.overtimePaidOutHours).toBe(10)
 	})
 
 	it('keeps vacation values null when the server sends none', () => {
@@ -44,6 +47,7 @@ describe('carryoverActuals', () => {
 		const a = carryoverActuals({})
 		expect(a.overtimeEndHours).toBe(0)
 		expect(a.overtimeYearHours).toBe(0)
+		expect(a.overtimePaidOutHours).toBe(0)
 	})
 })
 

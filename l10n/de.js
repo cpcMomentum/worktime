@@ -1051,6 +1051,8 @@ OC.L10N.register(
     "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen.",
     "Ausgezahlt" : "Ausgezahlt",
     "Endstand" : "Endstand",
-    "Jahr: {value}" : "Jahr: {value}"
+    "Jahr: {value}" : "Jahr: {value}",
+    "Ausgezahlt: {value}" : "Ausgezahlt: {value}",
+    "Ungültiges Jahr oder ungültiger Monat." : "Ungültiges Jahr oder ungültiger Monat."
 },
 "nplurals=2; plural=(n != 1);");
