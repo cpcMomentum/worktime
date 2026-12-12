@@ -638,4 +638,34 @@ class WorkScheduleServiceTest extends TestCase {
             '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12',
         ], array_keys($values));
     }
+
+    private function holidayOn(string $date, float $scope): \OCA\WorkTime\Db\Holiday {
+        $holiday = new \OCA\WorkTime\Db\Holiday();
+        $holiday->setDate(new DateTime($date));
+        $holiday->setScopeValue($scope);
+        return $holiday;
+    }
+
+    public function testApplyHolidaysLeavesNormalDayUntouched(): void {
+        $this->assertSame(480, WorkScheduleService::applyHolidays(480, new DateTime('2026-11-06'), [$this->holidayOn('2026-11-04', 1.0)]));
+    }
+
+    public function testApplyHolidaysFullHolidayIsZero(): void {
+        $this->assertSame(0, WorkScheduleService::applyHolidays(480, new DateTime('2026-11-04'), [$this->holidayOn('2026-11-04', 1.0)]));
+    }
+
+    public function testApplyHolidaysHalfHolidayIsHalf(): void {
+        $this->assertSame(240, WorkScheduleService::applyHolidays(480, new DateTime('2026-11-05'), [$this->holidayOn('2026-11-05', 0.5)]));
+        $this->assertSame(263, WorkScheduleService::applyHolidays(525, new DateTime('2026-11-05'), [$this->holidayOn('2026-11-05', 0.5)]));
+    }
+
+    public function testApplyHolidaysUsesLargestScopeWhenTwoHolidaysShareADate(): void {
+        $date = new DateTime('2026-11-05');
+        $this->assertSame(0, WorkScheduleService::applyHolidays(480, $date, [$this->holidayOn('2026-11-05', 1.0), $this->holidayOn('2026-11-05', 0.5)]));
+        $this->assertSame(0, WorkScheduleService::applyHolidays(480, $date, [$this->holidayOn('2026-11-05', 0.5), $this->holidayOn('2026-11-05', 1.0)]));
+    }
+
+    public function testApplyHolidaysKeepsZeroScheduledDayAtZero(): void {
+        $this->assertSame(0, WorkScheduleService::applyHolidays(0, new DateTime('2026-11-07'), [$this->holidayOn('2026-11-07', 0.5)]));
+    }
 }

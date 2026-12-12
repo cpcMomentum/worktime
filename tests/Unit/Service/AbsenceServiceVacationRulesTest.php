@@ -30,6 +30,7 @@ use OCA\WorkTime\Service\UserTimeZone;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -114,6 +115,7 @@ class AbsenceServiceVacationRulesTest extends TestCase {
             $carryover,
             $companySettings,
             $this->createMock(ActivePunchMapper::class),
+            $this->createMock(IDBConnection::class),
             $tz,
             $this->createMock(LoggerInterface::class),
             $l,
@@ -197,6 +199,7 @@ class AbsenceServiceVacationRulesTest extends TestCase {
             $this->createMock(YearlyCarryoverService::class),
             $this->createMock(CompanySettingsService::class),
             $this->createMock(ActivePunchMapper::class),
+            $this->createMock(IDBConnection::class),
             $this->createMock(UserTimeZone::class),
             $this->createMock(LoggerInterface::class),
             $this->createMock(IL10N::class),

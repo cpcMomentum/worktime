@@ -42,6 +42,7 @@ class SettingsController extends BaseController {
     private const SPECIAL_DAY_SETTINGS = [
         CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY,
         CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY,
+        CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY,
     ];
 
     public function __construct(
@@ -104,7 +105,7 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->rejectInvalidVacationSettings([$key => $value])) {
+        if ($resp = $this->rangeError([$key => $value]) ?? $this->rejectInvalidVacationSettings([$key => $value])) {
             return $resp;
         }
 
@@ -127,8 +128,9 @@ class SettingsController extends BaseController {
             );
         }
 
+        $before = $this->specialDayValues();
         $setting = $this->settingsService->set($key, $value, $this->userId);
-        if ($error = $this->applySpecialDayChanges([$key])) {
+        if ($error = $this->applySpecialDayChanges([$key], $before)) {
             return $error;
         }
 
@@ -145,7 +147,7 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->rejectInvalidVacationSettings($settings)) {
+        if ($resp = $this->rangeError($settings) ?? $this->rejectInvalidVacationSettings($settings)) {
             return $resp;
         }
 
@@ -157,8 +159,9 @@ class SettingsController extends BaseController {
             return $resp;
         }
 
+        $before = $this->specialDayValues();
         $this->settingsService->setMultiple($settings, $this->userId);
-        if ($error = $this->applySpecialDayChanges(array_keys($settings))) {
+        if ($error = $this->applySpecialDayChanges(array_keys($settings), $before)) {
             return $error;
         }
 
@@ -175,8 +178,9 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
+        $before = $this->specialDayValues();
         $setting = $this->settingsService->reset($key, $this->userId);
-        if ($error = $this->applySpecialDayChanges([$key])) {
+        if ($error = $this->applySpecialDayChanges([$key], $before)) {
             return $error;
         }
 
@@ -197,8 +201,9 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
+        $before = $this->specialDayValues();
         $this->settingsService->resetAll($this->userId);
-        if ($error = $this->applySpecialDayChanges(self::SPECIAL_DAY_SETTINGS)) {
+        if ($error = $this->applySpecialDayChanges(self::SPECIAL_DAY_SETTINGS, $before)) {
             return $error;
         }
 
@@ -290,20 +295,40 @@ class SettingsController extends BaseController {
     }
 
     /**
-     * Re-applies the special days whenever one is saved, so saving again also repairs a failed run.
+     * Saving again repairs a failed run; only a changed value overrides edited holidays.
      *
      * @param list<string> $keys
+     * @param array<string, string> $before
      */
-    private function applySpecialDayChanges(array $keys): ?JSONResponse {
-        if (array_intersect(self::SPECIAL_DAY_SETTINGS, $keys) === []) {
+    private function applySpecialDayChanges(array $keys, array $before): ?JSONResponse {
+        $touched = array_values(array_intersect(self::SPECIAL_DAY_SETTINGS, $keys));
+        if ($touched === []) {
             return null;
         }
+        $after = $this->specialDayValues();
+        $changed = array_values(array_filter($touched, static fn (string $key): bool => ($before[$key] ?? null) !== ($after[$key] ?? null)));
         try {
-            $this->absenceService->applySpecialDaySettings();
+            $this->absenceService->applySpecialDaySettings($changed);
         } catch (\Exception $e) {
             return $this->handleException($e, 'apply special days');
         }
         return null;
+    }
+
+    /** @return array<string, string> */
+    private function specialDayValues(): array {
+        $values = [];
+        foreach (self::SPECIAL_DAY_SETTINGS as $key) {
+            $value = (string)$this->settingsService->get($key, CompanySetting::DEFAULTS[$key] ?? null);
+            $values[$key] = $key === CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY
+                ? (in_array($value, ['0', 'false'], true) ? '0' : '1')
+                : match ($value) {
+                    'full' => 'full',
+                    'half', '1' => 'half',
+                    default => 'none',
+                };
+        }
+        return $values;
     }
 
     // Ausschalten geht immer, Einschalten nur mit WerkPlus.
@@ -353,6 +378,40 @@ class SettingsController extends BaseController {
     }
 
     /** @param array<string, mixed> $settings */
+    private function rangeError(array $settings): ?JSONResponse {
+        foreach ([CompanySetting::KEY_MIN_BREAK_MINUTES_6H, CompanySetting::KEY_MIN_BREAK_MINUTES_9H] as $key) {
+            if (array_key_exists($key, $settings) && !$this->isNumberInRange($settings[$key], 0, 120, true)) {
+                return $this->badRequest($this->l10n->t('Die Mindestpause muss eine ganze Zahl zwischen 0 und 120 Minuten sein.'));
+            }
+        }
+        if (array_key_exists(CompanySetting::KEY_MAX_DAILY_HOURS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_MAX_DAILY_HOURS], 1, 24, false)) {
+            return $this->badRequest($this->l10n->t('Die maximale tägliche Arbeitszeit muss zwischen 1 und 24 Stunden liegen.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL, $settings)
+            && !in_array($settings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL], ['off', 'warning', 'block'], true)) {
+            return $this->badRequest($this->l10n->t('Die Prüfstufe muss aus, Warnung oder Sperre sein.'));
+        }
+        return null;
+    }
+
+    private function isNumberInRange(mixed $value, int $min, int $max, bool $integerOnly): bool {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            return false;
+        }
+        $text = trim((string)$value);
+        $pattern = $integerOnly ? '/^\d+$/' : '/^\d+(\.\d+)?$/';
+        if (!preg_match($pattern, $text)) {
+            return false;
+        }
+        $number = (float)$text;
+        return $number >= $min && $number <= $max;
+    }
+
+    private function badRequest(string $message): JSONResponse {
+        return new JSONResponse(['error' => $message], Http::STATUS_BAD_REQUEST);
+    }
+
     private function rejectInvalidVacationSettings(array $settings): ?JSONResponse {
         $allowed = [
             CompanySetting::KEY_VACATION_ROUNDING => ['up', 'half', 'none'],
