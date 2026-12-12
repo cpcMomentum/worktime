@@ -1439,6 +1439,70 @@ class TimeEntryServiceTest extends TestCase {
         $this->service->update(7, $this->d(6), '06:00', '17:00', 10);
     }
 
+    /**
+     * @param array<string, TimeEntry[]> $entriesByDate
+     */
+    private function prepareMove(TimeEntry $own, array $entriesByDate): void {
+        $this->expectActiveEmployee();
+        $this->openMonthSetup();
+        $this->timeEntryMapper->method('find')->willReturn($own);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$own]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturnCallback(
+            static fn(int $employeeId, DateTime $date): array => $entriesByDate[$date->format('Y-m-d')] ?? []
+        );
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+    }
+
+    public function testUpdateUnderBlockRejectsMovingOntoAViolatingDay(): void {
+        $this->setLevel('block');
+        $own = $this->ownEntry('18:00', '18:30', 0);
+        $this->prepareMove($own, [
+            $this->d(6) => [$own],
+            $this->d(7) => [$this->entryOn(9, $this->d(7), '06:00', '17:00')],
+        ]);
+
+        try {
+            $this->service->update(7, $this->d(7), '18:00', '18:30', 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('workingTime', $e->getErrors());
+        }
+    }
+
+    public function testUpdateUnderBlockAllowsMovingOntoACompliantDay(): void {
+        $this->setLevel('block');
+        $own = $this->ownEntry('18:00', '18:30', 0);
+        $this->prepareMove($own, [
+            $this->d(6) => [$own],
+            $this->d(7) => [$this->entryOn(9, $this->d(7), '08:00', '12:00')],
+        ]);
+
+        $result = $this->service->update(7, $this->d(7), '18:00', '18:30', 0);
+        $this->assertSame(30, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockAllowsShorteningAViolatingOvernightEntry(): void {
+        $this->prepareViolatingDay('20:00', '08:00');
+        $result = $this->service->update(7, $this->d(6), '20:00', '07:00', 0);
+        $this->assertSame(660, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockRejectsExtendingAViolatingOvernightEntry(): void {
+        $this->prepareViolatingDay('20:00', '08:00');
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '20:00', '09:00', 0);
+    }
+
+    public function testLevelOffReadsOnlyTheLevelSetting(): void {
+        $this->setLevel('off');
+        $this->settingsMapper->expects($this->once())->method('getValue');
+        $this->settingsMapper->expects($this->never())->method('getValueAsInt');
+        $this->settingsMapper->expects($this->never())->method('getValueAsFloat');
+
+        $this->assertSame([], $this->service->dayWarnings([$this->makeEntry('06:00', '20:00', 0)]));
+    }
+
     public function testCreateUnderBlockRejectsNewEntryOnAViolatingDay(): void {
         $this->setLevel('block');
         $this->prepareCreate([], [$this->entryOn(9, $this->d(6), '06:00', '17:00')]);
