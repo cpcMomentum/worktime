@@ -248,7 +248,7 @@ class WorkScheduleService {
         int $id,
         int $employeeId,
         array $dayHours,
-        int $vacationDays,
+        ?int $vacationDays,
         string $currentUserId
     ): WorkSchedule {
         $schedule = $this->find($id);
@@ -263,14 +263,27 @@ class WorkScheduleService {
             throw new ValidationException($errors);
         }
 
-        $schedule->setMonHours(number_format((float)($dayHours['mon'] ?? 8), 2, '.', ''));
-        $schedule->setTueHours(number_format((float)($dayHours['tue'] ?? 8), 2, '.', ''));
-        $schedule->setWedHours(number_format((float)($dayHours['wed'] ?? 8), 2, '.', ''));
-        $schedule->setThuHours(number_format((float)($dayHours['thu'] ?? 8), 2, '.', ''));
-        $schedule->setFriHours(number_format((float)($dayHours['fri'] ?? 8), 2, '.', ''));
-        $schedule->setSatHours(number_format((float)($dayHours['sat'] ?? 0), 2, '.', ''));
-        $schedule->setSunHours(number_format((float)($dayHours['sun'] ?? 0), 2, '.', ''));
-        $schedule->setVacationDays($vacationDays);
+        // #962: only the fields the request sends are changed. A key that is
+        // absent keeps the stored value instead of falling back to 8/0 hours
+        // or 30 vacation days, so a partial update cannot reset the profile.
+        $setters = [
+            'mon' => 'setMonHours',
+            'tue' => 'setTueHours',
+            'wed' => 'setWedHours',
+            'thu' => 'setThuHours',
+            'fri' => 'setFriHours',
+            'sat' => 'setSatHours',
+            'sun' => 'setSunHours',
+        ];
+        foreach ($setters as $key => $setter) {
+            if (array_key_exists($key, $dayHours)) {
+                $schedule->$setter(number_format((float)$dayHours[$key], 2, '.', ''));
+            }
+        }
+
+        if ($vacationDays !== null) {
+            $schedule->setVacationDays($vacationDays);
+        }
         $schedule->setUpdatedAt(new DateTime());
 
         $schedule = $this->mapper->update($schedule);
@@ -756,7 +769,7 @@ class WorkScheduleService {
     /**
      * @return array<string, string[]>
      */
-    private function validate(array $dayHours, int $vacationDays): array {
+    private function validate(array $dayHours, ?int $vacationDays): array {
         $errors = [];
 
         $maxDailyHours = $this->getEffectiveMaxDailyHours();
@@ -769,7 +782,7 @@ class WorkScheduleService {
             }
         }
 
-        if ($vacationDays < 0 || $vacationDays > 365) {
+        if ($vacationDays !== null && ($vacationDays < 0 || $vacationDays > 365)) {
             $errors['vacationDays'] = ['Vacation days must be between 0 and 365'];
         }
 
