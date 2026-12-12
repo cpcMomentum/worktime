@@ -178,7 +178,22 @@
                 v-show="activeSection === 'sec-arbeitszeit'"
                 id="sec-arbeitszeit" :name="t('worktime', 'Arbeitszeit-Regeln')">
                 <div class="form-group">
-                    <label for="maxDailyHours">{{ t('worktime', 'Maximale tägliche Arbeitszeit (Stunden)') }} <InfoIcon>{{ t('worktime', 'Wenn ein Zeiteintrag diesen Wert überschreitet, wird eine Warnung angezeigt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.') }}</InfoIcon></label>
+                    <label>{{ t('worktime', 'Prüfung von Pausen und Höchstarbeitszeit') }} <InfoIcon>{{ t('worktime', 'Aus: keine Hinweise. Warnung: der Tag zeigt einen Hinweis, gespeichert wird immer. Sperre: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Das Ausstempeln an der Stempeluhr wird immer gespeichert.') }}</InfoIcon></label>
+                    <NcCheckboxRadioSwitch v-model="settings.working_time_check_level" value="off" name="working-time-check-level" type="radio"
+                        @update:model-value="saveSetting('working_time_check_level')">
+                        {{ t('worktime', 'Aus') }}
+                    </NcCheckboxRadioSwitch>
+                    <NcCheckboxRadioSwitch v-model="settings.working_time_check_level" value="warning" name="working-time-check-level" type="radio"
+                        @update:model-value="saveSetting('working_time_check_level')">
+                        {{ t('worktime', 'Warnung') }}
+                    </NcCheckboxRadioSwitch>
+                    <NcCheckboxRadioSwitch v-model="settings.working_time_check_level" value="block" name="working-time-check-level" type="radio"
+                        @update:model-value="saveSetting('working_time_check_level')">
+                        {{ t('worktime', 'Sperre') }}
+                    </NcCheckboxRadioSwitch>
+                </div>
+                <div class="form-group">
+                    <label for="maxDailyHours">{{ t('worktime', 'Maximale tägliche Arbeitszeit (Stunden)') }} <InfoIcon>{{ t('worktime', 'Überschreitet die Arbeitszeit eines Tages diesen Wert, wird je nach Prüfstufe gewarnt oder der Eintrag abgelehnt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.') }}</InfoIcon></label>
                     <input id="maxDailyHours"
                         v-model.number="settings.max_daily_hours"
                         type="number"
@@ -189,6 +204,9 @@
                         @change="saveSetting('max_daily_hours')">
                     <p class="help-text">
                         {{ t('worktime', 'Nach §3 ArbZG sind maximal 10 Stunden erlaubt (Ausnahmen möglich).') }}
+                    </p>
+                    <p v-if="belowGermanLaw('max_daily_hours', settings.max_daily_hours)" class="help-text">
+                        {{ t('worktime', 'unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten') }}
                     </p>
                 </div>
                 <div class="form-group">
@@ -302,6 +320,9 @@
                             max="120"
                             class="input-field input-small"
                             @change="saveSetting('min_break_minutes_6h')">
+                    <p v-if="belowGermanLaw('min_break_minutes_6h', settings.min_break_minutes_6h)" class="help-text">
+                        {{ t('worktime', 'unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten') }}
+                    </p>
                     </div>
                     <div class="form-group">
                         <label for="break9h">{{ t('worktime', 'Bei >9h Arbeitszeit (min)') }} <InfoIcon>{{ t('worktime', 'Gesetzliche Mindestpause bei mehr als 9 Stunden Arbeitszeit. Wird beim Anlegen eines Zeiteintrags automatisch als Vorschlag eingetragen.') }}</InfoIcon></label>
@@ -312,6 +333,9 @@
                             max="120"
                             class="input-field input-small"
                             @change="saveSetting('min_break_minutes_9h')">
+                    <p v-if="belowGermanLaw('min_break_minutes_9h', settings.min_break_minutes_9h)" class="help-text">
+                        {{ t('worktime', 'unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten') }}
+                    </p>
                     </div>
                     <div class="form-group">
                         <label for="maxPause">{{ t('worktime', 'Max. Pausendauer (min)') }} <InfoIcon>{{ t('worktime', 'Läuft eine laufende Pause (Stempeluhr) länger als dieser Wert, erhält der Mitarbeiter eine Erinnerung („Bist du noch in der Pause?“).') }}</InfoIcon></label>
@@ -934,6 +958,7 @@ import { useHolidaysStore } from '../stores/holidays.ts'
 import { usePermissionsStore } from '../stores/permissions.ts'
 import { useProjectsStore } from '../stores/projects.ts'
 import SettingsService from '../services/SettingsService.js'
+import { belowGermanLaw as isBelowGermanLaw } from '../utils/arbzgLimits.js'
 import HolidayService from '../services/HolidayService.js'
 import EmployeeService from '../services/EmployeeService.js'
 import EmployeeForm from '../components/EmployeeForm.vue'
@@ -957,6 +982,8 @@ import { formatMinutes } from '../utils/timeUtils.js'
 function round2(value) {
     return Math.round(value * 100) / 100
 }
+
+const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level']
 
 export default {
     name: 'SettingsView',
@@ -1257,6 +1284,9 @@ export default {
         },
     },
     methods: {
+        belowGermanLaw(key, value) {
+            return isBelowGermanLaw(key, value)
+        },
         ...mapActions(useHolidaysStore, ['generateAllHolidays']),
         ...mapActions(useEmployeesStore, ['deleteEmployee']),
         ...mapActions(useProjectsStore, ['fetchProjects', 'deleteProject']),
@@ -1339,6 +1369,9 @@ export default {
                 showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
             } catch (error) {
                 showErrorMessage(error.message, error)
+                if (RANGE_CHECKED_KEYS.includes(key)) {
+                    await this.loadSettings()
+                }
             }
         },
         async saveSettingBool(key) {

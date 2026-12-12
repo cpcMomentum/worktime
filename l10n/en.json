@@ -433,7 +433,6 @@
 		"Neue Mitarbeiter bekommen dieses Bundesland automatisch zugewiesen. Jeder Mitarbeiter kann ein eigenes Bundesland haben — das bestimmt, welche Feiertage für ihn gelten.": "New employees are automatically assigned this federal state. Each employee can have their own — it determines which public holidays apply.",
 		"Neue Mitarbeiter bekommen diese Wochenstunden voreingestellt. Sie können im Mitarbeiterprofil individuell angepasst werden.": "New employees get these weekly hours as default. Can be adjusted individually in the employee profile.",
 		"Neue Mitarbeiter bekommen diesen Urlaubsanspruch voreingestellt. Der tatsächliche Anspruch wird im Mitarbeiterprofil festgelegt.": "New employees get this vacation entitlement as default. The actual entitlement is set in the employee profile.",
-		"Wenn ein Zeiteintrag diesen Wert überschreitet, wird eine Warnung angezeigt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.": "A warning is shown when a time entry exceeds this value. German law (§3 ArbZG) allows a maximum of 10 hours.",
 		"Wenn aktiv, muss bei jedem Zeiteintrag ein Projekt ausgewählt werden — sonst lässt sich der Eintrag nicht speichern.": "When active, a project must be selected for every time entry — otherwise it cannot be saved.",
 		"Wenn aktiv, muss bei jedem Zeiteintrag eine Beschreibung eingetragen werden — sonst lässt sich der Eintrag nicht speichern.": "When active, a description must be entered for every time entry — otherwise it cannot be saved.",
 		"Wenn deaktiviert, können Mitarbeiter nur für heute oder vergangene Tage Zeiten eintragen — nicht im Voraus.": "When disabled, employees can only enter times for today or past days — not in advance.",
@@ -474,7 +473,6 @@
 		"Die Genehmigung deiner Zeiteinträge für %s wurde zurückgenommen. Bitte erneut einreichen.": "The approval of your time entries for %s has been revoked. Please submit again.",
 		"Zukünftige Einträge sind nicht erlaubt": "Future entries are not allowed",
 		"Ungültiges Zeitformat": "Invalid time format",
-		"Mindestpause nicht eingehalten: Bei %1$d Min Arbeitszeit sind %2$d Min Pause erforderlich (§4 ArbZG), erfasst sind %3$d Min (Lücken zwischen Einträgen zählen als Pause).": "Minimum break not met: %1$d min of working time require %2$d min break (§4 German Working Hours Act); %3$d min recorded (gaps between entries count as break).",
 		"Maximale tägliche Arbeitszeit (%1$s Std.) überschritten: an diesem Tag sind %2$s Std. erfasst.": "Maximum daily working time (%1$s hours) exceeded: %2$s hours recorded on this day.",
 		"Pause kann nicht negativ sein": "Break cannot be negative",
 		"An folgenden Tagen sind bereits Zeiteinträge erfasst: %s. Eine ganztägige Abwesenheit ist dort nicht möglich. Bitte zuerst die Zeiteinträge entfernen.": "Time entries already exist on the following days: %s. A full-day absence is not possible there. Please remove the time entries first.",
@@ -1056,7 +1054,17 @@
 		"Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.": "Project surcharges are part of WerkPlus and currently not active. Saved values are kept.",
 		"Projektzuschlag (Prozent)": "Project surcharge (percent)",
 		"Projektzuschläge": "Project surcharges",
-		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%."
+		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%.",
+		"Prüfung von Pausen und Höchstarbeitszeit": "Check of breaks and maximum working time",
+		"Aus: keine Hinweise. Warnung: der Tag zeigt einen Hinweis, gespeichert wird immer. Sperre: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Das Ausstempeln an der Stempeluhr wird immer gespeichert.": "Off: no notices. Warning: the day shows a notice and the entry is always saved. Block: an entry created by hand or with changed times that violates the maximum working time or minimum break is rejected. Punching out at the time clock is always saved.",
+		"Warnung": "Warning",
+		"Sperre": "Block",
+		"Überschreitet die Arbeitszeit eines Tages diesen Wert, wird je nach Prüfstufe gewarnt oder der Eintrag abgelehnt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.": "If the working time of a day exceeds this value, the check level decides whether a warning is shown or the entry is rejected. German law (§3 ArbZG) allows a maximum of 10 hours.",
+		"unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten": "below the German Working Hours Act, only permitted if different rules apply to you",
+		"Die Mindestpause muss eine ganze Zahl zwischen 0 und 120 Minuten sein.": "The minimum break must be a whole number between 0 and 120 minutes.",
+		"Die maximale tägliche Arbeitszeit muss zwischen 1 und 24 Stunden liegen.": "The maximum daily working time must be between 1 and 24 hours.",
+		"Die Prüfstufe muss aus, Warnung oder Sperre sein.": "The check level must be off, warning or block.",
+		"Mindestpause nicht eingehalten: Bei %1$d Min Arbeitszeit sind %2$d Min Pause erforderlich (§4 ArbZG), erfasst sind %3$d Min (Lücken ab 15 Min zwischen Einträgen zählen als Pause).": "Minimum break not met: %1$d min of working time require %2$d min break (§4 German Working Hours Act), %3$d min recorded (gaps of 15 min or more between entries count as break)."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
