@@ -13,6 +13,7 @@ use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\CompanySettingMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\HolidayMapper;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Db\TimeEntryMapper;
@@ -581,6 +582,105 @@ class AbsenceServiceTest extends TestCase {
 
         $this->assertSame(120, $result->getAbsenceMinutes());
         $this->assertSame('1', $result->getDays());
+    }
+
+    private function holidayOn(DateTime $day, float $scope): Holiday {
+        $holiday = new Holiday();
+        $holiday->setDate($day);
+        $holiday->setScopeValue($scope);
+        return $holiday;
+    }
+
+    private function primeHourlySickOnHoliday(DateTime $day, float $holidayScope, int $dailyMinutes = 480): void {
+        $this->expectActiveEmployee();
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([$this->holidayOn($day, $holidayScope)]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn($dailyMinutes);
+        $this->absenceMapper->method('insert')->willReturnArgument(0);
+        $this->companySettingsService->method('isHourlySickEnabled')->willReturn(true);
+    }
+
+    public function testHourlySickOnFullHolidayIsRejected(): void {
+        $day = $this->currentMonthDate('11');
+        $this->primeHourlySickOnHoliday($day, 1.0);
+
+        try {
+            $this->createSick($day->format('Y-m-d'), $day->format('Y-m-d'), 480);
+            $this->fail('ValidationException expected');
+        } catch (ValidationException $e) {
+            $this->assertSame(
+                ['absenceMinutes' => ['Feiertag, an diesem Tag gibt es kein Soll']],
+                $e->getErrors()
+            );
+        }
+    }
+
+    public function testHourlySickOnHalfHolidayIsAcceptedAndCappedToHalfTarget(): void {
+        $day = $this->currentMonthDate('11');
+        $this->primeHourlySickOnHoliday($day, 0.5);
+
+        $result = $this->createSick($day->format('Y-m-d'), $day->format('Y-m-d'), 480);
+
+        $this->assertSame(240, $result->getAbsenceMinutes());
+        $this->assertSame('1', $result->getDays());
+    }
+
+    public function testHourlySickOnHalfHolidayBelowCapKeepsRequestedMinutes(): void {
+        $day = $this->currentMonthDate('11');
+        $this->primeHourlySickOnHoliday($day, 0.5);
+
+        $result = $this->createSick($day->format('Y-m-d'), $day->format('Y-m-d'), 120);
+
+        $this->assertSame(120, $result->getAbsenceMinutes());
+        $this->assertSame('0.5', $result->getDays());
+    }
+
+    public function testHourlySickOnFullHolidayIsRejectedOnUpdate(): void {
+        $day = $this->currentMonthDate('11');
+        $this->primeHourlySickOnHoliday($day, 1.0);
+        $existing = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $day, $day);
+        $this->absenceMapper->method('find')->willReturn($existing);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+
+        $iso = $day->format('Y-m-d');
+        $this->expectException(ValidationException::class);
+        $this->service->update(5, Absence::TYPE_SICK, $iso, $iso, null, 'BY', 'user1', 1.0, null, false, 300);
+    }
+
+    public function testHourlySickOnFullHolidayWithFeatureDisabledIsNotRejected(): void {
+        $day = $this->currentMonthDate('11');
+        $this->expectActiveEmployee();
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([$this->holidayOn($day, 1.0)]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(0.0);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(480);
+        $this->absenceMapper->method('insert')->willReturnArgument(0);
+        $this->companySettingsService->method('isHourlySickEnabled')->willReturn(false);
+
+        $result = $this->createSick($day->format('Y-m-d'), $day->format('Y-m-d'), 480);
+
+        $this->assertNull($result->getAbsenceMinutes());
+    }
+
+    public function testHourlySickPreservedOnEditIsCappedToHalfHolidayTarget(): void {
+        $day = $this->currentMonthDate('11');
+        $this->primeHourlySickOnHoliday($day, 0.5);
+        $existing = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $day, $day);
+        $existing->setAbsenceMinutes(480);
+        $this->absenceMapper->method('find')->willReturn($existing);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+
+        $iso = $day->format('Y-m-d');
+        $result = $this->service->update(5, Absence::TYPE_SICK, $iso, $iso, null, 'BY', 'user1', 1.0, null, false, 480);
+
+        $this->assertSame(240, $result->getAbsenceMinutes());
     }
 
     public function testHourlySickIgnoredForMultiDayRange(): void {

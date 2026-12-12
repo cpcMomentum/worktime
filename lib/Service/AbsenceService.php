@@ -206,7 +206,7 @@ class AbsenceService {
         $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
 
         // #625: serverseitig gedeckelte Krank-Minuten (oder null, wenn n/a).
-        $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $employeeId, $absenceMinutes);
+        $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $employeeId, $absenceMinutes, $federalState);
         $effectiveAbsenceMinutes = $hourlySick['minutes'] ?? null;
 
         // #15 Stufe 2: Betriebsschließung entsteht nur über den zentralen Weg.
@@ -702,7 +702,7 @@ class AbsenceService {
         }
 
         // #625: serverseitig gedeckelte Krank-Minuten (oder null, wenn n/a).
-        $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $absence->getEmployeeId(), $absenceMinutes);
+        $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $absence->getEmployeeId(), $absenceMinutes, $federalState);
         $effectiveAbsenceMinutes = $hourlySick['minutes'] ?? null;
 
         // #625: schaltet der Admin das Feature spaeter aus, darf ein blosses Bearbeiten
@@ -717,7 +717,7 @@ class AbsenceService {
             // Cap to the (possibly different, e.g. after a date change) target day's
             // minutes, same as resolveHourlySickMinutes — otherwise days could exceed
             // 1.0, or silently become 0.0 on a day with no schedule.
-            $dayTarget = $this->workScheduleService->getDailyMinutesForDate($absence->getEmployeeId(), $startDateObj);
+            $dayTarget = $this->holidayAwareDayTarget($absence->getEmployeeId(), $startDateObj, $federalState);
             $preservedMinutes = min($absence->getAbsenceMinutes(), $dayTarget);
             if ($preservedMinutes > 0) {
                 $hourlySick = ['minutes' => $preservedMinutes, 'dayTarget' => $dayTarget];
@@ -1009,39 +1009,15 @@ class AbsenceService {
     /**
      * Calculate number of working days between two dates.
      * Schedule-aware: uses the employee's work schedule to determine which days are working days.
-     * Falls back to Mon-Fri if no employeeId is available.
      */
-    public function calculateWorkingDays(DateTime $startDate, DateTime $endDate, string $federalState, ?int $employeeId = null): float {
+    public function calculateWorkingDays(DateTime $startDate, DateTime $endDate, string $federalState, int $employeeId): float {
         // #438: make sure the range's holidays exist before subtracting them —
         // otherwise a holiday in a never-generated year/state counts as a working
         // (and thus deducted) day.
         $this->holidayService->ensureHolidaysForRange($startDate, $endDate, $federalState);
 
-        if ($employeeId !== null) {
-            // Use schedule-aware calculation
-            $holidays = $this->holidayMapper->findHolidaysInRange($startDate, $endDate, $federalState);
-            return $this->workScheduleService->countWorkingDays($employeeId, $startDate, $endDate, $holidays);
-        }
-
-        // Fallback: standard Mon-Fri calculation
-        $days = 0;
-        $current = clone $startDate;
-
-        while ($current <= $endDate) {
-            $dayOfWeek = (int)$current->format('N');
-
-            // Skip weekends (6 = Saturday, 7 = Sunday)
-            if ($dayOfWeek < 6) {
-                // Check for holidays
-                if (!$this->holidayMapper->isHoliday($current, $federalState)) {
-                    $days++;
-                }
-            }
-
-            $current->modify('+1 day');
-        }
-
-        return $days;
+        $holidays = $this->holidayMapper->findHolidaysInRange($startDate, $endDate, $federalState);
+        return $this->workScheduleService->countWorkingDays($employeeId, $startDate, $endDate, $holidays);
     }
 
     /**
@@ -1255,7 +1231,7 @@ class AbsenceService {
      *
      * @return array{minutes: int, dayTarget: int}|null
      */
-    private function resolveHourlySickMinutes(string $type, DateTime $startDate, DateTime $endDate, int $employeeId, ?int $absenceMinutes): ?array {
+    private function resolveHourlySickMinutes(string $type, DateTime $startDate, DateTime $endDate, int $employeeId, ?int $absenceMinutes, string $federalState): ?array {
         if ($absenceMinutes === null || $absenceMinutes <= 0) {
             return null;
         }
@@ -1268,9 +1244,28 @@ class AbsenceService {
         if ($startDate->format('Y-m-d') !== $endDate->format('Y-m-d')) {
             return null;
         }
-        $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $startDate);
+        $scheduled = $this->workScheduleService->getDailyMinutesForDate($employeeId, $startDate);
+        $dayTarget = $this->holidayAwareDayTarget($employeeId, $startDate, $federalState);
+        if ($scheduled > 0 && $dayTarget === 0) {
+            throw new ValidationException(['absenceMinutes' => [$this->l->t('Feiertag, an diesem Tag gibt es kein Soll')]]);
+        }
         $capped = min($absenceMinutes, $dayTarget);
         return $capped > 0 ? ['minutes' => $capped, 'dayTarget' => $dayTarget] : null;
+    }
+
+    private function holidayAwareDayTarget(int $employeeId, DateTime $date, string $federalState): int {
+        $scheduled = $this->workScheduleService->getDailyMinutesForDate($employeeId, $date);
+        if ($scheduled === 0) {
+            return 0;
+        }
+        $this->holidayService->ensureHolidaysForRange($date, $date, $federalState);
+        $holidayScope = 0.0;
+        foreach ($this->holidayMapper->findHolidaysInRange($date, $date, $federalState) as $holiday) {
+            if ($holiday->getDate()->format('Y-m-d') === $date->format('Y-m-d')) {
+                $holidayScope = max($holidayScope, $holiday->getScopeValue());
+            }
+        }
+        return (int)round($scheduled * (1.0 - $holidayScope));
     }
 
     private function checkTimeEntryConflict(int $employeeId, DateTime $startDate, DateTime $endDate, float $scope, ?int $absenceMinutes = null): void {
