@@ -1053,6 +1053,8 @@ OC.L10N.register(
     "davon im Zeitraum: %s Tag" : "davon im Zeitraum: %s Tag",
     "davon im Monat: %s Tag" : "davon im Monat: %s Tag",
     "davon im Zeitraum: %s Tage" : "davon im Zeitraum: %s Tage",
-    "davon im Monat: %s Tage" : "davon im Monat: %s Tage"
+    "davon im Monat: %s Tage" : "davon im Monat: %s Tage",
+    "Gesamt: %s Tag" : "Gesamt: %s Tag",
+    "Gesamt: %s Tage" : "Gesamt: %s Tage"
 },
 "nplurals=2; plural=(n != 1);");

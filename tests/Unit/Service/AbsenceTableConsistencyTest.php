@@ -313,4 +313,65 @@ class AbsenceTableConsistencyTest extends TestCase {
         $this->assertStringContainsString('30.11. - 4.12.', $text);
         $this->assertStringNotContainsString('davon im', $text);
     }
+
+    /** @return string[] */
+    private function cells(string $text): array {
+        preg_match_all('/\[\((.*?)\)\] TJ/', $text, $m);
+        return $m[1];
+    }
+
+    private function tageColumnSum(string $text): float {
+        $cells = $this->cells($text);
+        $start = array_search('Abwesenheiten', $cells, true);
+        $this->assertNotFalse($start, 'Abwesenheitstabelle fehlt');
+        $sum = 0.0;
+        $rows = 0;
+        for ($i = $start + 1; $i < count($cells); $i++) {
+            if ($cells[$i] === 'Zusammenfassung' || str_starts_with($cells[$i], 'Offene Antr')) {
+                break;
+            }
+            if (preg_match('/^\d+\.\d+\. - \d+\.\d+\.$/', $cells[$i]) === 1) {
+                $sum += (float)str_replace(',', '.', $cells[$i + 1]);
+                $rows++;
+            }
+        }
+        $this->assertGreaterThan(0, $rows);
+        return $sum;
+    }
+
+    private function summaryAbsenceDays(string $text): float {
+        $cells = $this->cells($text);
+        $i = array_search('Abwesenheitstage:', $cells, true);
+        $this->assertNotFalse($i);
+        return (float)str_replace(',', '.', $cells[$i + 1]);
+    }
+
+    public function testTageColumnSumsToTheSummaryInMonthAndRange(): void {
+        $absences = [
+            $this->absence('2026-11-30', '2026-12-04'),
+            $this->absence('2026-11-16', '2026-11-17', type: Absence::TYPE_SICK, days: '2'),
+            $this->absence('2026-11-23', '2026-11-23', scope: 0.5, type: Absence::TYPE_UNPAID, days: '0.5'),
+        ];
+        $holidays = [$this->holiday('2026-12-02')];
+
+        foreach ([[2026, 11], [2026, 12]] as [$y, $m]) {
+            $text = $this->monthPdf($y, $m, $absences, $holidays);
+            $this->assertSame($this->summaryAbsenceDays($text), $this->tageColumnSum($text), "Monat $m");
+        }
+        $text = $this->rangePdf('2026-11-01', '2026-12-02', $absences, $holidays);
+        $this->assertSame($this->summaryAbsenceDays($text), $this->tageColumnSum($text), 'Zeitraum');
+    }
+
+    public function testNovemberTageColumnShowsOneDayAndTotalInTheNote(): void {
+        $text = $this->monthPdf(2026, 11, [$this->absence('2026-11-30', '2026-12-04')]);
+
+        $this->assertSame(1.0, $this->tageColumnSum($text));
+        $this->assertStringContainsString('Gesamt: 5 Tage, davon im Monat: 1 Tag', $text);
+    }
+
+    public function testRangeNoteShowsTotalAndSubtotal(): void {
+        $text = $this->rangePdf('2026-11-01', '2026-12-02', [$this->absence('2026-11-30', '2026-12-04')]);
+
+        $this->assertStringContainsString('Gesamt: 5 Tage, davon im Zeitraum: 3 Tage', $text);
+    }
 }

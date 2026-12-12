@@ -678,15 +678,19 @@ class PdfService {
 
             $inPeriod = $daysInPeriod[$absence->getId()] ?? null;
             if ($inPeriod !== null) {
+                $days = $this->fmt->number((float)$inPeriod, 1);
                 $beyond = $absence->getStartDate() < $startDate || $absence->getEndDate() > $endDate;
                 if ($beyond) {
+                    $total = $this->formatDayCount((float)$absence->getDays());
                     $count = $this->formatDayCount((float)$inPeriod);
-                    $subtotal = (float)$inPeriod === 1.0
+                    $totalText = (float)$absence->getDays() === 1.0
+                        ? $this->l->t('Gesamt: %s Tag', [$total])
+                        : $this->l->t('Gesamt: %s Tage', [$total]);
+                    $partText = (float)$inPeriod === 1.0
                         ? ($isRange ? $this->l->t('davon im Zeitraum: %s Tag', [$count]) : $this->l->t('davon im Monat: %s Tag', [$count]))
                         : ($isRange ? $this->l->t('davon im Zeitraum: %s Tage', [$count]) : $this->l->t('davon im Monat: %s Tage', [$count]));
+                    $subtotal = $totalText . ', ' . $partText;
                     $note = $note === '' ? $subtotal : $subtotal . "\n" . $note;
-                } else {
-                    $days = $this->fmt->number((float)$inPeriod, 1);
                 }
             }
 
