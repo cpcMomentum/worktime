@@ -27,6 +27,8 @@ npm-debug.log*
 .claude/settings.local.json
 
 # Composer (vendor/ and composer.lock are committed for deployment)
+/bin/strauss.phar
+/bin/strauss.phar.tmp
 
 # Package lock (keep package-lock.json for reproducible builds)
 # package-lock.json
