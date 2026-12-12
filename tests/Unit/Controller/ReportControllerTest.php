@@ -40,6 +40,8 @@ class ReportControllerTest extends TestCase {
     private EmployeeService $employeeService;
     private ProjectService $projectService;
     private PermissionService $permissionService;
+    private AbsenceMapper $absenceMapper;
+    private OvertimeCalculationService $overtimeCalc;
     private ReportController $controller;
 
     /** Configured UserTimeZone mock so ReportController::today() (#716) works. */
@@ -55,6 +57,8 @@ class ReportControllerTest extends TestCase {
         $this->projectService = $this->createMock(ProjectService::class);
         $this->permissionService = $this->createMock(PermissionService::class);
         $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->absenceMapper = $this->createMock(AbsenceMapper::class);
+        $this->overtimeCalc = $this->createMock(OvertimeCalculationService::class);
 
         $this->controller = $this->controllerWith($this->l10n('de', 'de_DE'));
     }
@@ -65,7 +69,7 @@ class ReportControllerTest extends TestCase {
             'admin',
             $this->createMock(TimeEntryService::class),
             $this->timeEntryMapper,
-            $this->createMock(AbsenceMapper::class),
+            $this->absenceMapper,
             $this->createMock(AbsenceService::class),
             $this->employeeService,
             $this->createMock(HolidayService::class),
@@ -74,7 +78,7 @@ class ReportControllerTest extends TestCase {
             $this->createMock(WorkScheduleService::class),
             $this->createMock(YearlyCarryoverService::class),
             $this->createMock(OvertimePayoutService::class),
-            $this->createMock(OvertimeCalculationService::class),
+            $this->overtimeCalc,
             $this->projectService,
             $l,
             $this->dtzMock(),
@@ -128,6 +132,25 @@ class ReportControllerTest extends TestCase {
             $te->setEndTime(new DateTime($end));
         }
         return $te;
+    }
+
+    public function testTeamReportDoesNotExposeTheInternalAbsenceDayMap(): void {
+        $employee = $this->employee(5, 'Test', 'FZA');
+        $this->permissionService->method('getTeamMembers')->willReturn([$employee]);
+        $this->timeEntryMapper->method('findByEmployeeIdsAndMonth')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeIdsAndMonth')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
+        $this->overtimeCalc->method('getMonthlyStats')->willReturn([
+            'actualMinutes' => 0,
+            'absenceDays' => 2.0,
+            'absenceDaysById' => [1 => 2.0],
+        ]);
+
+        $data = $this->controller->team(2026, 6)->getData();
+
+        $this->assertCount(1, $data);
+        $this->assertSame(2.0, $data[0]['statistics']['absenceDays']);
+        $this->assertArrayNotHasKey('absenceDaysById', $data[0]['statistics']);
     }
 
     public function testProjectsAggregatesRowsAndTotals(): void {
