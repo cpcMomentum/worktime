@@ -1056,7 +1056,11 @@
 		"Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.": "Project surcharges are part of WerkPlus and currently not active. Saved values are kept.",
 		"Projektzuschlag (Prozent)": "Project surcharge (percent)",
 		"Projektzuschläge": "Project surcharges",
-		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%."
+		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%.",
+		"Gilt nur mit ärztlichem Attest": "Only valid with a medical certificate",
+		"In diesem Zeitraum liegt ein noch nicht genehmigter Urlaubsantrag. Bitte den Antrag zurückziehen oder anpassen.": "There is a vacation request in this period that has not been approved yet. Please withdraw or adjust the request.",
+		"Stundenweise Krankheit ist an einem genehmigten Urlaubstag nicht möglich, weil dort kein Soll offen ist.": "Hourly sick leave is not possible on an approved vacation day because there is no target time left that day.",
+		"Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen.": "A half sick day is not possible over a full vacation day. Please enter the whole day."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

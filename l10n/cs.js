@@ -1048,6 +1048,10 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektové přirážky jsou součástí WerkPlus a momentálně nejsou aktivní. Uložené hodnoty zůstávají zachovány.",
     "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
     "Projektzuschläge" : "Projektové přirážky",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
+    "Gilt nur mit ärztlichem Attest" : "Gilt nur mit ärztlichem Attest",
+    "In diesem Zeitraum liegt ein noch nicht genehmigter Urlaubsantrag. Bitte den Antrag zurückziehen oder anpassen." : "In diesem Zeitraum liegt ein noch nicht genehmigter Urlaubsantrag. Bitte den Antrag zurückziehen oder anpassen.",
+    "Stundenweise Krankheit ist an einem genehmigten Urlaubstag nicht möglich, weil dort kein Soll offen ist." : "Stundenweise Krankheit ist an einem genehmigten Urlaubstag nicht möglich, weil dort kein Soll offen ist.",
+    "Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen." : "Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
