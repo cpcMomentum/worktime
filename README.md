@@ -83,6 +83,13 @@ Das Ausstempeln an der Stempeluhr wird immer gespeichert, auch bei Sperre. Der T
 
 Einträge rechnen mit Uhrzeiten ohne Zeitzone. Eine Nachtschicht in der Nacht der Zeitumstellung zählt deshalb 8 Stunden statt 7 oder 9 Stunden. Das betrifft zwei Nächte im Jahr und höchstens eine Stunde; bitte von Hand korrigieren.
 
+### Urlaub, Krankheit und Verfall
+
+- **Resturlaub-Anzeige**: Der große Wert zeigt, was noch beantragt werden kann (genehmigter und beantragter Urlaub sind abgezogen). Daneben steht bei „Genommen“ der beantragte Anteil. Das Formular und die Prüfung beim Speichern rechnen mit derselben Zahl.
+- **Krank im Urlaub** (§ 9 BUrlG): Eine Krankmeldung darf über genehmigtem Urlaub eingetragen werden. Der Urlaub wird automatisch geteilt: Die Krankheitstage fallen heraus und kommen aufs Urlaubskonto zurück, der übrige Urlaub bleibt genehmigt. Deckt die Krankmeldung den ganzen Urlaub ab, wird er storniert. Betriebsurlaub wird genauso geteilt. Die Teilung gilt nur für die eigene Krankheit, nicht für „Kind krank“. Sie steht im Audit-Log, jede Zeile verweist auf die auslösende Krankmeldung. Wird die Krankmeldung später gelöscht, storniert oder verschoben, wird der Urlaub nicht automatisch wiederhergestellt. Liegt der Urlaub in einem Vorjahr mit gesperrtem Übertrag, erreichen die zurückgegebenen Tage das neue Jahr erst, wenn HR den Übertrag neu setzt. Die Krankheitstage gelten nur mit ärztlichem Attest; ob eines vorliegt, prüft HR. Über einem noch nicht genehmigten Urlaubsantrag, bei stundenweiser Krankheit und bei „Kind krank“ bleibt die Überschneidung gesperrt.
+- **Kein automatischer Verfall**: Urlaub verfällt in WorkTime nie von selbst. Verfall regelt HR über den Übertrag ins neue Jahr (Resturlaub-Übertrag kleiner setzen oder einen gesperrten Übertrag stornieren und neu setzen). Die Hinweispflicht des Arbeitgebers liegt außerhalb der App.
+- **Welche Zahl wo steht**: Resturlaub-Anzeige und Zeiterfassung zeigen den noch beantragbaren Wert; Auswertung, Übertrag-Dialog und PDF bleiben beim tatsächlichen Saldo (nur genehmigter Urlaub abgezogen).
+
 ## Entwicklung
 
 Nur für die Arbeit am Code, nicht für den Betrieb. Ein `git clone` gehört auf eine Entwicklungsinstanz, nicht auf ein Produktivsystem.

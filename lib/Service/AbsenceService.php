@@ -20,6 +20,7 @@ use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\HolidayMapper;
 use OCA\WorkTime\Notification\NotificationService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 
@@ -27,6 +28,8 @@ class AbsenceService {
 
     /** Largest start-to-end year difference the day preview accepts. */
     public const PREVIEW_MAX_YEAR_SPAN = 2;
+
+    private const SICK_AUDIT_REASON = 'Krankmeldung';
 
     /** #15 Stufe 2: Überhang-Behandlung wenn der Resturlaub die Betriebsferien nicht deckt. */
     public const OVERAGE_SKIP = 'skip';
@@ -53,6 +56,7 @@ class AbsenceService {
         private YearlyCarryoverService $carryoverService,
         private CompanySettingsService $companySettingsService,
         private ActivePunchMapper $activePunchMapper,
+        private IDBConnection $db,
         private UserTimeZone $dateTimeZone,
         private LoggerInterface $logger,
         private IL10N $l,
@@ -215,7 +219,7 @@ class AbsenceService {
         }
 
         // Validate
-        $errors = $this->validate($employeeId, $type, $startDateObj, $endDateObj, null, $scope);
+        $errors = $this->validate($employeeId, $type, $startDateObj, $endDateObj, null, $scope, $effectiveAbsenceMinutes);
         if (!empty($errors)) {
             throw new ValidationException($errors);
         }
@@ -272,17 +276,24 @@ class AbsenceService {
             $absence->setStatus(Absence::STATUS_PENDING);
         }
 
-        $absence = $this->absenceMapper->insert($absence);
+        $auditReason = $this->timeEntryService->auditReason($effectiveReason, $allowLockedOverride, $reason);
+        $absence = $this->inTransaction(function () use ($absence, $type, $federalState, $currentUserId, $auditReason): Absence {
+            $absence = $this->absenceMapper->insert($absence);
 
-        // Audit log (record the HR correction reason when present)
-        if ($currentUserId) {
-            $auditReason = $this->timeEntryService->auditReason($effectiveReason, $allowLockedOverride, $reason);
-            $newValues = $absence->jsonSerialize();
-            if ($auditReason !== null) {
-                $newValues['reason'] = $auditReason;
+            if ($currentUserId) {
+                $newValues = $absence->jsonSerialize();
+                if ($auditReason !== null) {
+                    $newValues['reason'] = $auditReason;
+                }
+                $this->auditLogService->logCreate($currentUserId, 'absence', $absence->getId(), $newValues);
             }
-            $this->auditLogService->logCreate($currentUserId, 'absence', $absence->getId(), $newValues);
-        }
+
+            if ($type === Absence::TYPE_SICK) {
+                $this->splitVacationsAroundSick($absence, $federalState, $currentUserId, $auditReason);
+            }
+
+            return $absence;
+        });
 
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
@@ -696,11 +707,6 @@ class AbsenceService {
         $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
 
         // Validate basic rules
-        $errors = $this->validate($absence->getEmployeeId(), $type, $startDateObj, $endDateObj, $id, $scope);
-        if (!empty($errors)) {
-            throw new ValidationException($errors);
-        }
-
         $storedMinutes = $absence->getAbsenceMinutes();
         $featureEnabled = $this->companySettingsService->isHourlySickEnabled();
         $singleDay = $startDateObj->format('Y-m-d') === $endDateObj->format('Y-m-d');
@@ -716,6 +722,12 @@ class AbsenceService {
             // Server-capped hourly sick minutes, or null when not applicable.
             $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $absence->getEmployeeId(), $absenceMinutes, $federalState);
             $effectiveAbsenceMinutes = $hourlySick['minutes'] ?? null;
+        }
+
+        // an unchanged hourly entry is validated without minutes, so a note-only edit never fails
+        $errors = $this->validate($absence->getEmployeeId(), $type, $startDateObj, $endDateObj, $id, $scope, $holidayRelevantChange ? $effectiveAbsenceMinutes : null);
+        if (!empty($errors)) {
+            throw new ValidationException($errors);
         }
 
         // With the feature switched off, editing an hourly sick entry must keep its minutes instead of turning it into a full day.
@@ -784,17 +796,24 @@ class AbsenceService {
             $absence->setApprovedAt(null);
         }
 
-        $absence = $this->absenceMapper->update($absence);
+        $auditReason = $this->timeEntryService->auditReason($effectiveReason, $allowLockedOverride, $reason);
+        $absence = $this->inTransaction(function () use ($absence, $type, $federalState, $currentUserId, $auditReason, $oldValues): Absence {
+            $absence = $this->absenceMapper->update($absence);
 
-        // Audit log (record the HR correction reason when present)
-        if ($currentUserId) {
-            $auditReason = $this->timeEntryService->auditReason($effectiveReason, $allowLockedOverride, $reason);
-            $newValues = $absence->jsonSerialize();
-            if ($auditReason !== null) {
-                $newValues['reason'] = $auditReason;
+            if ($currentUserId) {
+                $newValues = $absence->jsonSerialize();
+                if ($auditReason !== null) {
+                    $newValues['reason'] = $auditReason;
+                }
+                $this->auditLogService->logUpdate($currentUserId, 'absence', $absence->getId(), $oldValues, $newValues);
             }
-            $this->auditLogService->logUpdate($currentUserId, 'absence', $absence->getId(), $oldValues, $newValues);
-        }
+
+            if ($type === Absence::TYPE_SICK) {
+                $this->splitVacationsAroundSick($absence, $federalState, $currentUserId, $auditReason);
+            }
+
+            return $absence;
+        });
 
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
@@ -987,6 +1006,7 @@ class AbsenceService {
             'used' => $usedDays,
             'pending' => $pendingDays,
             'remaining' => $totalVacationDays - $usedDays,
+            'available' => $totalVacationDays - $usedDays - $pendingDays,
         ];
     }
 
@@ -1499,7 +1519,7 @@ class AbsenceService {
         return $totalVacationDays - $usedDays;
     }
 
-    private function validate(int $employeeId, string $type, DateTime $startDate, DateTime $endDate, ?int $excludeId = null, float $scope = 1.0): array {
+    private function validate(int $employeeId, string $type, DateTime $startDate, DateTime $endDate, ?int $excludeId = null, float $scope = 1.0, ?int $absenceMinutes = null): array {
         $errors = [];
 
         if (!array_key_exists($type, Absence::TYPES)) {
@@ -1530,11 +1550,141 @@ class AbsenceService {
             static fn (Absence $a): bool => $a->getStatus() === Absence::STATUS_APPROVED
                 || $a->getStatus() === Absence::STATUS_PENDING
         );
+        // § 9 BUrlG: a sick note over APPROVED vacation does not block, the vacation is split.
+        $splittable = $type === Absence::TYPE_SICK
+            ? array_filter($blocking, fn (Absence $a): bool => $this->isSplittableVacation($a))
+            : [];
+        $blocking = array_filter($blocking, static fn (Absence $a): bool => !in_array($a, $splittable, true));
+
         if (!empty($blocking)) {
-            $errors['startDate'] = [$this->l->t('Es existiert bereits eine Abwesenheit in diesem Zeitraum')];
+            $pendingVacation = array_filter(
+                $blocking,
+                static fn (Absence $a): bool => $a->getType() === Absence::TYPE_VACATION
+                    && $a->getStatus() === Absence::STATUS_PENDING
+            );
+            $errors['startDate'] = [$type === Absence::TYPE_SICK && !empty($pendingVacation)
+                ? $this->l->t('In diesem Zeitraum liegt ein noch nicht genehmigter Urlaubsantrag. Bitte den Antrag zurückziehen oder anpassen.')
+                : $this->l->t('Es existiert bereits eine Abwesenheit in diesem Zeitraum')];
+        } elseif (!empty($splittable)) {
+            if ($absenceMinutes !== null) {
+                $errors['startDate'] = [$this->l->t('Stundenweise Krankheit ist an einem genehmigten Urlaubstag nicht möglich, weil dort kein Soll offen ist.')];
+            } elseif ($scope < 1.0 && array_filter($splittable, static fn (Absence $a): bool => $a->getScopeValue() >= 1.0)) {
+                $errors['scope'] = [$this->l->t('Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen.')];
+            }
         }
 
         return $errors;
+    }
+
+    private function isSplittableVacation(Absence $absence): bool {
+        return $absence->getStatus() === Absence::STATUS_APPROVED
+            && in_array($absence->getType(), [Absence::TYPE_VACATION, Absence::TYPE_COMPANY_CLOSURE], true);
+    }
+
+    private function inTransaction(callable $work): mixed {
+        $this->db->beginTransaction();
+        try {
+            $result = $work();
+            $this->db->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            try {
+                $this->db->rollBack();
+            } catch (\Throwable $rollbackError) {
+                $this->logger->error('Rollback failed', ['exception' => $rollbackError]);
+            }
+            throw $e;
+        }
+    }
+
+    // The tail is written before the head so a failure can only leave an overlap, never lose days.
+    private function splitVacationsAroundSick(Absence $sick, string $federalState, string $currentUserId, ?string $auditReason): void {
+        if ($sick->getAbsenceMinutes() !== null) {
+            return;
+        }
+
+        $reasonText = $auditReason !== null ? self::SICK_AUDIT_REASON . ': ' . $auditReason : self::SICK_AUDIT_REASON;
+        $sickStart = $sick->getStartDate();
+        $sickEnd = $sick->getEndDate();
+        $sickStartDay = $sickStart->format('Y-m-d');
+        $sickEndDay = $sickEnd->format('Y-m-d');
+        $employeeId = $sick->getEmployeeId();
+
+        foreach ($this->absenceMapper->findOverlapping($employeeId, $sickStart, $sickEnd, $sick->getId()) as $vacation) {
+            if (!$this->isSplittableVacation($vacation)) {
+                continue;
+            }
+
+            $oldValues = $vacation->jsonSerialize();
+            $scope = $vacation->getScopeValue();
+            $parts = [];
+            if ($vacation->getStartDate()->format('Y-m-d') < $sickStartDay) {
+                $parts[] = [clone $vacation->getStartDate(), (clone $sickStart)->modify('-1 day')];
+            }
+            if ($vacation->getEndDate()->format('Y-m-d') > $sickEndDay) {
+                $parts[] = [(clone $sickEnd)->modify('+1 day'), clone $vacation->getEndDate()];
+            }
+
+            $kept = [];
+            foreach ($parts as [$partStart, $partEnd]) {
+                $days = $this->calculateWorkingDays($partStart, $partEnd, $federalState, $employeeId) * $scope;
+                if ($days > 0) {
+                    $kept[] = [$partStart, $partEnd, $days];
+                }
+            }
+
+            if ($kept === []) {
+                $vacation->setStatus(Absence::STATUS_CANCELLED);
+                $vacation->setUpdatedAt(new DateTime());
+                $vacation = $this->absenceMapper->update($vacation);
+                if ($currentUserId) {
+                    $values = $vacation->jsonSerialize();
+                    $values['reason'] = $reasonText;
+                    $values['causedBySickAbsenceId'] = $sick->getId();
+                    $this->auditLogService->log($currentUserId, 'cancel', 'absence', $vacation->getId(), $oldValues, $values);
+                }
+                continue;
+            }
+
+            [$headStart, $headEnd, $headDays] = $kept[0];
+            if (count($kept) > 1) {
+                [$tailStart, $tailEnd, $tailDays] = $kept[1];
+                $tail = new Absence();
+                $tail->setEmployeeId($employeeId);
+                $tail->setType($vacation->getType());
+                $tail->setStartDate($tailStart);
+                $tail->setEndDate($tailEnd);
+                $tail->setDays((string)$tailDays);
+                $tail->setScopeValue($scope);
+                $tail->setNote($vacation->getNote());
+                $tail->setStatus(Absence::STATUS_APPROVED);
+                $tail->setApprovedBy($vacation->getApprovedBy());
+                $tail->setApprovedAt($vacation->getApprovedAt());
+                $tail->setIsCentral($vacation->isCentral() ? 1 : 0);
+                $tail->setCentralGroup($vacation->getCentralGroup());
+                $tail->setCreatedAt(new DateTime());
+                $tail->setUpdatedAt(new DateTime());
+                $tail = $this->absenceMapper->insert($tail);
+                if ($currentUserId) {
+                    $values = $tail->jsonSerialize();
+                    $values['reason'] = $reasonText;
+                    $values['causedBySickAbsenceId'] = $sick->getId();
+                    $this->auditLogService->logCreate($currentUserId, 'absence', $tail->getId(), $values);
+                }
+            }
+
+            $vacation->setStartDate($headStart);
+            $vacation->setEndDate($headEnd);
+            $vacation->setDays((string)$headDays);
+            $vacation->setUpdatedAt(new DateTime());
+            $vacation = $this->absenceMapper->update($vacation);
+            if ($currentUserId) {
+                $values = $vacation->jsonSerialize();
+                $values['reason'] = $reasonText;
+                $values['causedBySickAbsenceId'] = $sick->getId();
+                $this->auditLogService->logUpdate($currentUserId, 'absence', $vacation->getId(), $oldValues, $values);
+            }
+        }
     }
 
     /**

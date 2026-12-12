@@ -15,8 +15,8 @@
             <div class="konto-stats">
             <section v-if="vacationStats" class="konto-box">
                 <h3>{{ t('worktime', 'Urlaub') }}</h3>
-                <div class="konto-hero" :class="vacationStats.remaining >= 0 ? 'konto-hero--pos' : 'konto-hero--neg'">
-                    {{ vacationStats.remaining }} <small>/ {{ vacationStats.total }} {{ t('worktime', 'Tage übrig') }}</small>
+                <div class="konto-hero" :class="vacationAvailable >= 0 ? 'konto-hero--pos' : 'konto-hero--neg'">
+                    {{ vacationAvailable }} <small>/ {{ vacationStats.total }} {{ t('worktime', 'Tage übrig') }}</small>
                 </div>
                 <div class="vac-progress"
                     role="progressbar"
@@ -117,6 +117,7 @@
                         mode="create"
                         :absence-types="absenceTypes"
                         :vacation-stats="vacationStats"
+                        :employee-absences="absences"
                         :employee-id="activeEmployeeId"
                         :hourly-sick-enabled="hourlySickEnabled"
                         @save="onCreate"
@@ -128,6 +129,7 @@
                         :mode="editingId === absence.id ? 'edit' : 'view'"
                         :absence-types="absenceTypes"
                         :vacation-stats="vacationStats"
+                        :employee-absences="absences"
                         :employee-id="activeEmployeeId"
                         :hourly-sick-enabled="hourlySickEnabled"
                         @edit="startEdit(absence.id)"
@@ -233,6 +235,7 @@ import InfoIcon from '../components/InfoIcon.vue'
 import { getCurrentYear } from '../utils/dateUtils.js'
 import { formatMinutes } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
+import { quotaAvailableDays } from '../utils/vacationQuota.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
 import ReportService from '../services/ReportService.js'
 
@@ -273,6 +276,9 @@ export default {
         maxYear() {
             // Absences can be planned ahead, so allow the following year (same as TimeTrackingView).
             return getCurrentYear() + 1
+        },
+        vacationAvailable() {
+            return quotaAvailableDays(this.vacationStats)
         },
         vacationUsedPercent() {
             const total = this.vacationStats?.total

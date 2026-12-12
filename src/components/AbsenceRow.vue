@@ -130,6 +130,9 @@
                             </div>
                         </div>
                     </div>
+                    <p v-if="showCertificateHint" class="edit-hint">
+                        {{ t('worktime', 'Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt.') }}
+                    </p>
                     <p v-if="showQuotaHint" class="quota-hint">
                         {{ t('worktime', 'Hinweis: Der Antrag umfasst {requested} Urlaubstage, der Resturlaub beträgt {available}.', { available: formatDays(quotaAvailable), requested: formatDays(previewDays) }) }}
                     </p>
@@ -152,6 +155,8 @@ import ContentSaveIcon from 'vue-material-design-icons/ContentSave.vue'
 import { formatDateISO, getLocale, getToday, parseISODate } from '../utils/dateUtils.js'
 import { formatDateWithWeekday, formatDaysLabel, getAbsenceTypeLabel, getStatusLabel } from '../utils/formatters.js'
 import AbsenceService from '../services/AbsenceService.js'
+import { quotaAvailableDays } from '../utils/vacationQuota.js'
+import { overlapsApprovedVacation } from '../utils/sickOverVacation.js'
 
 const PREVIEW_DEBOUNCE_MS = 300
 
@@ -186,6 +191,10 @@ export default {
         vacationStats: {
             type: Object,
             default: null,
+        },
+        employeeAbsences: {
+            type: Array,
+            default: () => [],
         },
         hourlySickEnabled: {
             type: Boolean,
@@ -294,12 +303,11 @@ export default {
             return formatDaysLabel(this.previewDays)
         },
         quotaAvailable() {
-            if (!this.vacationStats) return Infinity
-            let available = this.vacationStats.remaining
-            if (this.mode === 'edit' && this.absence?.type === 'vacation') {
-                available += parseFloat(this.absence.days || 0)
-            }
-            return available
+            return quotaAvailableDays(this.vacationStats, this.mode === 'edit' ? this.absence : null)
+        },
+        showCertificateHint() {
+            if (this.form.type !== 'sick' || !this.form.startDate || !this.form.endDate) return false
+            return overlapsApprovedVacation(this.employeeAbsences, formatDateISO(this.form.startDate), formatDateISO(this.form.endDate))
         },
         showQuotaHint() {
             if (this.form.type !== 'vacation') return false
