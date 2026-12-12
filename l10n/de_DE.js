@@ -330,7 +330,6 @@ OC.L10N.register(
     "Bei >6h Arbeitszeit (min)" : "Bei >6h Arbeitszeit (min)",
     "Bei >9h Arbeitszeit (min)" : "Bei >9h Arbeitszeit (min)",
     "Sondertage" : "Sondertage",
-    "Feiertage anzeigen, hinzufügen, bearbeiten und löschen." : "Feiertage anzeigen, hinzufügen, bearbeiten und löschen.",
     "Neuer Feiertag" : "Neuer Feiertag",
     "Feiertag bearbeiten" : "Feiertag bearbeiten",
     "Feiertag hinzufügen" : "Feiertag hinzufügen",
@@ -506,7 +505,6 @@ OC.L10N.register(
     "{names} verliert damit die HR-Manager-Rechte (Mitarbeiter verwalten, Zeiten genehmigen). Fortfahren?" : "{names} verliert damit die HR-Manager-Rechte (Mitarbeiter verwalten, Zeiten genehmigen). Fortfahren?",
     "{names} verlieren damit die HR-Manager-Rechte (Mitarbeiter verwalten, Zeiten genehmigen). Fortfahren?" : "{names} verlieren damit die HR-Manager-Rechte (Mitarbeiter verwalten, Zeiten genehmigen). Fortfahren?",
     "Feiertage neu erstellen" : "Feiertage neu erstellen",
-    "Die automatisch erzeugten Feiertage für {year} werden für alle Bundesländer neu erstellt. Manuell angelegte Feiertage bleiben erhalten." : "Die automatisch erzeugten Feiertage für {year} werden für alle Bundesländer neu erstellt. Manuell angelegte Feiertage bleiben erhalten.",
     "Projekte" : "Projekte",
     "Genehmigung" : "Genehmigung",
     "Pausenregelung" : "Pausenregelung",
@@ -1048,6 +1046,12 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.",
     "Projektzuschlag (Prozent)" : "Projektzuschlag (Prozent)",
     "Projektzuschläge" : "Projektzuschläge",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen.",
+    "Mariä Himmelfahrt (15.08.) gilt bei uns in Bayern" : "Mariä Himmelfahrt (15.08.) gilt bei uns in Bayern",
+    "In Bayern gilt Mariä Himmelfahrt nur in Gemeinden mit überwiegend katholischer Bevölkerung. Im Saarland gilt er landesweit, dafür gibt es keinen Schalter. Die Änderung gilt ab heute." : "In Bayern gilt Mariä Himmelfahrt nur in Gemeinden mit überwiegend katholischer Bevölkerung. Im Saarland gilt er landesweit, dafür gibt es keinen Schalter. Die Änderung gilt ab heute.",
+    "Feiertage anzeigen, hinzufügen, bearbeiten und löschen. Feiertage, die nur in einzelnen Gemeinden gelten (zum Beispiel Fronleichnam in Teilen Sachsens und Thüringens oder das Augsburger Friedensfest), werden nicht automatisch erzeugt und lassen sich von Hand anlegen." : "Feiertage anzeigen, hinzufügen, bearbeiten und löschen. Feiertage, die nur in einzelnen Gemeinden gelten (zum Beispiel Fronleichnam in Teilen Sachsens und Thüringens oder das Augsburger Friedensfest), werden nicht automatisch erzeugt und lassen sich von Hand anlegen.",
+    "Auf automatischen Stand zurücksetzen" : "Auf automatischen Stand zurücksetzen",
+    "Eigene Änderungen behalten" : "Eigene Änderungen behalten",
+    "Die automatisch erzeugten Feiertage für {year} werden für alle Bundesländer neu erstellt. Manuell angelegte Feiertage bleiben erhalten. Mit \"Eigene Änderungen behalten\" bleiben bearbeitete und gelöschte Feiertage so, wie sie festgelegt wurden. Mit \"Auf automatischen Stand zurücksetzen\" werden sie wieder so erzeugt, wie die Feiertagstabelle sie vorsieht." : "Die automatisch erzeugten Feiertage für {year} werden für alle Bundesländer neu erstellt. Manuell angelegte Feiertage bleiben erhalten. Mit \"Eigene Änderungen behalten\" bleiben bearbeitete und gelöschte Feiertage so, wie sie festgelegt wurden. Mit \"Auf automatischen Stand zurücksetzen\" werden sie wieder so erzeugt, wie die Feiertagstabelle sie vorsieht."
 },
 "nplurals=2; plural=(n != 1);");
