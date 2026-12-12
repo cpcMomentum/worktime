@@ -1112,10 +1112,11 @@ class AbsenceService {
      * After a special-day setting changed: re-apply it to generated holidays from today on
      * and refresh the stored days of future vacation.
      *
+     * @param list<string> $changedKeys special-day setting keys whose value changed
      * @return int number of absences rewritten
      */
-    public function applySpecialDaySettings(): int {
-        $this->holidayService->refreshSpecialDays(LocalDate::today($this->dateTimeZone->getTimeZone()));
+    public function applySpecialDaySettings(array $changedKeys = []): int {
+        $this->holidayService->refreshSpecialDays(LocalDate::today($this->dateTimeZone->getTimeZone()), $changedKeys);
         return $this->recomputeFutureVacationDaysForAll();
     }
 

@@ -466,6 +466,16 @@
                         </NcCheckboxRadioSwitch>
                     </div>
                 </div>
+                <div class="form-group">
+                    <NcCheckboxRadioSwitch v-model="settings.bavaria_assumption_day"
+                        type="switch"
+                        @update:model-value="saveSettingBool('bavaria_assumption_day')">
+                        {{ t('worktime', 'Mariä Himmelfahrt (15.08.) gilt bei uns in Bayern') }}
+                    </NcCheckboxRadioSwitch>
+                    <p class="help-text">
+                        {{ t('worktime', 'In Bayern gilt Mariä Himmelfahrt nur in Gemeinden mit überwiegend katholischer Bevölkerung. Im Saarland gilt er landesweit, dafür gibt es keinen Schalter. Die Änderung gilt ab heute.') }}
+                    </p>
+                </div>
                 <p class="help-text">
                     {{ t('worktime', 'Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden.') }}
                 </p>
@@ -474,7 +484,7 @@
             <SettingsCard v-if="canManageHolidays"
                 v-show="activeSection === 'sec-feiertage'"
                 id="sec-feiertage" :name="t('worktime', 'Feiertage')"
-                :description="t('worktime', 'Feiertage anzeigen, hinzufügen, bearbeiten und löschen.')">
+                :description="t('worktime', 'Feiertage anzeigen, hinzufügen, bearbeiten und löschen. Feiertage, die nur in einzelnen Gemeinden gelten (zum Beispiel Fronleichnam in Teilen Sachsens und Thüringens oder das Augsburger Friedensfest), werden nicht automatisch erzeugt und lassen sich von Hand anlegen.')">
                 <div class="form-row holiday-filters">
                     <div class="form-group">
                         <label for="holidayYear">{{ t('worktime', 'Jahr') }}</label>
@@ -1354,6 +1364,7 @@ export default {
                     allow_future_entries: settings.allow_future_entries === '1',
                     approval_required: settings.approval_required === '1',
                     month_self_close: settings.month_self_close === '1',
+                    bavaria_assumption_day: settings.bavaria_assumption_day !== '0',
                     punch_only: settings.punch_only === '1',
                     // #625/#626: Teiltages-Absenzen- und Notarbeit-Schalter.
                     hourly_sick_enabled: settings.hourly_sick_enabled === '1',
@@ -1467,7 +1478,7 @@ export default {
         generateHolidays() {
             const dialog = new DialogBuilder()
                 .setName(this.t('worktime', 'Feiertage neu erstellen'))
-                .setText(this.t('worktime', 'Die automatisch erzeugten Feiertage für {year} werden für alle Bundesländer neu erstellt. Manuell angelegte Feiertage bleiben erhalten.', { year: this.holidayYear }))
+                .setText(this.t('worktime', 'Die automatisch erzeugten Feiertage für {year} werden für alle Bundesländer neu erstellt. Manuell angelegte Feiertage bleiben erhalten. Mit "Eigene Änderungen behalten" bleiben bearbeitete und gelöschte Feiertage so, wie sie festgelegt wurden. Mit "Auf automatischen Stand zurücksetzen" werden sie wieder so erzeugt, wie die Feiertagstabelle sie vorsieht.', { year: this.holidayYear }))
                 .setButtons([
                     {
                         label: this.t('worktime', 'Abbrechen'),
@@ -1475,10 +1486,17 @@ export default {
                         callback: () => {},
                     },
                     {
-                        label: this.t('worktime', 'Fortfahren'),
+                        label: this.t('worktime', 'Auf automatischen Stand zurücksetzen'),
+                        variant: 'secondary',
+                        callback: () => {
+                            this.runGenerateHolidays('reset')
+                        },
+                    },
+                    {
+                        label: this.t('worktime', 'Eigene Änderungen behalten'),
                         variant: 'primary',
                         callback: () => {
-                            this.runGenerateHolidays()
+                            this.runGenerateHolidays('keep')
                         },
                     },
                 ])
@@ -1486,9 +1504,9 @@ export default {
 
             dialog.show().catch(() => {})
         },
-        async runGenerateHolidays() {
+        async runGenerateHolidays(mode = 'keep') {
             try {
-                const result = await this.generateAllHolidays(this.holidayYear)
+                const result = await this.generateAllHolidays(this.holidayYear, mode)
                 showSuccessMessage(
                     this.t('worktime', '{count} Feiertage für {year} generiert', {
                         count: result.totalHolidays,

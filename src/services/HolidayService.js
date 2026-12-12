@@ -30,9 +30,9 @@ export default {
         }
     },
 
-    async generateAll(year) {
+    async generateAll(year, mode = 'keep') {
         try {
-            const response = await api.post('/holidays/generate-all', { year })
+            const response = await api.post('/holidays/generate-all', { year, mode })
             return response.data
         } catch (error) {
             handleApiError(error)
