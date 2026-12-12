@@ -21,7 +21,7 @@ use OCP\Migration\SimpleMigrationStep;
  * Nullable `default_break_minutes` am Mitarbeiter, analog zu
  * `default_start_time`/`default_end_time`. Null = kein persönlicher Default →
  * es greift die gesetzliche Mindestpause (§4 ArbZG). Der Wert ist nur eine
- * Vorbelegung; der server-seitige Tagesprüfung bleibt
+ * Vorbelegung; die server-seitige Tagesprüfung bleibt
  * unverändert und kann nie unterschritten werden.
  *
  * Idempotent: existiert die Spalte bereits, ein No-Op.
