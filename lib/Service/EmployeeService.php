@@ -324,7 +324,12 @@ class EmployeeService {
         $employee->setFederalState($federalState);
 
         $employee->setEntryDate($entryDate ? new DateTime($entryDate) : null);
-        $employee->setExitDate($exitDate ? new DateTime($exitDate) : null);
+        $newExit = $exitDate ? new DateTime($exitDate) : null;
+        // A changed exit date ends the protection of the pre-migration exit-year value.
+        if ($employee->getExitDate()?->format('Y-m-d') !== $newExit?->format('Y-m-d')) {
+            $employee->setVacationExitLegacy(false);
+        }
+        $employee->setExitDate($newExit);
         $employee->setVacationDaysUsed(self::normalizeVacationDaysUsed($vacationDaysUsed));
         $employee->setVacationTransferred($vacationTransferred);
 

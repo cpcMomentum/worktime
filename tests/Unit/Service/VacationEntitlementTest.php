@@ -37,6 +37,7 @@ class VacationEntitlementTest extends TestCase {
     private ?DateTime $entry = null;
     private ?DateTime $exit = null;
     private bool $transferred = false;
+    private ?bool $exitLegacy = false;
     private WorkScheduleService $service;
 
     protected function setUp(): void {
@@ -44,6 +45,7 @@ class VacationEntitlementTest extends TestCase {
         $this->entry = null;
         $this->exit = null;
         $this->transferred = false;
+        $this->exitLegacy = false;
         $this->schedules = [$this->profile('2020-01-01', 30, 5)];
 
         $mapper = $this->createMock(WorkScheduleMapper::class);
@@ -55,6 +57,7 @@ class VacationEntitlementTest extends TestCase {
             $e = new Employee();
             $e->setId(1);
             $e->setVacationTransferred($this->transferred);
+            $e->setVacationExitLegacy($this->exitLegacy);
             if ($this->entry !== null) {
                 $e->setEntryDate($this->entry);
             }
@@ -382,5 +385,128 @@ class VacationEntitlementTest extends TestCase {
 
     public function testConstantProfileStaysWhole(): void {
         $this->assertSame(30.0, $this->service->getVacationDaysForYear(1, 2026));
+    }
+
+    // ---- Bestandsschutz: years before vacation_rules_from_year keep the old calculation ----
+
+    private function rulesFrom(int $year): void {
+        $this->settings[CompanySetting::KEY_VACATION_RULES_FROM_YEAR] = (string)$year;
+    }
+
+    public function testProtectedYearEntryAugust2024StaysTwelve(): void {
+        $this->rulesFrom(2026);
+        $this->entry('2024-08-01');
+
+        $this->assertSame(12.0, $this->service->getVacationDaysForEntryYear(1, 2024));
+    }
+
+    public function testProtectedYearEntryDecember2023StaysTwo(): void {
+        $this->rulesFrom(2026);
+        $this->entry('2023-12-01');
+
+        $this->assertSame(2.0, $this->service->getVacationDaysForEntryYear(1, 2023));
+    }
+
+    public function testProtectedYearEntryUpToJulyFirstIsFullAndLaterIsPartial(): void {
+        $this->rulesFrom(2027);
+        $this->entry('2026-07-01');
+        $this->assertSame(30.0, $this->service->getVacationDaysForEntryYear(1, 2026));
+
+        $this->entry('2026-07-02');
+        $this->assertSame(15.0, $this->service->getVacationDaysForEntryYear(1, 2026));
+    }
+
+    public function testProtectedYearIgnoresRoundingSettingAndSwitch(): void {
+        $this->rulesFrom(2026);
+        $this->mode('up');
+        $this->burlg(false);
+        $this->entry('2024-08-01');
+
+        $this->assertSame(12.0, $this->service->getVacationDaysForEntryYear(1, 2024));
+        $this->mode('none');
+        $this->assertSame(12.0, $this->service->getVacationDaysForEntryYear(1, 2024));
+    }
+
+    public function testProtectedYearHasNoExitProration(): void {
+        $this->rulesFrom(2027);
+        $this->entry('2020-01-01');
+        $this->exit('2026-03-31');
+
+        $this->assertNull($this->service->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testProtectedYearProfileChangeRoundsToNearestWholeDay(): void {
+        $this->rulesFrom(2027);
+        $this->profileChange('2026-04-01');
+        $this->assertSame(25.0, $this->service->getVacationDaysForYear(1, 2026));
+
+        $this->profileChange('2026-10-01');
+        $this->assertSame(28.0, $this->service->getVacationDaysForYear(1, 2026));
+    }
+
+    public function testProtectedYearRoundHalfUpLikeBefore(): void {
+        $this->rulesFrom(2027);
+        $this->schedules = [
+            $this->profile('2020-01-01', 30, 5),
+            $this->profile('2026-07-01', 24, 4),
+        ];
+
+        $this->assertSame((float)(int)round($this->service->getVacationEntitlementForYear(1, 2026)), $this->service->getVacationDaysForYear(1, 2026));
+    }
+
+    public function testFromYearItselfUsesNewRules(): void {
+        $this->rulesFrom(2026);
+        $this->profileChange('2026-04-01');
+
+        $this->assertSame(26.0, $this->service->getVacationDaysForYear(1, 2026));
+    }
+
+    public function testUnsetFromYearAppliesNewRulesToEveryYear(): void {
+        $this->entry('2024-08-01');
+
+        $this->assertSame(13.0, $this->service->getVacationDaysForEntryYear(1, 2024));
+    }
+
+    public function testProtectedExitKeepsFullEntitlementInTheExitYear(): void {
+        $this->exitLegacy = true;
+        $this->entry('2020-01-01');
+        $this->exit('2026-03-31');
+
+        $this->assertNull($this->service->getVacationDaysForExitYear(1, 2026));
+        $this->assertSame(30.0, $this->service->getVacationDaysForYear(1, 2026));
+    }
+
+    public function testProtectedExitKeepsOldWholeDayRoundingInItsYear(): void {
+        $this->exitLegacy = true;
+        $this->entry('2020-01-01');
+        $this->exit('2026-12-31');
+        $this->profileChange('2026-04-01');
+
+        $this->assertSame(25.0, $this->service->getVacationDaysForYear(1, 2026));
+    }
+
+    public function testExitProtectionOnlyAppliesToTheExitYear(): void {
+        $this->exitLegacy = true;
+        $this->entry('2020-01-01');
+        $this->exit('2026-03-31');
+        $this->profileChange('2025-04-01');
+
+        $this->assertSame(26.0, $this->service->getVacationDaysForYear(1, 2025));
+    }
+
+    public function testClearedExitProtectionAppliesTheNewExitRules(): void {
+        $this->exitLegacy = false;
+        $this->entry('2020-01-01');
+        $this->exit('2026-03-31');
+
+        $this->assertSame(8.0, $this->service->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testNullExitProtectionColumnCountsAsNotProtected(): void {
+        $this->exitLegacy = null;
+        $this->entry('2020-01-01');
+        $this->exit('2026-03-31');
+
+        $this->assertSame(8.0, $this->service->getVacationDaysForExitYear(1, 2026));
     }
 }

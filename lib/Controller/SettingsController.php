@@ -104,6 +104,10 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
+        if ($resp = $this->rejectInvalidVacationSettings([$key => $value])) {
+            return $resp;
+        }
+
         $normalized = $this->normalizeSettings([$key => $value]);
         if ($normalized === null) {
             return $this->invalidAllowanceResponse();
@@ -139,6 +143,10 @@ class SettingsController extends BaseController {
 
         if (!$this->permissionService->canManageSettings($this->userId)) {
             return $this->forbiddenResponse();
+        }
+
+        if ($resp = $this->rejectInvalidVacationSettings($settings)) {
+            return $resp;
         }
 
         $settings = $this->normalizeSettings($settings);
@@ -342,6 +350,27 @@ class SettingsController extends BaseController {
         // Null und 0 bedeuten beide: keine Pauschale; so bleibt Abschalten auch ohne Lizenz möglich.
         $settings[CompanySetting::KEY_EXPENSE_ALLOWANCE] = $cents ? number_format($cents / 100, 2, '.', '') : '';
         return $settings;
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function rejectInvalidVacationSettings(array $settings): ?JSONResponse {
+        $allowed = [
+            CompanySetting::KEY_VACATION_ROUNDING => ['up', 'half', 'none'],
+            CompanySetting::KEY_VACATION_BURLG => ['0', '1'],
+        ];
+        $invalid = array_key_exists(CompanySetting::KEY_VACATION_RULES_FROM_YEAR, $settings);
+        foreach ($allowed as $key => $values) {
+            if (array_key_exists($key, $settings) && !in_array($settings[$key], $values, true)) {
+                $invalid = true;
+            }
+        }
+        if (!$invalid) {
+            return null;
+        }
+        return new JSONResponse(
+            ['error' => $this->l10n->t('Ungültiger Wert für die Urlaubseinstellung.')],
+            Http::STATUS_BAD_REQUEST,
+        );
     }
 
     private function invalidAllowanceResponse(): JSONResponse {

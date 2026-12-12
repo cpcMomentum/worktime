@@ -476,7 +476,28 @@ class WorkScheduleService {
      * rounding setting.
      */
     public function getVacationDaysForYear(int $employeeId, int $year): float {
-        return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year));
+        $exact = $this->getVacationEntitlementForYear($employeeId, $year);
+        return $this->usesLegacyRules($employeeId, $year) ? (float)(int)round($exact) : $this->roundVacationDays($exact);
+    }
+
+    /**
+     * Years before vacation_rules_from_year (set on existing installations) and
+     * the exit year of an employee whose exit was recorded before the new rules
+     * keep the previous calculation: whole-day round(), no exit proration, no
+     * month floor, entry up to 01.07. full.
+     */
+    private function usesLegacyRules(int $employeeId, int $year): bool {
+        $from = (int)($this->companySettingsService->get(CompanySetting::KEY_VACATION_RULES_FROM_YEAR) ?? 0);
+        if ($year < $from) {
+            return true;
+        }
+        try {
+            $employee = $this->employeeMapper->find($employeeId);
+        } catch (DoesNotExistException) {
+            return false;
+        }
+        $exit = $employee->getExitDate();
+        return $employee->getVacationExitLegacy() === true && $exit !== null && (int)$exit->format('Y') === $year;
     }
 
     /**
@@ -556,8 +577,15 @@ class WorkScheduleService {
      * With the switch off: working days from the entry date only.
      */
     public function getVacationDaysForEntryYear(int $employeeId, int $year): float {
-        $burlg = $this->isTeilurlaubByBurlg();
         $entry = $this->entryDateInYear($employeeId, $year);
+        if ($this->usesLegacyRules($employeeId, $year)) {
+            if ($entry !== null && $entry->format('m-d') <= '07-01') {
+                return $this->getVacationDaysForYear($employeeId, $year);
+            }
+            return (float)(int)round($this->getProratedEntitlement($employeeId, $year, $entry, null));
+        }
+
+        $burlg = $this->isTeilurlaubByBurlg();
         if ($entry !== null && $burlg && $entry->format('m-d') <= '07-01') {
             return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year));
         }
@@ -581,6 +609,9 @@ class WorkScheduleService {
      * Switch off: working days up to the exit date.
      */
     public function getVacationDaysForExitYear(int $employeeId, int $year): ?float {
+        if ($this->usesLegacyRules($employeeId, $year)) {
+            return null;
+        }
         try {
             $employee = $this->employeeMapper->find($employeeId);
         } catch (DoesNotExistException) {

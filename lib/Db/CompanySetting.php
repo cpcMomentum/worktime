@@ -55,6 +55,8 @@ class CompanySetting extends Entity implements JsonSerializable {
     public const KEY_VACATION_ROUNDING = 'vacation_rounding';
     // Partial-year vacation by Bundesurlaubsgesetz (§ 4, § 5); off = by working days only.
     public const KEY_VACATION_BURLG = 'vacation_burlg';
+    // Internal, set by migration on existing installations: earlier years keep the old vacation rules. Not in DEFAULTS.
+    public const KEY_VACATION_RULES_FROM_YEAR = 'vacation_rules_from_year';
 
     public const DEFAULTS = [
         self::KEY_COMPANY_NAME => '',
