@@ -35,6 +35,7 @@ use OCP\Files\IRootFolder;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Smalot\PdfParser\Parser;
 
 /** Die Abwesenheitstabelle der PDFs zeigt dieselben Tage wie die Zusammenfassung; Offenes steht in eigenem Block. */
 class AbsenceTableConsistencyTest extends TestCase {
@@ -153,17 +154,15 @@ class AbsenceTableConsistencyTest extends TestCase {
         return $this->pdfText($this->pdfService()->generateRangeReport($this->employee(), new DateTime($from), new DateTime($until), [], $absences, $holidays, $stats));
     }
 
+    /** One line per text cell, in drawing order, as a PDF parser reads them. */
     private function pdfText(string $pdf): string {
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $matches);
-        $text = '';
-        foreach ($matches[1] as $stream) {
-            $text .= @gzuncompress($stream) ?: $stream;
+        $cells = [];
+        foreach ((new Parser())->parseContent($pdf)->getPages() as $page) {
+            foreach ($page->getDataTm() as $entry) {
+                $cells[] = trim((string)$entry[1]);
+            }
         }
-        return str_replace("\0", '', $text);
-    }
-
-    private function latin(string $utf8): string {
-        return mb_convert_encoding($utf8, 'ISO-8859-1', 'UTF-8');
+        return implode("\n", $cells);
     }
 
     public function testNovemberPdfShowsFullPeriodAndOneDayInTheMonth(): void {
@@ -211,7 +210,7 @@ class AbsenceTableConsistencyTest extends TestCase {
         $pdf = $this->pdfService()->generateMonthlyReport($this->employee(), 2026, 11, [], [$absence], [], $stats);
         $text = $this->pdfText($pdf);
 
-        $this->assertMatchesRegularExpression('/\(7[,.]0\)/', $text);
+        $this->assertMatchesRegularExpression('/^7[,.]0$/m', $text);
         $this->assertStringNotContainsString('davon im', $text);
     }
 
@@ -297,7 +296,7 @@ class AbsenceTableConsistencyTest extends TestCase {
         ];
 
         $text = $this->monthPdf(2026, 11, $absences);
-        $block = $this->latin('Offene Anträge, zählen noch nicht');
+        $block = 'Offene Anträge, zählen noch nicht';
         $this->assertSame(1, substr_count($text, $block));
         $this->assertSame(1, substr_count($text, 'Ausstehend'));
         $this->assertSame(1, substr_count($text, 'Genehmigt'));
@@ -322,7 +321,7 @@ class AbsenceTableConsistencyTest extends TestCase {
     public function testOnlyPendingAbsencesShowNoApprovedTable(): void {
         $text = $this->monthPdf(2026, 11, [$this->absence('2026-11-17', '2026-11-18', Absence::STATUS_PENDING, days: '2')]);
 
-        $this->assertStringContainsString($this->latin('Offene Anträge, zählen noch nicht'), $text);
+        $this->assertStringContainsString('Offene Anträge, zählen noch nicht', $text);
         $this->assertStringNotContainsString('Genehmigt', $text);
         $this->assertStringNotContainsString('Abwesenheiten', $text);
     }
@@ -339,8 +338,7 @@ class AbsenceTableConsistencyTest extends TestCase {
 
     /** @return string[] */
     private function cells(string $text): array {
-        preg_match_all('/\[\((.*?)\)\] TJ/', $text, $m);
-        return $m[1];
+        return explode("\n", $text);
     }
 
     private function tageColumnSum(string $text): float {

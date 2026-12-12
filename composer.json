@@ -10,14 +10,15 @@
     ],
     "require": {
         "php": "^8.2",
-        "tecnickcom/tcpdf": "^6.6"
+        "tecnickcom/tcpdf": "7.0.31"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5",
         "nextcloud/ocp": "^34.0.3",
         "doctrine/dbal": "^3.6",
         "symfony/string": "^6.4 || ^7.0",
-        "symfony/http-foundation": "^6.4 || ^7.0"
+        "symfony/http-foundation": "^6.4 || ^7.0",
+        "smalot/pdfparser": "2.15.0"
     },
     "autoload": {
         "psr-4": {
@@ -26,17 +27,53 @@
     },
     "scripts": {
         "test": "phpunit",
-        "test:unit": "phpunit --testsuite Unit"
+        "test:unit": "phpunit --testsuite Unit",
+        "strauss:fetch": [
+            "sh -c 'test -f bin/strauss.phar || curl --proto \"=https\" --tlsv1.2 -fsSL -o bin/strauss.phar.tmp https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar'",
+            "@php -r \"\\$f = is_file('bin/strauss.phar.tmp') ? 'bin/strauss.phar.tmp' : 'bin/strauss.phar'; if (hash_file('sha256', \\$f) !== '9315eda6276c0dc1bf4f485109762346e240c52ca874fde600876d132a061a93') { @unlink(\\$f); fwrite(STDERR, 'strauss.phar checksum mismatch'.PHP_EOL); exit(1); }\"",
+            "sh -c 'if [ -f bin/strauss.phar.tmp ]; then mv bin/strauss.phar.tmp bin/strauss.phar; fi'"
+        ],
+        "vendor:build": [
+            "rm -rf vendor",
+            "@composer install --no-dev --no-interaction",
+            "@strauss:fetch",
+            "@php bin/strauss.phar",
+            "@php bin/prefix-fixups.php",
+            "rm -f vendor/composer/autoload_aliases.php"
+        ],
+        "fonts:build": "sh bin/build-fonts.sh"
     },
     "config": {
         "platform": {
             "php": "8.2"
         },
-        "policy": {
-            "advisories": {
-                "ignore-id": {
-                    "PKSA-2q83-1815-s24b": "SSRF via redirects when TCPDF loads remote resources. WorkTime's PdfService never passes URLs, images or HTML to TCPDF, so the path is not reachable. Remove once the migration to tc-lib-pdf is done."
+        "autoloader-suffix": "WorkTime"
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor/prefixed",
+            "namespace_prefix": "OCA\\WorkTime\\Vendor\\",
+            "classmap_prefix": "OCA_WorkTime_Vendor_",
+            "constant_prefix": "WORKTIME_VENDOR_",
+            "delete_vendor_packages": true,
+            "override_autoload": {
+                "tecnickcom/tcpdf": {
+                    "classmap": [
+                        "config",
+                        "tcpdf.php",
+                        "tcpdf_autoconfig.php"
+                    ]
                 }
+            },
+            "exclude_from_copy": {
+                "file_patterns": [
+                    "#(^|/)\\.github/#",
+                    "#^tecnickcom/tcpdf/(examples|test|scripts)/#",
+                    "#^tecnickcom/tcpdf/(CHANGELOG\\.TXT|CONTRIBUTING\\.md|MAPPING\\.md|Makefile|mago\\..*|phpunit\\.xml\\.dist)$#",
+                    "#^tecnickcom/tc-lib-pdf/doc/#",
+                    "#^tecnickcom/tc-lib-pdf-font/(util|Makefile)#",
+                    "#/(context7\\.json|codecov\\.yml|CHANGELOG\\.md)$#"
+                ]
             }
         }
     }

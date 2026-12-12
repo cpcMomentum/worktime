@@ -11,6 +11,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Projektlaufzeit mit Buchungssperre (#909, WerkPlus)**: Projekte bekommen ein optionales Feld „Laufzeit bis“. Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen, auch nicht per Stempeluhr, und die Projektauswahl bietet es für spätere Tage nicht mehr an. Bestehende Einträge lassen sich weiter korrigieren. In der Projektliste steht die Laufzeit, ein abgelaufenes Projekt ist markiert. Ohne WerkPlus bleibt das gespeicherte Datum erhalten, sperrt aber nichts. Projekte deaktivieren bleibt wie bisher frei.
 - **Projektzuschlag (#790, WerkPlus)**: Im Budget eines Projekts lässt sich ein Zuschlag in Prozent festlegen. Er erhöht die Euro-Beträge aller Buchungen auf dem Projekt und zählt damit auch gegen das Budget und die Benachrichtigungen bei 80 % und 100 %. Die Stunden bleiben unverändert. Die Budget-Auswertung und der CSV-Export nennen den Zuschlag. Ohne WerkPlus bleibt der gespeicherte Wert erhalten, wird aber nicht eingerechnet.
 
+### Fixed
+- **PDF-Tabellen**: Leere Bemerkungszellen behalten ihren Rahmen. Zeilenumbrüche in einzeiligen Zellen (z. B. Tätigkeit im Projekt-Export) sprengen die Zeile nicht mehr.
+
+### Security
+- **PDF-Erzeugung auf tcpdf 7**: tcpdf 7 ersetzt tcpdf 6 und schließt die gemeldete Sicherheitslücke (SSRF über Weiterleitungen beim Laden externer Ressourcen). Die PDF-Bibliothek wird zudem mit eigenem Namensraum ausgeliefert und kann daher nicht mehr mit einer anderen App kollidieren, die dieselbe Bibliothek mitbringt.
+
 ## [0.28.1] - 2026-12-07
 
 ### Fixed
