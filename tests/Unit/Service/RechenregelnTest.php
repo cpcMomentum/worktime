@@ -496,6 +496,46 @@ class RechenregelnTest extends TestCase {
         ];
     }
 
+    // 30 days Mo-Fr: partial years round up by default, exit and entry count full months.
+    public function testExitInMarchGivesThreeTwelfthsRoundedUp(): void {
+        $this->assertSame(8.0, $this->vacationService('2020-01-01', '2026-03-31')->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testEntryInAugustGivesFiveTwelfthsRoundedUp(): void {
+        $this->assertSame(13.0, $this->vacationService('2024-08-01', null)->getVacationDaysForEntryYear(1, 2024));
+    }
+
+    public function testEntryUpToFirstOfJulyGivesFullEntitlement(): void {
+        $this->assertSame(30.0, $this->vacationService('2026-07-01', null)->getVacationDaysForEntryYear(1, 2026));
+    }
+
+    private function vacationService(string $entry, ?string $exit): WorkScheduleService {
+        $schedule = self::fullTime();
+        $schedule->setVacationDays(30);
+        $mapper = $this->createMock(WorkScheduleMapper::class);
+        $mapper->method('findByEmployeeAndDateRange')->willReturn([$schedule]);
+
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setEntryDate(new DateTime($entry));
+        if ($exit !== null) {
+            $employee->setExitDate(new DateTime($exit));
+        }
+        $employeeMapper = $this->createMock(EmployeeMapper::class);
+        $employeeMapper->method('find')->willReturn($employee);
+
+        return new WorkScheduleService(
+            $mapper,
+            $employeeMapper,
+            $this->createMock(TimeEntryMapper::class),
+            $this->createMock(CompanySettingsService::class),
+            $this->createMock(AuditLogService::class),
+            $this->createMock(LoggerInterface::class),
+            $this->createMock(IL10N::class),
+            $this->createConfiguredMock(UserTimeZone::class, ['getTimeZone' => new \DateTimeZone('Europe/Berlin')]),
+        );
+    }
+
     private static function fullTime(): WorkSchedule {
         return self::evenWeek('8.00');
     }

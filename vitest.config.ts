@@ -15,6 +15,7 @@ export default defineConfig({
 	},
 	test: {
 		environment: 'happy-dom',
+		server: { deps: { inline: [/@nextcloud\//] } },
 		include: ['tests/frontend/**/*.spec.{ts,js}', 'src/**/*.{spec,test}.{ts,js}'],
 	},
 })

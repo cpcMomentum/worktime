@@ -59,6 +59,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setWorkingDaysPerWeek(int $workingDaysPerWeek)
  * @method bool getVacationTransferred()
  * @method void setVacationTransferred(bool $vacationTransferred)
+ * @method bool|null getVacationExitLegacy()
+ * @method void setVacationExitLegacy(?bool $vacationExitLegacy)
  * @method DateTime|null getDefaultStartTime()
  * @method void setDefaultStartTime(?DateTime $defaultStartTime)
  * @method DateTime|null getDefaultEndTime()
@@ -109,6 +111,7 @@ class Employee extends Entity implements JsonSerializable {
     protected ?DateTime $restingUntil = null;
     protected int $workingDaysPerWeek = 5;
     protected bool $vacationTransferred = false;
+    protected ?bool $vacationExitLegacy = false;
     protected int $isActive = 1;
     protected ?string $lockedReason = null;
     protected ?DateTime $createdAt = null;
@@ -127,6 +130,7 @@ class Employee extends Entity implements JsonSerializable {
         $this->addType('departmentId', 'integer');
         $this->addType('workingDaysPerWeek', 'integer');
         $this->addType('vacationTransferred', 'boolean');
+        $this->addType('vacationExitLegacy', 'boolean');
         $this->addType('entryDate', 'datetime');
         $this->addType('exitDate', 'datetime');
         $this->addType('restingFrom', 'datetime');

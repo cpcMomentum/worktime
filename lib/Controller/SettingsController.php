@@ -105,7 +105,7 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->rangeError([$key => $value])) {
+        if ($resp = $this->rangeError([$key => $value]) ?? $this->rejectInvalidVacationSettings([$key => $value])) {
             return $resp;
         }
 
@@ -147,7 +147,7 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        if ($resp = $this->rangeError($settings)) {
+        if ($resp = $this->rangeError($settings) ?? $this->rejectInvalidVacationSettings($settings)) {
             return $resp;
         }
 
@@ -410,6 +410,26 @@ class SettingsController extends BaseController {
 
     private function badRequest(string $message): JSONResponse {
         return new JSONResponse(['error' => $message], Http::STATUS_BAD_REQUEST);
+    }
+
+    private function rejectInvalidVacationSettings(array $settings): ?JSONResponse {
+        $allowed = [
+            CompanySetting::KEY_VACATION_ROUNDING => ['up', 'half', 'none'],
+            CompanySetting::KEY_VACATION_BURLG => ['0', '1'],
+        ];
+        $invalid = array_key_exists(CompanySetting::KEY_VACATION_RULES_FROM_YEAR, $settings);
+        foreach ($allowed as $key => $values) {
+            if (array_key_exists($key, $settings) && !in_array($settings[$key], $values, true)) {
+                $invalid = true;
+            }
+        }
+        if (!$invalid) {
+            return null;
+        }
+        return new JSONResponse(
+            ['error' => $this->l10n->t('Ungültiger Wert für die Urlaubseinstellung.')],
+            Http::STATUS_BAD_REQUEST,
+        );
     }
 
     private function invalidAllowanceResponse(): JSONResponse {

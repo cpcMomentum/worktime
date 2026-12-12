@@ -53,6 +53,12 @@ class CompanySetting extends Entity implements JsonSerializable {
     public const KEY_MONTH_SELF_CLOSE = 'month_self_close';
     public const KEY_EXPENSE_ALLOWANCE = 'expense_allowance';
     public const KEY_WORKING_TIME_CHECK_LEVEL = 'working_time_check_level';
+    // 'up' | 'half' | 'none' - rounding of partial-year vacation entitlements.
+    public const KEY_VACATION_ROUNDING = 'vacation_rounding';
+    // Partial-year vacation by Bundesurlaubsgesetz (§ 4, § 5); off = by working days only.
+    public const KEY_VACATION_BURLG = 'vacation_burlg';
+    // Internal, set by migration on existing installations: earlier years keep the old vacation rules. Not in DEFAULTS.
+    public const KEY_VACATION_RULES_FROM_YEAR = 'vacation_rules_from_year';
 
     public const DEFAULTS = [
         self::KEY_COMPANY_NAME => '',
@@ -84,6 +90,8 @@ class CompanySetting extends Entity implements JsonSerializable {
         self::KEY_MONTH_SELF_CLOSE => '0',
         self::KEY_EXPENSE_ALLOWANCE => '',
         self::KEY_WORKING_TIME_CHECK_LEVEL => 'warning',
+        self::KEY_VACATION_ROUNDING => 'up',
+        self::KEY_VACATION_BURLG => '1',
     ];
 
     protected string $settingKey = '';

@@ -747,6 +747,40 @@ class EmployeeServiceTest extends TestCase {
         $this->assertSame(4, $result->getWorkingDaysPerWeek());
     }
 
+    private function updateWithExit(?string $oldExit, ?string $newExit, ?bool $legacy = true): Employee {
+        $employee = $this->makeEmployee(5, '30.00', 30);
+        if ($oldExit !== null) {
+            $employee->setExitDate(new DateTime($oldExit));
+        }
+        $employee->setVacationExitLegacy($legacy);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->employeeMapper->method('update')->willReturnArgument(0);
+        $schedule = new WorkSchedule();
+        foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as $day) {
+            $schedule->{'set' . $day . 'Hours'}('8.00');
+        }
+        $schedule->setSatHours('0.00');
+        $schedule->setSunHours('0.00');
+        $schedule->setVacationDays(30);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($schedule);
+
+        return $this->service->update(5, 'Nina', 'Vier', null, null, null, 'BY', null, $newExit, 'admin', null);
+    }
+
+    public function testChangingTheExitDateClearsTheVacationExitProtection(): void {
+        $result = $this->updateWithExit('2026-03-31', '2026-04-30');
+
+        $this->assertFalse($result->getVacationExitLegacy());
+    }
+
+    public function testRemovingTheExitDateClearsTheVacationExitProtection(): void {
+        $this->assertFalse($this->updateWithExit('2026-03-31', null)->getVacationExitLegacy());
+    }
+
+    public function testSavingTheSameExitDateKeepsTheVacationExitProtection(): void {
+        $this->assertTrue($this->updateWithExit('2026-03-31', '2026-03-31')->getVacationExitLegacy());
+    }
+
     // ---------------------------------------------------------------------
     // Available users: no guests, no disabled accounts
     // ---------------------------------------------------------------------

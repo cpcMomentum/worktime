@@ -172,6 +172,34 @@
                             @change="saveSetting('default_vacation_days')">
                     </div>
                 </div>
+                <div class="form-group">
+                    <NcCheckboxRadioSwitch v-model="settings.vacation_burlg"
+                        @update:model-value="saveSettingBool('vacation_burlg')">
+                        {{ t('worktime', 'Teilurlaub nach Bundesurlaubsgesetz') }} <InfoIcon>{{ t('worktime', 'Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands.') }} {{ vacationRulesHint }}</InfoIcon>
+                    </NcCheckboxRadioSwitch>
+                </div>
+                <div class="form-group">
+                    <label class="special-day-label">
+                        {{ t('worktime', 'Rundung von Teilurlaub') }} <InfoIcon>{{ t('worktime', 'Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch.') }} {{ vacationRulesHint }}</InfoIcon>
+                    </label>
+                    <div class="special-day-options">
+                        <NcCheckboxRadioSwitch v-model="settings.vacation_rounding"
+                            value="up" name="vacation-rounding" type="radio"
+                            @update:model-value="saveSetting('vacation_rounding')">
+                            {{ t('worktime', 'Immer aufrunden') }}
+                        </NcCheckboxRadioSwitch>
+                        <NcCheckboxRadioSwitch v-model="settings.vacation_rounding"
+                            value="half" name="vacation-rounding" type="radio"
+                            @update:model-value="saveSetting('vacation_rounding')">
+                            {{ t('worktime', 'Ab 0,5 aufrunden') }}
+                        </NcCheckboxRadioSwitch>
+                        <NcCheckboxRadioSwitch v-model="settings.vacation_rounding"
+                            value="none" name="vacation-rounding" type="radio"
+                            @update:model-value="saveSetting('vacation_rounding')">
+                            {{ t('worktime', 'Nicht runden, Bruchteile behalten') }}
+                        </NcCheckboxRadioSwitch>
+                    </div>
+                </div>
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
@@ -1100,6 +1128,11 @@ export default {
     },
     computed: {
         ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed', 'projectBudgetLicensed']),
+        vacationRulesHint() {
+            const fromYear = Number(this.settings.vacation_rules_from_year)
+            const year = fromYear > 0 ? fromYear : new Date().getFullYear()
+            return this.t('worktime', 'Gilt für alle Jahre ab {year}.', { year })
+        },
         archiveFailedJobs() {
             return (this.archiveStatus.jobs || []).filter(j => j.status === 'failed')
         },
@@ -1365,6 +1398,8 @@ export default {
                     approval_required: settings.approval_required === '1',
                     month_self_close: settings.month_self_close === '1',
                     bavaria_assumption_day: settings.bavaria_assumption_day !== '0',
+                    vacation_burlg: settings.vacation_burlg !== '0',
+                    vacation_rounding: ['up', 'half', 'none'].includes(settings.vacation_rounding) ? settings.vacation_rounding : 'up',
                     punch_only: settings.punch_only === '1',
                     // #625/#626: Teiltages-Absenzen- und Notarbeit-Schalter.
                     hourly_sick_enabled: settings.hourly_sick_enabled === '1',

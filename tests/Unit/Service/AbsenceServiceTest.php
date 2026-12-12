@@ -144,8 +144,8 @@ class AbsenceServiceTest extends TestCase {
         // $scheduleEntitlementByYear[$year] to override a single year.
         $this->scheduleEntitlementByYear = [];
         $this->workScheduleService->method('getVacationDaysForYear')->willReturnCallback(
-            fn(int $employeeId, int $year): int => $this->scheduleEntitlementByYear[$year]
-                ?? $this->employeeMapper->find($employeeId)->getVacationDays()
+            fn(int $employeeId, int $year): float => (float)($this->scheduleEntitlementByYear[$year]
+                ?? $this->employeeMapper->find($employeeId)->getVacationDays())
         );
     }
 
@@ -1165,8 +1165,10 @@ class AbsenceServiceTest extends TestCase {
         $employee->setVacationTransferred(false); // genuine new hire
         $this->employeeMapper->method('find')->willReturn($employee);
         $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
-        // Teilurlaub Aug-Dez ~ 13 (5/12 * 30)
-        $this->workScheduleService->method('getVacationDaysForEntryYear')->willReturn(13);
+        // Entry up to 01.07. is the full entitlement, later entry is pro-rata (5/12 * 30 = 13).
+        $this->workScheduleService->method('getVacationDaysForEntryYear')->willReturn(
+            $entryDate <= '2026-07-01' ? 30.0 : 13.0
+        );
         return $employee;
     }
 
@@ -1196,6 +1198,105 @@ class AbsenceServiceTest extends TestCase {
         $this->newHireEmployee('35');
 
         $this->assertSame(0.0, $this->service->effectiveVacationDays(1, 2026));
+    }
+
+    // Exit year: pro-rata entitlement; overdrawn days are not reclaimed.
+
+    private function leaverEmployee(?float $exitEntitlement, float $carryover = 0.0): Employee {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setFederalState('BW');
+        $employee->setVacationDays(30);
+        $employee->setIsActive(true);
+        $employee->setEntryDate(new DateTime('2020-01-01'));
+        $employee->setExitDate(new DateTime('2026-03-31'));
+        $employee->setVacationTransferred(true);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->carryoverService->method('getVacationCarryoverDays')->willReturn($carryover);
+        $this->workScheduleService->method('getVacationDaysForExitYear')->willReturn($exitEntitlement);
+        return $employee;
+    }
+
+    public function testExitYearQuotaIsTheExitEntitlement(): void {
+        $this->leaverEmployee(8.0);
+
+        $this->assertSame(8.0, $this->service->effectiveVacationDays(1, 2026));
+    }
+
+    public function testExitYearQuotaKeepsCarryover(): void {
+        $this->leaverEmployee(8.0, 3.0);
+
+        $this->assertSame(11.0, $this->service->effectiveVacationDays(1, 2026));
+    }
+
+    public function testExitYearBaseEntitlementShownLikeTheQuota(): void {
+        $this->leaverEmployee(8.0);
+
+        $this->assertSame(8.0, $this->service->baseVacationEntitlement(1, 2026));
+    }
+
+    public function testNoExitYearBaseEntitlementIsTheFullYear(): void {
+        $this->leaverEmployee(null);
+
+        $this->assertSame(30.0, $this->service->baseVacationEntitlement(1, 2026));
+    }
+
+    public function testEntryYearBaseEntitlementShowsTeilurlaub(): void {
+        $this->newHireEmployee(null);
+
+        $this->assertSame(13.0, $this->service->baseVacationEntitlement(1, 2026));
+    }
+
+    public function testExitYearWithinQuotaKeepsRemainingAndShowsNoHint(): void {
+        $this->leaverEmployee(8.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+
+        $stats = $this->service->getVacationStats(1, 2026, 8.0);
+        $this->assertSame(8.0, $stats['remaining']);
+        $this->assertFalse($stats['exitNoRefund']);
+    }
+
+    public function testExitYearOverdrawnRemainingIsZeroWithHint(): void {
+        $this->leaverEmployee(8.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(10.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-02-02', '2026-02-13', '10.00'),
+        ]);
+
+        $stats = $this->service->getVacationStats(1, 2026, 8.0);
+
+        $this->assertSame(0.0, $stats['remaining']);
+        $this->assertTrue($stats['exitNoRefund']);
+        $this->assertSame(10.0, $stats['used']);
+    }
+
+    public function testNegativeBalanceOutsideExitYearStaysNegative(): void {
+        $this->leaverEmployee(null);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(10.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-02-02', '2026-02-13', '10.00'),
+        ]);
+
+        $stats = $this->service->getVacationStats(1, 2026, 8.0);
+
+        $this->assertSame(-2.0, $stats['remaining']);
+        $this->assertFalse($stats['exitNoRefund']);
+    }
+
+    public function testVacationBalanceAtExitYearClampsRemainingAndShowsExitEntitlement(): void {
+        $this->leaverEmployee(8.0);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(10.0);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([
+            $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-02-02', '2026-02-13', '10.00'),
+        ]);
+
+        $balance = $this->service->vacationBalanceAt(1, new DateTime('2026-03-31'));
+
+        $this->assertSame(8.0, $balance['entitlement']);
+        $this->assertSame(0.0, $balance['remaining']);
     }
 
     // Wartezeit § 4 BUrlG: Teilurlaub (§ 5 Abs. 1 a) nur bei Eintritt nach dem 1. Juli.
