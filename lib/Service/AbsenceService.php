@@ -713,23 +713,18 @@ class AbsenceService {
             $hourlySick = ['minutes' => $storedMinutes, 'dayTarget' => $this->workScheduleService->getDailyMinutesForDate($absence->getEmployeeId(), $startDateObj)];
             $effectiveAbsenceMinutes = $storedMinutes;
         } else {
-            // #625: serverseitig gedeckelte Krank-Minuten (oder null, wenn n/a).
+            // Server-capped hourly sick minutes, or null when not applicable.
             $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $absence->getEmployeeId(), $absenceMinutes, $federalState);
             $effectiveAbsenceMinutes = $hourlySick['minutes'] ?? null;
         }
 
-        // #625: schaltet der Admin das Feature spaeter aus, darf ein blosses Bearbeiten
-        // einer bestehenden stundenweisen Krankmeldung sie nicht still auf Ganztag
-        // umwerten. Wert erhalten, solange Typ sick + Einzeltag; nur bei aktivem
-        // Feature kann der Client ihn bewusst aendern/leeren.
+        // With the feature switched off, editing an hourly sick entry must keep its minutes instead of turning it into a full day.
         if ($hourlySick === null
             && $storedMinutes !== null
             && !$featureEnabled
             && $type === Absence::TYPE_SICK
             && $singleDay) {
-            // Cap to the (possibly different, e.g. after a date change) target day's
-            // minutes, same as resolveHourlySickMinutes — otherwise days could exceed
-            // 1.0, or silently become 0.0 on a day with no schedule.
+            // Cap to the target day's minutes, as resolveHourlySickMinutes does, so days never exceed 1.0.
             $dayTarget = $this->workScheduleService->getDailyMinutesForDate($absence->getEmployeeId(), $startDateObj);
             $preservedMinutes = min($storedMinutes, $this->holidayCap($dayTarget, $startDateObj, $federalState));
             if ($preservedMinutes > 0) {
@@ -1223,20 +1218,6 @@ class AbsenceService {
     }
 
     /**
-     * #360: A full-day absence is logically incompatible with time entries on the
-     * same day — you cannot work and take the whole day off, and the overtime
-     * would be counted twice (the absence consumes the daily target while the
-     * booked work credits the actual time). Block creation/edit when the covered
-     * range already contains time entries.
-     *
-     * Half-day absences (scope < 1.0) are deliberately allowed to coexist: the
-     * overtime calculation handles the reduced target correctly. The overlap is
-     * surfaced as a non-blocking day warning in the monthly report instead
-     * (ReportController::buildDayWarnings).
-     *
-     * @throws ValidationException
-     */
-    /**
      * Server caps hourly sick minutes to the holiday-adjusted day target; dayTarget is the profile target (days denominator).
      *
      * @return array{minutes: int, dayTarget: int}|null
@@ -1277,6 +1258,20 @@ class AbsenceService {
         return $cap;
     }
 
+    /**
+     * #360: A full-day absence is logically incompatible with time entries on the
+     * same day — you cannot work and take the whole day off, and the overtime
+     * would be counted twice (the absence consumes the daily target while the
+     * booked work credits the actual time). Block creation/edit when the covered
+     * range already contains time entries.
+     *
+     * Half-day absences (scope < 1.0) are deliberately allowed to coexist: the
+     * overtime calculation handles the reduced target correctly. The overlap is
+     * surfaced as a non-blocking day warning in the monthly report instead
+     * (ReportController::buildDayWarnings).
+     *
+     * @throws ValidationException
+     */
     private function checkTimeEntryConflict(int $employeeId, DateTime $startDate, DateTime $endDate, float $scope, ?int $absenceMinutes = null): void {
         // #625: stundenweise Krank (absenceMinutes gesetzt) koexistiert wie ein Halbtag.
         if ($absenceMinutes !== null) {
