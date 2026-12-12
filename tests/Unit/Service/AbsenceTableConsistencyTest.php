@@ -97,13 +97,18 @@ class AbsenceTableConsistencyTest extends TestCase {
         );
     }
 
+    private ?DateTime $entryDate = null;
+
     private function employee(): Employee {
-        return new class extends Employee {
+        $entry = $this->entryDate;
+        return new class($entry) extends Employee {
+            public function __construct(private ?DateTime $entry) {
+            }
             public function getId(): int {
                 return 1;
             }
             public function getEntryDate(): ?DateTime {
-                return null;
+                return $this->entry;
             }
             public function getExitDate(): ?DateTime {
                 return null;
@@ -373,5 +378,62 @@ class AbsenceTableConsistencyTest extends TestCase {
         $text = $this->rangePdf('2026-11-01', '2026-12-02', [$this->absence('2026-11-30', '2026-12-04')]);
 
         $this->assertStringContainsString('Gesamt: 5 Tage, davon im Zeitraum: 3 Tage', $text);
+    }
+
+    public function testAbsenceOutsideTheEmploymentWindowShowsZeroDaysAndStillMatchesTheSummary(): void {
+        $this->entryDate = new DateTime('2026-11-20');
+        $absences = [
+            $this->absence('2026-11-10', '2026-11-12', days: '3'),
+            $this->absence('2026-11-23', '2026-11-24', days: '2'),
+        ];
+
+        $range = $this->rangePdf('2026-11-01', '2026-11-30', $absences);
+        $this->assertSame(2.0, $this->summaryAbsenceDays($range));
+        $this->assertSame(2.0, $this->tageColumnSum($range));
+
+        $month = $this->monthPdf(2026, 11, $absences);
+        $this->assertSame($this->summaryAbsenceDays($month), $this->tageColumnSum($month));
+    }
+
+    public function testFutureMonthMapEqualsAbsenceDays(): void {
+        $absences = [
+            $this->absence('2030-03-28', '2030-04-03', days: '5'),
+            $this->absence('2030-03-12', '2030-03-12', scope: 0.5, type: Absence::TYPE_SICK, days: '0.5'),
+        ];
+
+        $stats = $this->monthStats(2030, 3, $absences);
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame([1 => 2.0, 2 => 0.5], $stats['absenceDaysById']);
+        $this->assertSame((float)$stats['absenceDays'], array_sum($stats['absenceDaysById']));
+    }
+
+    public function testHourlySickAndCompensatoryMapsSumToAbsenceDays(): void {
+        $hourly = $this->absence('2026-11-10', '2026-11-10', type: Absence::TYPE_SICK, days: '1');
+        $hourly->setAbsenceMinutes(120);
+        $absences = [
+            $hourly,
+            $this->absence('2026-11-17', '2026-11-18', type: Absence::TYPE_COMPENSATORY, days: '2'),
+            $this->absence('2026-11-19', '2026-11-19', type: Absence::TYPE_VACATION, days: '1'),
+        ];
+
+        foreach ([$this->monthStats(2026, 11, $absences), $this->rangeStats('2026-11-01', '2026-11-30', $absences)] as $stats) {
+            $this->assertSame(0.25, (float)$stats['absenceDaysById'][1]);
+            $this->assertSame((float)$stats['absenceDays'], array_sum($stats['absenceDaysById']));
+            $this->assertSame(3.25, (float)$stats['absenceDays']);
+        }
+    }
+
+    public function testYearSpanningAbsenceInDecemberAndJanuaryPdfs(): void {
+        $vacation = [$this->absence('2026-12-28', '2027-01-05', days: '7')];
+
+        $december = $this->monthPdf(2026, 12, $vacation);
+        $this->assertStringContainsString('Gesamt: 7 Tage, davon im Monat: 4 Tage', $december);
+        $this->assertSame(4.0, $this->summaryAbsenceDays($december));
+        $this->assertSame(4.0, $this->tageColumnSum($december));
+
+        $january = $this->monthPdf(2027, 1, $vacation);
+        $this->assertStringContainsString('Gesamt: 7 Tage, davon im Monat: 3 Tage', $january);
+        $this->assertSame(3.0, $this->summaryAbsenceDays($january));
+        $this->assertSame(3.0, $this->tageColumnSum($january));
     }
 }

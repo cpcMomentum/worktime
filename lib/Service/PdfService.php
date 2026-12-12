@@ -676,7 +676,7 @@ class PdfService {
             $days = $this->fmt->number((float)$absence->getDays(), 1);
             $note = $absence->getNote() ?? '';
 
-            $inPeriod = $daysInPeriod[$absence->getId()] ?? null;
+            $inPeriod = $daysInPeriod !== null && $absence->getId() !== null ? ($daysInPeriod[$absence->getId()] ?? 0.0) : null;
             if ($inPeriod !== null) {
                 $days = $this->fmt->number((float)$inPeriod, 1);
                 $beyond = $absence->getStartDate() < $startDate || $absence->getEndDate() > $endDate;

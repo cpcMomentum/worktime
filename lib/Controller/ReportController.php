@@ -125,6 +125,7 @@ class ReportController extends BaseController {
             // Calculate statistics
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
+            unset($stats['absenceDaysById']);
 
             // Per-day labor-law warnings (#338): minimum break (§4 ArbZG) and max
             // daily hours, evaluated across all entries of each day.
