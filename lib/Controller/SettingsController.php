@@ -104,6 +104,10 @@ class SettingsController extends BaseController {
             return $this->forbiddenResponse();
         }
 
+        if ($resp = $this->rangeError([$key => $value])) {
+            return $resp;
+        }
+
         $normalized = $this->normalizeSettings([$key => $value]);
         if ($normalized === null) {
             return $this->invalidAllowanceResponse();
@@ -139,6 +143,10 @@ class SettingsController extends BaseController {
 
         if (!$this->permissionService->canManageSettings($this->userId)) {
             return $this->forbiddenResponse();
+        }
+
+        if ($resp = $this->rangeError($settings)) {
+            return $resp;
         }
 
         $settings = $this->normalizeSettings($settings);
@@ -342,6 +350,41 @@ class SettingsController extends BaseController {
         // Null und 0 bedeuten beide: keine Pauschale; so bleibt Abschalten auch ohne Lizenz möglich.
         $settings[CompanySetting::KEY_EXPENSE_ALLOWANCE] = $cents ? number_format($cents / 100, 2, '.', '') : '';
         return $settings;
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function rangeError(array $settings): ?JSONResponse {
+        foreach ([CompanySetting::KEY_MIN_BREAK_MINUTES_6H, CompanySetting::KEY_MIN_BREAK_MINUTES_9H] as $key) {
+            if (array_key_exists($key, $settings) && !$this->isNumberInRange($settings[$key], 0, 120, true)) {
+                return $this->badRequest($this->l10n->t('Die Mindestpause muss eine ganze Zahl zwischen 0 und 120 Minuten sein.'));
+            }
+        }
+        if (array_key_exists(CompanySetting::KEY_MAX_DAILY_HOURS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_MAX_DAILY_HOURS], 1, 24, false)) {
+            return $this->badRequest($this->l10n->t('Die maximale tägliche Arbeitszeit muss zwischen 1 und 24 Stunden liegen.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL, $settings)
+            && !in_array($settings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL], ['off', 'warning', 'block'], true)) {
+            return $this->badRequest($this->l10n->t('Die Prüfstufe muss aus, Warnung oder Sperre sein.'));
+        }
+        return null;
+    }
+
+    private function isNumberInRange(mixed $value, int $min, int $max, bool $integerOnly): bool {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            return false;
+        }
+        $text = trim((string)$value);
+        $pattern = $integerOnly ? '/^\d+$/' : '/^\d+(\.\d+)?$/';
+        if (!preg_match($pattern, $text)) {
+            return false;
+        }
+        $number = (float)$text;
+        return $number >= $min && $number <= $max;
+    }
+
+    private function badRequest(string $message): JSONResponse {
+        return new JSONResponse(['error' => $message], Http::STATUS_BAD_REQUEST);
     }
 
     private function invalidAllowanceResponse(): JSONResponse {
