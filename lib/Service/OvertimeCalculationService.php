@@ -188,31 +188,31 @@ class OvertimeCalculationService {
                 continue;
             }
             foreach ($this->outsideResting($employee, $clipStart, $clipEnd) as [$aStart, $aEnd]) {
-            $scope = $absence->getScopeValue();
-            $days = $this->workScheduleService->countWorkingDays($employeeId, $aStart, $aEnd, $holidays) * $scope;
-            $minutesByDay = $this->absenceMinutesByDay($employeeId, $aStart, $aEnd, $scope, $holidays);
-            $minutes = array_sum($minutesByDay);
+                $scope = $absence->getScopeValue();
+                $days = $this->workScheduleService->countWorkingDays($employeeId, $aStart, $aEnd, $holidays) * $scope;
+                $minutesByDay = $this->absenceMinutesByDay($employeeId, $aStart, $aEnd, $scope, $holidays);
+                $minutes = array_sum($minutesByDay);
 
-            // #625: single-day hourly sick is capped to the remaining daily target
-            // instead of the scope-based full/half credit.
-            if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                $targets = $this->dayTargets($employeeId, $aStart, $holidays);
-                $worked = $workedByDate[$aStart->format('Y-m-d')] ?? 0;
-                $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
-                $minutesByDay = [$aStart->format('Y-m-d') => $minutes];
-                $days = $targets['profile'] > 0 ? $minutes / $targets['profile'] : 0.0;
-            }
+                // #625: single-day hourly sick is capped to the remaining daily target
+                // instead of the scope-based full/half credit.
+                if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
+                    $targets = $this->dayTargets($employeeId, $aStart, $holidays);
+                    $worked = $workedByDate[$aStart->format('Y-m-d')] ?? 0;
+                    $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
+                    $minutesByDay = [$aStart->format('Y-m-d') => $minutes];
+                    $days = $targets['profile'] > 0 ? $minutes / $targets['profile'] : 0.0;
+                }
 
-            if (in_array($absence->getType(), $targetReductionTypes, true)) {
-                $targetReductionDays += $days;
-                $targetReductionMinutes += $minutes;
-            } elseif (in_array($absence->getType(), $overtimeConsumingTypes, true)) {
-                $compensatoryDays += $days;
-            } else {
-                $paidAbsenceDays += $days;
-                $paidAbsenceMinutes += $minutes;
-                $paidAbsenceByDay = $this->addDayCredits($paidAbsenceByDay, $minutesByDay);
-            }
+                if (in_array($absence->getType(), $targetReductionTypes, true)) {
+                    $targetReductionDays += $days;
+                    $targetReductionMinutes += $minutes;
+                } elseif (in_array($absence->getType(), $overtimeConsumingTypes, true)) {
+                    $compensatoryDays += $days;
+                } else {
+                    $paidAbsenceDays += $days;
+                    $paidAbsenceMinutes += $minutes;
+                    $paidAbsenceByDay = $this->addDayCredits($paidAbsenceByDay, $minutesByDay);
+                }
             }
         }
 
@@ -303,7 +303,9 @@ class OvertimeCalculationService {
                 if ($absence->isApproved()) {
                     $absenceStart = $absence->getStartDate() < $startDate ? $startDate : $absence->getStartDate();
                     $absenceEnd = $absence->getEndDate() > $monthEndDate ? $monthEndDate : $absence->getEndDate();
-                    $absenceDaysMonth += $this->workScheduleService->countWorkingDays($employeeId, $absenceStart, $absenceEnd, $holidays) * $absence->getScopeValue();
+                    foreach ($this->outsideResting($employee, $absenceStart, $absenceEnd) as [$segStart, $segEnd]) {
+                        $absenceDaysMonth += $this->workScheduleService->countWorkingDays($employeeId, $segStart, $segEnd, $holidays) * $absence->getScopeValue();
+                    }
                 }
             }
 
@@ -428,30 +430,30 @@ class OvertimeCalculationService {
                     $monthClipStart = $absenceStart < $startDate ? $startDate : $absenceStart;
                     $monthClipEnd = $absenceEnd > $monthEndDate ? $monthEndDate : $absenceEnd;
                     foreach ($this->outsideResting($employee, $monthClipStart, $monthClipEnd) as [$monthAbsenceStart, $monthAbsenceEnd]) {
-                    $daysInMonth = $this->workScheduleService->countWorkingDays($employeeId, $monthAbsenceStart, $monthAbsenceEnd, $holidays);
-                    $effectiveDays = $daysInMonth * $absenceScope;
+                        $daysInMonth = $this->workScheduleService->countWorkingDays($employeeId, $monthAbsenceStart, $monthAbsenceEnd, $holidays);
+                        $effectiveDays = $daysInMonth * $absenceScope;
 
-                    // Calculate absence minutes per day using actual schedule
-                    $absenceMinutes = $this->calculateAbsenceMinutes($employeeId, $monthAbsenceStart, $monthAbsenceEnd, $absenceScope, $holidays);
+                        // Calculate absence minutes per day using actual schedule
+                        $absenceMinutes = $this->calculateAbsenceMinutes($employeeId, $monthAbsenceStart, $monthAbsenceEnd, $absenceScope, $holidays);
 
-                    // #625: single-day hourly sick caps to the remaining daily target.
-                    if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                        $targets = $this->dayTargets($employeeId, $absenceStart, $holidays);
-                        $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
-                        $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
-                        $effectiveDays = $targets['profile'] > 0 ? $absenceMinutes / $targets['profile'] : 0.0;
-                    }
+                        // #625: single-day hourly sick caps to the remaining daily target.
+                        if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
+                            $targets = $this->dayTargets($employeeId, $absenceStart, $holidays);
+                            $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
+                            $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
+                            $effectiveDays = $targets['profile'] > 0 ? $absenceMinutes / $targets['profile'] : 0.0;
+                        }
 
-                    if (in_array($absence->getType(), $targetReductionTypes, true)) {
-                        $targetReductionDaysMonth += $effectiveDays;
-                        $targetReductionMinutesMonth += $absenceMinutes;
-                    } elseif (in_array($absence->getType(), $overtimeConsumingTypes, true)) {
-                        // FZA: counted as an absence day, but not credited to the Ist.
-                        $compensatoryDaysMonth += $effectiveDays;
-                    } else {
-                        $paidAbsenceDaysMonth += $effectiveDays;
-                        $paidAbsenceMinutesMonth += $absenceMinutes;
-                    }
+                        if (in_array($absence->getType(), $targetReductionTypes, true)) {
+                            $targetReductionDaysMonth += $effectiveDays;
+                            $targetReductionMinutesMonth += $absenceMinutes;
+                        } elseif (in_array($absence->getType(), $overtimeConsumingTypes, true)) {
+                            // FZA: counted as an absence day, but not credited to the Ist.
+                            $compensatoryDaysMonth += $effectiveDays;
+                        } else {
+                            $paidAbsenceDaysMonth += $effectiveDays;
+                            $paidAbsenceMinutesMonth += $absenceMinutes;
+                        }
                     }
                 }
 
@@ -460,32 +462,32 @@ class OvertimeCalculationService {
                     $actualClipStart = $absenceStart < $startDate ? $startDate : $absenceStart;
                     $actualClipEnd = $absenceEnd > $endDateForActual ? $endDateForActual : $absenceEnd;
                     foreach ($this->outsideResting($employee, $actualClipStart, $actualClipEnd) as [$actualAbsenceStart, $actualAbsenceEnd]) {
-                    $daysUntilToday = $this->workScheduleService->countWorkingDays($employeeId, $actualAbsenceStart, $actualAbsenceEnd, $holidays);
-                    $effectiveDaysUntilToday = $daysUntilToday * $absenceScope;
+                        $daysUntilToday = $this->workScheduleService->countWorkingDays($employeeId, $actualAbsenceStart, $actualAbsenceEnd, $holidays);
+                        $effectiveDaysUntilToday = $daysUntilToday * $absenceScope;
 
-                    $creditByDay = $this->absenceMinutesByDay($employeeId, $actualAbsenceStart, $actualAbsenceEnd, $absenceScope, $holidays);
-                    $absenceMinutesUntilToday = array_sum($creditByDay);
+                        $creditByDay = $this->absenceMinutesByDay($employeeId, $actualAbsenceStart, $actualAbsenceEnd, $absenceScope, $holidays);
+                        $absenceMinutesUntilToday = array_sum($creditByDay);
 
-                    // #625: single-day hourly sick caps to the remaining daily target.
-                    if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                        $targets = $this->dayTargets($employeeId, $absenceStart, $holidays);
-                        $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
-                        $absenceMinutesUntilToday = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
-                        $creditByDay = [$absenceStart->format('Y-m-d') => $absenceMinutesUntilToday];
-                        $effectiveDaysUntilToday = $targets['profile'] > 0 ? $absenceMinutesUntilToday / $targets['profile'] : 0.0;
-                    }
+                        // #625: single-day hourly sick caps to the remaining daily target.
+                        if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
+                            $targets = $this->dayTargets($employeeId, $absenceStart, $holidays);
+                            $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
+                            $absenceMinutesUntilToday = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
+                            $creditByDay = [$absenceStart->format('Y-m-d') => $absenceMinutesUntilToday];
+                            $effectiveDaysUntilToday = $targets['profile'] > 0 ? $absenceMinutesUntilToday / $targets['profile'] : 0.0;
+                        }
 
-                    if (in_array($absence->getType(), $targetReductionTypes, true)) {
-                        $targetReductionDaysUntilToday += $effectiveDaysUntilToday;
-                        $targetReductionMinutesUntilToday += $absenceMinutesUntilToday;
-                    } elseif (in_array($absence->getType(), $overtimeConsumingTypes, true)) {
-                        // FZA: not credited to the Ist -> overtime decreases by the daily target.
-                        $compensatoryDaysUntilToday += $effectiveDaysUntilToday;
-                    } else {
-                        $paidAbsenceDaysUntilToday += $effectiveDaysUntilToday;
-                        $paidAbsenceMinutesUntilToday += $absenceMinutesUntilToday;
-                        $paidAbsenceByDay = $this->addDayCredits($paidAbsenceByDay, $creditByDay);
-                    }
+                        if (in_array($absence->getType(), $targetReductionTypes, true)) {
+                            $targetReductionDaysUntilToday += $effectiveDaysUntilToday;
+                            $targetReductionMinutesUntilToday += $absenceMinutesUntilToday;
+                        } elseif (in_array($absence->getType(), $overtimeConsumingTypes, true)) {
+                            // FZA: not credited to the Ist -> overtime decreases by the daily target.
+                            $compensatoryDaysUntilToday += $effectiveDaysUntilToday;
+                        } else {
+                            $paidAbsenceDaysUntilToday += $effectiveDaysUntilToday;
+                            $paidAbsenceMinutesUntilToday += $absenceMinutesUntilToday;
+                            $paidAbsenceByDay = $this->addDayCredits($paidAbsenceByDay, $creditByDay);
+                        }
                     }
                 }
             }
@@ -632,8 +634,7 @@ class OvertimeCalculationService {
     }
 
     /**
-     * The parts of [start, end] outside the employee's resting spell. Resting
-     * wins over absences: days inside it neither credit nor reduce the target.
+     * Parts of [start, end] outside the resting spell, because resting wins over absences.
      *
      * @return list<array{0: DateTime, 1: DateTime}>
      */

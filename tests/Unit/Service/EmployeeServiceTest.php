@@ -207,8 +207,17 @@ class EmployeeServiceTest extends TestCase {
         $employee->setRestingUntil(null);
 
         $this->absenceMapper->expects($this->once())->method('findByEmployeeAndDateRange')
-            ->with(3, $this->anything(), $this->callback(fn (DateTime $d) => (int)$d->format('Y') >= 9999))
+            ->with(3, $this->anything(), $this->callback(fn (DateTime $d) => (int)$d->format('Y') >= (int)date('Y') + 49))
             ->willReturn([]);
+
+        $this->assertSame([], $this->service->getAbsencesInResting($employee));
+    }
+
+    public function testAbsencesInRestingSwallowsLookupFailures(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setRestingFrom(new DateTime('2026-06-10'));
+        $this->absenceMapper->method('findByEmployeeAndDateRange')->willThrowException(new \RuntimeException('db down'));
+        $this->logger->expects($this->once())->method('warning');
 
         $this->assertSame([], $this->service->getAbsencesInResting($employee));
     }

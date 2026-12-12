@@ -345,6 +345,37 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(17 * 480, $july['soll']);
     }
 
+    public function testFutureMonthAbsenceDaysExcludeRestingDays(): void {
+        $service = $this->service(self::fullTime(), new DateTime('2026-01-15'));
+        $stats = $service->getMonthlyStats(
+            $this->employee(self::RESTING_JUNE),
+            2026,
+            6,
+            [],
+            [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-24')],
+            [],
+        );
+
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame(5.0, (float)$stats['absenceDays']);
+    }
+
+    public function testPartTimeWithHolidayInThePartOutsideResting(): void {
+        // Mo bis Do je 8 h; Ruhend 10.06. bis 20.06.; Urlaub 18.06. bis 24.06.; Feiertag Mo 22.06.
+        $schedule = self::evenWeek('8.00');
+        $schedule->setFriHours('0.00');
+        $holidays = [$this->holiday('2026-06-22')];
+
+        $r = $this->june($schedule, [], [$this->absence(Absence::TYPE_VACATION, '2026-06-18', '2026-06-24')], $holidays, self::RESTING_JUNE);
+
+        // Do 18.06. liegt im Ruhend, Fr frei, Mo Feiertag: gutgeschrieben nur Di 23. und Mi 24.
+        $this->assertSame(['2026-06-23' => 480, '2026-06-24' => 480], $r['tage']);
+        $this->assertSame(960, $r['ist']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+        // Juni: 18 Mo-Do-Tage, minus Feiertag = 17, minus 6 Mo-Do-Tage im Ruhend = 11
+        $this->assertSame(11 * 480, $r['soll']);
+    }
+
     public function testHourlySickInsideRestingCreditsNothing(): void {
         $r = $this->june(self::fullTime(), [], [$this->hourlySick('2026-06-12', 240)], [], self::RESTING_JUNE);
 
