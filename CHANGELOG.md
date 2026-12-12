@@ -12,6 +12,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Projektzuschlag (#790, WerkPlus)**: Im Budget eines Projekts lässt sich ein Zuschlag in Prozent festlegen. Er erhöht die Euro-Beträge aller Buchungen auf dem Projekt und zählt damit auch gegen das Budget und die Benachrichtigungen bei 80 % und 100 %. Die Stunden bleiben unverändert. Die Budget-Auswertung und der CSV-Export nennen den Zuschlag. Ohne WerkPlus bleibt der gespeicherte Wert erhalten, wird aber nicht eingerechnet.
 
 ### Changed
+- Wartung: nc-app-tooling 1.31.0. Das Release liefert `vendor/` aus dem letzten Commit statt aus dem Arbeitsordner aus und prüft die Pakete vorher auf bekannte Sicherheitslücken. Die CI meldet, wenn `vendor/` nicht zu `composer.lock` passt.
 - Wartung: nc-app-tooling 1.30.0. `vendor/` wird mit `npm run vendor:build` (nc-vendor-build) gebaut, der Release prüft `vendor/` gegen `composer.lock`
 
 ### Fixed
