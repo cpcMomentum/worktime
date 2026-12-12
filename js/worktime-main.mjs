@@ -2970,8 +2970,8 @@ function Z(e) {
 			let e = [];
 			for (let r in n) Array.isArray(n[r]) ? e.push(...n[r]) : typeof n[r] == "string" && e.push(n[r]);
 			if (e.length > 0) {
-				let n = Error(e.join(". "));
-				throw n.userMessage = n.message, n;
+				let n = e.reduce((e, n, r) => r === 0 ? n : e + (/[.!?]$/.test(e) ? " " : ". ") + n, ""), r = Error(n);
+				throw r.userMessage = r.message, r;
 			}
 		}
 		let r = e.response.data, i = r?.error || r?.message || F("worktime", "Ein Fehler ist aufgetreten"), a = Error(i);
