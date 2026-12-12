@@ -1048,6 +1048,9 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektové přirážky jsou součástí WerkPlus a momentálně nejsou aktivní. Uložené hodnoty zůstávají zachovány.",
     "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
     "Projektzuschläge" : "Projektové přirážky",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
+    "Ausgezahlt" : "Vyplaceno",
+    "Endstand" : "Konečný stav",
+    "Jahr: {value}" : "Rok: {value}"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
