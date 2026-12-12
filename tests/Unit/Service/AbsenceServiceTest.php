@@ -2352,7 +2352,9 @@ class AbsenceServiceTest extends TestCase {
         $this->primeSickOverVacation([$vacation]);
 
         $this->auditLogService->expects($this->once())->method('log')
-            ->with('user1', 'cancel', 'absence', 50, $this->anything(), $this->anything());
+            ->with('user1', 'cancel', 'absence', 50, $this->anything(), $this->callback(
+                fn(array $new): bool => $new['causedBySickAbsenceId'] === 100 && $new['reason'] === 'Krankmeldung'
+            ));
 
         $this->sickOver($this->day(0), $this->day(2));
 
@@ -2600,9 +2602,43 @@ class AbsenceServiceTest extends TestCase {
         $this->db->expects($this->once())->method('beginTransaction');
         $this->db->expects($this->never())->method('commit');
         $this->db->expects($this->once())->method('rollBack');
+        $this->notificationService->expects($this->never())->method($this->anything());
 
         $this->expectException(\RuntimeException::class);
         $this->sickOver($this->day(2), $this->day(2));
+    }
+
+    public function testUpdateOfSickEntryIsRolledBackWhenTheVacationUpdateFails(): void {
+        $sick = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $this->day(8), $this->day(8));
+        $sick->setId(77);
+        $sick->setDays('1.00');
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->absenceMapper->method('find')->with(77)->willReturn($sick);
+        $this->failUpdateOf = 50;
+        $this->db->expects($this->once())->method('beginTransaction');
+        $this->db->expects($this->never())->method('commit');
+        $this->db->expects($this->once())->method('rollBack');
+        $this->notificationService->expects($this->never())->method($this->anything());
+
+        $this->expectException(\RuntimeException::class);
+        $this->service->update(77, Absence::TYPE_SICK, $this->day(2)->format('Y-m-d'), $this->day(2)->format('Y-m-d'), null, 'BY', 'user1');
+    }
+
+    public function testFailingRollbackIsLoggedAndTheOriginalExceptionIsRethrown(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->failUpdateOf = 50;
+        $this->db->method('rollBack')->willThrowException(new \LogicException('rollback broke'));
+        $this->logger->expects($this->once())->method('error')
+            ->with('Rollback failed', $this->callback(fn(array $c): bool => $c['exception']->getMessage() === 'rollback broke'));
+
+        try {
+            $this->sickOver($this->day(2), $this->day(2));
+            $this->fail('expected the original exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('db down', $e->getMessage());
+        }
     }
 
     public function testSuccessfulSplitCommitsOnce(): void {

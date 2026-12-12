@@ -30,6 +30,8 @@ class AbsenceService {
     public const PREVIEW_MAX_YEAR_SPAN = 2;
 
     /** #15 Stufe 2: Überhang-Behandlung wenn der Resturlaub die Betriebsferien nicht deckt. */
+    private const SICK_AUDIT_REASON = 'Krankmeldung';
+
     public const OVERAGE_SKIP = 'skip';
     public const OVERAGE_CLOSURE = 'closure';
     public const OVERAGE_COMPENSATORY = 'compensatory';
@@ -1585,7 +1587,11 @@ class AbsenceService {
             $this->db->commit();
             return $result;
         } catch (\Throwable $e) {
-            $this->db->rollBack();
+            try {
+                $this->db->rollBack();
+            } catch (\Throwable $rollbackError) {
+                $this->logger->error('Rollback failed', ['exception' => $rollbackError]);
+            }
             throw $e;
         }
     }
@@ -1596,7 +1602,7 @@ class AbsenceService {
             return;
         }
 
-        $reasonText = $auditReason !== null ? 'Krankmeldung: ' . $auditReason : 'Krankmeldung';
+        $reasonText = $auditReason !== null ? self::SICK_AUDIT_REASON . ': ' . $auditReason : self::SICK_AUDIT_REASON;
         $sickStart = $sick->getStartDate();
         $sickEnd = $sick->getEndDate();
         $sickStartDay = $sickStart->format('Y-m-d');
