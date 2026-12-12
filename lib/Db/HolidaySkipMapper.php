@@ -11,6 +11,7 @@ namespace OCA\WorkTime\Db;
 
 use DateTime;
 use OCP\AppFramework\Db\QBMapper;
+use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -65,7 +66,13 @@ class HolidaySkipMapper extends QBMapper {
         $skip->setDate($date);
         $skip->setFederalState($federalState);
         $skip->setYear((int)$date->format('Y'));
-        $this->insert($skip);
+        try {
+            $this->insert($skip);
+        } catch (DbException $e) {
+            if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+                throw $e;
+            }
+        }
     }
 
     public function forget(DateTime $date, string $federalState): void {

@@ -287,11 +287,10 @@ class SettingsController extends BaseController {
     }
 
     /**
-     * Re-applies the special days whenever one is saved, so saving again also repairs a failed run.
-     * A changed value additionally overrides edited holidays on its day.
+     * Saving again repairs a failed run; only a changed value overrides edited holidays.
      *
      * @param list<string> $keys
-     * @param array<string, string> $before normalized values before the save
+     * @param array<string, string> $before
      */
     private function applySpecialDayChanges(array $keys, array $before): ?JSONResponse {
         $touched = array_values(array_intersect(self::SPECIAL_DAY_SETTINGS, $keys));

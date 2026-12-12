@@ -16,6 +16,7 @@ use OCP\DB\Types;
 use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 use OCP\Server;
+use Psr\Log\LoggerInterface;
 
 /** Remembers edited and deleted automatic holidays; adds the Berlin one-off holidays to generated years. */
 class Version000043Date20261212000000 extends SimpleMigrationStep {
@@ -49,9 +50,23 @@ class Version000043Date20261212000000 extends SimpleMigrationStep {
 	}
 
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options): void {
-		$added = Server::get(HolidayService::class)->addOneOffHolidaysToGeneratedYears();
+		try {
+			$added = $this->holidayService()->addOneOffHolidaysToGeneratedYears();
+		} catch (\Throwable $e) {
+			$this->logger()->error('Adding one-off holidays failed', ['exception' => $e]);
+			$output->warning('Adding one-off holidays failed: ' . $e->getMessage());
+			return;
+		}
 		if ($added > 0) {
 			$output->info('Added ' . $added . ' one-off holidays');
 		}
+	}
+
+	protected function holidayService(): HolidayService {
+		return Server::get(HolidayService::class);
+	}
+
+	protected function logger(): LoggerInterface {
+		return Server::get(LoggerInterface::class);
 	}
 }

@@ -147,10 +147,7 @@ class HolidayService {
     }
 
     /**
-     * Generate all holidays for a year and federal state.
-     *
      * Own changes (edited and deleted automatic holidays) are kept unless $reset is set.
-     * Manual holidays always stay.
      *
      * @return Holiday[]
      */
@@ -215,7 +212,6 @@ class HolidayService {
             $add(...$easterBased(60, 'Fronleichnam'));
         }
 
-        // Special days (Christmas Eve, New Year's Eve) - #569
         foreach (self::SPECIAL_DAYS as [$month, $day, $name, $settingKey]) {
             $scope = $this->specialDayScope($settingKey);
             if ($scope > 0.0) {
@@ -236,12 +232,7 @@ class HolidayService {
         return $holidays;
     }
 
-    /**
-     * One-off holidays (e.g. Berlin 08.05.2020 and 08.05.2025) for years that were generated before they existed.
-     * Only years with automatic holidays are touched; deleted ones stay deleted and existing dates are left alone.
-     *
-     * @return int number of holidays added
-     */
+    /** Adds one-off holidays to years generated before they existed. */
     public function addOneOffHolidaysToGeneratedYears(): int {
         $added = 0;
         foreach (self::ONE_OFF_HOLIDAYS as [$state, $year, $month, $day, $name]) {
@@ -259,11 +250,9 @@ class HolidayService {
     }
 
     /**
-     * Re-apply the special-day settings (Christmas Eve, New Year's Eve, Bavarian Assumption Day) from $from on;
-     * earlier dates keep their scope. A setting listed in $changedKeys also overrides an edited holiday on its
-     * day; for the others only automatic rows are re-applied.
+     * A key in $changedKeys also overrides an edited holiday on its day; others only re-apply auto rows.
      *
-     * @param list<string> $changedKeys setting keys whose value changed
+     * @param list<string> $changedKeys
      */
     public function refreshSpecialDays(DateTime $from, array $changedKeys = []): void {
         $from = (clone $from)->setTime(0, 0);
@@ -531,12 +520,12 @@ class HolidayService {
         $holiday = $this->holidayMapper->find($id);
         $oldData = $holiday->jsonSerialize();
 
-        $this->holidayMapper->delete($holiday);
-
         $autoDate = $holiday->getIsManual() ? $holiday->getAutoOriginDate() : $holiday->getDate();
         if ($autoDate !== null) {
             $this->skipMapper->remember($autoDate, $holiday->getFederalState());
         }
+
+        $this->holidayMapper->delete($holiday);
 
         $this->auditLogService->logDelete($currentUserId, 'holiday', $id, $oldData);
     }

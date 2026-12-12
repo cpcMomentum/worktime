@@ -216,11 +216,7 @@ class HolidayMapper extends QBMapper {
         return $pairs;
     }
 
-    /**
-     * Original dates of edited automatic holidays whose original date lies in $year.
-     *
-     * @return list<string> dates as Y-m-d
-     */
+    /** @return list<string> Y-m-d */
     public function findOriginDatesByYearAndState(int $year, string $federalState): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('auto_origin_date')
@@ -253,9 +249,7 @@ class HolidayMapper extends QBMapper {
         return (int)$count > 0;
     }
 
-    /**
-     * Delete the edited automatic holidays (own changes) whose original date lies in $year.
-     */
+    /** Deletes edited automatic holidays whose original date lies in $year. */
     public function deleteEditedByYearAndState(int $year, string $federalState): int {
         $qb = $this->db->getQueryBuilder();
         $qb->delete($this->getTableName())
@@ -266,11 +260,7 @@ class HolidayMapper extends QBMapper {
         return $qb->executeStatement();
     }
 
-    /**
-     * Swap the auto-generated holiday on a date for $replacement (null = none) in one transaction.
-     * A manual holiday on that date wins and stays. With $overrideOwn, an automatic holiday the admin
-     * edited (it remembers this date as its origin) is replaced as well.
-     */
+    /** A manual holiday on the date wins; $overrideOwn also replaces an edited one that originated there. */
     public function replaceAutoOnDate(DateTime $date, string $federalState, ?Holiday $replacement, bool $overrideOwn = false): void {
         $this->db->beginTransaction();
         try {

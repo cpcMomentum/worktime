@@ -17,9 +17,6 @@ use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * Runs the service against in-memory mappers so edits, deletions and regeneration interact like in the database.
- */
 class HolidayServiceOwnChangesTest extends TestCase {
 
     private HolidayService $service;
@@ -197,10 +194,6 @@ class HolidayServiceOwnChangesTest extends TestCase {
         return count(array_filter($this->dates($state), static fn (string $d): bool => $d === $day));
     }
 
-    // ---------------------------------------------------------------------
-    // Edited and deleted automatic holidays survive "Neu erstellen"
-    // ---------------------------------------------------------------------
-
     public function testEditedAutoHolidayKeepsItsChangeAfterRegenerate(): void {
         $this->service->generateHolidays(2026, 'BW');
         $karfreitag = $this->rowOn('2026-04-03', 'BW');
@@ -288,6 +281,48 @@ class HolidayServiceOwnChangesTest extends TestCase {
         $this->assertSame(0, $this->rowCount('2026-10-05', 'BW'));
     }
 
+    public function testDeletionIsRememberedBeforeTheRowIsRemoved(): void {
+        $order = [];
+        $holidays = $this->createMock(HolidayMapper::class);
+        $holidays->method('find')->willReturn($this->autoHoliday());
+        $holidays->method('delete')->willReturnCallback(function (Holiday $h) use (&$order): Holiday {
+            $order[] = 'delete';
+            return $h;
+        });
+        $skips = $this->createMock(HolidaySkipMapper::class);
+        $skips->method('remember')->willReturnCallback(function () use (&$order): void {
+            $order[] = 'remember';
+        });
+        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips);
+
+        $service->delete(1, 'admin');
+
+        $this->assertSame(['remember', 'delete'], $order);
+    }
+
+    public function testFailedRememberLeavesTheRowInPlace(): void {
+        $holidays = $this->createMock(HolidayMapper::class);
+        $holidays->method('find')->willReturn($this->autoHoliday());
+        $holidays->expects($this->never())->method('delete');
+        $skips = $this->createMock(HolidaySkipMapper::class);
+        $skips->method('remember')->willThrowException(new \RuntimeException('db down'));
+        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips);
+
+        $this->expectException(\RuntimeException::class);
+        $service->delete(1, 'admin');
+    }
+
+    private function autoHoliday(): Holiday {
+        $h = new Holiday();
+        $h->setId(1);
+        $h->setDate(new DateTime('2026-01-06'));
+        $h->setName('Heilige Drei Könige');
+        $h->setFederalState('BW');
+        $h->setYear(2026);
+        $h->setIsManual(false);
+        return $h;
+    }
+
     public function testDeletingAManualHolidayRemembersNothing(): void {
         $manual = $this->service->createManual('2026-06-17', 'Betriebsfest', ['BW'], 1.0, 'admin')[0];
         $this->service->delete($manual->getId(), 'admin');
@@ -302,10 +337,6 @@ class HolidayServiceOwnChangesTest extends TestCase {
 
         $this->assertSame(1, $this->rowCount('2026-06-17', 'BW'));
     }
-
-    // ---------------------------------------------------------------------
-    // Reset to the automatic state
-    // ---------------------------------------------------------------------
 
     public function testResetRestoresTheAutomaticState(): void {
         $this->service->generateHolidays(2026, 'BW');
@@ -335,10 +366,6 @@ class HolidayServiceOwnChangesTest extends TestCase {
 
         $this->assertSame(0, $this->rowCount('2027-01-06', 'BW'));
     }
-
-    // ---------------------------------------------------------------------
-    // Special days: changed value overrides edited rows, plain save does not
-    // ---------------------------------------------------------------------
 
     private function editChristmasEve(): void {
         $this->service->generateHolidays(2099, 'BW');
@@ -415,10 +442,6 @@ class HolidayServiceOwnChangesTest extends TestCase {
         $this->assertSame(1, $this->rowCount('2099-12-23', 'BW'));
     }
 
-    // ---------------------------------------------------------------------
-    // Bavaria: Mariä Himmelfahrt switch
-    // ---------------------------------------------------------------------
-
     public function testBavariaHasAssumptionDayByDefault(): void {
         $this->service->generateHolidays(2026, 'BY');
 
@@ -474,10 +497,6 @@ class HolidayServiceOwnChangesTest extends TestCase {
 
         $this->assertSame(1, $this->rowCount('2099-08-15', 'SL'));
     }
-
-    // ---------------------------------------------------------------------
-    // Berlin one-off holidays
-    // ---------------------------------------------------------------------
 
     /** @return array<string, array{int, string, bool}> */
     public static function oneOffProvider(): array {

@@ -72,7 +72,7 @@ class CompanySetting extends Entity implements JsonSerializable {
         // ('1' = half, '0' = none), so existing instances need no migration.
         self::KEY_CHRISTMAS_EVE_HALF_DAY => 'half',
         self::KEY_NEW_YEARS_EVE_HALF_DAY => 'half',
-        // '1' = Mariä Himmelfahrt gilt in Bayern, '0' = nicht (nur Gemeinden mit überwiegend katholischer Bevölkerung)
+        // '1' = Assumption Day applies in Bavaria, '0' = it does not
         self::KEY_BAVARIA_ASSUMPTION_DAY => '1',
         // Teiltages-Absenzen: standardmaessig aus, bis der Admin sie freischaltet.
         self::KEY_HOURLY_SICK_ENABLED => '0',
