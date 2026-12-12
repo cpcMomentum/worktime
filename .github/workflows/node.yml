@@ -38,6 +38,9 @@ jobs:
       - name: Notification-Vertraege
         run: npx nc-notification-check
 
+      - name: vendor passt zu composer.lock
+        run: npx nc-vendor-check
+
       - name: ESLint
         run: npm run lint
 
