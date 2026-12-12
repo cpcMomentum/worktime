@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c178ee43cda45288d0cc6f3698887da9",
+    "content-hash": "8b44102071dbaf7261add9218acec788",
     "packages": [
         {
             "name": "tecnickcom/tcpdf",
@@ -2986,5 +2986,5 @@
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
