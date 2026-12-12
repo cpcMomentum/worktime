@@ -291,48 +291,6 @@ class TimeEntryServiceTest extends TestCase {
         ];
     }
 
-    /**
-     * @dataProvider breakValidationProvider
-     */
-    public function testValidateBreak(int $grossMinutes, int $breakMinutes, bool $expectedValid): void {
-        $result = $this->service->validateBreak($grossMinutes, $breakMinutes);
-
-        $this->assertEquals(
-            $expectedValid,
-            $result,
-            "Break validation for {$grossMinutes}min gross with {$breakMinutes}min break should be " . ($expectedValid ? 'valid' : 'invalid')
-        );
-    }
-
-    public static function breakValidationProvider(): array {
-        return [
-            // ≤6h - any break is valid
-            [360, 0, true],   // 6h, 0min break
-            [360, 30, true],  // 6h, 30min break
-            [300, 0, true],   // 5h, 0min break
-
-            // >6h gross, up to 9h + 30min = 570 -> need 30min break (#403)
-            [361, 0, false],  // 6h 1min, 0min break
-            [361, 29, false], // 6h 1min, 29min break
-            [361, 30, true],  // 6h 1min, 30min break
-            [480, 30, true],  // 8h, 30min break
-            [540, 30, true],  // 9h, 30min break
-            [541, 30, true],  // 9h 1min, 30min -> valid (Arbeitszeit 8h31 ≤ 9h) #403
-            [541, 44, true],  // 9h 1min, 44min -> valid #403
-            [541, 29, false], // 9h 1min, 29min -> invalid (unter 30) #403
-            [570, 30, true],  // 9h30 gross = obere Grenze -> 30 genügt #403
-            [570, 0, false],  // 9h30 gross, 0min -> invalid
-
-            // >9.5h gross (>570) -> need 45min break (#403)
-            [571, 30, false], // 9h31 gross, 30min -> invalid (need 45)
-            [571, 44, false], // 9h31 gross, 44min -> invalid
-            [571, 45, true],  // 9h31 gross, 45min -> valid
-            [600, 45, true],  // 10h, 45min break
-            [600, 60, true],  // 10h, 60min break
-            [600, 30, false], // 10h, 30min -> invalid
-        ];
-    }
-
     public function testInvalidTimeFormat(): void {
         // Test that invalid time formats return 0 for break suggestion
         $result = $this->service->suggestBreak('invalid', 'format');
@@ -1446,6 +1404,47 @@ class TimeEntryServiceTest extends TestCase {
 
     public static function nonBlockingLevelProvider(): array {
         return [['warning'], ['off']];
+    }
+
+    // A day that already violates the limits must never be locked
+
+    private function prepareViolatingDay(string $start = '06:00', string $end = '17:00', int $break = 0): TimeEntry {
+        $this->setLevel('block');
+        $own = $this->ownEntry($start, $end, $break);
+        $this->prepareUpdate($own);
+        return $own;
+    }
+
+    public function testUpdateUnderBlockAllowsShorteningAViolatingDay(): void {
+        $this->prepareViolatingDay();
+        $result = $this->service->update(7, $this->d(6), '06:00', '16:30', 0);
+        $this->assertSame(630, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockAllowsAddingBreakToAViolatingDay(): void {
+        $this->prepareViolatingDay();
+        $result = $this->service->update(7, $this->d(6), '06:00', '17:00', 30);
+        $this->assertSame(630, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockRejectsExtendingAViolatingDay(): void {
+        $this->prepareViolatingDay();
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '06:00', '17:30', 0);
+    }
+
+    public function testUpdateUnderBlockRejectsLoweringTheBreakOnAViolatingDay(): void {
+        $this->prepareViolatingDay('06:00', '17:00', 30);
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '06:00', '17:00', 10);
+    }
+
+    public function testCreateUnderBlockRejectsNewEntryOnAViolatingDay(): void {
+        $this->setLevel('block');
+        $this->prepareCreate([], [$this->entryOn(9, $this->d(6), '06:00', '17:00')]);
+
+        $this->expectException(ValidationException::class);
+        $this->service->create(1, $this->d(6), '18:00', '18:30', 0);
     }
 
     public function testApproveAndRejectAreNeverBlocked(): void {
