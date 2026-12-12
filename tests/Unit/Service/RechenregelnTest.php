@@ -121,6 +121,26 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(['2026-06-03' => 480, '2026-06-05' => 480, '2026-06-08' => 480], $r['tage']);
     }
 
+    // Krank im Urlaub: der geteilte Urlaub und die Krankmeldung gutschreiben jeden Tag genau einmal.
+    public function testVacationSplitAroundSickCreditsEveryDayOnce(): void {
+        $r = $this->june(
+            self::fullTime(),
+            [],
+            [
+                $this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-09'),
+                $this->absence(Absence::TYPE_SICK, '2026-06-10', '2026-06-11'),
+                $this->absence(Absence::TYPE_VACATION, '2026-06-12', '2026-06-12'),
+            ],
+        );
+
+        $this->assertSame(5 * self::FULL_TIME_DAY, $r['ist']);
+        $this->assertSame(self::FULL_TIME_MONTH, $r['soll']);
+        $this->assertSame(
+            ['2026-06-08' => 480, '2026-06-09' => 480, '2026-06-10' => 480, '2026-06-11' => 480, '2026-06-12' => 480],
+            $r['tage']
+        );
+    }
+
     public function testHalfDayVacationCreditsHalfTheDayValue(): void {
         $r = $this->june(
             self::fullTime(),

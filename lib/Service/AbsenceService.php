@@ -20,6 +20,7 @@ use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\HolidayMapper;
 use OCA\WorkTime\Notification\NotificationService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 
@@ -53,6 +54,7 @@ class AbsenceService {
         private YearlyCarryoverService $carryoverService,
         private CompanySettingsService $companySettingsService,
         private ActivePunchMapper $activePunchMapper,
+        private IDBConnection $db,
         private UserTimeZone $dateTimeZone,
         private LoggerInterface $logger,
         private IL10N $l,
@@ -272,21 +274,24 @@ class AbsenceService {
             $absence->setStatus(Absence::STATUS_PENDING);
         }
 
-        $absence = $this->absenceMapper->insert($absence);
-
-        // Audit log (record the HR correction reason when present)
         $auditReason = $this->timeEntryService->auditReason($effectiveReason, $allowLockedOverride, $reason);
-        if ($currentUserId) {
-            $newValues = $absence->jsonSerialize();
-            if ($auditReason !== null) {
-                $newValues['reason'] = $auditReason;
-            }
-            $this->auditLogService->logCreate($currentUserId, 'absence', $absence->getId(), $newValues);
-        }
+        $absence = $this->inTransaction(function () use ($absence, $type, $federalState, $currentUserId, $auditReason): Absence {
+            $absence = $this->absenceMapper->insert($absence);
 
-        if ($type === Absence::TYPE_SICK) {
-            $this->splitVacationsAroundSick($absence, $federalState, $currentUserId, $auditReason);
-        }
+            if ($currentUserId) {
+                $newValues = $absence->jsonSerialize();
+                if ($auditReason !== null) {
+                    $newValues['reason'] = $auditReason;
+                }
+                $this->auditLogService->logCreate($currentUserId, 'absence', $absence->getId(), $newValues);
+            }
+
+            if ($type === Absence::TYPE_SICK) {
+                $this->splitVacationsAroundSick($absence, $federalState, $currentUserId, $auditReason);
+            }
+
+            return $absence;
+        });
 
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
@@ -780,21 +785,24 @@ class AbsenceService {
             $absence->setApprovedAt(null);
         }
 
-        $absence = $this->absenceMapper->update($absence);
-
-        // Audit log (record the HR correction reason when present)
         $auditReason = $this->timeEntryService->auditReason($effectiveReason, $allowLockedOverride, $reason);
-        if ($currentUserId) {
-            $newValues = $absence->jsonSerialize();
-            if ($auditReason !== null) {
-                $newValues['reason'] = $auditReason;
-            }
-            $this->auditLogService->logUpdate($currentUserId, 'absence', $absence->getId(), $oldValues, $newValues);
-        }
+        $absence = $this->inTransaction(function () use ($absence, $type, $federalState, $currentUserId, $auditReason, $oldValues): Absence {
+            $absence = $this->absenceMapper->update($absence);
 
-        if ($type === Absence::TYPE_SICK) {
-            $this->splitVacationsAroundSick($absence, $federalState, $currentUserId, $auditReason);
-        }
+            if ($currentUserId) {
+                $newValues = $absence->jsonSerialize();
+                if ($auditReason !== null) {
+                    $newValues['reason'] = $auditReason;
+                }
+                $this->auditLogService->logUpdate($currentUserId, 'absence', $absence->getId(), $oldValues, $newValues);
+            }
+
+            if ($type === Absence::TYPE_SICK) {
+                $this->splitVacationsAroundSick($absence, $federalState, $currentUserId, $auditReason);
+            }
+
+            return $absence;
+        });
 
         // HR correction in a closed month: reopen the affected time-entry months.
         if ($effectiveReason !== null) {
@@ -1570,13 +1578,25 @@ class AbsenceService {
             && in_array($absence->getType(), [Absence::TYPE_VACATION, Absence::TYPE_COMPANY_CLOSURE], true);
     }
 
-    /**
-     * Take the sick days out of approved vacation (§ 9 BUrlG): the vacation keeps
-     * its before/after parts with freshly calculated days; a fully covered one is
-     * cancelled. The tail is written first, so a failure in between leaves an
-     * overlap instead of losing vacation days.
-     */
+    private function inTransaction(callable $work): mixed {
+        $this->db->beginTransaction();
+        try {
+            $result = $work();
+            $this->db->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    // The tail is written before the head so a failure can only leave an overlap, never lose days.
     private function splitVacationsAroundSick(Absence $sick, string $federalState, string $currentUserId, ?string $auditReason): void {
+        if ($sick->getAbsenceMinutes() !== null) {
+            return;
+        }
+
+        $reasonText = $auditReason !== null ? 'Krankmeldung: ' . $auditReason : 'Krankmeldung';
         $sickStart = $sick->getStartDate();
         $sickEnd = $sick->getEndDate();
         $sickStartDay = $sickStart->format('Y-m-d');
@@ -1612,9 +1632,8 @@ class AbsenceService {
                 $vacation = $this->absenceMapper->update($vacation);
                 if ($currentUserId) {
                     $values = $vacation->jsonSerialize();
-                    if ($auditReason !== null) {
-                        $values['reason'] = $auditReason;
-                    }
+                    $values['reason'] = $reasonText;
+                    $values['causedBySickAbsenceId'] = $sick->getId();
                     $this->auditLogService->log($currentUserId, 'cancel', 'absence', $vacation->getId(), $oldValues, $values);
                 }
                 continue;
@@ -1641,9 +1660,8 @@ class AbsenceService {
                 $tail = $this->absenceMapper->insert($tail);
                 if ($currentUserId) {
                     $values = $tail->jsonSerialize();
-                    if ($auditReason !== null) {
-                        $values['reason'] = $auditReason;
-                    }
+                    $values['reason'] = $reasonText;
+                    $values['causedBySickAbsenceId'] = $sick->getId();
                     $this->auditLogService->logCreate($currentUserId, 'absence', $tail->getId(), $values);
                 }
             }
@@ -1655,9 +1673,8 @@ class AbsenceService {
             $vacation = $this->absenceMapper->update($vacation);
             if ($currentUserId) {
                 $values = $vacation->jsonSerialize();
-                if ($auditReason !== null) {
-                    $values['reason'] = $auditReason;
-                }
+                $values['reason'] = $reasonText;
+                $values['causedBySickAbsenceId'] = $sick->getId();
                 $this->auditLogService->logUpdate($currentUserId, 'absence', $vacation->getId(), $oldValues, $values);
             }
         }

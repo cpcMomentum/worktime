@@ -29,6 +29,7 @@ use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
 use OCA\WorkTime\Service\UserTimeZone;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -56,6 +57,7 @@ class AbsenceServiceTest extends TestCase {
     private YearlyCarryoverService $carryoverService;
     private CompanySettingsService $companySettingsService;
     private ActivePunchMapper $activePunchMapper;
+    private IDBConnection $db;
     /** @var array<int,int> Per-year override for getVacationDaysForYear (#501). */
     private array $scheduleEntitlementByYear = [];
     private LoggerInterface $logger;
@@ -109,6 +111,7 @@ class AbsenceServiceTest extends TestCase {
 
         $this->companySettingsService = $this->createMock(CompanySettingsService::class);
         $this->activePunchMapper = $this->createMock(ActivePunchMapper::class);
+        $this->db = $this->createMock(IDBConnection::class);
         $dateTimeZone = $this->createMock(UserTimeZone::class);
         // Europe/Berlin (UTC+1/2), NOT UTC: a UTC mock hides the #665 timezone bug
         // where local midnight lands before UTC midnight and drops the conflict.
@@ -126,6 +129,7 @@ class AbsenceServiceTest extends TestCase {
             $this->carryoverService,
             $this->companySettingsService,
             $this->activePunchMapper,
+            $this->db,
             $dateTimeZone,
             $this->logger,
             $this->l
@@ -2215,6 +2219,8 @@ class AbsenceServiceTest extends TestCase {
     private array $inserted = [];
     /** @var Absence[] */
     private array $updated = [];
+    private ?string $holidayDay = null;
+    private ?int $failUpdateOf = null;
 
     private function monday(): DateTime {
         $year = (int)(new DateTime())->format('Y');
@@ -2228,6 +2234,8 @@ class AbsenceServiceTest extends TestCase {
     private function primeSickOverVacation(array $overlapping): void {
         $this->inserted = [];
         $this->updated = [];
+        $this->holidayDay = null;
+        $this->failUpdateOf = null;
         $employee = $this->expectActiveEmployee();
         $employee->setFederalState('BY');
         $this->absenceMapper->method('findOverlapping')->willReturn($overlapping);
@@ -2236,10 +2244,10 @@ class AbsenceServiceTest extends TestCase {
         $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
-            static function (int $empId, DateTime $start, DateTime $end): float {
+            function (int $empId, DateTime $start, DateTime $end): float {
                 $count = 0.0;
                 for ($d = clone $start; $d <= $end; $d->modify('+1 day')) {
-                    if ((int)$d->format('N') < 6) {
+                    if ((int)$d->format('N') < 6 && $d->format('Y-m-d') !== $this->holidayDay) {
                         $count++;
                     }
                 }
@@ -2252,6 +2260,9 @@ class AbsenceServiceTest extends TestCase {
             return $a;
         });
         $this->absenceMapper->method('update')->willReturnCallback(function (Absence $a): Absence {
+            if ($this->failUpdateOf !== null && $a->getId() === $this->failUpdateOf) {
+                throw new \RuntimeException('db down');
+            }
             $this->updated[] = clone $a;
             return $a;
         });
@@ -2304,8 +2315,9 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame('Sommer', $second->getNote());
         $this->assertNotNull($second->getApprovedAt());
 
-        // 10 Tage vorher, jetzt 2 + 5 = 7: drei Tage zurueck auf dem Konto
-        $this->assertSame(10.0, (float)$first->getDays() + (float)$second->getDays() + 3.0);
+        // 10 Arbeitstage vorher, jetzt 2 + 5 = 7 gespeichert: drei Tage zurueck auf dem Konto
+        $stored = (float)$first->getDays() + (float)$second->getDays();
+        $this->assertSame(10.0 - 3.0, $stored);
     }
 
     public function testSickAtStartOfApprovedVacationKeepsOnlyTheTail(): void {
@@ -2478,7 +2490,7 @@ class AbsenceServiceTest extends TestCase {
 
         $this->auditLogService->expects($this->once())->method('logUpdate')
             ->with('hr', 'absence', 50, $this->anything(), $this->callback(
-                fn(array $new): bool => ($new['reason'] ?? null) === 'Krankmeldung nachgereicht'
+                fn(array $new): bool => ($new['reason'] ?? null) === 'Krankmeldung: Krankmeldung nachgereicht'
             ));
 
         $this->service->create(
@@ -2564,5 +2576,167 @@ class AbsenceServiceTest extends TestCase {
         $employee->setFederalState('BY');
         $employee->setVacationDays($days);
         return $employee;
+    }
+
+    public function testSickMovedAwayLeavesTheVacationAsSplit(): void {
+        $sick = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $this->day(2), $this->day(2));
+        $sick->setId(77);
+        $sick->setDays('1.00');
+        $head = $this->approvedVacation($this->day(0), $this->day(1), '2.00');
+        $this->primeSickOverVacation([]);
+        $this->absenceMapper->method('find')->with(77)->willReturn($sick);
+
+        $this->service->update(77, Absence::TYPE_SICK, $this->day(8)->format('Y-m-d'), $this->day(8)->format('Y-m-d'), null, 'BY', 'user1');
+
+        $this->assertCount(1, $this->updated, 'only the sick entry changes, the vacation is not restored');
+        $this->assertSame(Absence::TYPE_SICK, $this->updated[0]->getType());
+        $this->assertSame('2.00', $head->getDays());
+    }
+
+    public function testSplitIsRolledBackWhenTheHeadUpdateFails(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->failUpdateOf = 50;
+        $this->db->expects($this->once())->method('beginTransaction');
+        $this->db->expects($this->never())->method('commit');
+        $this->db->expects($this->once())->method('rollBack');
+
+        $this->expectException(\RuntimeException::class);
+        $this->sickOver($this->day(2), $this->day(2));
+    }
+
+    public function testSuccessfulSplitCommitsOnce(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->db->expects($this->once())->method('beginTransaction');
+        $this->db->expects($this->once())->method('commit');
+        $this->db->expects($this->never())->method('rollBack');
+
+        $this->sickOver($this->day(2), $this->day(2));
+    }
+
+    public function testEverySplitAuditRowCarriesTheCausingSickEntry(): void {
+        $closure = $this->approvedVacation($this->day(0), $this->day(4), '5.00', Absence::TYPE_COMPANY_CLOSURE);
+        $closure->setIsCentral(1);
+        $closure->setCentralGroup('grp-1');
+        $this->primeSickOverVacation([$closure]);
+
+        $marked = fn(array $v): bool => $v['causedBySickAbsenceId'] === 100 && $v['reason'] === 'Krankmeldung';
+        $this->auditLogService->expects($this->exactly(2))->method('logCreate')->willReturnCallback(
+            function (string $u, string $e, int $id, array $values): \OCA\WorkTime\Db\AuditLog {
+                if ($id === 101) {
+                    $this->assertSame(Absence::TYPE_COMPANY_CLOSURE, $values['type']);
+                    $this->assertSame(100, $values['causedBySickAbsenceId']);
+                    $this->assertSame('Krankmeldung', $values['reason']);
+                }
+                return new \OCA\WorkTime\Db\AuditLog();
+            }
+        );
+        $this->auditLogService->expects($this->once())->method('logUpdate')
+            ->with('user1', 'absence', 50, $this->anything(), $this->callback($marked));
+
+        $this->sickOver($this->day(2), $this->day(2));
+    }
+
+    public function testPreservedHourlySickDoesNotSplitVacation(): void {
+        $sick = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $this->day(2), $this->day(2));
+        $sick->setId(77);
+        $sick->setDays('0.50');
+        $sick->setAbsenceMinutes(240);
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->companySettingsService->method('isHourlySickEnabled')->willReturn(false);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(480);
+        $this->absenceMapper->method('find')->with(77)->willReturn($sick);
+
+        $this->service->update(77, Absence::TYPE_SICK, $this->day(2)->format('Y-m-d'), $this->day(2)->format('Y-m-d'), 'x', 'BY', 'user1');
+
+        $this->assertCount(1, $this->updated, 'only the sick entry, the vacation stays untouched');
+        $this->assertSame([], $this->inserted);
+    }
+
+    public function testOneSickEntrySplitsTwoVacations(): void {
+        $first = $this->approvedVacation($this->day(0), $this->day(2), '3.00');
+        $second = $this->approvedVacation($this->day(4), $this->day(8), '3.00');
+        $second->setId(51);
+        $this->primeSickOverVacation([$first, $second]);
+
+        $this->sickOver($this->day(2), $this->day(4));
+
+        $byId = [];
+        foreach ($this->updated as $u) {
+            $byId[$u->getId()] = $u;
+        }
+        $this->assertSame($this->day(1)->format('Y-m-d'), $byId[50]->getEndDate()->format('Y-m-d'));
+        $this->assertSame(2.0, (float)$byId[50]->getDays());
+        $this->assertSame($this->day(5)->format('Y-m-d'), $byId[51]->getStartDate()->format('Y-m-d'));
+        $this->assertSame(2.0, (float)$byId[51]->getDays());
+    }
+
+    public function testOneSickEntrySplitsVacationAndCompanyClosure(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(2), '3.00');
+        $closure = $this->approvedVacation($this->day(3), $this->day(6), '2.00', Absence::TYPE_COMPANY_CLOSURE);
+        $closure->setId(51);
+        $this->primeSickOverVacation([$vacation, $closure]);
+
+        $this->sickOver($this->day(2), $this->day(3));
+
+        $types = array_map(fn(Absence $a) => $a->getType() . ':' . $a->getStatus(), $this->updated);
+        $this->assertSame(['vacation:approved', 'company_closure:approved'], $types);
+        $this->assertSame(2.0, (float)$this->updated[0]->getDays());
+        $this->assertSame(1.0, (float)$this->updated[1]->getDays());
+    }
+
+    public function testVacationSpanningNewYearIsSplitAtTheBoundary(): void {
+        $year = (int)(new DateTime())->format('Y');
+        // Urlaub 29.12. bis 09.01. mit Krankheit 01.01.: beide Jahre behalten ihren Rest
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime("$year-12-29"), new DateTime(($year + 1) . '-01-09'));
+        $vacation->setId(50);
+        $vacation->setDays('8.00');
+        $vacation->setScopeValue(1.0);
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->service->create(1, Absence::TYPE_SICK, ($year + 1) . '-01-01', ($year + 1) . '-01-01', null, 'BY', 'user1');
+
+        $head = $this->updated[0];
+        $tail = $this->inserted[1];
+        $this->assertSame("$year-12-31", $head->getEndDate()->format('Y-m-d'));
+        $this->assertSame(($year + 1) . '-01-02', $tail->getStartDate()->format('Y-m-d'));
+        $this->assertSame(
+            (float)$head->getDays(),
+            $this->service->vacationDaysInYear($head, $year, 'BY')
+        );
+        $this->assertSame(0.0, $this->service->vacationDaysInYear($head, $year + 1, 'BY'));
+        $this->assertSame(
+            (float)$tail->getDays(),
+            $this->service->vacationDaysInYear($tail, $year + 1, 'BY')
+        );
+        $this->assertSame(0.0, $this->service->vacationDaysInYear($tail, $year, 'BY'));
+    }
+
+    public function testHolidayInsideRemainingPartIsNotCounted(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->holidayDay = $this->day(4)->format('Y-m-d');
+
+        $this->sickOver($this->day(0), $this->day(1));
+
+        $this->assertSame(2.0, (float)$this->updated[0]->getDays(), 'Mi und Do; der Feiertag am Freitag zaehlt nicht');
+    }
+
+    public function testHalfDayReplacementReturnsTheHalfDayToTheAccount(): void {
+        $year = (int)(new DateTime())->format('Y');
+        $half = $this->approvedVacation($this->day(1), $this->day(1), '0.50');
+        $half->setScopeValue(0.5);
+        $this->primeSickOverVacation([$half]);
+
+        $this->sickOver($this->day(1), $this->day(1), null, false, null, 0.5);
+
+        $cancelled = $this->updated[0];
+        $this->assertSame(Absence::STATUS_CANCELLED, $cancelled->getStatus());
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$cancelled]);
+        $stats = $this->service->getVacationStats(1, $year, 30);
+        $this->assertSame(0.0, $stats['used']);
+        $this->assertSame(30.0, $stats['remaining']);
     }
 }
