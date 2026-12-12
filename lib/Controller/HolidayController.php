@@ -57,7 +57,7 @@ class HolidayController extends BaseController {
     }
 
     #[NoAdminRequired]
-    public function generate(int $year, string $federalState): JSONResponse {
+    public function generate(int $year, string $federalState, string $mode = 'keep'): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -66,7 +66,7 @@ class HolidayController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        $holidays = $this->holidayService->generateHolidays($year, $federalState, $this->userId);
+        $holidays = $this->holidayService->generateHolidays($year, $federalState, $this->userId, $mode === 'reset');
 
         return $this->createdResponse([
             'count' => count($holidays),
@@ -75,7 +75,7 @@ class HolidayController extends BaseController {
     }
 
     #[NoAdminRequired]
-    public function generateAll(int $year): JSONResponse {
+    public function generateAll(int $year, string $mode = 'keep'): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -88,7 +88,7 @@ class HolidayController extends BaseController {
         $totalCount = 0;
 
         foreach (array_keys($federalStates) as $state) {
-            $holidays = $this->holidayService->generateHolidays($year, $state, $this->userId);
+            $holidays = $this->holidayService->generateHolidays($year, $state, $this->userId, $mode === 'reset');
             $totalCount += count($holidays);
         }
 

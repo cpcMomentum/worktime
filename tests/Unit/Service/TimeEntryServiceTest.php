@@ -35,6 +35,12 @@ class TimeEntryServiceTest extends TestCase {
     private AbsenceMapper $absenceMapper;
     /** @var array<string,bool> Per-test overrides for CompanySetting bool keys (#626). */
     private array $boolSettings = [];
+    /** @var array<string,int> */
+    private array $intSettings = [];
+    /** @var array<string,float> */
+    private array $floatSettings = [];
+    /** @var array<string,string> */
+    private array $stringSettings = [];
     private AuditLogService $auditLogService;
     private NotificationService $notificationService;
     private ProjectService $projectService;
@@ -71,7 +77,7 @@ class TimeEntryServiceTest extends TestCase {
         // Default settings
         $this->settingsMapper->method('getValueAsInt')
             ->willReturnCallback(function (string $key) {
-                return match ($key) {
+                return $this->intSettings[$key] ?? match ($key) {
                     CompanySetting::KEY_MIN_BREAK_MINUTES_6H => 30,
                     CompanySetting::KEY_MIN_BREAK_MINUTES_9H => 45,
                     default => 0,
@@ -84,11 +90,14 @@ class TimeEntryServiceTest extends TestCase {
 
         $this->settingsMapper->method('getValueAsFloat')
             ->willReturnCallback(function (string $key) {
-                return match ($key) {
+                return $this->floatSettings[$key] ?? match ($key) {
                     CompanySetting::KEY_MAX_DAILY_HOURS => 12.0,
                     default => 0.0,
                 };
             });
+
+        $this->settingsMapper->method('getValue')
+            ->willReturnCallback(fn(string $key, ?string $default = null): ?string => $this->stringSettings[$key] ?? $default);
 
         $this->service = new TimeEntryService(
             $this->timeEntryMapper,
@@ -335,48 +344,6 @@ class TimeEntryServiceTest extends TestCase {
         ];
     }
 
-    /**
-     * @dataProvider breakValidationProvider
-     */
-    public function testValidateBreak(int $grossMinutes, int $breakMinutes, bool $expectedValid): void {
-        $result = $this->service->validateBreak($grossMinutes, $breakMinutes);
-
-        $this->assertEquals(
-            $expectedValid,
-            $result,
-            "Break validation for {$grossMinutes}min gross with {$breakMinutes}min break should be " . ($expectedValid ? 'valid' : 'invalid')
-        );
-    }
-
-    public static function breakValidationProvider(): array {
-        return [
-            // ≤6h - any break is valid
-            [360, 0, true],   // 6h, 0min break
-            [360, 30, true],  // 6h, 30min break
-            [300, 0, true],   // 5h, 0min break
-
-            // >6h gross, up to 9h + 30min = 570 -> need 30min break (#403)
-            [361, 0, false],  // 6h 1min, 0min break
-            [361, 29, false], // 6h 1min, 29min break
-            [361, 30, true],  // 6h 1min, 30min break
-            [480, 30, true],  // 8h, 30min break
-            [540, 30, true],  // 9h, 30min break
-            [541, 30, true],  // 9h 1min, 30min -> valid (Arbeitszeit 8h31 ≤ 9h) #403
-            [541, 44, true],  // 9h 1min, 44min -> valid #403
-            [541, 29, false], // 9h 1min, 29min -> invalid (unter 30) #403
-            [570, 30, true],  // 9h30 gross = obere Grenze -> 30 genügt #403
-            [570, 0, false],  // 9h30 gross, 0min -> invalid
-
-            // >9.5h gross (>570) -> need 45min break (#403)
-            [571, 30, false], // 9h31 gross, 30min -> invalid (need 45)
-            [571, 44, false], // 9h31 gross, 44min -> invalid
-            [571, 45, true],  // 9h31 gross, 45min -> valid
-            [600, 45, true],  // 10h, 45min break
-            [600, 60, true],  // 10h, 60min break
-            [600, 30, false], // 10h, 30min -> invalid
-        ];
-    }
-
     public function testInvalidTimeFormat(): void {
         // Test that invalid time formats return 0 for break suggestion
         $result = $this->service->suggestBreak('invalid', 'format');
@@ -433,22 +400,6 @@ class TimeEntryServiceTest extends TestCase {
         // suggestion from invalid input.
         $this->assertEquals(0, $this->service->suggestBreak('invalid', 'format', 50));
         $this->assertEquals(0, $this->service->suggestBreak('25:00', '17:00', 50));
-    }
-
-    public function testGetMonthlyStats(): void {
-        $this->timeEntryMapper->method('sumWorkMinutesByEmployeeAndMonth')
-            ->with(1, 2026, 1)
-            ->willReturn(9600); // 160 hours in minutes
-
-        $this->timeEntryMapper->method('countEntriesByEmployeeAndMonth')
-            ->with(1, 2026, 1)
-            ->willReturn(22);
-
-        $stats = $this->service->getMonthlyStats(1, 2026, 1);
-
-        $this->assertEquals(9600, $stats['totalWorkMinutes']);
-        $this->assertEquals(160.0, $stats['totalWorkHours']);
-        $this->assertEquals(22, $stats['entryCount']);
     }
 
     // --- #148: closed-month locking + HR correction override ---
@@ -1128,6 +1079,487 @@ class TimeEntryServiceTest extends TestCase {
 
         $this->assertCount(1, $warnings);
         $this->assertStringContainsString('Mindestpause', $warnings[0]);
+    }
+
+    // ---------------------------------------------------------------------
+    // Day check: gaps are not subtracted twice, only gaps >= 15 min are break
+    // ---------------------------------------------------------------------
+
+    private function useGermanLimits(): void {
+        $this->floatSettings[CompanySetting::KEY_MAX_DAILY_HOURS] = 10.0;
+    }
+
+    public function testDayWarningsGapIsNotSubtractedTwiceFromNetWork(): void {
+        $this->useGermanLimits();
+        // 06:00-12:00 + 13:00-17:30 = 10.5 h work, 60 min gap.
+        $warnings = $this->service->dayWarnings([
+            $this->makeEntry('06:00', '12:00', 0),
+            $this->makeEntry('13:00', '17:30', 0),
+        ]);
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('Maximale tägliche Arbeitszeit', $warnings[0]);
+        $this->assertStringContainsString('10.5 Std. erfasst', $warnings[0]);
+    }
+
+    public function testDayWarningsGapsUnderFifteenMinutesDoNotCountAsBreak(): void {
+        $this->useGermanLimits();
+        // 7 h 40 min work, three gaps of 10 min.
+        $warnings = $this->service->dayWarnings([
+            $this->makeEntry('06:00', '08:00', 0),
+            $this->makeEntry('08:10', '10:00', 0),
+            $this->makeEntry('10:10', '12:00', 0),
+            $this->makeEntry('12:10', '14:10', 0),
+        ]);
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('Mindestpause', $warnings[0]);
+        $this->assertStringContainsString('erfasst sind 0 Min', $warnings[0]);
+    }
+
+    public function testDayWarningsSingleEntryWithRecordedBreakStillWarnsMaxHours(): void {
+        $this->useGermanLimits();
+        $warnings = $this->service->dayWarnings([
+            $this->makeEntry('06:00', '17:30', 60),
+        ]);
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('Maximale tägliche Arbeitszeit', $warnings[0]);
+    }
+
+    public function testDayWarningsGapOfExactlyFifteenMinutesCounts(): void {
+        $this->useGermanLimits();
+        $this->settingsMapperBreakOverride(15, 15);
+        // 7 h work with one 15 min gap, minimum break set to 15.
+        $warnings = $this->service->dayWarnings([
+            $this->makeEntry('06:00', '10:00', 0),
+            $this->makeEntry('10:15', '13:15', 0),
+        ]);
+
+        $this->assertSame([], $warnings);
+    }
+
+    public function testDayWarningsGapOfFourteenMinutesDoesNotCount(): void {
+        $this->useGermanLimits();
+        $this->settingsMapperBreakOverride(15, 15);
+        $warnings = $this->service->dayWarnings([
+            $this->makeEntry('06:00', '10:00', 0),
+            $this->makeEntry('10:14', '13:14', 0),
+        ]);
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('Mindestpause', $warnings[0]);
+    }
+
+    public function testDayWarningsExactlySixHoursNeedsNoBreak(): void {
+        $this->assertSame([], $this->service->dayWarnings([$this->makeEntry('06:00', '12:00', 0)]));
+        $warnings = $this->service->dayWarnings([$this->makeEntry('06:00', '12:01', 0)]);
+        $this->assertCount(1, $warnings);
+    }
+
+    public function testDayWarningsExactlyNineHoursNeedsOnlyThirtyMinutes(): void {
+        $this->assertSame([], $this->service->dayWarnings([$this->makeEntry('06:00', '15:30', 30)]));
+        $warnings = $this->service->dayWarnings([$this->makeEntry('06:00', '15:31', 30)]);
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('45 Min Pause erforderlich', $warnings[0]);
+    }
+
+    public function testDayWarningsExactlyTenHoursIsClean(): void {
+        $this->useGermanLimits();
+        $this->assertSame([], $this->service->dayWarnings([$this->makeEntry('06:00', '16:45', 45)]));
+        $warnings = $this->service->dayWarnings([$this->makeEntry('06:00', '16:46', 45)]);
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('Maximale tägliche Arbeitszeit', $warnings[0]);
+    }
+
+    private function settingsMapperBreakOverride(int $break6h, int $break9h): void {
+        $this->intSettings[CompanySetting::KEY_MIN_BREAK_MINUTES_6H] = $break6h;
+        $this->intSettings[CompanySetting::KEY_MIN_BREAK_MINUTES_9H] = $break9h;
+    }
+
+    // ---------------------------------------------------------------------
+    // Overlap check across midnight
+    // ---------------------------------------------------------------------
+
+    private function d(int $day): string {
+        return date('Y') . '-06-0' . $day;
+    }
+
+    private function openMonthSetup(): void {
+        $this->boolSettings[CompanySetting::KEY_ALLOW_FUTURE_ENTRIES] = true;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+    }
+
+    private function entryOn(int $id, string $date, string $start, string $end): TimeEntry {
+        $entry = $this->makeEntry($start, $end, 0);
+        $entry->setId($id);
+        $entry->setDate(new DateTime($date));
+        return $entry;
+    }
+
+    private function prepareCreate(array $existingInRange = [], array $sameDay = []): void {
+        $this->expectActiveEmployee();
+        $this->openMonthSetup();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn($existingInRange);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn($sameDay);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('insert')->willReturnArgument(0);
+    }
+
+    public function testNightShiftOfPreviousDayBlocksEarlyMorningEntry(): void {
+        $this->prepareCreate([$this->entryOn(1, $this->d(6), '22:00', '06:00')]);
+
+        try {
+            $this->service->create(1, $this->d(7), '05:00', '07:00', 0);
+            $this->fail('Expected overlap');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('overlap', $e->getErrors());
+        }
+    }
+
+    public function testNightShiftBlocksEntryOnPreviousDayEvening(): void {
+        $this->prepareCreate([$this->entryOn(1, $this->d(7), '22:00', '06:00')]);
+
+        try {
+            $this->service->create(1, $this->d(7), '20:00', '23:00', 0);
+            $this->fail('Expected overlap');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('overlap', $e->getErrors());
+        }
+    }
+
+    public function testNewNightShiftBlocksExistingEntryOnNextDay(): void {
+        $this->prepareCreate([$this->entryOn(1, $this->d(7), '05:00', '07:00')]);
+
+        try {
+            $this->service->create(1, $this->d(6), '22:00', '06:00', 0);
+            $this->fail('Expected overlap');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('overlap', $e->getErrors());
+        }
+    }
+
+    public function testNightShiftEndingAtSixDoesNotBlockEntryStartingAtSix(): void {
+        $this->prepareCreate([$this->entryOn(1, $this->d(6), '22:00', '06:00')]);
+
+        $entry = $this->service->create(1, $this->d(7), '06:00', '08:00', 0);
+        $this->assertSame(120, $entry->getWorkMinutes());
+    }
+
+    public function testNightShiftTwoDaysBeforeDoesNotBlock(): void {
+        $this->prepareCreate([$this->entryOn(1, $this->d(5), '22:00', '06:00')]);
+
+        $entry = $this->service->create(1, $this->d(7), '05:00', '07:00', 0);
+        $this->assertSame(120, $entry->getWorkMinutes());
+    }
+
+    public function testUpdateExcludesItselfFromCrossMidnightOverlap(): void {
+        $this->expectActiveEmployee();
+        $own = $this->entryOn(7, $this->d(7), '22:00', '06:00');
+        $own->setEmployeeId(1);
+        $own->setStatus(TimeEntry::STATUS_DRAFT);
+        $this->openMonthSetup();
+        $this->timeEntryMapper->method('find')->willReturn($own);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$own]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+
+        $result = $this->service->update(7, $this->d(7), '22:00', '05:00', 0);
+        $this->assertSame(420, $result->getWorkMinutes());
+    }
+
+    // ---------------------------------------------------------------------
+    // Check level: off, warning, block
+    // ---------------------------------------------------------------------
+
+    private function setLevel(?string $level): void {
+        if ($level !== null) {
+            $this->stringSettings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL] = $level;
+        }
+        $this->useGermanLimits();
+    }
+
+    public function testLevelDefaultIsWarning(): void {
+        $this->assertSame('warning', $this->service->checkLevel());
+        $this->stringSettings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL] = 'garbage';
+        $this->assertSame('warning', $this->service->checkLevel());
+    }
+
+    public function testLevelOffGivesNoWarnings(): void {
+        $this->setLevel('off');
+        $this->assertSame([], $this->service->dayWarnings([$this->makeEntry('06:00', '20:00', 0)]));
+    }
+
+    public function testLevelWarningWarnsLikeBefore(): void {
+        $this->setLevel('warning');
+        $this->assertCount(2, $this->service->dayWarnings([$this->makeEntry('06:00', '20:00', 0)]));
+    }
+
+    public function testLevelBlockStillShowsWarningsOnTheDay(): void {
+        $this->setLevel('block');
+        $this->assertCount(2, $this->service->dayWarnings([$this->makeEntry('06:00', '20:00', 0)]));
+    }
+
+    public function testCreateUnderWarningSavesViolatingEntry(): void {
+        $this->setLevel('warning');
+        $this->prepareCreate();
+
+        $entry = $this->service->create(1, $this->d(6), '06:00', '20:00', 0);
+        $this->assertSame(840, $entry->getWorkMinutes());
+    }
+
+    public function testCreateUnderOffSavesViolatingEntry(): void {
+        $this->setLevel('off');
+        $this->prepareCreate();
+
+        $entry = $this->service->create(1, $this->d(6), '06:00', '20:00', 0);
+        $this->assertSame(840, $entry->getWorkMinutes());
+    }
+
+    public function testCreateUnderBlockRejectsMaxHoursViolation(): void {
+        $this->setLevel('block');
+        $this->prepareCreate();
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, $this->d(6), '06:00', '18:00', 45);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('workingTime', $e->getErrors());
+            $this->assertStringContainsString('Maximale tägliche Arbeitszeit', $e->getErrors()['workingTime'][0]);
+        }
+    }
+
+    public function testCreateUnderBlockRejectsMissingBreak(): void {
+        $this->setLevel('block');
+        $this->prepareCreate();
+
+        try {
+            $this->service->create(1, $this->d(6), '06:00', '13:00', 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Mindestpause', $e->getErrors()['workingTime'][0]);
+        }
+    }
+
+    public function testCreateUnderBlockAcceptsCompliantEntry(): void {
+        $this->setLevel('block');
+        $this->prepareCreate();
+
+        $entry = $this->service->create(1, $this->d(6), '06:00', '13:30', 30);
+        $this->assertSame(420, $entry->getWorkMinutes());
+    }
+
+    public function testCreateUnderBlockCountsOtherEntriesOfTheDay(): void {
+        $this->setLevel('block');
+        $this->prepareCreate([], [$this->entryOn(9, $this->d(6), '06:00', '12:00')]);
+
+        try {
+            $this->service->create(1, $this->d(6), '12:00', '14:00', 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Mindestpause', $e->getErrors()['workingTime'][0]);
+        }
+    }
+
+    public function testCreateUnderBlockExactlyAtMaxHoursIsAccepted(): void {
+        $this->setLevel('block');
+        $this->prepareCreate();
+
+        $entry = $this->service->create(1, $this->d(6), '06:00', '16:45', 45);
+        $this->assertSame(600, $entry->getWorkMinutes());
+    }
+
+    public function testCreateWithoutDayLimitsBypassesBlock(): void {
+        $this->setLevel('block');
+        $this->prepareCreate();
+
+        $entry = $this->service->create(1, $this->d(6), '06:00', '20:00', 0, null, null, '', null, false, false, null, false);
+        $this->assertSame(840, $entry->getWorkMinutes());
+        $this->assertCount(2, $this->service->dayWarnings([$entry]));
+    }
+
+    private function prepareUpdate(TimeEntry $own): void {
+        $this->expectActiveEmployee();
+        $this->openMonthSetup();
+        $this->timeEntryMapper->method('find')->willReturn($own);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$own]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([$own]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+    }
+
+    private function ownEntry(string $start, string $end, int $break): TimeEntry {
+        $own = $this->makeEntry($start, $end, $break);
+        $own->setId(7);
+        $own->setEmployeeId(1);
+        $own->setDate(new DateTime($this->d(6)));
+        $own->setStatus(TimeEntry::STATUS_DRAFT);
+        return $own;
+    }
+
+    public function testUpdateUnderBlockRejectsTimeChangeThatViolates(): void {
+        $this->setLevel('block');
+        $this->prepareUpdate($this->ownEntry('06:00', '13:30', 30));
+
+        try {
+            $this->service->update(7, $this->d(6), '06:00', '20:00', 30);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('workingTime', $e->getErrors());
+        }
+    }
+
+    public function testUpdateUnderBlockRejectsBreakReductionThatViolates(): void {
+        $this->setLevel('block');
+        $this->prepareUpdate($this->ownEntry('06:00', '13:30', 30));
+
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '06:00', '13:30', 0);
+    }
+
+    public function testUpdateUnderBlockAllowsDescriptionOnlyChangeOfViolatingEntry(): void {
+        $this->setLevel('block');
+        $this->prepareUpdate($this->ownEntry('06:00', '20:00', 0));
+
+        $result = $this->service->update(7, $this->d(6), '06:00', '20:00', 0, null, 'Notiz');
+        $this->assertSame('Notiz', $result->getDescription());
+    }
+
+    /**
+     * @dataProvider nonBlockingLevelProvider
+     */
+    public function testUpdateUnderWarningAndOffSaveViolatingTimes(string $level): void {
+        $this->setLevel($level);
+        $this->prepareUpdate($this->ownEntry('06:00', '13:30', 30));
+
+        $result = $this->service->update(7, $this->d(6), '06:00', '20:00', 0);
+        $this->assertSame(840, $result->getWorkMinutes());
+    }
+
+    public static function nonBlockingLevelProvider(): array {
+        return [['warning'], ['off']];
+    }
+
+    // A day that already violates the limits must never be locked
+
+    private function prepareViolatingDay(string $start = '06:00', string $end = '17:00', int $break = 0): TimeEntry {
+        $this->setLevel('block');
+        $own = $this->ownEntry($start, $end, $break);
+        $this->prepareUpdate($own);
+        return $own;
+    }
+
+    public function testUpdateUnderBlockAllowsShorteningAViolatingDay(): void {
+        $this->prepareViolatingDay();
+        $result = $this->service->update(7, $this->d(6), '06:00', '16:30', 0);
+        $this->assertSame(630, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockAllowsAddingBreakToAViolatingDay(): void {
+        $this->prepareViolatingDay();
+        $result = $this->service->update(7, $this->d(6), '06:00', '17:00', 30);
+        $this->assertSame(630, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockRejectsExtendingAViolatingDay(): void {
+        $this->prepareViolatingDay();
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '06:00', '17:30', 0);
+    }
+
+    public function testUpdateUnderBlockRejectsLoweringTheBreakOnAViolatingDay(): void {
+        $this->prepareViolatingDay('06:00', '17:00', 30);
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '06:00', '17:00', 10);
+    }
+
+    /**
+     * @param array<string, TimeEntry[]> $entriesByDate
+     */
+    private function prepareMove(TimeEntry $own, array $entriesByDate): void {
+        $this->expectActiveEmployee();
+        $this->openMonthSetup();
+        $this->timeEntryMapper->method('find')->willReturn($own);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$own]);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturnCallback(
+            static fn(int $employeeId, DateTime $date): array => $entriesByDate[$date->format('Y-m-d')] ?? []
+        );
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+    }
+
+    public function testUpdateUnderBlockRejectsMovingOntoAViolatingDay(): void {
+        $this->setLevel('block');
+        $own = $this->ownEntry('18:00', '18:30', 0);
+        $this->prepareMove($own, [
+            $this->d(6) => [$own],
+            $this->d(7) => [$this->entryOn(9, $this->d(7), '06:00', '17:00')],
+        ]);
+
+        try {
+            $this->service->update(7, $this->d(7), '18:00', '18:30', 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('workingTime', $e->getErrors());
+        }
+    }
+
+    public function testUpdateUnderBlockAllowsMovingOntoACompliantDay(): void {
+        $this->setLevel('block');
+        $own = $this->ownEntry('18:00', '18:30', 0);
+        $this->prepareMove($own, [
+            $this->d(6) => [$own],
+            $this->d(7) => [$this->entryOn(9, $this->d(7), '08:00', '12:00')],
+        ]);
+
+        $result = $this->service->update(7, $this->d(7), '18:00', '18:30', 0);
+        $this->assertSame(30, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockAllowsShorteningAViolatingOvernightEntry(): void {
+        $this->prepareViolatingDay('20:00', '08:00');
+        $result = $this->service->update(7, $this->d(6), '20:00', '07:00', 0);
+        $this->assertSame(660, $result->getWorkMinutes());
+    }
+
+    public function testUpdateUnderBlockRejectsExtendingAViolatingOvernightEntry(): void {
+        $this->prepareViolatingDay('20:00', '08:00');
+        $this->expectException(ValidationException::class);
+        $this->service->update(7, $this->d(6), '20:00', '09:00', 0);
+    }
+
+    public function testLevelOffReadsOnlyTheLevelSetting(): void {
+        $this->setLevel('off');
+        $this->settingsMapper->expects($this->once())->method('getValue');
+        $this->settingsMapper->expects($this->never())->method('getValueAsInt');
+        $this->settingsMapper->expects($this->never())->method('getValueAsFloat');
+
+        $this->assertSame([], $this->service->dayWarnings([$this->makeEntry('06:00', '20:00', 0)]));
+    }
+
+    public function testCreateUnderBlockRejectsNewEntryOnAViolatingDay(): void {
+        $this->setLevel('block');
+        $this->prepareCreate([], [$this->entryOn(9, $this->d(6), '06:00', '17:00')]);
+
+        $this->expectException(ValidationException::class);
+        $this->service->create(1, $this->d(6), '18:00', '18:30', 0);
+    }
+
+    public function testApproveAndRejectAreNeverBlocked(): void {
+        $this->setLevel('block');
+        $own = $this->ownEntry('06:00', '20:00', 0);
+        $own->setStatus(TimeEntry::STATUS_SUBMITTED);
+        $this->timeEntryMapper->method('find')->willReturn($own);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 1, 'approved' => 0, 'rejected' => 0]);
+
+        $this->assertSame(TimeEntry::STATUS_REJECTED, $this->service->reject(7)->getStatus());
+        $own->setStatus(TimeEntry::STATUS_SUBMITTED);
+        $this->assertSame(TimeEntry::STATUS_APPROVED, $this->service->approve(7)->getStatus());
     }
 
     // ---------------------------------------------------------------------

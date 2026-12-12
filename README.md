@@ -68,7 +68,27 @@ Die App schlägt automatisch Pausenzeiten vor:
 - **>6h bis 9h**: 30 Minuten Pause
 - **>9h**: 45 Minuten Pause
 
-Die Werte sind in der Verwaltung konfigurierbar.
+Die Werte sind in der Verwaltung konfigurierbar. Der Server erlaubt Pausen von 0 bis 120 Minuten und eine Höchstarbeitszeit von 1 bis 24 Stunden. Lücken zwischen Einträgen zählen nur ab 15 Minuten als Pause.
+
+### Prüfstufen für Pausen und Höchstarbeitszeit
+
+Die Firmeneinstellung hat drei Stufen:
+- **Aus**: keine Hinweise.
+- **Warnung** (ab Werk): der Tag zeigt einen Hinweis, gespeichert wird immer.
+- **Sperre**: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Ein Tag, der schon verletzt ist, lässt sich weiter verbessern (kürzer oder mehr Pause), aber nicht verschlechtern. Freigabe und Ablehnung sind nie gesperrt. Wird ein Eintrag auf einen anderen Tag verschoben, wird der Tag, den er verlässt, nicht erneut geprüft, genauso wie beim Löschen.
+
+Das Ausstempeln an der Stempeluhr wird immer gespeichert, auch bei Sperre. Der Tag zeigt dann die Warnung.
+
+### Zeitumstellung
+
+Einträge rechnen mit Uhrzeiten ohne Zeitzone. Eine Nachtschicht in der Nacht der Zeitumstellung zählt deshalb 8 Stunden statt 7 oder 9 Stunden. Das betrifft zwei Nächte im Jahr und höchstens eine Stunde; bitte von Hand korrigieren.
+
+### Urlaub, Krankheit und Verfall
+
+- **Resturlaub-Anzeige**: Der große Wert zeigt, was noch beantragt werden kann (genehmigter und beantragter Urlaub sind abgezogen). Daneben steht bei „Genommen“ der beantragte Anteil. Das Formular und die Prüfung beim Speichern rechnen mit derselben Zahl.
+- **Krank im Urlaub** (§ 9 BUrlG): Eine Krankmeldung darf über genehmigtem Urlaub eingetragen werden. Der Urlaub wird automatisch geteilt: Die Krankheitstage fallen heraus und kommen aufs Urlaubskonto zurück, der übrige Urlaub bleibt genehmigt. Deckt die Krankmeldung den ganzen Urlaub ab, wird er storniert. Betriebsurlaub wird genauso geteilt. Die Teilung gilt nur für die eigene Krankheit, nicht für „Kind krank“. Sie steht im Audit-Log, jede Zeile verweist auf die auslösende Krankmeldung. Wird die Krankmeldung später gelöscht, storniert oder verschoben, wird der Urlaub nicht automatisch wiederhergestellt. Liegt der Urlaub in einem Vorjahr mit gesperrtem Übertrag, erreichen die zurückgegebenen Tage das neue Jahr erst, wenn HR den Übertrag neu setzt. Die Krankheitstage gelten nur mit ärztlichem Attest; ob eines vorliegt, prüft HR. Über einem noch nicht genehmigten Urlaubsantrag, bei stundenweiser Krankheit und bei „Kind krank“ bleibt die Überschneidung gesperrt.
+- **Kein automatischer Verfall**: Urlaub verfällt in WorkTime nie von selbst. Verfall regelt HR über den Übertrag ins neue Jahr (Resturlaub-Übertrag kleiner setzen oder einen gesperrten Übertrag stornieren und neu setzen). Die Hinweispflicht des Arbeitgebers liegt außerhalb der App.
+- **Welche Zahl wo steht**: Resturlaub-Anzeige und Zeiterfassung zeigen den noch beantragbaren Wert; Auswertung, Übertrag-Dialog und PDF bleiben beim tatsächlichen Saldo (nur genehmigter Urlaub abgezogen).
 
 ## Entwicklung
 

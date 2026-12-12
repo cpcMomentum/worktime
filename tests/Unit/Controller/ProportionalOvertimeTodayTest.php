@@ -117,6 +117,9 @@ class ProportionalOvertimeTodayTest extends TestCase {
 		return new class($type, $date) {
 			public function __construct(private string $type, private string $date) {
 			}
+			public function getId(): ?int {
+				return null;
+			}
 			public function isApproved(): bool {
 				return true;
 			}

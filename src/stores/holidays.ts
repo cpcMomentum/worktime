@@ -56,10 +56,10 @@ export const useHolidaysStore = defineStore('holidays', () => {
 		}
 	}
 
-	async function generateAllHolidays(year: number): Promise<unknown> {
+	async function generateAllHolidays(year: number, mode: 'keep' | 'reset' = 'keep'): Promise<unknown> {
 		loading.value = true
 		try {
-			return await HolidayService.generateAll(year)
+			return await HolidayService.generateAll(year, mode)
 		} finally {
 			loading.value = false
 		}
