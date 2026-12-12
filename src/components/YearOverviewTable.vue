@@ -57,13 +57,23 @@
                         </span>
                     </td>
                 </tr>
+                <tr v-if="paidOutMinutes > 0" class="payout-row">
+                    <td>{{ t('worktime', 'Ausgezahlt') }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="text-right num">
+                        <span class="negative">
+                            {{ formatOvertime(-paidOutMinutes) }}
+                        </span>
+                    </td>
+                </tr>
                 <tr class="total-row">
                     <td>{{ t('worktime', 'Gesamt bis heute') }}</td>
                     <td class="text-right num">{{ formatMin(totalTarget) }}</td>
                     <td class="text-right num">{{ formatMin(totalActual) }}</td>
                     <td class="text-right num">
-                        <span :class="overtimeClass(totalOvertime + carryoverMinutes)">
-                            {{ formatOvertime(totalOvertime + carryoverMinutes) }}
+                        <span :class="overtimeClass(balanceMinutes)">
+                            {{ formatOvertime(balanceMinutes) }}
                         </span>
                     </td>
                 </tr>
@@ -98,6 +108,14 @@ export default {
             type: Number,
             default: 0,
         },
+        paidOutMinutes: {
+            type: Number,
+            default: 0,
+        },
+        totalOvertimeMinutes: {
+            type: Number,
+            default: null,
+        },
     },
     emits: ['select-month'],
     computed: {
@@ -128,8 +146,8 @@ export default {
         totalActual() {
             return this.pastMonths.reduce((sum, m) => sum + (m.actualMinutes || 0), 0)
         },
-        totalOvertime() {
-            return this.pastMonths.reduce((sum, m) => sum + (m.overtimeMinutes || 0), 0)
+        balanceMinutes() {
+            return this.totalOvertimeMinutes ?? 0
         },
     },
     methods: {
@@ -268,7 +286,8 @@ export default {
     font-variant-numeric: tabular-nums;
 }
 
-.year-table tfoot .carryover-row td {
+.year-table tfoot .carryover-row td,
+.year-table tfoot .payout-row td {
     font-weight: 500;
     font-style: italic;
     color: var(--color-text-maxcontrast);

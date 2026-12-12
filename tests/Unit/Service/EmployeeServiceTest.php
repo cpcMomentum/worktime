@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Tests\Unit\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Absence;
+use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\AuditLog;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
@@ -41,6 +43,7 @@ class EmployeeServiceTest extends TestCase {
     private IUserManager $userManager;
     private LoggerInterface $logger;
     private IDBConnection $db;
+    private AbsenceMapper $absenceMapper;
 
     protected function setUp(): void {
         $this->employeeMapper = $this->createMock(EmployeeMapper::class);
@@ -51,6 +54,7 @@ class EmployeeServiceTest extends TestCase {
         $this->userManager = $this->createMock(IUserManager::class);
         $this->logger = $this->createMock(LoggerInterface::class);
         $this->db = $this->createMock(IDBConnection::class);
+        $this->absenceMapper = $this->createMock(AbsenceMapper::class);
         $l = $this->createMock(IL10N::class);
         $l->method('t')->willReturnCallback(fn (string $t, array $p = []): string => $p === [] ? $t : vsprintf($t, $p));
 
@@ -68,6 +72,7 @@ class EmployeeServiceTest extends TestCase {
             $l,
             $dateTimeZone,
             $this->db,
+            $this->absenceMapper,
         );
     }
 
@@ -158,6 +163,111 @@ class EmployeeServiceTest extends TestCase {
 
         $this->expectException(ValidationException::class);
         $this->service->setResting(3, str_repeat('x', 501), 'admin');
+    }
+
+    private function makeAbsence(int $id, string $type, string $status, string $from, string $until): Absence {
+        $absence = new Absence();
+        $absence->setId($id);
+        $absence->setType($type);
+        $absence->setStatus($status);
+        $absence->setStartDate(new DateTime($from));
+        $absence->setEndDate(new DateTime($until));
+        return $absence;
+    }
+
+    public function testAbsencesInRestingListsPendingAndApprovedOfAnyType(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setRestingFrom(new DateTime('2026-06-10'));
+        $employee->setRestingUntil(new DateTime('2026-06-20'));
+
+        $this->absenceMapper->expects($this->once())->method('findByEmployeeAndDateRange')
+            ->with(
+                3,
+                $this->callback(fn (DateTime $d) => $d->format('Y-m-d') === '2026-06-10'),
+                $this->callback(fn (DateTime $d) => $d->format('Y-m-d') === '2026-06-20'),
+            )
+            ->willReturn([
+                $this->makeAbsence(1, Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-06-08', '2026-06-11'),
+                $this->makeAbsence(2, Absence::TYPE_SICK, Absence::STATUS_PENDING, '2026-06-15', '2026-06-15'),
+                $this->makeAbsence(3, Absence::TYPE_UNPAID, Absence::STATUS_REJECTED, '2026-06-16', '2026-06-16'),
+                $this->makeAbsence(4, Absence::TYPE_VACATION, Absence::STATUS_CANCELLED, '2026-06-17', '2026-06-17'),
+            ]);
+
+        $list = $this->service->getAbsencesInResting($employee);
+
+        $this->assertSame([
+            ['id' => 1, 'type' => 'vacation', 'typeLabel' => 'Urlaub', 'status' => 'approved', 'startDate' => '2026-06-08', 'endDate' => '2026-06-11'],
+            ['id' => 2, 'type' => 'sick', 'typeLabel' => 'Krankheit', 'status' => 'pending', 'startDate' => '2026-06-15', 'endDate' => '2026-06-15'],
+        ], $list);
+    }
+
+    public function testAbsencesInRestingOfAnOpenSpellRunWithoutEnd(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setRestingFrom(new DateTime('2026-06-10'));
+        $employee->setRestingUntil(null);
+
+        $this->absenceMapper->expects($this->once())->method('findByEmployeeAndDateRange')
+            ->with(3, $this->anything(), $this->callback(fn (DateTime $d) => (int)$d->format('Y') >= (int)date('Y') + 49 && (int)$d->format('Y') <= (int)date('Y') + 51))
+            ->willReturn([]);
+
+        $this->assertSame([], $this->service->getAbsencesInResting($employee));
+    }
+
+    public function testAbsencesInRestingSwallowsLookupFailures(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setRestingFrom(new DateTime('2026-06-10'));
+        $this->absenceMapper->method('findByEmployeeAndDateRange')->willThrowException(new \RuntimeException('db down'));
+        $this->logger->expects($this->once())->method('warning');
+
+        $this->assertSame([], $this->service->getAbsencesInResting($employee));
+    }
+
+    public function testAbsencesInRestingIsEmptyWithoutRestingSpell(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $this->absenceMapper->expects($this->never())->method('findByEmployeeAndDateRange');
+
+        $this->assertSame([], $this->service->getAbsencesInResting($employee));
+    }
+
+    public function testAbsencesInRestingAfterSetRestingUsesTheNewSpell(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->employeeMapper->method('findAllByDeputy')->willReturn([]);
+        $this->employeeMapper->method('update')->willReturnArgument(0);
+
+        $this->absenceMapper->expects($this->once())->method('findByEmployeeAndDateRange')
+            ->with(3, $this->callback(fn (DateTime $d) => $d->format('Y-m-d') === '2026-05-01'), $this->anything())
+            ->willReturn([$this->makeAbsence(7, Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-05-04', '2026-05-08')]);
+
+        $resting = $this->service->setResting(3, null, 'admin', '2026-05-01');
+        $list = $this->service->getAbsencesInResting($resting);
+
+        $this->assertCount(1, $list);
+        $this->assertSame(7, $list[0]['id']);
+    }
+
+    public function testAbsencesInRestingAfterReactivateCoverTheClosedSpell(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setIsActive(false);
+        $employee->setRestingFrom(new DateTime('2026-05-01'));
+        $employee->setRestingUntil(null);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->employeeMapper->method('update')->willReturnArgument(0);
+
+        $this->absenceMapper->expects($this->once())->method('findByEmployeeAndDateRange')
+            ->with(
+                3,
+                $this->callback(fn (DateTime $d) => $d->format('Y-m-d') === '2026-05-01'),
+                $this->callback(fn (DateTime $d) => $d->format('Y-m-d') === '2026-06-30'),
+            )
+            ->willReturn([$this->makeAbsence(8, Absence::TYPE_UNPAID, Absence::STATUS_PENDING, '2026-06-29', '2026-07-02')]);
+
+        $reactivated = $this->service->reactivate(3, 'admin', '2026-06-30');
+        $list = $this->service->getAbsencesInResting($reactivated);
+
+        $this->assertSame([8], array_column($list, 'id'));
     }
 
     public function testReactivateClearsLockedReason(): void {

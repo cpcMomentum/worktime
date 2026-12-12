@@ -1107,20 +1107,6 @@ class TimeEntryService {
     }
 
     /**
-     * Get monthly statistics for an employee
-     */
-    public function getMonthlyStats(int $employeeId, int $year, int $month): array {
-        $totalWorkMinutes = $this->timeEntryMapper->sumWorkMinutesByEmployeeAndMonth($employeeId, $year, $month);
-        $entryCount = $this->timeEntryMapper->countEntriesByEmployeeAndMonth($employeeId, $year, $month);
-
-        return [
-            'totalWorkMinutes' => $totalWorkMinutes,
-            'totalWorkHours' => round($totalWorkMinutes / 60, 2),
-            'entryCount' => $entryCount,
-        ];
-    }
-
-    /**
      * Build the cross-month approval inbox for submitted month-ends (#344).
      * Groups all submitted entries of the given (already permission-scoped)
      * employees by (employee, year, month) and returns one item per submitted

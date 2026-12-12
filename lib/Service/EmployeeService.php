@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Absence;
+use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\WorkSchedule;
@@ -48,6 +50,7 @@ class EmployeeService {
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
         private IDBConnection $db,
+        private AbsenceMapper $absenceMapper,
     ) {
     }
 
@@ -456,6 +459,40 @@ class EmployeeService {
         }
 
         return $employee;
+    }
+
+    /**
+     * Pending and approved absences inside the resting spell, for the HR hint.
+     *
+     * @return list<array{id: int, type: string, typeLabel: string, status: string, startDate: string, endDate: string}>
+     */
+    public function getAbsencesInResting(Employee $employee): array {
+        $from = $employee->getRestingFrom();
+        if ($from === null) {
+            return [];
+        }
+
+        try {
+            $until = $employee->getRestingUntil() ?? LocalDate::today($this->dateTimeZone->getTimeZone())->modify('+50 years');
+            $result = [];
+            foreach ($this->absenceMapper->findByEmployeeAndDateRange($employee->getId(), $from, $until) as $absence) {
+                if (!in_array($absence->getStatus(), [Absence::STATUS_PENDING, Absence::STATUS_APPROVED], true)) {
+                    continue;
+                }
+                $result[] = [
+                    'id' => $absence->getId(),
+                    'type' => $absence->getType(),
+                    'typeLabel' => Absence::typeLabel($this->l, $absence->getType()),
+                    'status' => $absence->getStatus(),
+                    'startDate' => $absence->getStartDate()->format('Y-m-d'),
+                    'endDate' => $absence->getEndDate()->format('Y-m-d'),
+                ];
+            }
+            return $result;
+        } catch (\Throwable $e) {
+            $this->logger->warning('Could not list absences inside the resting spell', ['exception' => $e, 'employeeId' => $employee->getId()]);
+            return [];
+        }
     }
 
     /**
