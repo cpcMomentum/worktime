@@ -146,6 +146,8 @@
             :months="yearlyMonths"
             :year="overviewYear"
             :carryover-minutes="carryoverMinutes"
+            :paid-out-minutes="paidOutMinutes"
+            :total-overtime-minutes="totalOvertimeMinutes"
             @select-month="selectMonth" />
 
         <!-- Monatsansicht: Liste/Kalender + Detail-Panel -->
@@ -323,6 +325,7 @@ export default {
             vacationTotal: null,
             yearlyMonths: [],
             carryoverMinutes: 0,
+            paidOutMinutes: 0,
             // #358: kumulierter Überstunden-Kontostand (bis heute + Übertrag), wie in der Abwesenheiten-Card.
             totalOvertimeMinutes: null,
             overviewYear: getCurrentYear(),
@@ -403,7 +406,7 @@ export default {
             return this.pastYearlyMonths.reduce((sum, m) => sum + (m.actualMinutes || 0), 0)
         },
         yearOvertimeMinutes() {
-            return this.pastYearlyMonths.reduce((sum, m) => sum + (m.overtimeMinutes || 0), 0) + (this.carryoverMinutes || 0)
+            return this.totalOvertimeMinutes ?? 0
         },
         pastYearlyMonths() {
             const cY = getCurrentYear()
@@ -682,6 +685,7 @@ export default {
                 const overtime = await ReportService.getOvertime(this.activeEmployeeId, this.overviewYear)
                 this.yearlyMonths = overtime?.monthly || []
                 this.carryoverMinutes = overtime?.carryoverMinutes || 0
+                this.paidOutMinutes = overtime?.paidOutMinutes || 0
                 this.totalOvertimeMinutes = overtime?.totalOvertimeMinutes ?? null
             } catch (error) {
                 console.error('Failed to load yearly overview:', error)

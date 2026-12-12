@@ -27,6 +27,7 @@ use OCP\AppFramework\Db\Entity;
  * @method int getYear()
  * @method void setYear(int $year)
  * @method int getIsManual()
+ * @method ?DateTime getAutoOriginDate()
  * @method DateTime getCreatedAt()
  * @method void setCreatedAt(DateTime $createdAt)
  */
@@ -38,6 +39,7 @@ class Holiday extends Entity implements JsonSerializable {
     protected string $scope = '1.00';
     protected int $year = 0;
     protected int $isManual = 0;
+    protected ?DateTime $autoOriginDate = null;
     protected ?DateTime $createdAt = null;
     /** @deprecated Use scope instead - kept for DB compatibility during migration */
     protected int $isHalfDay = 0;
@@ -47,6 +49,7 @@ class Holiday extends Entity implements JsonSerializable {
         $this->addType('date', 'datetime');
         $this->addType('year', 'integer');
         $this->addType('isManual', 'integer');
+        $this->addType('autoOriginDate', 'datetime');
         $this->addType('createdAt', 'datetime');
     }
 
@@ -63,6 +66,11 @@ class Holiday extends Entity implements JsonSerializable {
         $value = is_bool($isManual) ? ($isManual ? 1 : 0) : $isManual;
         $this->isManual = $value;
         $this->markFieldUpdated('isManual');
+    }
+
+    public function setAutoOriginDate(?DateTime $autoOriginDate): void {
+        $this->autoOriginDate = $autoOriginDate;
+        $this->markFieldUpdated('autoOriginDate');
     }
 
     public function isHalfDay(): bool {
