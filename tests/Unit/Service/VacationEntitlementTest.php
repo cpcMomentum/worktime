@@ -372,6 +372,66 @@ class VacationEntitlementTest extends TestCase {
         $this->assertEqualsWithDelta(28.5, $this->service->getVacationDaysForYear(1, 2026), 0.01);
     }
 
+    public function testExitWithProfileChangeSumsEachMonthAtItsOwnEntitlement(): void {
+        $this->profileChange('2026-04-01');
+        $this->entry('2020-01-01');
+        $this->exit('2026-06-30');
+
+        $this->assertSame(14.0, $this->service->getVacationDaysForExitYear(1, 2026));
+        $this->mode('half');
+        $this->assertSame(14.0, $this->service->getVacationDaysForExitYear(1, 2026));
+        $this->mode('none');
+        $this->assertSame(13.5, $this->service->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testEntryFloorWithProfileChangeSumsEachMonthAtItsOwnEntitlement(): void {
+        // 01.08.2024: Aug and Sep at 30/12, Oct to Dec at 24/12 -> floor 11 beats the working days.
+        $this->schedules = [$this->profile('2020-01-01', 30, 5), $this->profile('2024-10-01', 24, 4)];
+        $this->entry('2024-08-01');
+        $this->mode('none');
+
+        $this->assertSame(11.0, $this->service->getVacationDaysForEntryYear(1, 2024));
+    }
+
+    public function testTakeoverExitInSecondHalfGetsFullEntitlementWithoutWaitingPeriod(): void {
+        $this->transferred = true;
+        $this->entry('2026-04-01');
+        $this->exit('2026-08-31');
+
+        $this->assertSame(30.0, $this->service->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testTakeoverWithSixMonthsExitInSecondHalfIsFull(): void {
+        $this->transferred = true;
+        $this->entry('2026-03-01');
+        $this->exit('2026-08-31');
+
+        $this->assertSame(30.0, $this->service->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testEmployeeIsResolvedOncePerCall(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setExitDate(new DateTime('2026-06-30'));
+        $employee->setVacationExitLegacy(false);
+        $employeeMapper = $this->createMock(EmployeeMapper::class);
+        $employeeMapper->expects($this->once())->method('find')->willReturn($employee);
+        $mapper = $this->createMock(WorkScheduleMapper::class);
+        $mapper->method('findByEmployeeAndDateRange')->willReturn([$this->profile('2020-01-01', 30, 5)]);
+        $service = new WorkScheduleService(
+            $mapper,
+            $employeeMapper,
+            $this->createMock(TimeEntryMapper::class),
+            $this->createMock(CompanySettingsService::class),
+            $this->createMock(AuditLogService::class),
+            $this->createMock(LoggerInterface::class),
+            $this->createMock(IL10N::class),
+            $this->createMock(UserTimeZone::class),
+        );
+
+        $this->assertSame(15.0, $service->getVacationDaysForExitYear(1, 2026));
+    }
+
     public function testFloatNoiseDoesNotRoundUp(): void {
         $this->assertSame(25.0, $this->service->roundVacationDays(25.0000001));
         $this->assertSame(26.0, $this->service->roundVacationDays(25.0001));

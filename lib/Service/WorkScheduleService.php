@@ -471,59 +471,65 @@ class WorkScheduleService {
         return $this->getDailyMinutesForDate($employeeId, $this->today());
     }
 
-    /**
-     * Vacation entitlement for a calendar year, rounded per the company's
-     * rounding setting.
-     */
-    public function getVacationDaysForYear(int $employeeId, int $year): float {
+    /** Vacation entitlement for a calendar year, rounded per the company setting. */
+    public function getVacationDaysForYear(int $employeeId, int $year, ?Employee $employee = null): float {
+        $rules = $this->rules($employeeId, $year, $employee);
         $exact = $this->getVacationEntitlementForYear($employeeId, $year);
-        return $this->usesLegacyRules($employeeId, $year) ? (float)(int)round($exact) : $this->roundVacationDays($exact);
+        return $rules['legacy'] ? (float)(int)round($exact) : $this->roundVacationDays($exact, $rules['mode']);
+    }
+
+    /** True when the year keeps the pre-protection calculation (whole-day round, no exit proration, no month floor). */
+    public function usesLegacyVacationRules(int $employeeId, int $year, ?Employee $employee = null): bool {
+        return $this->rules($employeeId, $year, $employee)['legacy'];
     }
 
     /**
-     * Years before vacation_rules_from_year (set on existing installations) and
-     * the exit year of an employee whose exit was recorded before the new rules
-     * keep the previous calculation: whole-day round(), no exit proration, no
-     * month floor, entry up to 01.07. full.
+     * @return array{employee: ?Employee, legacy: bool, burlg: bool, mode: string}
      */
-    private function usesLegacyRules(int $employeeId, int $year): bool {
-        $from = (int)($this->companySettingsService->get(CompanySetting::KEY_VACATION_RULES_FROM_YEAR) ?? 0);
-        if ($year < $from) {
-            return true;
+    private function rules(int $employeeId, int $year, ?Employee $employee): array {
+        if ($employee === null) {
+            try {
+                $employee = $this->employeeMapper->find($employeeId);
+            } catch (DoesNotExistException) {
+                $employee = null;
+            }
         }
-        try {
-            $employee = $this->employeeMapper->find($employeeId);
-        } catch (DoesNotExistException) {
-            return false;
-        }
-        $exit = $employee->getExitDate();
-        return $employee->getVacationExitLegacy() === true && $exit !== null && (int)$exit->format('Y') === $year;
+
+        $settings = $this->vacationSettings();
+        $exit = $employee?->getExitDate();
+        $legacy = $year < $settings['from']
+            || ($employee !== null && $employee->getVacationExitLegacy() === true && $exit !== null && (int)$exit->format('Y') === $year);
+
+        return ['employee' => $employee, 'legacy' => $legacy, 'burlg' => $settings['burlg'], 'mode' => $settings['mode']];
     }
 
-    /**
-     * Applies the company rounding mode: 'up' (default), 'half' (from 0.5 up)
-     * or 'none' (keep fractions). Pre-rounding to 4 decimals keeps float noise
-     * like 25.0000001 from becoming 26.
-     */
-    public function roundVacationDays(float $days): float {
+    /** @return array{from: int, burlg: bool, mode: string} */
+    private function vacationSettings(): array {
+        $burlg = $this->companySettingsService->get(CompanySetting::KEY_VACATION_BURLG)
+            ?? CompanySetting::DEFAULTS[CompanySetting::KEY_VACATION_BURLG];
+        $mode = $this->companySettingsService->get(CompanySetting::KEY_VACATION_ROUNDING)
+            ?? CompanySetting::DEFAULTS[CompanySetting::KEY_VACATION_ROUNDING];
+
+        return [
+            'from' => (int)($this->companySettingsService->get(CompanySetting::KEY_VACATION_RULES_FROM_YEAR) ?? 0),
+            'burlg' => $burlg === '1' || $burlg === 'true',
+            'mode' => in_array($mode, ['up', 'half', 'none'], true) ? $mode : 'up',
+        ];
+    }
+
+    /** Pre-rounding to 4 decimals keeps float noise like 25.0000001 from becoming 26. */
+    public function roundVacationDays(float $days, ?string $mode = null): float {
+        $mode ??= $this->vacationSettings()['mode'];
         $days = round($days, 4);
-        return match ($this->vacationRoundingMode()) {
+        return match ($mode) {
             'half' => (float)floor($days + 0.5),
             'none' => round($days, 2),
             default => (float)ceil($days),
         };
     }
 
-    private function vacationRoundingMode(): string {
-        $mode = $this->companySettingsService->get(CompanySetting::KEY_VACATION_ROUNDING)
-            ?? CompanySetting::DEFAULTS[CompanySetting::KEY_VACATION_ROUNDING];
-        return in_array($mode, ['up', 'half', 'none'], true) ? $mode : 'up';
-    }
-
     public function isTeilurlaubByBurlg(): bool {
-        $value = $this->companySettingsService->get(CompanySetting::KEY_VACATION_BURLG)
-            ?? CompanySetting::DEFAULTS[CompanySetting::KEY_VACATION_BURLG];
-        return $value === '1' || $value === 'true';
+        return $this->vacationSettings()['burlg'];
     }
 
     /**
@@ -568,53 +574,34 @@ class WorkScheduleService {
         return $total;
     }
 
-    /**
-     * Entitlement of a genuine new hire's entry year, rounded per setting.
-     *
-     * With the BUrlG switch on: entry up to 01.07. completes the waiting period
-     * in-year (full entitlement, § 4); a later entry takes the working-day
-     * method but never less than 1/12 per full month of employment (§ 5 Abs. 1 a).
-     * With the switch off: working days from the entry date only.
-     */
-    public function getVacationDaysForEntryYear(int $employeeId, int $year): float {
-        $entry = $this->entryDateInYear($employeeId, $year);
-        if ($this->usesLegacyRules($employeeId, $year)) {
+    /** Entry year of a genuine new hire: full entitlement when the waiting period completes in-year, else working-day method with a per-month floor. */
+    public function getVacationDaysForEntryYear(int $employeeId, int $year, ?Employee $employee = null): float {
+        $rules = $this->rules($employeeId, $year, $employee);
+        $entry = $this->entryDateInYear($rules['employee'], $year);
+        if ($rules['legacy']) {
             if ($entry !== null && $entry->format('m-d') <= '07-01') {
-                return $this->getVacationDaysForYear($employeeId, $year);
+                return (float)(int)round($this->getVacationEntitlementForYear($employeeId, $year));
             }
             return (float)(int)round($this->getProratedEntitlement($employeeId, $year, $entry, null));
         }
 
-        $burlg = $this->isTeilurlaubByBurlg();
-        if ($entry !== null && $burlg && $entry->format('m-d') <= '07-01') {
-            return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year));
+        if ($entry !== null && $rules['burlg'] && $entry->format('m-d') <= '07-01') {
+            return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year), $rules['mode']);
         }
 
-        $yearEnd = new DateTime("$year-12-31");
         $exact = $this->getProratedEntitlement($employeeId, $year, $entry, null);
-        if ($entry !== null && $burlg) {
-            $months = $this->fullMonthsBetween($entry, $yearEnd);
-            $exact = max($exact, $this->getVacationEntitlementForYear($employeeId, $year) * $months / 12);
+        if ($entry !== null && $rules['burlg']) {
+            $months = $this->fullMonthsBetween($entry, new DateTime("$year-12-31"));
+            $exact = max($exact, $this->entitlementForFullMonths($employeeId, $year, $entry, $months));
         }
-        return $this->roundVacationDays($exact);
+        return $this->roundVacationDays($exact, $rules['mode']);
     }
 
-    /**
-     * Entitlement for the year the employee leaves, or null when the employee
-     * has no exit date in that year.
-     *
-     * Switch on (§ 5 Abs. 1 b, c BUrlG): exit before the waiting period is
-     * fulfilled or up to 30.06.: 1/12 per full month of employment in the year;
-     * exit from 01.07. after the waiting period: the full annual entitlement.
-     * Switch off: working days up to the exit date.
-     */
-    public function getVacationDaysForExitYear(int $employeeId, int $year): ?float {
-        if ($this->usesLegacyRules($employeeId, $year)) {
-            return null;
-        }
-        try {
-            $employee = $this->employeeMapper->find($employeeId);
-        } catch (DoesNotExistException) {
+    /** Exit year: 1/12 per full month, or the full entitlement after the waiting period from 01.07.; null when not the exit year. */
+    public function getVacationDaysForExitYear(int $employeeId, int $year, ?Employee $employee = null): ?float {
+        $rules = $this->rules($employeeId, $year, $employee);
+        $employee = $rules['employee'];
+        if ($rules['legacy'] || $employee === null) {
             return null;
         }
         $exit = $employee->getExitDate();
@@ -623,28 +610,55 @@ class WorkScheduleService {
         }
         $exit = (clone $exit)->setTime(0, 0, 0);
         $yearStart = new DateTime("$year-01-01");
-        $genuineEntry = $employee->getVacationTransferred() ? null : $this->entryDateInYear($employeeId, $year);
-        $accrualStart = $genuineEntry !== null && $genuineEntry > $yearStart ? $genuineEntry : $yearStart;
+        $genuineEntry = $employee->getVacationTransferred() ? null : $this->entryDateInYear($employee, $year);
 
-        if (!$this->isTeilurlaubByBurlg()) {
-            return $this->roundVacationDays($this->getProratedEntitlement($employeeId, $year, $genuineEntry, $exit));
+        if (!$rules['burlg']) {
+            return $this->roundVacationDays($this->getProratedEntitlement($employeeId, $year, $genuineEntry, $exit), $rules['mode']);
         }
 
         $entry = $employee->getEntryDate();
-        $waitingFulfilled = $entry === null
+        $waitingFulfilled = $employee->getVacationTransferred()
+            || $entry === null
             || $this->fullMonthsBetween((clone $entry)->setTime(0, 0, 0), $exit) >= 6;
         if ($waitingFulfilled && $exit->format('m-d') >= '07-01') {
-            return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year));
+            return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year), $rules['mode']);
         }
 
+        $accrualStart = $genuineEntry !== null && $genuineEntry > $yearStart ? $genuineEntry : $yearStart;
         $months = $this->fullMonthsBetween($accrualStart, $exit);
-        return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year) * $months / 12);
+        return $this->roundVacationDays($this->entitlementForFullMonths($employeeId, $year, $accrualStart, $months), $rules['mode']);
     }
 
-    /**
-     * Completed months of employment in [start, end], counted from the start
-     * day (15.08. -> 14.09. is one month; a missing day ends on the month's last day).
-     */
+    /** 1/12 of the entitlement valid at the start of each of the $months months counted from $start. */
+    private function entitlementForFullMonths(int $employeeId, int $year, DateTime $start, int $months): float {
+        $yearStart = new DateTime("$year-01-01");
+        $yearEnd = new DateTime("$year-12-31");
+        $segments = $this->buildSegments($employeeId, $yearStart, $yearEnd);
+        $startDay = (int)$start->format('j');
+        $base = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1;
+
+        $total = 0.0;
+        for ($k = 0; $k < $months; $k++) {
+            $idx = $base + $k;
+            $y = intdiv($idx, 12);
+            $mo = $idx % 12 + 1;
+            $last = (int)(new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->format('t');
+            $monthStart = new DateTime(sprintf('%04d-%02d-%02d', $y, $mo, min($startDay, $last)));
+            foreach ($segments as $segment) {
+                if ($segment['start'] <= $monthStart && $monthStart <= $segment['end']) {
+                    /** @var WorkSchedule $schedule */
+                    $schedule = $segment['schedule'];
+                    if ($this->countScheduledWorkingDays($schedule, $yearStart, $yearEnd) > 0) {
+                        $total += $schedule->getVacationDays() / 12;
+                    }
+                    break;
+                }
+            }
+        }
+        return $total;
+    }
+
+    /** Completed months in [start, end] per § 188 BGB (15.08. to 14.09. is one month). */
     private function fullMonthsBetween(DateTime $start, DateTime $end): int {
         $startDay = (int)$start->format('j');
         $base = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1;
@@ -668,24 +682,15 @@ class WorkScheduleService {
         }
     }
 
-    private function entryDateInYear(int $employeeId, int $year): ?DateTime {
-        try {
-            $entry = $this->employeeMapper->find($employeeId)->getEntryDate();
-        } catch (DoesNotExistException) {
-            return null;
-        }
+    private function entryDateInYear(?Employee $employee, int $year): ?DateTime {
+        $entry = $employee?->getEntryDate();
         if ($entry === null || (int)$entry->format('Y') !== $year) {
             return null;
         }
         return (clone $entry)->setTime(0, 0, 0);
     }
 
-    /**
-     * Exact entitlement for the accrual window [entry or 01.01., exit or 31.12.]:
-     * each profile segment weighted by employed working days over the working
-     * days of its full-year pattern (compare getVacationEntitlementForYear).
-     * Segment building clips an entry before the first profile (see buildSegments).
-     */
+    /** Exact entitlement for the window [entry or 01.01., exit or 31.12.], weighted like getVacationEntitlementForYear. */
     private function getProratedEntitlement(int $employeeId, int $year, ?DateTime $entry, ?DateTime $exit): float {
         $yearStart = new DateTime("$year-01-01");
         $yearEnd = new DateTime("$year-12-31");

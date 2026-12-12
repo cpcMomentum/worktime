@@ -26,6 +26,7 @@ class VacationRulesProtectionServiceTest extends TestCase {
     private array $stored = [];
     private int $updates = 0;
     private int $updateSets = 0;
+    private int $cursorsClosed = 0;
 
     private function service(int $employeeCount, ?string $existingFromYear = null): VacationRulesProtectionService {
         $this->stored = $existingFromYear === null ? [] : [CompanySetting::KEY_VACATION_RULES_FROM_YEAR => $existingFromYear];
@@ -33,6 +34,11 @@ class VacationRulesProtectionServiceTest extends TestCase {
 
         $result = $this->createMock(IResult::class);
         $result->method('fetchOne')->willReturn((string)$employeeCount);
+        $this->cursorsClosed = 0;
+        $result->method('closeCursor')->willReturnCallback(function (): bool {
+            $this->cursorsClosed++;
+            return true;
+        });
         $function = $this->createMock(IFunctionBuilder::class);
         $function->method('count')->willReturn($this->createMock(IQueryFunction::class));
 
@@ -89,5 +95,11 @@ class VacationRulesProtectionServiceTest extends TestCase {
         $this->assertSame(['fromYear' => 2026, 'protectedExits' => 0], $result);
         $this->assertSame('2026', $this->stored[CompanySetting::KEY_VACATION_RULES_FROM_YEAR]);
         $this->assertSame(0, $this->updates);
+    }
+
+    public function testCountCursorIsClosed(): void {
+        $this->service(2)->apply(2026);
+
+        $this->assertSame(1, $this->cursorsClosed);
     }
 }

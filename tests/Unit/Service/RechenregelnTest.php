@@ -220,7 +220,7 @@ class RechenregelnTest extends TestCase {
         ];
     }
 
-    // Urlaubsanspruch bei 30 Tagen Mo bis Fr: Teiljahre werden ab Werk aufgerundet, Austritt und Eintritt zählen volle Monate (§ 5 BUrlG).
+    // 30 days Mo-Fr: partial years round up by default, exit and entry count full months.
     public function testExitInMarchGivesThreeTwelfthsRoundedUp(): void {
         $this->assertSame(8.0, $this->vacationService('2020-01-01', '2026-03-31')->getVacationDaysForExitYear(1, 2026));
     }

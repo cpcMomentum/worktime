@@ -956,7 +956,7 @@ class AbsenceServiceTest extends TestCase {
         $employee->setVacationTransferred(false); // genuine new hire
         $this->employeeMapper->method('find')->willReturn($employee);
         $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
-        // WorkScheduleService: entry up to 01.07. = full entitlement, later Teilurlaub Aug-Dez (5/12 * 30 = 13)
+        // Entry up to 01.07. is the full entitlement, later entry is pro-rata (5/12 * 30 = 13).
         $this->workScheduleService->method('getVacationDaysForEntryYear')->willReturn(
             $entryDate <= '2026-07-01' ? 30.0 : 13.0
         );
@@ -991,7 +991,7 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(0.0, $this->service->effectiveVacationDays(1, 2026));
     }
 
-    // Austrittsjahr: Teilurlaub bis zum Austritt, zu viel Genommenes wird nicht zurückgefordert.
+    // Exit year: pro-rata entitlement; overdrawn days are not reclaimed.
 
     private function leaverEmployee(?float $exitEntitlement, float $carryover = 0.0): Employee {
         $employee = new Employee();

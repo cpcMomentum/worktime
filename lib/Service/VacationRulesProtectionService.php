@@ -23,9 +23,7 @@ class VacationRulesProtectionService {
     }
 
     /**
-     * On an existing installation (at least one employee) the new rules start in
-     * $currentYear and exits already recorded keep their old exit-year value. A fresh
-     * installation stays unset, so the new rules apply to every year. Runs only once.
+     * Pins existing installations to the old numbers (start year plus exit flags); runs only once.
      *
      * @return array{fromYear: int, protectedExits: int}
      */
@@ -36,7 +34,10 @@ class VacationRulesProtectionService {
 
         $count = $this->db->getQueryBuilder();
         $count->select($count->func()->count('*'))->from('wt_employees');
-        if ((int)$count->executeQuery()->fetchOne() === 0) {
+        $result = $count->executeQuery();
+        $employees = (int)$result->fetchOne();
+        $result->closeCursor();
+        if ($employees === 0) {
             return ['fromYear' => 0, 'protectedExits' => 0];
         }
 
