@@ -182,11 +182,12 @@ class OvertimeCalculationService {
             if (!$absence->isApproved()) {
                 continue;
             }
-            $aStart = $absence->getStartDate() < $startDate ? $startDate : $absence->getStartDate();
-            $aEnd = $absence->getEndDate() > $endDate ? $endDate : $absence->getEndDate();
-            if ($aStart > $aEnd) {
+            $clipStart = $absence->getStartDate() < $startDate ? $startDate : $absence->getStartDate();
+            $clipEnd = $absence->getEndDate() > $endDate ? $endDate : $absence->getEndDate();
+            if ($clipStart > $clipEnd) {
                 continue;
             }
+            foreach ($this->outsideResting($employee, $clipStart, $clipEnd) as [$aStart, $aEnd]) {
             $scope = $absence->getScopeValue();
             $days = $this->workScheduleService->countWorkingDays($employeeId, $aStart, $aEnd, $holidays) * $scope;
             $minutesByDay = $this->absenceMinutesByDay($employeeId, $aStart, $aEnd, $scope, $holidays);
@@ -212,6 +213,7 @@ class OvertimeCalculationService {
                 $paidAbsenceDays += $days;
                 $paidAbsenceMinutes += $minutes;
                 $paidAbsenceByDay = $this->addDayCredits($paidAbsenceByDay, $minutesByDay);
+            }
             }
         }
 
@@ -424,8 +426,9 @@ class OvertimeCalculationService {
 
                 // For full month display
                 if ($absenceStart <= $monthEndDate) {
-                    $monthAbsenceStart = $absenceStart < $startDate ? $startDate : $absenceStart;
-                    $monthAbsenceEnd = $absenceEnd > $monthEndDate ? $monthEndDate : $absenceEnd;
+                    $monthClipStart = $absenceStart < $startDate ? $startDate : $absenceStart;
+                    $monthClipEnd = $absenceEnd > $monthEndDate ? $monthEndDate : $absenceEnd;
+                    foreach ($this->outsideResting($employee, $monthClipStart, $monthClipEnd) as [$monthAbsenceStart, $monthAbsenceEnd]) {
                     $daysInMonth = $this->workScheduleService->countWorkingDays($employeeId, $monthAbsenceStart, $monthAbsenceEnd, $holidays);
                     $effectiveDays = $daysInMonth * $absenceScope;
 
@@ -451,12 +454,14 @@ class OvertimeCalculationService {
                         $paidAbsenceDaysMonth += $effectiveDays;
                         $paidAbsenceMinutesMonth += $absenceMinutes;
                     }
+                    }
                 }
 
                 // For actual/overtime calculation: only count absences up to today
                 if ($hasProportionalRange && $absenceStart <= $endDateForActual) {
-                    $actualAbsenceStart = $absenceStart < $startDate ? $startDate : $absenceStart;
-                    $actualAbsenceEnd = $absenceEnd > $endDateForActual ? $endDateForActual : $absenceEnd;
+                    $actualClipStart = $absenceStart < $startDate ? $startDate : $absenceStart;
+                    $actualClipEnd = $absenceEnd > $endDateForActual ? $endDateForActual : $absenceEnd;
+                    foreach ($this->outsideResting($employee, $actualClipStart, $actualClipEnd) as [$actualAbsenceStart, $actualAbsenceEnd]) {
                     $daysUntilToday = $this->workScheduleService->countWorkingDays($employeeId, $actualAbsenceStart, $actualAbsenceEnd, $holidays);
                     $effectiveDaysUntilToday = $daysUntilToday * $absenceScope;
 
@@ -483,6 +488,7 @@ class OvertimeCalculationService {
                         $paidAbsenceDaysUntilToday += $effectiveDaysUntilToday;
                         $paidAbsenceMinutesUntilToday += $absenceMinutesUntilToday;
                         $paidAbsenceByDay = $this->addDayCredits($paidAbsenceByDay, $creditByDay);
+                    }
                     }
                 }
             }
@@ -629,6 +635,40 @@ class OvertimeCalculationService {
             }
         }
         return $total;
+    }
+
+    /**
+     * The parts of [start, end] outside the employee's resting spell. Resting
+     * wins over absences: days inside it neither credit nor reduce the target.
+     *
+     * @return list<array{0: DateTime, 1: DateTime}>
+     */
+    private function outsideResting(Employee $employee, DateTime $start, DateTime $end): array {
+        $from = $employee->getRestingFrom();
+        if ($from === null) {
+            return [[$start, $end]];
+        }
+        $until = $employee->getRestingUntil();
+        $segments = [];
+        if ($from > $start) {
+            $beforeEnd = (clone $from)->modify('-1 day');
+            if ($beforeEnd > $end) {
+                $beforeEnd = $end;
+            }
+            if ($start <= $beforeEnd) {
+                $segments[] = [$start, $beforeEnd];
+            }
+        }
+        if ($until !== null && $until < $end) {
+            $afterStart = (clone $until)->modify('+1 day');
+            if ($afterStart < $start) {
+                $afterStart = $start;
+            }
+            if ($afterStart <= $end) {
+                $segments[] = [$afterStart, $end];
+            }
+        }
+        return $segments;
     }
 
     /**
