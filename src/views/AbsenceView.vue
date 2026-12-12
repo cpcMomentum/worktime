@@ -18,6 +18,9 @@
                 <div class="konto-hero" :class="vacationStats.remaining >= 0 ? 'konto-hero--pos' : 'konto-hero--neg'">
                     {{ vacationStats.remaining }} <small>/ {{ vacationStats.total }} {{ t('worktime', 'Tage übrig') }}</small>
                 </div>
+                <p v-if="vacationStats.exitNoRefund" class="konto-barlab">
+                    {{ t('worktime', 'Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert.') }}
+                </p>
                 <div class="vac-progress"
                     role="progressbar"
                     :aria-valuenow="vacationStats.used"

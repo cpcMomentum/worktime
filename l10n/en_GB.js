@@ -1048,6 +1048,14 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Project surcharges are part of WerkPlus and currently not active. Saved values are kept.",
     "Projektzuschlag (Prozent)" : "Project surcharge (percent)",
     "Projektzuschläge" : "Project surcharges",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "The project surcharge must be between 0 and %s %%."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "The project surcharge must be between 0 and %s %%.",
+    "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert." : "Vacation taken beyond the entitlement is not reclaimed on exit.",
+    "Teilurlaub nach Bundesurlaubsgesetz" : "Partial vacation under the German Federal Leave Act",
+    "Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands." : "Entry, exit and waiting period follow sections 4 and 5 BUrlG: one twelfth per full month, full entitlement after the waiting period. Off: entry and exit are calculated by working days up to the exit date only, for example for use outside Germany.",
+    "Rundung von Teilurlaub" : "Rounding of partial vacation",
+    "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch." : "Applies to entry, exit and work profile changes during the year. Always rounding up never falls below the statutory minimum.",
+    "Immer aufrunden" : "Always round up",
+    "Ab 0,5 aufrunden" : "Round up from 0.5",
+    "Nicht runden, Bruchteile behalten" : "Do not round, keep fractions"
 },
 "nplurals=2; plural=(n != 1);");

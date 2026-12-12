@@ -1048,6 +1048,14 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektové přirážky jsou součástí WerkPlus a momentálně nejsou aktivní. Uložené hodnoty zůstávají zachovány.",
     "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
     "Projektzuschläge" : "Projektové přirážky",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
+    "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert." : "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert.",
+    "Teilurlaub nach Bundesurlaubsgesetz" : "Teilurlaub nach Bundesurlaubsgesetz",
+    "Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands." : "Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands.",
+    "Rundung von Teilurlaub" : "Rundung von Teilurlaub",
+    "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch." : "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch.",
+    "Immer aufrunden" : "Immer aufrunden",
+    "Ab 0,5 aufrunden" : "Ab 0,5 aufrunden",
+    "Nicht runden, Bruchteile behalten" : "Nicht runden, Bruchteile behalten"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
