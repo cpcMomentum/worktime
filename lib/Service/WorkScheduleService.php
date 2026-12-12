@@ -13,6 +13,7 @@ use DateTime;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Db\WorkSchedule;
 use OCA\WorkTime\Db\WorkScheduleMapper;
@@ -446,6 +447,22 @@ class WorkScheduleService {
         }
 
         return $holidayDays;
+    }
+
+    /**
+     * Scheduled day minutes reduced by the holiday on that date (largest scope wins).
+     *
+     * @param Holiday[] $holidays
+     */
+    public static function applyHolidays(int $scheduledMinutes, DateTime $date, array $holidays): int {
+        $dateStr = $date->format('Y-m-d');
+        $scope = 0.0;
+        foreach ($holidays as $holiday) {
+            if ($holiday->getDate()->format('Y-m-d') === $dateStr) {
+                $scope = max($scope, $holiday->getScopeValue());
+            }
+        }
+        return (int)round($scheduledMinutes * (1.0 - $scope));
     }
 
     /**

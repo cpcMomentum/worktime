@@ -199,6 +199,21 @@ class RechenregelnTest extends TestCase {
         $this->assertSame([], $r['tage']);
     }
 
+    public function testHourlySickDaysAreMinutesOverTheProfileDayOnHolidays(): void {
+        $service = $this->service(self::fullTime());
+        $holidays = $this->novemberHolidays();
+        $employee = $this->employee();
+
+        foreach ([['2026-11-05', 480, 0.5], ['2026-11-05', 120, 0.25], ['2026-11-04', 480, 0.0], ['2026-11-06', 480, 1.0]] as [$day, $minutes, $days]) {
+            $sick = $this->hourlySick($day, $minutes);
+            $monthly = $service->getMonthlyStats($employee, 2026, 11, [], [$sick], $holidays);
+            $range = $service->getRangeStats($employee, new DateTime('2026-11-01'), new DateTime('2026-11-30'), [], [$sick], $holidays);
+
+            $this->assertEqualsWithDelta($days, $monthly['paidAbsenceDays'], 0.0001, "monthly $day");
+            $this->assertEqualsWithDelta($days, $range['paidAbsenceDays'], 0.0001, "range $day");
+        }
+    }
+
     public function testHourlySickOnNormalDayNextToHolidaysStillCreditsFully(): void {
         $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-06', 480)], $this->novemberHolidays());
 

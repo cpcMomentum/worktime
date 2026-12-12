@@ -199,7 +199,8 @@ class OvertimeCalculationService {
                 $worked = $workedByDate[$aStart->format('Y-m-d')] ?? 0;
                 $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                 $minutesByDay = [$aStart->format('Y-m-d') => $minutes];
-                $days = $dayTarget > 0 ? $minutes / $dayTarget : 0.0;
+                $profileTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $aStart);
+                $days = $profileTarget > 0 ? $minutes / $profileTarget : 0.0;
             }
 
             if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -436,7 +437,8 @@ class OvertimeCalculationService {
                         $dayTarget = $this->holidayAwareDayTarget($employeeId, $absenceStart, $holidays);
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
                         $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
-                        $effectiveDays = $dayTarget > 0 ? $absenceMinutes / $dayTarget : 0.0;
+                        $profileTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $absenceStart);
+                        $effectiveDays = $profileTarget > 0 ? $absenceMinutes / $profileTarget : 0.0;
                     }
 
                     if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -467,7 +469,8 @@ class OvertimeCalculationService {
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
                         $absenceMinutesUntilToday = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                         $creditByDay = [$absenceStart->format('Y-m-d') => $absenceMinutesUntilToday];
-                        $effectiveDaysUntilToday = $dayTarget > 0 ? $absenceMinutesUntilToday / $dayTarget : 0.0;
+                        $profileTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $absenceStart);
+                        $effectiveDaysUntilToday = $profileTarget > 0 ? $absenceMinutesUntilToday / $profileTarget : 0.0;
                     }
 
                     if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -676,7 +679,7 @@ class OvertimeCalculationService {
      * @param Holiday[] $holidays
      */
     private function holidayAwareDayTarget(int $employeeId, DateTime $date, array $holidays): int {
-        return $this->absenceMinutesByDay($employeeId, $date, $date, 1.0, $holidays)[$date->format('Y-m-d')] ?? 0;
+        return WorkScheduleService::applyHolidays($this->workScheduleService->getDailyMinutesForDate($employeeId, $date), $date, $holidays);
     }
 
     /**

@@ -626,7 +626,7 @@ class AbsenceServiceTest extends TestCase {
         $result = $this->createSick($day->format('Y-m-d'), $day->format('Y-m-d'), 480);
 
         $this->assertSame(240, $result->getAbsenceMinutes());
-        $this->assertSame('1', $result->getDays());
+        $this->assertSame('0.5', $result->getDays());
     }
 
     public function testHourlySickOnHalfHolidayBelowCapKeepsRequestedMinutes(): void {
@@ -636,7 +636,7 @@ class AbsenceServiceTest extends TestCase {
         $result = $this->createSick($day->format('Y-m-d'), $day->format('Y-m-d'), 120);
 
         $this->assertSame(120, $result->getAbsenceMinutes());
-        $this->assertSame('0.5', $result->getDays());
+        $this->assertSame('0.25', $result->getDays());
     }
 
     public function testHourlySickOnFullHolidayIsRejectedOnUpdate(): void {
@@ -649,6 +649,39 @@ class AbsenceServiceTest extends TestCase {
         $iso = $day->format('Y-m-d');
         $this->expectException(ValidationException::class);
         $this->service->update(5, Absence::TYPE_SICK, $iso, $iso, null, 'BY', 'user1', 1.0, null, false, 300);
+    }
+
+    private function updateOnFullHoliday(DateTime $oldDay, DateTime $newDay, int $oldMinutes, int $newMinutes): Absence {
+        $this->primeHourlySickOnHoliday($newDay, 1.0);
+        $existing = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $oldDay, $oldDay);
+        $existing->setAbsenceMinutes($oldMinutes);
+        $this->absenceMapper->method('find')->willReturn($existing);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+
+        return $this->service->update(
+            5, Absence::TYPE_SICK, $newDay->format('Y-m-d'), $newDay->format('Y-m-d'),
+            'neue Notiz', 'BY', 'user1', 1.0, null, false, $newMinutes
+        );
+    }
+
+    public function testEditingOnlyTheNoteOfHourlySickOnFullHolidayIsAllowed(): void {
+        $day = $this->currentMonthDate('11');
+
+        $result = $this->updateOnFullHoliday($day, $day, 300, 300);
+
+        $this->assertSame(300, $result->getAbsenceMinutes());
+        $this->assertSame('0.625', $result->getDays());
+    }
+
+    public function testChangingMinutesOfHourlySickOnFullHolidayIsRejected(): void {
+        $day = $this->currentMonthDate('11');
+        $this->expectException(ValidationException::class);
+        $this->updateOnFullHoliday($day, $day, 300, 240);
+    }
+
+    public function testMovingHourlySickOntoFullHolidayIsRejected(): void {
+        $this->expectException(ValidationException::class);
+        $this->updateOnFullHoliday($this->currentMonthDate('10'), $this->currentMonthDate('11'), 300, 300);
     }
 
     public function testHourlySickOnFullHolidayWithFeatureDisabledIsNotRejected(): void {
