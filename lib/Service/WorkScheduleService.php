@@ -334,10 +334,7 @@ class WorkScheduleService {
         $segments = $this->buildSegments($employeeId, $start, $end);
 
         // Build holiday lookup
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
+        $holidayScopes = self::holidayScopes($holidays);
 
         $totalMinutes = 0;
 
@@ -354,8 +351,8 @@ class WorkScheduleService {
                 $hours = $schedule->getHoursForDayOfWeek($dow);
 
                 if ($hours > 0) {
-                    if (isset($holidayMap[$dateStr])) {
-                        $holidayScope = $holidayMap[$dateStr]->getScopeValue();
+                    if (isset($holidayScopes[$dateStr])) {
+                        $holidayScope = $holidayScopes[$dateStr];
                         // scope=1.0 = full holiday → 0 hours; scope=0.5 = half holiday → 50% hours
                         $totalMinutes += (int)round($hours * (1.0 - $holidayScope) * 60);
                     } else {
@@ -388,10 +385,7 @@ class WorkScheduleService {
     public function getWorkingDayValues(int $employeeId, DateTime $start, DateTime $end, array $holidays): array {
         $segments = $this->buildSegments($employeeId, $start, $end);
 
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
+        $holidayScopes = self::holidayScopes($holidays);
 
         $values = [];
 
@@ -407,8 +401,8 @@ class WorkScheduleService {
                 $dateStr = $current->format('Y-m-d');
 
                 if ($schedule->isWorkingDay($dow)) {
-                    $value = isset($holidayMap[$dateStr])
-                        ? 1.0 - $holidayMap[$dateStr]->getScopeValue()
+                    $value = isset($holidayScopes[$dateStr])
+                        ? 1.0 - $holidayScopes[$dateStr]
                         : 1.0;
                     if ($value > 0) {
                         $values[$dateStr] = $value;
@@ -424,11 +418,8 @@ class WorkScheduleService {
 
     /** Holidays that lower the target: scheduled working days only, half holidays count 0.5. */
     public function countHolidayDays(int $employeeId, DateTime $start, DateTime $end, array $holidays): float {
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
-        if ($holidayMap === []) {
+        $holidayScopes = self::holidayScopes($holidays);
+        if ($holidayScopes === []) {
             return 0.0;
         }
 
@@ -439,8 +430,8 @@ class WorkScheduleService {
             $current = clone $segment['start'];
             while ($current <= $segment['end']) {
                 $dateStr = $current->format('Y-m-d');
-                if (isset($holidayMap[$dateStr]) && $schedule->isWorkingDay((int)$current->format('N'))) {
-                    $holidayDays += $holidayMap[$dateStr]->getScopeValue();
+                if (isset($holidayScopes[$dateStr]) && $schedule->isWorkingDay((int)$current->format('N'))) {
+                    $holidayDays += $holidayScopes[$dateStr];
                 }
                 $current->modify('+1 day');
             }
@@ -450,18 +441,27 @@ class WorkScheduleService {
     }
 
     /**
-     * Scheduled day minutes reduced by the holiday on that date (largest scope wins).
+     * Holiday scope per date (Y-m-d); the largest scope wins when two holidays share a date.
+     *
+     * @param Holiday[] $holidays
+     * @return array<string, float>
+     */
+    public static function holidayScopes(array $holidays): array {
+        $scopes = [];
+        foreach ($holidays as $holiday) {
+            $key = $holiday->getDate()->format('Y-m-d');
+            $scopes[$key] = max($scopes[$key] ?? 0.0, $holiday->getScopeValue());
+        }
+        return $scopes;
+    }
+
+    /**
+     * Scheduled day minutes reduced by the holiday on that date.
      *
      * @param Holiday[] $holidays
      */
     public static function applyHolidays(int $scheduledMinutes, DateTime $date, array $holidays): int {
-        $dateStr = $date->format('Y-m-d');
-        $scope = 0.0;
-        foreach ($holidays as $holiday) {
-            if ($holiday->getDate()->format('Y-m-d') === $dateStr) {
-                $scope = max($scope, $holiday->getScopeValue());
-            }
-        }
+        $scope = self::holidayScopes($holidays)[$date->format('Y-m-d')] ?? 0.0;
         return (int)round($scheduledMinutes * (1.0 - $scope));
     }
 
