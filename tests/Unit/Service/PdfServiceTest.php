@@ -16,6 +16,7 @@ use OCA\WorkTime\Service\WorkScheduleService;
 use OCP\Files\IRootFolder;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
+use Smalot\PdfParser\Parser;
 use ReflectionMethod;
 
 /**
@@ -498,14 +499,45 @@ class PdfServiceTest extends TestCase {
         ];
     }
 
-    /** Uncompressed content streams; dropping the UTF-16 high bytes leaves ASCII labels readable. */
+    /** Text as a reader sees it, extracted with a PDF parser (all pages, in page order). */
     private function pdfText(string $pdf): string {
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $matches);
-        $text = '';
-        foreach ($matches[1] as $stream) {
-            $text .= @gzuncompress($stream) ?: $stream;
+        return (new Parser())->parseContent($pdf)->getText();
+    }
+
+    /**
+     * Frames are rectangles (filled cells) or four lines (plain cells), so both are matched.
+     *
+     * @return list<float>
+     */
+    private function cellFrameTops(string $pdf, float $xMm, float $widthMm): array {
+        $left = round($xMm * 72 / 25.4, 1);
+        $right = round(($xMm + $widthMm) * 72 / 25.4, 1);
+        $number = '(-?[\d.]+)';
+        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+        $tops = [];
+        $edges = [];
+        foreach ($streams[1] as $stream) {
+            $content = @gzuncompress($stream) ?: $stream;
+            preg_match_all("/$number $number $number $number re\\b/", $content, $rects, PREG_SET_ORDER);
+            foreach ($rects as $rect) {
+                if (round((float)$rect[1], 1) === $left && round((float)$rect[1] + (float)$rect[3], 1) === $right) {
+                    $tops[(string)round((float)$rect[2], 1)] = (float)$rect[2];
+                }
+            }
+            preg_match_all("/$number $number m\\s+$number $number l\\b/", $content, $lines, PREG_SET_ORDER);
+            foreach ($lines as $line) {
+                if ($line[1] === $line[3] && abs((float)$line[2] - (float)$line[4]) > 1) {
+                    $edges[round((float)$line[1], 1) . '|' . round(max((float)$line[2], (float)$line[4]), 1)] = max((float)$line[2], (float)$line[4]);
+                }
+            }
         }
-        return str_replace("\0", '', $text);
+        foreach ($edges as $key => $top) {
+            [$edgeX, $edgeTop] = explode('|', $key);
+            if ((float)$edgeX === $left && isset($edges[$right . '|' . $edgeTop])) {
+                $tops[$edgeTop] = $top;
+            }
+        }
+        return array_values($tops);
     }
 
     // --- Archive path sanitising (#537) -----------------------------------
@@ -558,6 +590,67 @@ class PdfServiceTest extends TestCase {
 
         $this->assertSame('WorkTime/Archiv/2026/_____', $path);
         $this->assertStringNotContainsString('//', $path);
+    }
+
+    public function testEmptyNoteCellsKeepTheirFrame(): void {
+        $pdf = $this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats());
+
+        $tops = $this->cellFrameTops($pdf, 15 + 133, 210 - 30 - 133);
+
+        $this->assertGreaterThanOrEqual(31, count($tops));
+    }
+
+    public function testEmptyNoteCellOfAnAbsenceRowKeepsItsFrame(): void {
+        $absence = $this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-09', Absence::STATUS_APPROVED);
+        $absence->setDays('2.00');
+        $absence->setNote('');
+
+        $with = $this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [$absence], [], $this->stats());
+        $without = $this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats());
+
+        $added = array_diff($this->cellFrameTops($with, 15 + 105, 210 - 30 - 105), $this->cellFrameTops($without, 15 + 105, 210 - 30 - 105));
+        $this->assertCount(2, $added);
+    }
+
+    public function testFooterShowsPlainPageNumbers(): void {
+        $document = (new Parser())->parseContent(
+            $this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats())
+        );
+        $pages = $document->getPages();
+        $this->assertCount(2, $pages);
+
+        $this->assertMatchesRegularExpression('/(^|\s)1 \/ 2\s*$/', rtrim($pages[0]->getText()));
+        $this->assertMatchesRegularExpression('/(^|\s)2 \/ 2\s*$/', rtrim($pages[1]->getText()));
+        $this->assertDoesNotMatchRegularExpression('/\bpage\b/i', $document->getText());
+    }
+
+    public function testProjectExportFootersShowPlainPageNumbers(): void {
+        $totals = ['totalMinutes' => 60, 'billableMinutes' => 0];
+        $detail = $this->pdfText($this->service->generateProjectEvaluation('Juni 2026', [], $totals));
+        $aggregate = $this->pdfText($this->service->generateProjectAggregate('Juni 2026', [], 0));
+
+        foreach ([$detail, $aggregate] as $text) {
+            $this->assertMatchesRegularExpression('/(^|\s)1 \/ 1\s*$/', rtrim($text));
+            $this->assertDoesNotMatchRegularExpression('/\bpage\b/i', $text);
+        }
+    }
+
+    public function testLineBreaksInASingleLineCellAreFlattened(): void {
+        $entries = [['date' => '2026-06-10', 'projectName' => 'Projekt', 'employeeName' => 'Test', 'minutes' => 60, 'description' => "Zeile eins\nZeile zwei"]];
+
+        $text = $this->pdfText($this->service->generateProjectEvaluation('Juni 2026', $entries, ['totalMinutes' => 60, 'billableMinutes' => 0]));
+
+        $this->assertStringContainsString('Zeile eins Zeile zwei', $text);
+    }
+
+    public function testNonAsciiTextIsExtractable(): void {
+        $employee = $this->employee();
+        $employee->setFirstName('Jörg');
+        $employee->setLastName('Šebesta-Řehořová');
+
+        $text = $this->pdfText($this->service->generateMonthlyReport($employee, 2026, 6, [], [], [], $this->stats()));
+
+        $this->assertStringContainsString('Jörg Šebesta-Řehořová', $text);
     }
 
     public function testProjectExportPdfsRenderWithAbsenceData(): void {
