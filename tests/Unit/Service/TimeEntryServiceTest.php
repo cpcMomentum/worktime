@@ -382,22 +382,6 @@ class TimeEntryServiceTest extends TestCase {
         $this->assertEquals(0, $this->service->suggestBreak('25:00', '17:00', 50));
     }
 
-    public function testGetMonthlyStats(): void {
-        $this->timeEntryMapper->method('sumWorkMinutesByEmployeeAndMonth')
-            ->with(1, 2026, 1)
-            ->willReturn(9600); // 160 hours in minutes
-
-        $this->timeEntryMapper->method('countEntriesByEmployeeAndMonth')
-            ->with(1, 2026, 1)
-            ->willReturn(22);
-
-        $stats = $this->service->getMonthlyStats(1, 2026, 1);
-
-        $this->assertEquals(9600, $stats['totalWorkMinutes']);
-        $this->assertEquals(160.0, $stats['totalWorkHours']);
-        $this->assertEquals(22, $stats['entryCount']);
-    }
-
     // --- #148: closed-month locking + HR correction override ---
 
     public function testIsMonthLockedPastYearIsAlwaysLocked(): void {

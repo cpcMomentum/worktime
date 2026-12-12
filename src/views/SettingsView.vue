@@ -651,9 +651,9 @@
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
-                            <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Ist') }}</th>
+                            <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Endstand') }}</th>
                             <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Übertrag') }}</th>
-                            <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Ist') }}</th>
+                            <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Endstand') }}</th>
                             <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Übertrag') }}</th>
                             <th>{{ t('worktime', 'Bemerkung') }}</th>
                             <th></th>
@@ -667,20 +667,29 @@
                                 <span v-if="emp.wasActive" :class="emp.actualOvertimeHours >= 0 ? 'value-positive' : 'value-negative'">
                                     {{ formatHours(emp.actualOvertimeHours) }}
                                 </span>
-                                <span v-else class="value-na">–</span>
+                                <span v-if="emp.wasActive" class="carryover-year-value">
+                                    {{ t('worktime', 'Jahr: {value}', { value: formatHours(emp.yearOvertimeHours) }) }}
+                                </span>
+                                <span v-if="emp.wasActive && emp.paidOutOvertimeHours > 0" class="carryover-year-value">
+                                    {{ t('worktime', 'Ausgezahlt: {value}', { value: formatHours(-emp.paidOutOvertimeHours) }) }}
+                                </span>
+                                <span v-if="!emp.wasActive" class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"
                                     v-model.number="emp.overtimeHours"
                                     type="number"
-                                    step="0.5"
+                                    step="any"
                                     class="input-field input-small carryover-input"
                                     @change="autoSaveCarryover(emp)">
                                 <span v-else class="carryover-locked-value">{{ formatHours(emp.overtimeHours) }}</span>
                             </td>
                             <td class="text-right carryover-actual">
                                 <span v-if="emp.wasActive">{{ emp.actualVacationRemaining }}</span>
-                                <span v-else class="value-na">–</span>
+                                <span v-if="emp.wasActive && emp.yearVacationDays !== null" class="carryover-year-value">
+                                    {{ t('worktime', 'Jahr: {value}', { value: emp.yearVacationDays }) }}
+                                </span>
+                                <span v-if="!emp.wasActive" class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"
@@ -954,10 +963,7 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-
-function round2(value) {
-    return Math.round(value * 100) / 100
-}
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
 
 export default {
     name: 'SettingsView',
@@ -1860,14 +1866,9 @@ export default {
                 }
 
                 // Build actuals from team-year report
-                // totalOvertimeMinutes includes carryover — subtract for pure year value
                 const actualsMap = {}
                 ;(teamYearData || []).forEach(r => {
-                    const pureOvertimeMinutes = (r.totalOvertimeMinutes || 0) - (r.carryoverMinutes || 0)
-                    actualsMap[r.employee.id] = {
-                        overtimeHours: round2(pureOvertimeMinutes / 60),
-                        vacationRemaining: r.vacationStats?.remaining ?? null,
-                    }
+                    actualsMap[r.employee.id] = carryoverActuals(r)
                 })
 
                 // Year closed status — only for employees with real data
@@ -1889,8 +1890,8 @@ export default {
                     const existing = carryoverMap[emp.id]
                     const wasActive = activityMap[emp.id] || false
                     const actuals = actualsMap[emp.id] || {}
-                    const overtimeHours = existing ? existing.overtimeHours : 0
-                    const vacationDays = existing ? existing.vacationDays : 0
+                    const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
+                    const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
                     const note = existing ? (existing.note || '') : ''
                     return {
                         employeeId: emp.id,
@@ -1901,9 +1902,14 @@ export default {
                         note,
                         isLocked: existing ? existing.isLocked : false,
                         wasActive,
-                        actualOvertimeHours: wasActive ? (actuals.overtimeHours ?? null) : null,
-                        actualVacationRemaining: wasActive ? (actuals.vacationRemaining ?? null) : null,
-                        hasValues: !!(existing && (existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)),
+                        actualOvertimeHours: wasActive ? (actuals.overtimeEndHours ?? null) : null,
+                        yearOvertimeHours: wasActive ? (actuals.overtimeYearHours ?? null) : null,
+                        paidOutOvertimeHours: wasActive ? (actuals.overtimePaidOutHours ?? 0) : 0,
+                        actualVacationRemaining: wasActive ? (actuals.vacationEndDays ?? null) : null,
+                        yearVacationDays: wasActive ? (actuals.vacationYearDays ?? null) : null,
+                        hasValues: existing
+                            ? !!(existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)
+                            : overtimeHours !== 0 || vacationDays !== 0,
                     }
                 })
             } catch (error) {
@@ -1926,6 +1932,7 @@ export default {
             }
         },
         async lockCarryover(emp) {
+            if (!emp.carryoverId) await this.autoSaveCarryover(emp)
             if (!emp.carryoverId) return
             try {
                 await YearlyCarryoverService.lock(emp.carryoverId)
@@ -2493,6 +2500,12 @@ export default {
 .carryover-saved {
     color: var(--color-success);
     font-weight: 600;
+}
+
+.carryover-year-value {
+    display: block;
+    font-size: 0.85em;
+    color: var(--color-text-maxcontrast);
 }
 
 .carryover-actual {

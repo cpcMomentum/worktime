@@ -17,6 +17,7 @@ use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Service\ArchiveService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\EmployeeService;
+use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
@@ -52,6 +53,7 @@ class TimeEntryController extends BaseController {
         private LoggerInterface $logger,
         private PunchOnlyService $punchOnlyService,
         private IL10N $l10n,
+        private OvertimeCalculationService $overtimeCalc,
     ) {
         parent::__construct($request, $userId);
     }
@@ -895,7 +897,14 @@ class TimeEntryController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        $stats = $this->timeEntryService->getMonthlyStats($employeeId, $year, $month);
+        if ($year <= 0 || $month < 1 || $month > 12) {
+            return new JSONResponse(
+                ['error' => $this->l10n->t('Ungültiges Jahr oder ungültiger Monat.')],
+                Http::STATUS_BAD_REQUEST
+            );
+        }
+
+        $stats = $this->overtimeCalc->getMonthWorkSummary($employeeId, $year, $month);
 
         return $this->successResponse($stats);
     }

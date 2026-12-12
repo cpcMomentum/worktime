@@ -464,4 +464,54 @@ class ReportControllerTest extends TestCase {
 
         $this->assertSame(480, $data['dailyMinutes']);
     }
+
+    public function testOvertimeTotalSubtractsPayoutsAndAddsCarryover(): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setWeeklyHours('40');
+        $employee->setWorkingDaysPerWeek(5);
+
+        $employeeService = $this->createMock(EmployeeService::class);
+        $employeeService->method('find')->willReturn($employee);
+        $permissionService = $this->createMock(PermissionService::class);
+        $permissionService->method('canViewEmployee')->willReturn(true);
+        $carryover = $this->createMock(YearlyCarryoverService::class);
+        $carryover->method('getOvertimeCarryoverMinutes')->willReturn(120);
+        $payout = $this->createMock(OvertimePayoutService::class);
+        $payout->method('getPaidOutMinutes')->willReturn(300);
+        $calc = $this->createMock(OvertimeCalculationService::class);
+        $calc->method('getMonthlyStats')->willReturn([
+            'targetMinutes' => 9600, 'actualMinutes' => 9660, 'overtimeMinutes' => 60,
+        ]);
+
+        $controller = new ReportController(
+            $this->createMock(IRequest::class),
+            'admin',
+            $this->createMock(TimeEntryService::class),
+            $this->createMock(TimeEntryMapper::class),
+            $this->createMock(AbsenceMapper::class),
+            $this->createMock(AbsenceService::class),
+            $employeeService,
+            $this->createMock(HolidayService::class),
+            $permissionService,
+            $this->createMock(PdfService::class),
+            $this->createMock(WorkScheduleService::class),
+            $carryover,
+            $payout,
+            $calc,
+            $this->createMock(ProjectService::class),
+            $this->createMock(IL10N::class),
+            $this->dtzMock(),
+            $this->createMock(EntitlementService::class),
+            $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
+        );
+
+        $data = $controller->overtime(1, 2025)->getData();
+
+        $this->assertCount(12, $data['monthly']);
+        $this->assertSame(120, $data['carryoverMinutes']);
+        $this->assertSame(300, $data['paidOutMinutes']);
+        // 12 x 60 + 120 - 300
+        $this->assertSame(540, $data['totalOvertimeMinutes']);
+    }
 }
