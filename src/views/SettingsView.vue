@@ -673,7 +673,7 @@
                                 <span v-if="emp.wasActive && emp.paidOutOvertimeHours > 0" class="carryover-year-value">
                                     {{ t('worktime', 'Ausgezahlt: {value}', { value: formatHours(-emp.paidOutOvertimeHours) }) }}
                                 </span>
-                                <span v-else class="value-na">–</span>
+                                <span v-if="!emp.wasActive" class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"
@@ -689,7 +689,7 @@
                                 <span v-if="emp.wasActive && emp.yearVacationDays !== null" class="carryover-year-value">
                                     {{ t('worktime', 'Jahr: {value}', { value: emp.yearVacationDays }) }}
                                 </span>
-                                <span v-else class="value-na">–</span>
+                                <span v-if="!emp.wasActive" class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"

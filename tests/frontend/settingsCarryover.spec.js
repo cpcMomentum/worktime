@@ -140,4 +140,28 @@ describe('SettingsView carryover dialog', () => {
 			['lock', 77],
 		])
 	})
+
+	it('shows no placeholder dash for an active employee without payout', async () => {
+		data.carryovers = []
+		data.teamYear = [{ ...row, paidOutMinutes: 0, totalOvertimeMinutes: 1140 }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
+		expect(cells[0].text()).toContain('Jahr: +16.0')
+		expect(cells[0].text()).not.toContain('Ausgezahlt')
+		expect(cells[0].text()).not.toContain('–')
+		expect(cells[1].text()).not.toContain('–')
+	})
+
+	it('shows only the placeholder dash for an inactive employee', async () => {
+		data.carryovers = [{ employeeId: 1, wasActiveInSourceYear: false }]
+		data.teamYear = [{ ...row, months: [] }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
+		expect(cells[0].text()).toBe('–')
+		expect(cells[1].text()).toBe('–')
+	})
 })
