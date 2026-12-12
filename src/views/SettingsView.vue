@@ -178,7 +178,22 @@
                 v-show="activeSection === 'sec-arbeitszeit'"
                 id="sec-arbeitszeit" :name="t('worktime', 'Arbeitszeit-Regeln')">
                 <div class="form-group">
-                    <label for="maxDailyHours">{{ t('worktime', 'Maximale tägliche Arbeitszeit (Stunden)') }} <InfoIcon>{{ t('worktime', 'Wenn ein Zeiteintrag diesen Wert überschreitet, wird eine Warnung angezeigt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.') }}</InfoIcon></label>
+                    <label>{{ t('worktime', 'Prüfung von Pausen und Höchstarbeitszeit') }} <InfoIcon>{{ t('worktime', 'Aus: keine Hinweise. Warnung: der Tag zeigt einen Hinweis, gespeichert wird immer. Sperre: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Das Ausstempeln an der Stempeluhr wird immer gespeichert.') }}</InfoIcon></label>
+                    <NcCheckboxRadioSwitch v-model="settings.working_time_check_level" value="off" name="working-time-check-level" type="radio"
+                        @update:model-value="saveSetting('working_time_check_level')">
+                        {{ t('worktime', 'Aus') }}
+                    </NcCheckboxRadioSwitch>
+                    <NcCheckboxRadioSwitch v-model="settings.working_time_check_level" value="warning" name="working-time-check-level" type="radio"
+                        @update:model-value="saveSetting('working_time_check_level')">
+                        {{ t('worktime', 'Warnung') }}
+                    </NcCheckboxRadioSwitch>
+                    <NcCheckboxRadioSwitch v-model="settings.working_time_check_level" value="block" name="working-time-check-level" type="radio"
+                        @update:model-value="saveSetting('working_time_check_level')">
+                        {{ t('worktime', 'Sperre') }}
+                    </NcCheckboxRadioSwitch>
+                </div>
+                <div class="form-group">
+                    <label for="maxDailyHours">{{ t('worktime', 'Maximale tägliche Arbeitszeit (Stunden)') }} <InfoIcon>{{ t('worktime', 'Überschreitet die Arbeitszeit eines Tages diesen Wert, wird je nach Prüfstufe gewarnt oder der Eintrag abgelehnt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.') }}</InfoIcon></label>
                     <input id="maxDailyHours"
                         v-model.number="settings.max_daily_hours"
                         type="number"
@@ -189,6 +204,9 @@
                         @change="saveSetting('max_daily_hours')">
                     <p class="help-text">
                         {{ t('worktime', 'Nach §3 ArbZG sind maximal 10 Stunden erlaubt (Ausnahmen möglich).') }}
+                    </p>
+                    <p v-if="belowGermanLaw('max_daily_hours', settings.max_daily_hours)" class="help-text">
+                        {{ t('worktime', 'unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten') }}
                     </p>
                 </div>
                 <div class="form-group">
@@ -302,6 +320,9 @@
                             max="120"
                             class="input-field input-small"
                             @change="saveSetting('min_break_minutes_6h')">
+                    <p v-if="belowGermanLaw('min_break_minutes_6h', settings.min_break_minutes_6h)" class="help-text">
+                        {{ t('worktime', 'unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten') }}
+                    </p>
                     </div>
                     <div class="form-group">
                         <label for="break9h">{{ t('worktime', 'Bei >9h Arbeitszeit (min)') }} <InfoIcon>{{ t('worktime', 'Gesetzliche Mindestpause bei mehr als 9 Stunden Arbeitszeit. Wird beim Anlegen eines Zeiteintrags automatisch als Vorschlag eingetragen.') }}</InfoIcon></label>
@@ -312,6 +333,9 @@
                             max="120"
                             class="input-field input-small"
                             @change="saveSetting('min_break_minutes_9h')">
+                    <p v-if="belowGermanLaw('min_break_minutes_9h', settings.min_break_minutes_9h)" class="help-text">
+                        {{ t('worktime', 'unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten') }}
+                    </p>
                     </div>
                     <div class="form-group">
                         <label for="maxPause">{{ t('worktime', 'Max. Pausendauer (min)') }} <InfoIcon>{{ t('worktime', 'Läuft eine laufende Pause (Stempeluhr) länger als dieser Wert, erhält der Mitarbeiter eine Erinnerung („Bist du noch in der Pause?“).') }}</InfoIcon></label>
@@ -661,9 +685,9 @@
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
-                            <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Ist') }}</th>
+                            <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Endstand') }}</th>
                             <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Übertrag') }}</th>
-                            <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Ist') }}</th>
+                            <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Endstand') }}</th>
                             <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Übertrag') }}</th>
                             <th>{{ t('worktime', 'Bemerkung') }}</th>
                             <th></th>
@@ -677,20 +701,29 @@
                                 <span v-if="emp.wasActive" :class="emp.actualOvertimeHours >= 0 ? 'value-positive' : 'value-negative'">
                                     {{ formatHours(emp.actualOvertimeHours) }}
                                 </span>
-                                <span v-else class="value-na">–</span>
+                                <span v-if="emp.wasActive" class="carryover-year-value">
+                                    {{ t('worktime', 'Jahr: {value}', { value: formatHours(emp.yearOvertimeHours) }) }}
+                                </span>
+                                <span v-if="emp.wasActive && emp.paidOutOvertimeHours > 0" class="carryover-year-value">
+                                    {{ t('worktime', 'Ausgezahlt: {value}', { value: formatHours(-emp.paidOutOvertimeHours) }) }}
+                                </span>
+                                <span v-if="!emp.wasActive" class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"
                                     v-model.number="emp.overtimeHours"
                                     type="number"
-                                    step="0.5"
+                                    step="any"
                                     class="input-field input-small carryover-input"
                                     @change="autoSaveCarryover(emp)">
                                 <span v-else class="carryover-locked-value">{{ formatHours(emp.overtimeHours) }}</span>
                             </td>
                             <td class="text-right carryover-actual">
                                 <span v-if="emp.wasActive">{{ emp.actualVacationRemaining }}</span>
-                                <span v-else class="value-na">–</span>
+                                <span v-if="emp.wasActive && emp.yearVacationDays !== null" class="carryover-year-value">
+                                    {{ t('worktime', 'Jahr: {value}', { value: emp.yearVacationDays }) }}
+                                </span>
+                                <span v-if="!emp.wasActive" class="value-na">–</span>
                             </td>
                             <td class="text-right">
                                 <input v-if="!emp.isLocked"
@@ -944,6 +977,7 @@ import { useHolidaysStore } from '../stores/holidays.ts'
 import { usePermissionsStore } from '../stores/permissions.ts'
 import { useProjectsStore } from '../stores/projects.ts'
 import SettingsService from '../services/SettingsService.js'
+import { belowGermanLaw as isBelowGermanLaw } from '../utils/arbzgLimits.js'
 import HolidayService from '../services/HolidayService.js'
 import EmployeeService from '../services/EmployeeService.js'
 import EmployeeForm from '../components/EmployeeForm.vue'
@@ -955,6 +989,7 @@ import DepartmentForm from '../components/DepartmentForm.vue'
 import DepartmentList from '../components/DepartmentList.vue'
 import WerkPlusSettings from '../components/WerkPlusSettings.vue'
 import { showSuccessMessage, showErrorMessage, confirmAction } from '../utils/errorHandler.js'
+import { showRestingAbsencesNotice } from '../utils/restingAbsences.js'
 import { getCurrentYear, getLocale, formatDateISO, getMonthName, parseISODate } from '../utils/dateUtils.js'
 import YearlyCarryoverService from '../services/YearlyCarryoverService.js'
 import OvertimePayoutService from '../services/OvertimePayoutService.js'
@@ -963,10 +998,9 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
 
-function round2(value) {
-    return Math.round(value * 100) / 100
-}
+const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level']
 
 export default {
     name: 'SettingsView',
@@ -1267,6 +1301,9 @@ export default {
         },
     },
     methods: {
+        belowGermanLaw(key, value) {
+            return isBelowGermanLaw(key, value)
+        },
         ...mapActions(useHolidaysStore, ['generateAllHolidays']),
         ...mapActions(useEmployeesStore, ['deleteEmployee']),
         ...mapActions(useProjectsStore, ['fetchProjects', 'deleteProject']),
@@ -1350,6 +1387,9 @@ export default {
                 showSuccessMessage(this.t('worktime', 'Einstellung gespeichert'))
             } catch (error) {
                 showErrorMessage(error.message, error)
+                if (RANGE_CHECKED_KEYS.includes(key)) {
+                    await this.loadSettings()
+                }
             }
         },
         async saveSettingBool(key) {
@@ -1515,18 +1555,20 @@ export default {
         },
         async handleSetResting({ employee, reason, restingFrom }) {
             try {
-                await EmployeeService.setResting(employee.id, true, reason || null, restingFrom || null)
+                const result = await EmployeeService.setResting(employee.id, true, reason || null, restingFrom || null)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter ruhend gesetzt'))
+                showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
                 showErrorMessage(error.message)
             }
         },
         async handleReactivate(employee) {
             try {
-                await EmployeeService.setResting(employee.id, false)
+                const result = await EmployeeService.setResting(employee.id, false)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
+                showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
                 showErrorMessage(error.message)
             }
@@ -1875,14 +1917,9 @@ export default {
                 }
 
                 // Build actuals from team-year report
-                // totalOvertimeMinutes includes carryover — subtract for pure year value
                 const actualsMap = {}
                 ;(teamYearData || []).forEach(r => {
-                    const pureOvertimeMinutes = (r.totalOvertimeMinutes || 0) - (r.carryoverMinutes || 0)
-                    actualsMap[r.employee.id] = {
-                        overtimeHours: round2(pureOvertimeMinutes / 60),
-                        vacationRemaining: r.vacationStats?.remaining ?? null,
-                    }
+                    actualsMap[r.employee.id] = carryoverActuals(r)
                 })
 
                 // Year closed status — only for employees with real data
@@ -1904,8 +1941,8 @@ export default {
                     const existing = carryoverMap[emp.id]
                     const wasActive = activityMap[emp.id] || false
                     const actuals = actualsMap[emp.id] || {}
-                    const overtimeHours = existing ? existing.overtimeHours : 0
-                    const vacationDays = existing ? existing.vacationDays : 0
+                    const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
+                    const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
                     const note = existing ? (existing.note || '') : ''
                     return {
                         employeeId: emp.id,
@@ -1916,9 +1953,14 @@ export default {
                         note,
                         isLocked: existing ? existing.isLocked : false,
                         wasActive,
-                        actualOvertimeHours: wasActive ? (actuals.overtimeHours ?? null) : null,
-                        actualVacationRemaining: wasActive ? (actuals.vacationRemaining ?? null) : null,
-                        hasValues: !!(existing && (existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)),
+                        actualOvertimeHours: wasActive ? (actuals.overtimeEndHours ?? null) : null,
+                        yearOvertimeHours: wasActive ? (actuals.overtimeYearHours ?? null) : null,
+                        paidOutOvertimeHours: wasActive ? (actuals.overtimePaidOutHours ?? 0) : 0,
+                        actualVacationRemaining: wasActive ? (actuals.vacationEndDays ?? null) : null,
+                        yearVacationDays: wasActive ? (actuals.vacationYearDays ?? null) : null,
+                        hasValues: existing
+                            ? !!(existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)
+                            : overtimeHours !== 0 || vacationDays !== 0,
                     }
                 })
             } catch (error) {
@@ -1941,6 +1983,7 @@ export default {
             }
         },
         async lockCarryover(emp) {
+            if (!emp.carryoverId) await this.autoSaveCarryover(emp)
             if (!emp.carryoverId) return
             try {
                 await YearlyCarryoverService.lock(emp.carryoverId)
@@ -2508,6 +2551,12 @@ export default {
 .carryover-saved {
     color: var(--color-success);
     font-weight: 600;
+}
+
+.carryover-year-value {
+    display: block;
+    font-size: 0.85em;
+    color: var(--color-text-maxcontrast);
 }
 
 .carryover-actual {
