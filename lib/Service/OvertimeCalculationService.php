@@ -76,6 +76,28 @@ class OvertimeCalculationService {
     }
 
     /**
+     * Worked time and entry count of one month, taken from the same monthly
+     * calculation as the balance (unapproved emergency work is not counted).
+     *
+     * @return array{totalWorkMinutes:int, totalWorkHours:float, entryCount:int}
+     */
+    public function getMonthWorkSummary(int $employeeId, int $year, int $month): array {
+        $employee = $this->employeeService->find($employeeId);
+        $timeEntries = $this->timeEntryService->findByEmployeeAndMonth($employeeId, $year, $month);
+        $absences = $this->absenceService->findByEmployeeAndMonth($employeeId, $year, $month);
+        $holidays = $this->holidayService->findByMonth($year, $month, $employee->getFederalState());
+
+        $stats = $this->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+        $workedMinutes = (int)$stats['workedMinutes'];
+
+        return [
+            'totalWorkMinutes' => $workedMinutes,
+            'totalWorkHours' => round($workedMinutes / 60, 2),
+            'entryCount' => (int)$stats['entryCount'],
+        ];
+    }
+
+    /**
      * Returns the current date (today, time zeroed). Wrapped in a method so tests
      * can pin "today" to a fixed date and verify the proportional Soll/overtime logic.
      */

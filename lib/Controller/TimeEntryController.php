@@ -22,6 +22,7 @@ use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\PunchConfirmationRequiredException;
 use OCA\WorkTime\Service\PunchEndCorrectionNotAllowedException;
+use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\PunchOnlyService;
 use OCA\WorkTime\Service\PunchConflictException;
 use OCA\WorkTime\Service\PunchReasonRequiredException;
@@ -52,6 +53,7 @@ class TimeEntryController extends BaseController {
         private LoggerInterface $logger,
         private PunchOnlyService $punchOnlyService,
         private IL10N $l10n,
+        private OvertimeCalculationService $overtimeCalc,
     ) {
         parent::__construct($request, $userId);
     }
@@ -895,7 +897,7 @@ class TimeEntryController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        $stats = $this->timeEntryService->getMonthlyStats($employeeId, $year, $month);
+        $stats = $this->overtimeCalc->getMonthWorkSummary($employeeId, $year, $month);
 
         return $this->successResponse($stats);
     }
