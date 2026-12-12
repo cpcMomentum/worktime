@@ -130,7 +130,7 @@
                             </div>
                         </div>
                     </div>
-                    <p v-if="form.type === 'sick'" class="edit-hint">
+                    <p v-if="showCertificateHint" class="edit-hint">
                         {{ t('worktime', 'Gilt nur mit ärztlichem Attest') }}
                     </p>
                     <p v-if="showQuotaHint" class="quota-hint">
@@ -156,6 +156,7 @@ import { formatDateISO, getLocale, getToday, parseISODate } from '../utils/dateU
 import { formatDateWithWeekday, formatDaysLabel, getAbsenceTypeLabel, getStatusLabel } from '../utils/formatters.js'
 import AbsenceService from '../services/AbsenceService.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
+import { overlapsApprovedVacation } from '../utils/sickOverVacation.js'
 
 const PREVIEW_DEBOUNCE_MS = 300
 
@@ -190,6 +191,10 @@ export default {
         vacationStats: {
             type: Object,
             default: null,
+        },
+        employeeAbsences: {
+            type: Array,
+            default: () => [],
         },
         hourlySickEnabled: {
             type: Boolean,
@@ -299,6 +304,10 @@ export default {
         },
         quotaAvailable() {
             return quotaAvailableDays(this.vacationStats, this.mode === 'edit' ? this.absence : null)
+        },
+        showCertificateHint() {
+            if (this.form.type !== 'sick' || !this.form.startDate || !this.form.endDate) return false
+            return overlapsApprovedVacation(this.employeeAbsences, formatDateISO(this.form.startDate), formatDateISO(this.form.endDate))
         },
         showQuotaHint() {
             if (this.form.type !== 'vacation') return false
