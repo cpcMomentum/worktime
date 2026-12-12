@@ -603,9 +603,8 @@ class EmployeeService {
         // is how clients clear the field: the NC AppFramework substitutes the
         // parameter default for a null request body, so a literal null never
         // reaches here — clients send 0 to clear. null is still handled here
-        // defensively (equivalent to clearing). This is only a prefill; the §4
-        // ArbZG gate in TimeEntryService::validateBreak() stays authoritative and
-        // can never be undercut.
+        // defensively (equivalent to clearing). This is only a prefill; the day
+        // check of TimeEntryService (level warning or block) judges the break.
         if ($defaultBreakMinutes !== self::UNSET_BREAK) {
             if ($defaultBreakMinutes !== null && ($defaultBreakMinutes < 0 || $defaultBreakMinutes > self::MAX_BREAK_MINUTES)) {
                 throw ValidationException::fromSingleError('defaultBreakMinutes', $this->l->t('Die Pause muss zwischen 0 und %d Minuten liegen.', [self::MAX_BREAK_MINUTES]));

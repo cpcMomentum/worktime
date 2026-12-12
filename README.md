@@ -68,7 +68,20 @@ Die App schlägt automatisch Pausenzeiten vor:
 - **>6h bis 9h**: 30 Minuten Pause
 - **>9h**: 45 Minuten Pause
 
-Die Werte sind in der Verwaltung konfigurierbar.
+Die Werte sind in der Verwaltung konfigurierbar. Der Server erlaubt Pausen von 0 bis 120 Minuten und eine Höchstarbeitszeit von 1 bis 24 Stunden. Lücken zwischen Einträgen zählen nur ab 15 Minuten als Pause.
+
+### Prüfstufen für Pausen und Höchstarbeitszeit
+
+Die Firmeneinstellung hat drei Stufen:
+- **Aus**: keine Hinweise.
+- **Warnung** (ab Werk): der Tag zeigt einen Hinweis, gespeichert wird immer.
+- **Sperre**: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Ein Tag, der schon verletzt ist, lässt sich weiter verbessern (kürzer oder mehr Pause), aber nicht verschlechtern. Freigabe und Ablehnung sind nie gesperrt. Wird ein Eintrag auf einen anderen Tag verschoben, wird der Tag, den er verlässt, nicht erneut geprüft, genauso wie beim Löschen.
+
+Das Ausstempeln an der Stempeluhr wird immer gespeichert, auch bei Sperre. Der Tag zeigt dann die Warnung.
+
+### Zeitumstellung
+
+Einträge rechnen mit Uhrzeiten ohne Zeitzone. Eine Nachtschicht in der Nacht der Zeitumstellung zählt deshalb 8 Stunden statt 7 oder 9 Stunden. Das betrifft zwei Nächte im Jahr und höchstens eine Stunde; bitte von Hand korrigieren.
 
 ## Entwicklung
 
