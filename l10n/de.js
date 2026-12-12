@@ -1055,6 +1055,13 @@ OC.L10N.register(
     "davon im Zeitraum: %s Tage" : "davon im Zeitraum: %s Tage",
     "davon im Monat: %s Tage" : "davon im Monat: %s Tage",
     "Gesamt: %s Tag" : "Gesamt: %s Tag",
-    "Gesamt: %s Tage" : "Gesamt: %s Tage"
+    "Gesamt: %s Tage" : "Gesamt: %s Tage",
+    "Feiertag, an diesem Tag gibt es kein Soll" : "Feiertag, an diesem Tag gibt es kein Soll",
+    "genehmigt" : "genehmigt",
+    "beantragt" : "beantragt",
+    "{from} bis {to}" : "{from} bis {to}",
+    "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert." : "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.",
+    "Abwesenheiten im Ruhend-Zeitraum" : "Abwesenheiten im Ruhend-Zeitraum",
+    "OK" : "OK"
 },
 "nplurals=2; plural=(n != 1);");

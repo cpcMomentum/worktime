@@ -945,6 +945,7 @@ import DepartmentForm from '../components/DepartmentForm.vue'
 import DepartmentList from '../components/DepartmentList.vue'
 import WerkPlusSettings from '../components/WerkPlusSettings.vue'
 import { showSuccessMessage, showErrorMessage, confirmAction } from '../utils/errorHandler.js'
+import { showRestingAbsencesNotice } from '../utils/restingAbsences.js'
 import { getCurrentYear, getLocale, formatDateISO, getMonthName, parseISODate } from '../utils/dateUtils.js'
 import YearlyCarryoverService from '../services/YearlyCarryoverService.js'
 import OvertimePayoutService from '../services/OvertimePayoutService.js'
@@ -1497,18 +1498,20 @@ export default {
         },
         async handleSetResting({ employee, reason, restingFrom }) {
             try {
-                await EmployeeService.setResting(employee.id, true, reason || null, restingFrom || null)
+                const result = await EmployeeService.setResting(employee.id, true, reason || null, restingFrom || null)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter ruhend gesetzt'))
+                showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
                 showErrorMessage(error.message)
             }
         },
         async handleReactivate(employee) {
             try {
-                await EmployeeService.setResting(employee.id, false)
+                const result = await EmployeeService.setResting(employee.id, false)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
+                showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
                 showErrorMessage(error.message)
             }
