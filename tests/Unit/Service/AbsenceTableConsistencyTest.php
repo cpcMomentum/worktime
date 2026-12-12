@@ -197,6 +197,24 @@ class AbsenceTableConsistencyTest extends TestCase {
         $this->assertSame(3.0, (float)$this->monthStats(2026, 11, $vacation)['absenceDaysById'][1]);
     }
 
+    public function testAbsenceWithoutIdShowsItsOwnDaysDespiteANonEmptyMap(): void {
+        $absence = new Absence();
+        $absence->setType(Absence::TYPE_VACATION);
+        $absence->setStartDate(new DateTime('2026-11-10'));
+        $absence->setEndDate(new DateTime('2026-11-12'));
+        $absence->setStatus(Absence::STATUS_APPROVED);
+        $absence->setScopeValue(1.0);
+        $absence->setDays('7');
+        $stats = $this->monthStats(2026, 11, [$absence]);
+        $stats['absenceDaysById'] = [1 => 2.0];
+
+        $pdf = $this->pdfService()->generateMonthlyReport($this->employee(), 2026, 11, [], [$absence], [], $stats);
+        $text = $this->pdfText($pdf);
+
+        $this->assertMatchesRegularExpression('/\(7[,.]0\)/', $text);
+        $this->assertStringNotContainsString('davon im', $text);
+    }
+
     public function testRangePdfSaysInTheRangeAndMatchesTheSummary(): void {
         $vacation = [$this->absence('2026-11-30', '2026-12-04')];
 
