@@ -168,7 +168,8 @@ class TimeEntryService {
         ?string $reason = null,
         bool $allowLockedOverride = false,
         bool $isEmergency = false,
-        ?bool $offSite = null
+        ?bool $offSite = null,
+        bool $enforceDayLimits = true
     ): TimeEntry {
         $this->assertEmployeeNotResting($employeeId, $allowLockedOverride);
 
@@ -198,6 +199,9 @@ class TimeEntryService {
             $overlapError = $this->checkOverlap($employeeId, $dateObj, $startTimeObj, $endTimeObj);
             if ($overlapError) {
                 $errors['overlap'] = [$overlapError];
+            }
+            if ($enforceDayLimits) {
+                $errors += $this->blockingDayErrors($employeeId, $dateObj, $startTimeObj, $endTimeObj, $breakMinutes);
             }
         }
 
@@ -313,6 +317,13 @@ class TimeEntryService {
             $overlapError = $this->checkOverlap($entry->getEmployeeId(), $dateObj, $startTimeObj, $endTimeObj, $id);
             if ($overlapError) {
                 $errors['overlap'] = [$overlapError];
+            }
+            $timesChanged = $dateObj->format('Y-m-d') !== $oldDate->format('Y-m-d')
+                || $startTimeObj->format('H:i') !== $entry->getStartTime()?->format('H:i')
+                || $endTimeObj->format('H:i') !== $entry->getEndTime()?->format('H:i')
+                || $breakMinutes !== $entry->getBreakMinutes();
+            if ($timesChanged) {
+                $errors += $this->blockingDayErrors($entry->getEmployeeId(), $dateObj, $startTimeObj, $endTimeObj, $breakMinutes, $id);
             }
         }
 
@@ -932,12 +943,13 @@ class TimeEntryService {
         // #696: the employee's personal default break raises the suggestion, but
         // can never undercut the legal minimum. max() makes the law win, so both
         // web and mobile receive a compliant value from one server-authoritative
-        // place. The hard §4 ArbZG gate stays validateBreak().
+        // place.
         return max($legalMinimum, max(0, $personalDefaultMinutes));
     }
 
     /**
-     * Validate break time against labor law requirements (§4 ArbZG).
+     * Check one gross span and break against the minimum break (§4 ArbZG).
+     * Single-entry helper; the day check (dayViolations) is what warns and blocks.
      * Uses the same threshold as suggestBreak() so the gate matches the suggested
      * minimum: the upper step is 9h + break6h gross, not a flat 9h. (#403)
      */
@@ -954,19 +966,30 @@ class TimeEntryService {
         }
     }
 
+    private const MIN_COUNTABLE_BREAK_MINUTES = 15;
+
+    public const LEVEL_OFF = 'off';
+    public const LEVEL_WARNING = 'warning';
+    public const LEVEL_BLOCK = 'block';
+
+    public function checkLevel(): string {
+        $level = $this->settingsMapper->getValue(CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL);
+        return in_array($level, [self::LEVEL_OFF, self::LEVEL_BLOCK], true) ? $level : self::LEVEL_WARNING;
+    }
+
     /**
      * Evaluate labor-law constraints for a single day across ALL of its entries
      * (#338). A day may be split into several entries; checking each one in
      * isolation lets a long working day slip past the §4 ArbZG break requirement
-     * and the configured maximum daily hours. Both are therefore aggregated here
-     * and returned as non-blocking warnings.
+     * and the configured maximum daily hours. Both are therefore aggregated here.
+     * The result is a list of warnings; with the level "block" the same check
+     * additionally rejects manual entries (see blockingDayErrors()). Level "off"
+     * returns no warnings.
      *
-     * Convention (kept consistent with validateBreak()/suggestBreak()): the §4
-     * threshold is evaluated against the total GROSS minutes of the day (sum of
-     * each entry's start→end span, excluding the gaps between entries), while the
-     * §3 max-hours check is evaluated against the total NET minutes (gross minus
-     * breaks, #437). Gaps between consecutive entries count as break time, on top
-     * of the explicitly recorded break minutes.
+     * Both thresholds are evaluated against the working time: the sum of each
+     * entry's start-to-end span minus its recorded break. Gaps between entries are
+     * never part of the working time; only gaps of at least 15 minutes count
+     * towards the minimum break (§ 4 sentence 2 ArbZG).
      *
      * @param TimeEntry[] $entries All time entries of one day (same date).
      * @return string[] Human-readable warning messages (empty when compliant).
@@ -976,86 +999,115 @@ class TimeEntryService {
             return [];
         }
 
-        // Sort by start time so the gaps between entries can be measured.
-        usort($entries, static function (TimeEntry $a, TimeEntry $b): int {
-            return $a->getStartTime()->getTimestamp() <=> $b->getStartTime()->getTimestamp();
-        });
+        $violations = $this->dayViolations($entries);
+        return array_column($violations, 'message');
+    }
 
-        $totalGrossMinutes = 0;
-        $totalBreakMinutes = 0;
-        $explicitBreakMinutes = 0;
-        $previousEnd = null;
+    /**
+     * Day-limit violations that the level "block" turns into validation errors.
+     *
+     * @return array<string, string[]>
+     */
+    private function blockingDayErrors(int $employeeId, DateTime $date, DateTime $startTime, DateTime $endTime, int $breakMinutes, ?int $excludeId = null): array {
+        if ($this->checkLevel() !== self::LEVEL_BLOCK) {
+            return [];
+        }
 
+        $candidate = new TimeEntry();
+        $candidate->setDate($date);
+        $candidate->setStartTime($startTime);
+        $candidate->setEndTime($endTime);
+        $candidate->setBreakMinutes($breakMinutes);
+
+        $dayEntries = array_filter(
+            $this->timeEntryMapper->findByEmployeeAndDate($employeeId, $date),
+            static fn(TimeEntry $other): bool => $excludeId === null || $other->getId() !== $excludeId,
+        );
+        $dayEntries[] = $candidate;
+
+        $messages = array_column($this->dayViolations($dayEntries), 'message');
+        return $messages === [] ? [] : ['workingTime' => $messages];
+    }
+
+    /**
+     * @param TimeEntry[] $entries All time entries of one day (same date).
+     * @return array<int, array{type: string, message: string}>
+     */
+    private function dayViolations(array $entries): array {
+        if (empty($entries) || $this->checkLevel() === self::LEVEL_OFF) {
+            return [];
+        }
+
+        $spans = [];
         foreach ($entries as $entry) {
             $start = $entry->getStartTime();
             $end = $entry->getEndTime();
             if (!$start || !$end) {
                 continue;
             }
-
-            $gross = ($end->getTimestamp() - $start->getTimestamp()) / 60;
-            if ($gross < 0) {
-                $gross += 24 * 60; // overnight shift
+            $startMinute = (int)$start->format('H') * 60 + (int)$start->format('i');
+            $endMinute = (int)$end->format('H') * 60 + (int)$end->format('i');
+            if ($endMinute < $startMinute) {
+                $endMinute += 24 * 60;
             }
-            $totalGrossMinutes += (int)$gross;
-            $explicitBreakMinutes += max(0, $entry->getBreakMinutes());
-            $totalBreakMinutes += max(0, $entry->getBreakMinutes());
+            $spans[] = [$startMinute, $endMinute, max(0, $entry->getBreakMinutes())];
+        }
+        usort($spans, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
 
-            // A gap between the previous entry's end and this entry's start counts
-            // as a (taken) break. Only positive gaps are counted; overlaps are
-            // prevented elsewhere.
+        $totalGrossMinutes = 0;
+        $explicitBreakMinutes = 0;
+        $gapBreakMinutes = 0;
+        $previousEnd = null;
+        foreach ($spans as [$startMinute, $endMinute, $breakMinutes]) {
+            $totalGrossMinutes += $endMinute - $startMinute;
+            $explicitBreakMinutes += $breakMinutes;
             if ($previousEnd !== null) {
-                $gap = ($start->getTimestamp() - $previousEnd->getTimestamp()) / 60;
-                if ($gap > 0) {
-                    $totalBreakMinutes += (int)$gap;
+                $gap = $startMinute - $previousEnd;
+                if ($gap >= self::MIN_COUNTABLE_BREAK_MINUTES) {
+                    $gapBreakMinutes += $gap;
                 }
             }
-            $previousEnd = $end;
+            $previousEnd = max($previousEnd ?? 0, $endMinute);
         }
 
-        $warnings = [];
+        $violations = [];
 
-        // §4 ArbZG minimum break, evaluated on the whole day against the WORKING
-        // time. Working time = the entry spans minus the breaks recorded INSIDE
-        // them; gaps between entries are pure break and never part of a span, so
-        // they must not be subtracted here (they only count as break TAKEN below).
-        // #443: the previous check compared the span sum against a gross-calibrated
-        // cutoff (9h + break6h). That cutoff only equals "working time > 9h" when
-        // the break sits inside a span — a break taken as a GAP is excluded from
-        // the spans, so a genuinely >9h-net day split by a gap escaped the 45-min
-        // classification. Comparing the working time directly against flat 6h/9h
-        // steps is correct for both the seamless (#403) and the split-by-gap case.
+        // The spans never contain the gaps, so only the recorded breaks come off
+        // the working time. Only gaps of at least 15 minutes count as a break
+        // taken (§ 4 sentence 2 ArbZG).
         $break6h = $this->settingsMapper->getValueAsInt(CompanySetting::KEY_MIN_BREAK_MINUTES_6H);
         $break9h = $this->settingsMapper->getValueAsInt(CompanySetting::KEY_MIN_BREAK_MINUTES_9H);
         $workingMinutes = max(0, $totalGrossMinutes - $explicitBreakMinutes);
+        $takenBreak = $explicitBreakMinutes + $gapBreakMinutes;
         $requiredBreak = 0;
         if ($workingMinutes > 9 * 60) {
             $requiredBreak = $break9h;
         } elseif ($workingMinutes > 6 * 60) {
             $requiredBreak = $break6h;
         }
-        if ($requiredBreak > 0 && $totalBreakMinutes < $requiredBreak) {
-            $warnings[] = $this->l->t(
-                'Mindestpause nicht eingehalten: Bei %1$d Min Arbeitszeit sind %2$d Min Pause erforderlich (§4 ArbZG), erfasst sind %3$d Min (Lücken zwischen Einträgen zählen als Pause).',
-                [$workingMinutes, $requiredBreak, $totalBreakMinutes]
-            );
+        if ($requiredBreak > 0 && $takenBreak < $requiredBreak) {
+            $violations[] = [
+                'type' => 'break',
+                'message' => $this->l->t(
+                    'Mindestpause nicht eingehalten: Bei %1$d Min Arbeitszeit sind %2$d Min Pause erforderlich (§4 ArbZG), erfasst sind %3$d Min (Lücken ab 15 Min zwischen Einträgen zählen als Pause).',
+                    [$workingMinutes, $requiredBreak, $takenBreak]
+                ),
+            ];
         }
 
-        // Maximum daily working hours (§3 ArbZG). The legal cap targets the
-        // WORKING time (net), not the presence span — mirrors suggestBreak()/
-        // dayWarnings §4 above and the fix in #403. Comparing gross wrongly
-        // flagged days whose net time is within the limit (#437).
-        $netMinutes = max(0, $totalGrossMinutes - $totalBreakMinutes);
-        $netHours = $netMinutes / 60;
+        $netHours = $workingMinutes / 60;
         $maxHours = $this->settingsMapper->getValueAsFloat(CompanySetting::KEY_MAX_DAILY_HOURS);
         if ($maxHours > 0 && $netHours > $maxHours) {
-            $warnings[] = $this->l->t(
-                'Maximale tägliche Arbeitszeit (%1$s Std.) überschritten: an diesem Tag sind %2$s Std. erfasst.',
-                [(string)$maxHours, (string)round($netHours, 2)]
-            );
+            $violations[] = [
+                'type' => 'maxHours',
+                'message' => $this->l->t(
+                    'Maximale tägliche Arbeitszeit (%1$s Std.) überschritten: an diesem Tag sind %2$s Std. erfasst.',
+                    [(string)$maxHours, (string)round($netHours, 2)]
+                ),
+            ];
         }
 
-        return $warnings;
+        return $violations;
     }
 
     /**
@@ -1543,32 +1595,26 @@ class TimeEntryService {
      * @return string|null Error message if overlap found, null otherwise
      */
     private function checkOverlap(int $employeeId, DateTime $date, DateTime $startTime, DateTime $endTime, ?int $excludeId = null): ?string {
-        $existingEntries = $this->timeEntryMapper->findByEmployeeAndDate($employeeId, $date);
+        $existingEntries = $this->timeEntryMapper->findByEmployeeAndDateRange(
+            $employeeId,
+            (clone $date)->modify('-1 day'),
+            (clone $date)->modify('+1 day'),
+        );
 
-        $newStart = (int)$startTime->format('H') * 60 + (int)$startTime->format('i');
-        $newEnd = (int)$endTime->format('H') * 60 + (int)$endTime->format('i');
-
-        // Handle overnight shifts
-        if ($newEnd <= $newStart) {
-            $newEnd += 24 * 60;
-        }
+        [$newStart, $newEnd] = $this->absoluteSpan($date, $date, $startTime, $endTime);
 
         foreach ($existingEntries as $entry) {
-            // Skip the entry being updated
             if ($excludeId !== null && $entry->getId() === $excludeId) {
                 continue;
             }
 
-            $existingStart = (int)$entry->getStartTime()->format('H') * 60 + (int)$entry->getStartTime()->format('i');
-            $existingEnd = (int)$entry->getEndTime()->format('H') * 60 + (int)$entry->getEndTime()->format('i');
+            [$existingStart, $existingEnd] = $this->absoluteSpan(
+                $date,
+                $entry->getDate(),
+                $entry->getStartTime(),
+                $entry->getEndTime(),
+            );
 
-            // Handle overnight shifts
-            if ($existingEnd <= $existingStart) {
-                $existingEnd += 24 * 60;
-            }
-
-            // Check for overlap: two time ranges overlap if one starts before the other ends
-            // and ends after the other starts
             if ($newStart < $existingEnd && $newEnd > $existingStart) {
                 $existingStartStr = $entry->getStartTime()->format('H:i');
                 $existingEndStr = $entry->getEndTime()->format('H:i');
@@ -1577,5 +1623,23 @@ class TimeEntryService {
         }
 
         return null;
+    }
+
+    /**
+     * Start and end in minutes relative to midnight of $reference; an end at or
+     * before the start means the entry runs past midnight.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function absoluteSpan(DateTime $reference, DateTime $entryDate, DateTime $startTime, DateTime $endTime): array {
+        $dayOffset = (int)round(
+            (strtotime($entryDate->format('Y-m-d') . ' UTC') - strtotime($reference->format('Y-m-d') . ' UTC')) / 86400
+        );
+        $start = $dayOffset * 24 * 60 + (int)$startTime->format('H') * 60 + (int)$startTime->format('i');
+        $end = $dayOffset * 24 * 60 + (int)$endTime->format('H') * 60 + (int)$endTime->format('i');
+        if ($end <= $start) {
+            $end += 24 * 60;
+        }
+        return [$start, $end];
     }
 }

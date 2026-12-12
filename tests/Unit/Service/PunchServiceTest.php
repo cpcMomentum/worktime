@@ -239,6 +239,25 @@ class PunchServiceTest extends TestCase {
 		$this->service->punchOut(7, 'user1', null, null, null, '16:30', false);
 	}
 
+	public function testPunchOutBypassesTheDayLimitBlock(): void {
+		$punch = $this->punch($this->utc('2020-01-01 06:00:00'), 0);
+		$this->mapper->method('findByEmployeeOrNull')->willReturn($punch);
+		$this->mapper->method('deleteById')->willReturn(1);
+		$this->timeEntryService->method('suggestBreak')->willReturn(0);
+		$captured = null;
+		$this->timeEntryService->expects($this->once())->method('create')
+			->willReturnCallback(function (...$args) use (&$captured): TimeEntry {
+				$captured = $args;
+				return new TimeEntry();
+			});
+		$this->db->expects($this->once())->method('commit');
+		$this->db->expects($this->never())->method('rollBack');
+
+		$this->service->punchOut(7, 'user1', null, null, null, '20:00', false);
+
+		$this->assertFalse($captured[12], 'punch-out must pass enforceDayLimits = false');
+	}
+
 	public function testPunchOutWithLiveBreakUsesAccumulatedSeconds(): void {
 		$punch = $this->punch($this->utc('2020-01-01 08:00:00'), 3600); // 1h live break
 		$this->mapper->method('findByEmployeeOrNull')->willReturn($punch);
