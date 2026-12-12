@@ -31,6 +31,13 @@
     "config": {
         "platform": {
             "php": "8.2"
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-2q83-1815-s24b": "SSRF via redirects when TCPDF loads remote resources. WorkTime's PdfService never passes URLs, images or HTML to TCPDF, so the path is not reachable. Remove once the migration to tc-lib-pdf is done."
+                }
+            }
         }
     }
 }
