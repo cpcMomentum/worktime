@@ -974,11 +974,15 @@ class AbsenceService {
             }
         }
 
+        $remaining = $totalVacationDays - $usedDays;
+        $exitClamped = $remaining < 0 && $this->isExitYear($employeeId, $year);
+
         return [
             'total' => $totalVacationDays,
             'used' => $usedDays,
             'pending' => $pendingDays,
-            'remaining' => $totalVacationDays - $usedDays,
+            'remaining' => $exitClamped ? 0.0 : $remaining,
+            'exitNoRefund' => $exitClamped,
         ];
     }
 
@@ -1114,12 +1118,12 @@ class AbsenceService {
         return [
             'year' => $year,
             'cutoff' => $cutoffDay->format('Y-m-d'),
-            'entitlement' => (float)$this->workScheduleService->getVacationDaysForYear($employeeId, $year),
+            'entitlement' => $this->baseVacationEntitlement($employeeId, $year),
             'usedBeforeEntry' => $this->vacationDaysUsedInYear($employeeId, $year),
             'carryover' => $carryover,
             'taken' => min($taken, $yearTotal),
             'planned' => max(0.0, $yearTotal - $taken),
-            'remaining' => $effective - $yearTotal,
+            'remaining' => $this->isExitYear($employeeId, $year) ? max(0.0, $effective - $yearTotal) : $effective - $yearTotal,
             'specialTaken' => $specialTaken,
         ];
     }
@@ -1427,28 +1431,50 @@ class AbsenceService {
         // displayed and the charged carryover match in balance and quota check.
         $carryover = $this->carryoverService->getVacationCarryoverDays($employeeId, $year);
         $used = $this->vacationDaysUsedInYear($employeeId, $year);
-        $fullYear = (float)$this->workScheduleService->getVacationDaysForYear($employeeId, $year);
+        $fullYear = $this->workScheduleService->getVacationDaysForYear($employeeId, $year);
 
         $employee = $this->employeeMapper->find($employeeId);
         $entryDate = $employee->getEntryDate();
         $isEntryYear = $entryDate !== null && (int)$entryDate->format('Y') === $year;
 
-        // #590: a genuine new hire entering after July 1st (not a takeover) only
-        // accrues Teilurlaub (§ 5), capped by the still-open annual entitlement (§ 6,
-        // "already granted elsewhere" = $used) and never negative. A takeover /
-        // continuation (vacation_transferred) keeps the full annual entitlement
-        // minus already-used, exactly as before. Every existing employee with an
-        // entry date is migrated to takeover, so no current/historical value moves.
+        // Exit year: Teilurlaub up to the exit date, capped like the entry year.
+        $exitEntitlement = $this->workScheduleService->getVacationDaysForExitYear($employeeId, $year);
+        if ($exitEntitlement !== null) {
+            return max(0.0, min($exitEntitlement, $fullYear - $used)) + $carryover;
+        }
+
+        // A genuine new hire (not a takeover) only accrues Teilurlaub (§ 5), capped
+        // by the still-open annual entitlement (§ 6, "already granted elsewhere" =
+        // $used) and never negative. A takeover / continuation (vacation_transferred)
+        // keeps the full annual entitlement minus already-used.
         if ($isEntryYear && !$employee->getVacationTransferred()) {
-            // § 4/5 BUrlG: entry by July 1st completes the waiting period in-year -> full entitlement.
-            if ($entryDate->format('m-d') <= '07-01') {
-                return max(0.0, $fullYear - $used) + $carryover;
-            }
-            $teilurlaub = (float)$this->workScheduleService->getVacationDaysForEntryYear($employeeId, $year);
+            $teilurlaub = $this->workScheduleService->getVacationDaysForEntryYear($employeeId, $year);
             return max(0.0, min($teilurlaub, $fullYear - $used)) + $carryover;
         }
 
         return $fullYear + $carryover - $used;
+    }
+
+    /**
+     * The year's own entitlement as shown in the overview: entry- and exit-year
+     * Teilurlaub applied, before carryover and the days used before entry.
+     */
+    public function baseVacationEntitlement(int $employeeId, int $year): float {
+        $exitEntitlement = $this->workScheduleService->getVacationDaysForExitYear($employeeId, $year);
+        if ($exitEntitlement !== null) {
+            return $exitEntitlement;
+        }
+        $employee = $this->employeeMapper->find($employeeId);
+        $entryDate = $employee->getEntryDate();
+        if ($entryDate !== null && (int)$entryDate->format('Y') === $year && !$employee->getVacationTransferred()) {
+            return $this->workScheduleService->getVacationDaysForEntryYear($employeeId, $year);
+        }
+        return $this->workScheduleService->getVacationDaysForYear($employeeId, $year);
+    }
+
+    /** Exit year: a negative balance is not reclaimed (§ 5 Abs. 3 BUrlG), so it shows as 0. */
+    private function isExitYear(int $employeeId, int $year): bool {
+        return $this->workScheduleService->getVacationDaysForExitYear($employeeId, $year) !== null;
     }
 
     /**

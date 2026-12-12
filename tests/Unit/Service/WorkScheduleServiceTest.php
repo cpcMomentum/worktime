@@ -105,7 +105,7 @@ class WorkScheduleServiceTest extends TestCase {
             ->willReturn([$this->scheduleAt(($pastYear - 5) . '-01-01', 30, 5)]);
 
         $this->assertSame(30.0, $this->service->getVacationEntitlementForYear(1, $pastYear));
-        $this->assertSame(30, $this->service->getVacationDaysForYear(1, $pastYear));
+        $this->assertSame(30.0, $this->service->getVacationDaysForYear(1, $pastYear));
     }
 
     /**
@@ -128,7 +128,7 @@ class WorkScheduleServiceTest extends TestCase {
         $this->assertLessThan(30.0, $entitlement);
         // Half/half split lands at ~27; certainly not the old stichtag value 30.
         $this->assertEqualsWithDelta(27.0, $entitlement, 0.6);
-        $this->assertSame(27, $this->service->getVacationDaysForYear(1, $pastYear));
+        $this->assertSame(28.0, $this->service->getVacationDaysForYear(1, $pastYear));
     }
 
     /**
@@ -142,7 +142,7 @@ class WorkScheduleServiceTest extends TestCase {
         $this->mapper->method('findForDate')
             ->willThrowException(new DoesNotExistException('none'));
 
-        $this->assertSame(30, $this->service->getVacationDaysForYear(1, $pastYear));
+        $this->assertSame(30.0, $this->service->getVacationDaysForYear(1, $pastYear));
     }
 
     /**
@@ -163,7 +163,7 @@ class WorkScheduleServiceTest extends TestCase {
             ->willReturn([$this->scheduleAt($pastYear . '-05-01', 28, 5)]);
 
         $this->assertSame(28.0, $this->service->getVacationEntitlementForYear(1, $pastYear));
-        $this->assertSame(28, $this->service->getVacationDaysForYear(1, $pastYear));
+        $this->assertSame(28.0, $this->service->getVacationDaysForYear(1, $pastYear));
     }
 
     // ---------------------------------------------------------------------
@@ -220,20 +220,20 @@ class WorkScheduleServiceTest extends TestCase {
 
     /**
      * #590: Eintritt zur Jahresmitte -> nur die Monate ab Eintritt zählen
-     * (Teilurlaub). Vollzeit 5-Tage/30, Eintritt 1.7. -> ~15 (Jul-Dez).
+     * (Teilurlaub). Vollzeit 5-Tage/30, Eintritt 1.8. -> ~13 (Aug-Dez).
      */
     public function testEntryYearIsProrated(): void {
         $pastYear = (int)(new DateTime())->format('Y') - 1;
         $this->employeeMapper->method('find')
-            ->willReturn($this->employeeWithEntryDate($pastYear . '-07-01'));
+            ->willReturn($this->employeeWithEntryDate($pastYear . '-08-01'));
         $this->mapper->method('findByEmployeeAndDateRange')
-            ->willReturn([$this->scheduleAt($pastYear . '-07-01', 30, 5)]);
+            ->willReturn([$this->scheduleAt($pastYear . '-08-01', 30, 5)]);
 
         $result = $this->service->getVacationDaysForEntryYear(1, $pastYear);
 
         $this->assertGreaterThan(0, $result);
         $this->assertLessThan(30, $result);
-        $this->assertEqualsWithDelta(15, $result, 1);
+        $this->assertEqualsWithDelta(13, $result, 1);
     }
 
     /**
@@ -246,7 +246,7 @@ class WorkScheduleServiceTest extends TestCase {
         $this->mapper->method('findByEmployeeAndDateRange')
             ->willReturn([$this->scheduleAt($pastYear . '-01-01', 30, 5)]);
 
-        $this->assertSame(30, $this->service->getVacationDaysForEntryYear(1, $pastYear));
+        $this->assertSame(30.0, $this->service->getVacationDaysForEntryYear(1, $pastYear));
     }
 
     /**
@@ -259,7 +259,7 @@ class WorkScheduleServiceTest extends TestCase {
         $this->mapper->method('findByEmployeeAndDateRange')
             ->willReturn([$this->scheduleAt(($pastYear - 5) . '-01-01', 30, 5)]);
 
-        $this->assertSame(30, $this->service->getVacationDaysForEntryYear(1, $pastYear));
+        $this->assertSame(30.0, $this->service->getVacationDaysForEntryYear(1, $pastYear));
     }
 
     // ---------------------------------------------------------------------
