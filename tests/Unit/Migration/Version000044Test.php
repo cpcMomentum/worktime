@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Tests\Unit\Migration;
 
 use Doctrine\DBAL\Schema\Table;
-use OCA\WorkTime\Migration\Version000043Date20261212000000;
+use OCA\WorkTime\Migration\Version000044Date20261212100000;
+use OCA\WorkTime\Service\UserTimeZone;
 use OCA\WorkTime\Service\VacationRulesProtectionService;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\Types;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
 
-class Version000043Test extends TestCase {
+class Version000044Test extends TestCase {
 
 	/** @var array<string, array> */
 	private array $columns = [];
@@ -32,7 +33,7 @@ class Version000043Test extends TestCase {
 		$schema->method('hasTable')->willReturn($tableExists);
 		$schema->method('getTable')->willReturn($table);
 
-		$migration = new Version000043Date20261212000000($this->createMock(VacationRulesProtectionService::class));
+		$migration = new Version000044Date20261212100000($this->createMock(VacationRulesProtectionService::class), $this->createMock(UserTimeZone::class));
 		return $migration->changeSchema($this->createMock(IOutput::class), fn () => $schema, []);
 	}
 
@@ -51,12 +52,15 @@ class Version000043Test extends TestCase {
 		$this->assertNull($this->migrate(false));
 	}
 
-	public function testPostSchemaChangeAppliesTheProtectionForTheCurrentYear(): void {
+	public function testPostSchemaChangeAppliesTheProtectionForTheCurrentYearInTheDefaultTimeZone(): void {
+		$timeZone = $this->createMock(UserTimeZone::class);
+		$timeZone->method('getDefaultTimeZone')->willReturn(new \DateTimeZone('Pacific/Kiritimati'));
+		$expected = (int)(new \DateTime('now', new \DateTimeZone('Pacific/Kiritimati')))->format('Y');
 		$protection = $this->createMock(VacationRulesProtectionService::class);
-		$protection->expects($this->once())->method('apply')->with((int)date('Y'))
-			->willReturn(['fromYear' => (int)date('Y'), 'protectedExits' => 1]);
+		$protection->expects($this->once())->method('apply')->with($expected)
+			->willReturn(['fromYear' => $expected, 'protectedExits' => 1]);
 
-		(new Version000043Date20261212000000($protection))
+		(new Version000044Date20261212100000($protection, $timeZone))
 			->postSchemaChange($this->createMock(IOutput::class), fn () => null, []);
 	}
 }
