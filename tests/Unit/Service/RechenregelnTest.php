@@ -279,25 +279,167 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(960, $stats['paidAbsenceMinutes']);
     }
 
+    // Ruhend hat Vorrang: Juni 2026, Ruhend 10.06. bis 20.06. (8 Arbeitstage), Soll 22 - 8 = 14 Tage.
+    private const RESTING_JUNE = ['2026-06-10', '2026-06-20'];
+    private const RESTING_TARGET = 14 * 480;
+
+    public function testUnpaidFullyInsideRestingChangesNothing(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-15', '2026-06-17')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame(-112 * 60, $r['ist'] - $r['soll']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testVacationFullyInsideRestingCreditsNothing(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-10', '2026-06-12')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame([], $r['tage']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testUnpaidOverlappingRestingEndCountsOnlyDaysAfter(): void {
+        // 18.06. bis 24.06.: Do, Fr im Ruhend, Mo bis Mi danach.
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-18', '2026-06-24')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET - 3 * 480, $r['soll']);
+        $this->assertSame(-88 * 60, $r['ist'] - $r['soll']);
+        $this->assertSame(3.0, $r['tageAbwesend']);
+    }
+
+    public function testVacationOverlappingRestingStartCreditsOnlyDaysBefore(): void {
+        // 08.06. bis 11.06.: Mo, Di davor, Mi, Do im Ruhend.
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-11')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(2 * 480, $r['ist']);
+        $this->assertSame(['2026-06-08' => 480, '2026-06-09' => 480], $r['tage']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+    }
+
+    public function testAbsenceSpanningTheWholeRestingSpellCountsBothSides(): void {
+        // 08.06. bis 24.06.: 2 Tage davor und 3 danach zaehlen, die 8 im Ruhend nicht.
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-24')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(5 * 480, $r['ist']);
+        $this->assertSame(5.0, $r['tageAbwesend']);
+    }
+
+    public function testRestingSpanningAMonthBoundarySplitsTheAbsenceByMonth(): void {
+        // Ruhend 25.06. bis 08.07.; Urlaub 22.06. bis 03.07.
+        $resting = ['2026-06-25', '2026-07-08'];
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-22', '2026-07-03')];
+
+        $june = $this->june(self::fullTime(), [], $vacation, [], $resting);
+        $this->assertSame(3 * 480, $june['ist']);
+        $this->assertSame(['2026-06-22' => 480, '2026-06-23' => 480, '2026-06-24' => 480], $june['tage']);
+        $this->assertSame(18 * 480, $june['soll']);
+
+        $july = $this->month(7, self::fullTime(), [], $vacation, [], $resting);
+        $this->assertSame(0, $july['ist']);
+        $this->assertSame(0.0, $july['tageAbwesend']);
+        $this->assertSame(17 * 480, $july['soll']);
+    }
+
+    public function testFutureMonthAbsenceDaysExcludeRestingDays(): void {
+        $service = $this->service(self::fullTime(), new DateTime('2026-01-15'));
+        $stats = $service->getMonthlyStats(
+            $this->employee(self::RESTING_JUNE),
+            2026,
+            6,
+            [],
+            [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-24')],
+            [],
+        );
+
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame(5.0, (float)$stats['absenceDays']);
+    }
+
+    public function testPartTimeWithHolidayInThePartOutsideResting(): void {
+        // Mo bis Do je 8 h; Ruhend 10.06. bis 20.06.; Urlaub 18.06. bis 24.06.; Feiertag Mo 22.06.
+        $schedule = self::evenWeek('8.00');
+        $schedule->setFriHours('0.00');
+        $holidays = [$this->holiday('2026-06-22')];
+
+        $r = $this->june($schedule, [], [$this->absence(Absence::TYPE_VACATION, '2026-06-18', '2026-06-24')], $holidays, self::RESTING_JUNE);
+
+        // Do 18.06. liegt im Ruhend, Fr frei, Mo Feiertag: gutgeschrieben nur Di 23. und Mi 24.
+        $this->assertSame(['2026-06-23' => 480, '2026-06-24' => 480], $r['tage']);
+        $this->assertSame(960, $r['ist']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+        // Juni: 18 Mo-Do-Tage, minus Feiertag = 17, minus 6 Mo-Do-Tage im Ruhend = 11
+        $this->assertSame(11 * 480, $r['soll']);
+    }
+
+    public function testHourlySickInsideRestingCreditsNothing(): void {
+        $r = $this->june(self::fullTime(), [], [$this->hourlySick('2026-06-12', 240)], [], self::RESTING_JUNE);
+
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame([], $r['tage']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testHourlySickOutsideRestingStillCredits(): void {
+        $r = $this->june(self::fullTime(), [], [$this->hourlySick('2026-06-09', 240)], [], self::RESTING_JUNE);
+
+        $this->assertSame(240, $r['ist']);
+    }
+
+    public function testCompensatoryInsideRestingIsNotCountedAsAbsenceDay(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_COMPENSATORY, '2026-06-15', '2026-06-16')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testAbsenceOutsideRestingIsUnchanged(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-01', '2026-06-02')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET - 2 * 480, $r['soll']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+    }
+
+    public function testAbsenceAfterAClosedRestingSpellIsUnchanged(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-22', '2026-06-23')], [], self::RESTING_JUNE);
+
+        $this->assertSame(2 * 480, $r['ist']);
+    }
+
+    public function testOpenRestingSpellSwallowsLaterAbsences(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-22', '2026-06-23')], [], ['2026-06-10', null]);
+
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+
     /**
      * @param TimeEntry[] $entries
      * @param Absence[] $absences
      * @param Holiday[] $holidays
-     * @return array{soll:int, ist:int, tage:array<string,int>}
+     * @param array{0: string, 1: ?string}|null $resting
+     * @return array{soll:int, ist:int, tage:array<string,int>, tageAbwesend:float}
      */
-    private function june(WorkSchedule $schedule, array $entries, array $absences, array $holidays = []): array {
-        return $this->month(6, $schedule, $entries, $absences, $holidays);
+    private function june(WorkSchedule $schedule, array $entries, array $absences, array $holidays = [], ?array $resting = null): array {
+        return $this->month(6, $schedule, $entries, $absences, $holidays, $resting);
     }
 
     /**
      * @param TimeEntry[] $entries
      * @param Absence[] $absences
      * @param Holiday[] $holidays
-     * @return array{soll:int, ist:int, tage:array<string,int>}
+     * @param array{0: string, 1: ?string}|null $resting
+     * @return array{soll:int, ist:int, tage:array<string,int>, tageAbwesend:float}
      */
-    private function month(int $month, WorkSchedule $schedule, array $entries, array $absences, array $holidays = []): array {
+    private function month(int $month, WorkSchedule $schedule, array $entries, array $absences, array $holidays = [], ?array $resting = null): array {
         $service = $this->service($schedule, new DateTime('2026-12-15'));
-        $employee = $this->employee();
+        $employee = $this->employee($resting);
         $first = new DateTime(sprintf('2026-%02d-01', $month));
 
         $monthly = $service->getMonthlyStats($employee, 2026, $month, $entries, $absences, $holidays);
@@ -324,11 +466,13 @@ class RechenregelnTest extends TestCase {
             'Tageswerte ergeben nicht die Monatssumme der bezahlten Abwesenheiten',
         );
         $this->assertSame($monthly['paidAbsenceByDay'], $range['paidAbsenceByDay'], 'Tageswerte: Monat und Zeitraum weichen ab');
+        $this->assertEqualsWithDelta($monthly['absenceDays'], $range['absenceDays'], 0.0001, 'Abwesenheitstage: Monat und Zeitraum weichen ab');
 
         return [
             'soll' => $monthly['targetMinutes'],
             'ist' => $monthly['actualMinutes'],
             'tage' => $monthly['paidAbsenceByDay'],
+            'tageAbwesend' => (float)$monthly['absenceDays'],
         ];
     }
 
@@ -392,8 +536,19 @@ class RechenregelnTest extends TestCase {
         };
     }
 
-    private function employee(): Employee {
-        return new class extends Employee {
+    /**
+     * @param array{0: string, 1: ?string}|null $resting
+     */
+    private function employee(?array $resting = null): Employee {
+        return new class($resting) extends Employee {
+            public function __construct(private ?array $resting) {
+            }
+            public function getRestingFrom(): ?DateTime {
+                return $this->resting === null ? null : new DateTime($this->resting[0]);
+            }
+            public function getRestingUntil(): ?DateTime {
+                return $this->resting === null || $this->resting[1] === null ? null : new DateTime($this->resting[1]);
+            }
             public function getId(): int {
                 return 1;
             }

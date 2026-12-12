@@ -264,7 +264,10 @@ class EmployeeController extends BaseController {
                 ? $this->employeeService->setResting($id, $reason, $this->userId, $restingFrom)
                 : $this->employeeService->reactivate($id, $this->userId, $restingUntil);
 
-            return $this->successResponse($employee);
+            return $this->successResponse(array_merge(
+                $employee->jsonSerialize(),
+                ['restingAbsences' => $this->employeeService->getAbsencesInResting($employee)],
+            ));
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

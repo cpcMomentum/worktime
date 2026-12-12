@@ -1057,7 +1057,13 @@
 		"Projektzuschlag (Prozent)": "Project surcharge (percent)",
 		"Projektzuschläge": "Project surcharges",
 		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%.",
-		"Feiertag, an diesem Tag gibt es kein Soll": "Public holiday, there are no target hours on this day"
+		"Feiertag, an diesem Tag gibt es kein Soll": "Public holiday, there are no target hours on this day",
+		"genehmigt": "approved",
+		"beantragt": "requested",
+		"{from} bis {to}": "{from} to {to}",
+		"Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.": "These absences fall within the resting period. They are not counted, but vacation days still count as taken until they are cancelled. Nothing is cancelled automatically.",
+		"Abwesenheiten im Ruhend-Zeitraum": "Absences during the resting period",
+		"OK": "OK"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

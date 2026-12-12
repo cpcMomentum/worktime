@@ -1049,6 +1049,12 @@ OC.L10N.register(
     "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
     "Projektzuschläge" : "Projektové přirážky",
     "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
-    "Feiertag, an diesem Tag gibt es kein Soll" : "Feiertag, an diesem Tag gibt es kein Soll"
+    "Feiertag, an diesem Tag gibt es kein Soll" : "Feiertag, an diesem Tag gibt es kein Soll",
+    "genehmigt" : "genehmigt",
+    "beantragt" : "beantragt",
+    "{from} bis {to}" : "{from} bis {to}",
+    "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert." : "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.",
+    "Abwesenheiten im Ruhend-Zeitraum" : "Abwesenheiten im Ruhend-Zeitraum",
+    "OK" : "OK"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

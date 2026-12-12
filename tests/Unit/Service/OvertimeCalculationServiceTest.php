@@ -308,6 +308,33 @@ class OvertimeCalculationServiceTest extends TestCase {
         $this->assertSame(0.0, $stats['holidayCount']);
     }
 
+    public function testFutureMonthInRestingSpellShowsNoWorkingDaysOrHolidays(): void {
+        $service = $this->futureMonthService('2026-01-01');
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setRestingFrom(new DateTime('2026-05-01'));
+
+        $stats = $service->getMonthlyStats($employee, 2026, 6, [], [], [$this->holiday('2026-06-04', 1.0)]);
+
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame(0.0, $stats['workingDays']);
+        $this->assertSame(0.0, $stats['workingDaysMonth']);
+        $this->assertSame(0.0, $stats['holidayCount']);
+        $this->assertSame(0, $stats['dailyMinutes']);
+    }
+
+    public function testFutureMonthWithoutRestingKeepsWorkingDaysAndHolidays(): void {
+        $service = $this->futureMonthService('2026-01-01');
+        $employee = new Employee();
+        $employee->setId(1);
+
+        $stats = $service->getMonthlyStats($employee, 2026, 6, [], [], [$this->holiday('2026-06-04', 1.0)]);
+
+        $this->assertSame(1.0, $stats['workingDays']);
+        $this->assertSame(1.0, $stats['holidayCount']);
+        $this->assertSame(480, $stats['dailyMinutes']);
+    }
+
     public function testRangeHolidayCountUsesTheScheduleAwareCount(): void {
         $service = $this->futureMonthService('2026-07-15');
         $employee = new Employee();
