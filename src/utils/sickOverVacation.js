@@ -3,15 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-/**
- * Whether a sick range touches approved vacation or company closure
- * (the server then splits it, valid only with a medical certificate).
- *
- * @param {Array} absences the employee's absences (ISO date strings)
- * @param {string|null} startISO first sick day (YYYY-MM-DD)
- * @param {string|null} endISO last sick day (YYYY-MM-DD)
- * @return {boolean}
- */
+// The server splits such vacation; the sick days then count only with a medical certificate.
 export function overlapsApprovedVacation(absences, startISO, endISO) {
 	if (!absences || !startISO || !endISO) return false
 	return absences.some(a => a.status === 'approved'

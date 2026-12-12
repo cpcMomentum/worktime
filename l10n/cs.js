@@ -1049,9 +1049,9 @@ OC.L10N.register(
     "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
     "Projektzuschläge" : "Projektové přirážky",
     "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
-    "Gilt nur mit ärztlichem Attest" : "Gilt nur mit ärztlichem Attest",
     "In diesem Zeitraum liegt ein noch nicht genehmigter Urlaubsantrag. Bitte den Antrag zurückziehen oder anpassen." : "In diesem Zeitraum liegt ein noch nicht genehmigter Urlaubsantrag. Bitte den Antrag zurückziehen oder anpassen.",
     "Stundenweise Krankheit ist an einem genehmigten Urlaubstag nicht möglich, weil dort kein Soll offen ist." : "Stundenweise Krankheit ist an einem genehmigten Urlaubstag nicht möglich, weil dort kein Soll offen ist.",
-    "Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen." : "Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen."
+    "Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen." : "Ein halber Krankheitstag ist über einem ganzen Urlaubstag nicht möglich. Bitte den ganzen Tag eintragen.",
+    "Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt." : "Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

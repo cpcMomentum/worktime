@@ -131,7 +131,7 @@
                         </div>
                     </div>
                     <p v-if="showCertificateHint" class="edit-hint">
-                        {{ t('worktime', 'Gilt nur mit ärztlichem Attest') }}
+                        {{ t('worktime', 'Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt.') }}
                     </p>
                     <p v-if="showQuotaHint" class="quota-hint">
                         {{ t('worktime', 'Hinweis: Der Antrag umfasst {requested} Urlaubstage, der Resturlaub beträgt {available}.', { available: formatDays(quotaAvailable), requested: formatDays(previewDays) }) }}

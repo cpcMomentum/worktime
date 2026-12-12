@@ -19512,7 +19512,7 @@ function Cb(e, n, r, i, a, o) {
 			])])
 		]),
 		n[26] ||= I(),
-		o.showCertificateHint ? (M(), W("p", bb, G(e.t("worktime", "Gilt nur mit ärztlichem Attest")), 1)) : V("", !0),
+		o.showCertificateHint ? (M(), W("p", bb, G(e.t("worktime", "Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt.")), 1)) : V("", !0),
 		n[27] ||= I(),
 		o.showQuotaHint ? (M(), W("p", xb, G(e.t("worktime", "Hinweis: Der Antrag umfasst {requested} Urlaubstage, der Resturlaub beträgt {available}.", {
 			available: o.formatDays(o.quotaAvailable),
@@ -19530,7 +19530,7 @@ var wb = {
 		NcCheckboxRadioSwitch: it,
 		PlusIcon: D2,
 		CalendarIcon: to,
-		AbsenceRow: /* @__PURE__ */ Y(Q6, [["render", Cb], ["__scopeId", "data-v-e44d3f89"]]),
+		AbsenceRow: /* @__PURE__ */ Y(Q6, [["render", Cb], ["__scopeId", "data-v-2c9eca6a"]]),
 		CorrectionReasonModal: p4,
 		YearPicker: Ev,
 		InfoIcon: L1
