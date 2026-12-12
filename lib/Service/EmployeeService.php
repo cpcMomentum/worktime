@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Absence;
+use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\WorkSchedule;
@@ -48,6 +50,7 @@ class EmployeeService {
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
         private IDBConnection $db,
+        private AbsenceMapper $absenceMapper,
     ) {
     }
 
@@ -456,6 +459,36 @@ class EmployeeService {
         }
 
         return $employee;
+    }
+
+    /**
+     * Pending and approved absences that fall into the employee's resting spell,
+     * so HR can decide what to cancel. An open spell runs without end.
+     *
+     * @return list<array{id: int, type: string, typeLabel: string, status: string, startDate: string, endDate: string}>
+     */
+    public function getAbsencesInResting(Employee $employee): array {
+        $from = $employee->getRestingFrom();
+        if ($from === null) {
+            return [];
+        }
+        $until = $employee->getRestingUntil() ?? new DateTime('9999-12-31');
+
+        $result = [];
+        foreach ($this->absenceMapper->findByEmployeeAndDateRange($employee->getId(), $from, $until) as $absence) {
+            if (!in_array($absence->getStatus(), [Absence::STATUS_PENDING, Absence::STATUS_APPROVED], true)) {
+                continue;
+            }
+            $result[] = [
+                'id' => $absence->getId(),
+                'type' => $absence->getType(),
+                'typeLabel' => Absence::typeLabel($this->l, $absence->getType()),
+                'status' => $absence->getStatus(),
+                'startDate' => $absence->getStartDate()->format('Y-m-d'),
+                'endDate' => $absence->getEndDate()->format('Y-m-d'),
+            ];
+        }
+        return $result;
     }
 
     /**
