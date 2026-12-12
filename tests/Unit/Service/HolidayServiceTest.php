@@ -14,6 +14,7 @@ use OCA\WorkTime\Service\HolidayService;
 use OCP\DB\Exception as DbException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCP\IDBConnection;
 use OCP\IL10N;
 
 class HolidayServiceTest extends TestCase {
@@ -39,6 +40,7 @@ class HolidayServiceTest extends TestCase {
             $this->logger,
             $this->l10nStub(),
             $this->skipMapper,
+            $this->createMock(IDBConnection::class),
         );
     }
 

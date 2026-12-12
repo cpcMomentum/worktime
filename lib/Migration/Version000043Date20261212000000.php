@@ -54,7 +54,7 @@ class Version000043Date20261212000000 extends SimpleMigrationStep {
 			$added = $this->holidayService()->addOneOffHolidaysToGeneratedYears();
 		} catch (\Throwable $e) {
 			$this->logger()->error('Adding one-off holidays failed', ['exception' => $e]);
-			$output->warning('Adding one-off holidays failed: ' . $e->getMessage());
+			$output->warning('Adding one-off holidays failed: ' . $e->getMessage() . '. Regenerating the affected year restores the missing one-off holidays.');
 			return;
 		}
 		if ($added > 0) {

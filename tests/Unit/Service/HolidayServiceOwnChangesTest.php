@@ -13,6 +13,7 @@ use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\HolidayService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\DB\Exception as DbException;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -155,6 +156,7 @@ class HolidayServiceOwnChangesTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $l,
             $skips,
+            $this->createMock(IDBConnection::class),
         );
     }
 
@@ -293,7 +295,7 @@ class HolidayServiceOwnChangesTest extends TestCase {
         $skips->method('remember')->willReturnCallback(function () use (&$order): void {
             $order[] = 'remember';
         });
-        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips);
+        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips, $this->createMock(IDBConnection::class));
 
         $service->delete(1, 'admin');
 
@@ -306,9 +308,42 @@ class HolidayServiceOwnChangesTest extends TestCase {
         $holidays->expects($this->never())->method('delete');
         $skips = $this->createMock(HolidaySkipMapper::class);
         $skips->method('remember')->willThrowException(new \RuntimeException('db down'));
-        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips);
+        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips, $this->createMock(IDBConnection::class));
 
         $this->expectException(\RuntimeException::class);
+        $service->delete(1, 'admin');
+    }
+
+    public function testFailedDeleteRollsBackAndRemembersNoSkip(): void {
+        $holidays = $this->createMock(HolidayMapper::class);
+        $holidays->method('find')->willReturn($this->autoHoliday());
+        $holidays->method('delete')->willThrowException(new \RuntimeException('db down'));
+        $skips = $this->createMock(HolidaySkipMapper::class);
+        $db = $this->createMock(IDBConnection::class);
+        $db->expects($this->once())->method('beginTransaction');
+        $db->expects($this->once())->method('rollBack');
+        $db->expects($this->never())->method('commit');
+        $audit = $this->createMock(AuditLogService::class);
+        $audit->expects($this->never())->method('logDelete');
+        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $audit, $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $skips, $db);
+
+        try {
+            $service->delete(1, 'admin');
+            $this->fail('expected the delete failure to surface');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('db down', $e->getMessage());
+        }
+    }
+
+    public function testSuccessfulDeleteCommitsOnce(): void {
+        $holidays = $this->createMock(HolidayMapper::class);
+        $holidays->method('find')->willReturn($this->autoHoliday());
+        $db = $this->createMock(IDBConnection::class);
+        $db->expects($this->once())->method('beginTransaction');
+        $db->expects($this->once())->method('commit');
+        $db->expects($this->never())->method('rollBack');
+        $service = new HolidayService($holidays, $this->createMock(CompanySettingMapper::class), $this->createMock(AuditLogService::class), $this->createMock(LoggerInterface::class), $this->createMock(IL10N::class), $this->createMock(HolidaySkipMapper::class), $db);
+
         $service->delete(1, 'admin');
     }
 

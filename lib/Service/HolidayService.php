@@ -18,6 +18,7 @@ use OCA\WorkTime\Db\HolidayMapper;
 use OCA\WorkTime\Db\HolidaySkipMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\DB\Exception as DbException;
+use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 use OCP\IL10N;
 
@@ -73,6 +74,7 @@ class HolidayService {
         private LoggerInterface $logger,
         private IL10N $l,
         private HolidaySkipMapper $skipMapper,
+        private IDBConnection $db,
     ) {
     }
 
@@ -521,11 +523,17 @@ class HolidayService {
         $oldData = $holiday->jsonSerialize();
 
         $autoDate = $holiday->getIsManual() ? $holiday->getAutoOriginDate() : $holiday->getDate();
-        if ($autoDate !== null) {
-            $this->skipMapper->remember($autoDate, $holiday->getFederalState());
+        $this->db->beginTransaction();
+        try {
+            if ($autoDate !== null) {
+                $this->skipMapper->remember($autoDate, $holiday->getFederalState());
+            }
+            $this->holidayMapper->delete($holiday);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
         }
-
-        $this->holidayMapper->delete($holiday);
 
         $this->auditLogService->logDelete($currentUserId, 'holiday', $id, $oldData);
     }
