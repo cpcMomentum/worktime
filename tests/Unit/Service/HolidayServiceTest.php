@@ -8,6 +8,7 @@ use DateTime;
 use OCA\WorkTime\Db\CompanySettingMapper;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\HolidayMapper;
+use OCA\WorkTime\Db\HolidaySkipMapper;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\HolidayService;
 use OCP\DB\Exception as DbException;
@@ -19,12 +20,14 @@ class HolidayServiceTest extends TestCase {
 
     private HolidayService $service;
     private HolidayMapper $holidayMapper;
+    private HolidaySkipMapper $skipMapper;
     private CompanySettingMapper $settingsMapper;
     private AuditLogService $auditLogService;
     private LoggerInterface $logger;
 
     protected function setUp(): void {
         $this->holidayMapper = $this->createMock(HolidayMapper::class);
+        $this->skipMapper = $this->createMock(HolidaySkipMapper::class);
         $this->settingsMapper = $this->createMock(CompanySettingMapper::class);
         $this->auditLogService = $this->createMock(AuditLogService::class);
         $this->logger = $this->createMock(LoggerInterface::class);
@@ -35,6 +38,7 @@ class HolidayServiceTest extends TestCase {
             $this->auditLogService,
             $this->logger,
             $this->l10nStub(),
+            $this->skipMapper,
         );
     }
 
@@ -311,6 +315,7 @@ class HolidayServiceTest extends TestCase {
             '2026-12-31 BW' => 1.0,
             '2027-12-24 BY' => 1.0,
             '2027-12-31 BY' => 1.0,
+            '2027-08-15 BY' => 1.0,
         ], $calls);
     }
 

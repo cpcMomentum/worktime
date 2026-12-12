@@ -1821,6 +1821,7 @@ class AbsenceServiceTest extends TestCase {
     public function testApplySpecialDaySettingsRefreshesHolidaysBeforeVacation(): void {
         $order = [];
         $this->holidayService->expects($this->once())->method('refreshSpecialDays')
+            ->with($this->anything(), ['christmas_eve_half_day'])
             ->willReturnCallback(function () use (&$order): void {
                 $order[] = 'holidays';
             });
@@ -1829,7 +1830,7 @@ class AbsenceServiceTest extends TestCase {
             return [];
         });
 
-        $this->service->applySpecialDaySettings();
+        $this->service->applySpecialDaySettings(['christmas_eve_half_day']);
 
         $this->assertSame(['holidays', 'vacation'], $order);
     }

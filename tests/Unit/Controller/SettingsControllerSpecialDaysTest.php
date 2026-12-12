@@ -32,6 +32,7 @@ class SettingsControllerSpecialDaysTest extends TestCase {
         $this->stored = [
             CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY => 'half',
             CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY => 'half',
+            CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY => '1',
         ];
         $this->settings = $this->createMock(CompanySettingsService::class);
         $this->settings->method('get')->willReturnCallback(fn (string $key): ?string => $this->stored[$key] ?? null);
@@ -130,5 +131,55 @@ class SettingsControllerSpecialDaysTest extends TestCase {
         $this->absences->method('applySpecialDaySettings')->willThrowException(new \RuntimeException('db down'));
         $response = $this->controller()->update(CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY, 'full');
         $this->assertGreaterThanOrEqual(400, $response->getStatus());
+    }
+
+    private function expectRefreshWith(array $changedKeys): void {
+        $this->absences->expects($this->once())->method('applySpecialDaySettings')->with($changedKeys);
+    }
+
+    public function testChangedValueIsReportedAsChanged(): void {
+        $this->expectRefreshWith([CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY]);
+        $this->controller()->update(CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY, 'full');
+    }
+
+    public function testUnchangedValueIsReportedAsNotChanged(): void {
+        $this->expectRefreshWith([]);
+        $this->controller()->update(CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY, 'half');
+    }
+
+    public function testLegacyBooleanCountsAsTheSameHalfDay(): void {
+        $this->stored[CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY] = '1';
+        $this->expectRefreshWith([]);
+        $this->controller()->update(CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY, 'half');
+    }
+
+    public function testBulkSaveReportsOnlyTheChangedOne(): void {
+        $this->expectRefreshWith([CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY]);
+        $this->controller()->updateMultiple([
+            CompanySetting::KEY_CHRISTMAS_EVE_HALF_DAY => 'half',
+            CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY => 'none',
+        ]);
+    }
+
+    public function testTogglingTheBavarianAssumptionDayRefreshesAndReportsIt(): void {
+        $this->expectRefreshWith([CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY]);
+        $this->controller()->update(CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY, '0');
+    }
+
+    public function testSavingTheBavarianAssumptionDayAgainRefreshesWithoutOverride(): void {
+        $this->expectRefreshWith([]);
+        $this->controller()->update(CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY, '1');
+    }
+
+    public function testResetReportsAChangedValue(): void {
+        $this->stored[CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY] = '0';
+        $this->expectRefreshWith([CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY]);
+        $this->controller()->reset(CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY);
+    }
+
+    public function testResetAllReportsOnlyWhatChanged(): void {
+        $this->stored[CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY] = 'full';
+        $this->expectRefreshWith([CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY]);
+        $this->controller()->resetAll();
     }
 }
