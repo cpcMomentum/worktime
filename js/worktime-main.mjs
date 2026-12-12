@@ -1,11 +1,11 @@
-import { $ as e, $n as n, $r as r, An as i, Ar as a, At as o, B as s, Bn as c, Br as l, Bt as u, Cn as d, Cr as f, Ct as p, D as m, Dn as h, Dt as g, En as _, Er as v, F as y, Fn as b, Fr as x, Gn as S, Gr as C, Hn as w, Hr as T, Ht as E, In as ee, Ir as D, Jn as O, Jr as k, K as te, Kn as A, Kr as ne, Kt as re, L as ie, Ln as ae, Lr as oe, Lt as se, Mn as ce, Mr as le, Nn as ue, Nr as de, Nt as fe, On as pe, Or as me, Ot as he, Pn as ge, Pr as _e, Pt as ve, Qr as ye, Rn as be, Rr as j, Sn as xe, Sr as M, St as Se, Tn as Ce, Tr as N, Un as we, Ur as Te, V as Ee, Vn as De, Vr as Oe, Wr as ke, Xn as P, Xt as Ae, Yn as je, Zn as Me, Zr as Ne, Zt as Pe, _n as Fe, _r as Ie, _t as Le, ai as Re, an as F, ar as I, bn as ze, br as Be, bt as Ve, cr as He, ct as Ue, d as We, dn as Ge, dr as Ke, dt as qe, ei as Je, en as Ye, er as L, f as Xe, fr as Ze, ft as Qe, g as $e, gn as et, gr as tt, gt as nt, hr as R, ht as rt, i as it, ii as z, ir as at, it as ot, jn as st, kn as ct, kt as B, lr as lt, lt as ut, mn as dt, mr as ft, mt as pt, ni as mt, nn as ht, nr as V, nt as gt, oi as _t, on as vt, or as H, ot as yt, pr as bt, pt as xt, qn as St, qr as Ct, qt as wt, ri as U, rn as Tt, rr as W, rt as Et, si as G, st as Dt, ti as Ot, tn as kt, tr as K, u as At, ur as jt, ut as Mt, vn as Nt, vr as Pt, vt as Ft, wn as It, wr as q, xr as Lt, xt as Rt, yn as zt, yr as Bt, z as Vt, zn as Ht, zr as J, zt as Ut } from "./NcActionRouter-CYNyp1m_.chunk.mjs";
-import { _ as Wt, b as Gt, c as Kt, d as qt, f as Jt, g as Yt, h as Xt, l as Zt, m as Qt, n as $t, p as en, s as tn, t as nn, u as rn, v as an, y as on } from "./NcTextField-CXaL18v0.chunk.mjs";
-import { C as sn, D as cn, E as ln, O as un, S as dn, T as fn, _ as pn, b as mn, d as hn, f as gn, g as _n, h as vn, i as yn, m as bn, n as xn, p as Sn, r as Cn, t as wn, v as Tn, w as En, x as Dn, y as On } from "./NcAvatar-C-G-m-pO.chunk.mjs";
-import { t as kn } from "./formatDistance-D_zs6r1r.chunk.mjs";
-import { i as An } from "./buildMatchPatternFn-PxjQiBmM.chunk.mjs";
-import { n as jn, r as Mn, t as Nn } from "./match-EttzRGCA.chunk.mjs";
-import { a as Pn, c as Fn, i as In, l as Ln, n as Rn, o as zn, r as Bn, s as Vn, t as Hn, u as Un } from "./normalizeDates-JmnL9DHI.chunk.mjs";
-// ../base/node_modules/pinia/dist/pinia.js
+import { $ as e, $n as n, $r as r, An as i, Ar as a, At as o, B as s, Bn as c, Br as l, Bt as u, Cn as d, Cr as f, Ct as p, D as m, Dn as h, Dt as g, En as _, Er as v, F as y, Fn as b, Fr as x, Gn as S, Gr as C, Hn as w, Hr as T, Ht as E, In as ee, Ir as D, Jn as O, Jr as k, K as te, Kn as A, Kr as ne, Kt as re, L as ie, Ln as ae, Lr as oe, Lt as se, Mn as ce, Mr as le, Nn as ue, Nr as de, Nt as fe, On as pe, Or as me, Ot as he, Pn as ge, Pr as _e, Pt as ve, Qr as ye, Rn as be, Rr as j, Sn as xe, Sr as M, St as Se, Tn as Ce, Tr as N, Un as we, Ur as Te, V as Ee, Vn as De, Vr as Oe, Wr as ke, Xn as P, Xt as Ae, Yn as je, Zn as Me, Zr as Ne, Zt as Pe, _n as Fe, _r as Ie, _t as Le, ai as Re, an as F, ar as I, bn as ze, br as Be, bt as Ve, cr as He, ct as Ue, d as We, dn as Ge, dr as Ke, dt as qe, ei as Je, en as Ye, er as L, f as Xe, fr as Ze, ft as Qe, g as $e, gn as et, gr as tt, gt as nt, hr as R, ht as rt, i as it, ii as z, ir as at, it as ot, jn as st, kn as ct, kt as B, lr as lt, lt as ut, mn as dt, mr as ft, mt as pt, ni as mt, nn as ht, nr as V, nt as gt, oi as _t, on as vt, or as H, ot as yt, pr as bt, pt as xt, qn as St, qr as Ct, qt as wt, ri as U, rn as Tt, rr as W, rt as Et, si as G, st as Dt, ti as Ot, tn as kt, tr as K, u as At, ur as jt, ut as Mt, vn as Nt, vr as Pt, vt as Ft, wn as It, wr as q, xr as Lt, xt as Rt, yn as zt, yr as Bt, z as Vt, zn as Ht, zr as J, zt as Ut } from "./NcActionRouter-BHz_9m1K.chunk.mjs";
+import { _ as Wt, b as Gt, c as Kt, d as qt, f as Jt, g as Yt, h as Xt, l as Zt, m as Qt, n as $t, p as en, s as tn, t as nn, u as rn, v as an, y as on } from "./NcTextField-DbcWY6LA.chunk.mjs";
+import { C as sn, D as cn, E as ln, O as un, S as dn, T as fn, _ as pn, b as mn, d as hn, f as gn, g as _n, h as vn, i as yn, m as bn, n as xn, p as Sn, r as Cn, t as wn, v as Tn, w as En, x as Dn, y as On } from "./NcAvatar-BnzxNcPU.chunk.mjs";
+import { t as kn } from "./formatDistance-DJicDYcW.chunk.mjs";
+import { i as An } from "./buildMatchPatternFn-BB3ClLLf.chunk.mjs";
+import { n as jn, r as Mn, t as Nn } from "./match-BVhkiPqW.chunk.mjs";
+import { a as Pn, c as Fn, i as In, l as Ln, n as Rn, o as zn, r as Bn, s as Vn, t as Hn, u as Un } from "./normalizeDates-GspJxgT4.chunk.mjs";
+// node_modules/pinia/dist/pinia.js
 var Wn = typeof window < "u", Gn, Kn = (e) => Gn = e, qn = Symbol();
 function Jn(e) {
 	return e && typeof e == "object" && Object.prototype.toString.call(e) === "[object Object]" && typeof e.toJSON != "function";
@@ -280,7 +280,7 @@ function Cr(e, n) {
 		return e(this.$pinia)[n[i]](...r);
 	}, r), {});
 }
-// ../base/node_modules/vue-router/dist/devtools-BbgG-2Xl.js
+// node_modules/vue-router/dist/devtools-BbgG-2Xl.js
 function wr(e) {
 	if (!e) {
 		if (mn) {
@@ -447,7 +447,7 @@ function Wr(e, n) {
 		a
 	];
 }
-// ../base/node_modules/vue-router/dist/RouterView-CuTPa8eW.js
+// node_modules/vue-router/dist/RouterView-CuTPa8eW.js
 var Gr = {
 	name: {
 		type: String,
@@ -523,7 +523,7 @@ function Jr(e, n) {
 	return r.length === 1 ? r[0] : r;
 }
 var Yr = qr;
-// ../base/node_modules/vue-router/dist/vue-router.js
+// node_modules/vue-router/dist/vue-router.js
 function Xr(e, n) {
 	let { pathname: r, search: i, hash: a } = n, o = e.indexOf("#");
 	if (o > -1) {
@@ -1191,9 +1191,9 @@ function wi(e) {
 	}
 	return be;
 }
-// ../base/node_modules/@nextcloud/vue/dist/chunks/constants2.mjs
+// node_modules/@nextcloud/vue/dist/chunks/constants2.mjs
 var Ti = /* @__PURE__ */ Symbol.for("NcContent:setHasAppNavigation"), Ei = /* @__PURE__ */ Symbol.for("NcContent:selector");
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcContent.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcContent.mjs
 he(wt);
 var Di = "<!--\n  - SPDX-FileCopyrightText: 2023 Nextcloud GmbH and Nextcloud contributors\n  - SPDX-License-Identifier: AGPL-3.0-or-later\n-->\n<svg width=\"395\" height=\"314\" viewBox=\"0 0 395 314\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"395\" height=\"314\" rx=\"11\" fill=\"#439DCD\"/>\n<rect x=\"13\" y=\"51\" width=\"366\" height=\"248\" rx=\"8\" fill=\"white\"/>\n<rect x=\"22\" y=\"111\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"127\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"63\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"191\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"143\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"79\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"159\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"95\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"175\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<path d=\"M288 145C277.56 147.8 265.32 149 254 149C242.68 149 230.44 147.8 220 145L218 153C225.44 155 234 156.32 242 157V209H250V185H258V209H266V157C274 156.32 282.56 155 290 153L288 145ZM254 145C258.4 145 262 141.4 262 137C262 132.6 258.4 129 254 129C249.6 129 246 132.6 246 137C246 141.4 249.6 145 254 145Z\" fill=\"#DEDEDE\"/>\n<path d=\"M43.5358 13C38.6641 13 34.535 16.2415 33.2552 20.6333C32.143 18.3038 29.7327 16.6718 26.9564 16.6718C23.1385 16.6718 20 19.7521 20 23.4993C20 27.2465 23.1385 30.3282 26.9564 30.3282C29.7327 30.3282 32.1429 28.6952 33.2552 26.3653C34.535 30.7575 38.6641 34 43.5358 34C48.3715 34 52.4796 30.8064 53.7921 26.4637C54.9249 28.7407 57.3053 30.3282 60.0421 30.3282C63.8601 30.3282 67 27.2465 67 23.4993C67 19.7521 63.8601 16.6718 60.0421 16.6718C57.3053 16.6718 54.9249 18.2583 53.7921 20.5349C52.4796 16.1926 48.3715 13 43.5358 13ZM43.5358 17.0079C47.2134 17.0079 50.1512 19.8899 50.1512 23.4993C50.1512 27.1087 47.2134 29.9921 43.5358 29.9921C39.8583 29.9921 36.9218 27.1087 36.9218 23.4993C36.9218 19.8899 39.8583 17.0079 43.5358 17.0079ZM26.9564 20.6797C28.5677 20.6797 29.8307 21.9179 29.8307 23.4993C29.8307 25.0807 28.5677 26.3203 26.9564 26.3203C25.3452 26.3203 24.0836 25.0807 24.0836 23.4993C24.0836 21.9179 25.3452 20.6797 26.9564 20.6797ZM60.0421 20.6797C61.6534 20.6797 62.9164 21.9179 62.9164 23.4993C62.9164 25.0807 61.6534 26.3203 60.0421 26.3203C58.4309 26.3203 57.1693 25.0807 57.1693 23.4993C57.1693 21.9179 58.4309 20.6797 60.0421 20.6797Z\" fill=\"white\"/>\n<rect x=\"79\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"99\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"119\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"139\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"159\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"179\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M12 0C5.37258 0 0 5.37259 0 12V302C0 308.627 5.37259 314 12 314H383C389.627 314 395 308.627 395 302V12C395 5.37258 389.627 0 383 0H12ZM140 44C132.268 44 126 50.268 126 58V292C126 299.732 132.268 306 140 306H372C379.732 306 386 299.732 386 292V58C386 50.268 379.732 44 372 44H140Z\" fill=\"black\" fill-opacity=\"0.35\"/>\n</svg>\n", Oi = "<!--\n  - SPDX-FileCopyrightText: 2023 Nextcloud GmbH and Nextcloud contributors\n  - SPDX-License-Identifier: AGPL-3.0-or-later\n-->\n<svg width=\"395\" height=\"314\" viewBox=\"0 0 395 314\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<rect width=\"395\" height=\"314\" rx=\"11\" fill=\"#439DCD\"/>\n<rect x=\"13\" y=\"51\" width=\"366\" height=\"248\" rx=\"8\" fill=\"white\"/>\n<rect x=\"22\" y=\"111\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"127\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"63\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"191\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"143\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"79\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"159\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"95\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<rect x=\"22\" y=\"175\" width=\"92\" height=\"12\" rx=\"6\" fill=\"#DEDEDE\"/>\n<path d=\"M288 145C277.56 147.8 265.32 149 254 149C242.68 149 230.44 147.8 220 145L218 153C225.44 155 234 156.32 242 157V209H250V185H258V209H266V157C274 156.32 282.56 155 290 153L288 145ZM254 145C258.4 145 262 141.4 262 137C262 132.6 258.4 129 254 129C249.6 129 246 132.6 246 137C246 141.4 249.6 145 254 145Z\" fill=\"#DEDEDE\"/>\n<path d=\"M43.5358 13C38.6641 13 34.535 16.2415 33.2552 20.6333C32.143 18.3038 29.7327 16.6718 26.9564 16.6718C23.1385 16.6718 20 19.7521 20 23.4993C20 27.2465 23.1385 30.3282 26.9564 30.3282C29.7327 30.3282 32.1429 28.6952 33.2552 26.3653C34.535 30.7575 38.6641 34 43.5358 34C48.3715 34 52.4796 30.8064 53.7921 26.4637C54.9249 28.7407 57.3053 30.3282 60.0421 30.3282C63.8601 30.3282 67 27.2465 67 23.4993C67 19.7521 63.8601 16.6718 60.0421 16.6718C57.3053 16.6718 54.9249 18.2583 53.7921 20.5349C52.4796 16.1926 48.3715 13 43.5358 13ZM43.5358 17.0079C47.2134 17.0079 50.1512 19.8899 50.1512 23.4993C50.1512 27.1087 47.2134 29.9921 43.5358 29.9921C39.8583 29.9921 36.9218 27.1087 36.9218 23.4993C36.9218 19.8899 39.8583 17.0079 43.5358 17.0079ZM26.9564 20.6797C28.5677 20.6797 29.8307 21.9179 29.8307 23.4993C29.8307 25.0807 28.5677 26.3203 26.9564 26.3203C25.3452 26.3203 24.0836 25.0807 24.0836 23.4993C24.0836 21.9179 25.3452 20.6797 26.9564 20.6797ZM60.0421 20.6797C61.6534 20.6797 62.9164 21.9179 62.9164 23.4993C62.9164 25.0807 61.6534 26.3203 60.0421 26.3203C58.4309 26.3203 57.1693 25.0807 57.1693 23.4993C57.1693 21.9179 58.4309 20.6797 60.0421 20.6797Z\" fill=\"white\"/>\n<rect x=\"79\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"99\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"119\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"139\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"159\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<rect x=\"179\" y=\"20\" width=\"8\" height=\"8\" rx=\"4\" fill=\"white\"/>\n<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M12 0C5.37258 0 0 5.37259 0 12V302C0 308.627 5.37259 314 12 314H383C389.627 314 395 308.627 395 302V12C395 5.37258 389.627 0 383 0H12ZM112 44C119.732 44 126 50.268 126 58V292C126 299.732 119.732 306 112 306H20C12.268 306 6 299.732 6 292V58C6 50.268 12.268 44 20 44H112Z\" fill=\"black\" fill-opacity=\"0.35\"/>\n</svg>\n", ki = { class: "vue-skip-actions__container" }, Ai = { class: "vue-skip-actions__headline" }, ji = { class: "vue-skip-actions__buttons" }, Mi = /* @__PURE__ */ Nt(/* @__PURE__ */ He({
 	__name: "NcContent",
@@ -1249,7 +1249,7 @@ function Fi(e, n, r, i, a, o) {
 	return M(), W("ul", Pi, [N(e.$slots, "default", {}, void 0, !0)]);
 }
 var Ii = /* @__PURE__ */ Nt(Ni, [["render", Fi], ["__scopeId", "data-v-d72957ed"]]);
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcAppNavigation.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcAppNavigation.mjs
 he(Ut);
 var Li = { class: "app-navigation-toggle-wrapper" }, Ri = /* @__PURE__ */ Nt(/* @__PURE__ */ He({
 	__name: "NcAppNavigationToggle",
@@ -1432,7 +1432,7 @@ function Qi(e, n, r, i, a, o) {
 	}, [r.title ? (M(), W("title", Zi, G(r.title), 1)) : V("", !0), n[1] ||= L("path", { d: "M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z" }, null, -1)], 8, Xi))], 16, Yi);
 }
 var $i = /* @__PURE__ */ Nt(Ji, [["render", Qi]]);
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcInputConfirmCancel.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcInputConfirmCancel.mjs
 he(ve);
 var ea = {
 	name: "NcInputConfirmCancel",
@@ -2312,7 +2312,7 @@ var ka = /* @__PURE__ */ Nt(ba, [["render", Oa], ["__scopeId", "data-v-b0315290"
 		}, [N(e.$slots, "default")], 4));
 	}
 };
-// ../base/node_modules/@nextcloud/vue/dist/chunks/appName.mjs
+// node_modules/@nextcloud/vue/dist/chunks/appName.mjs
 function Ma(e) {
 	let n = !1, r;
 	return (...i) => (n || (n = !0, r = e(...i)), r);
@@ -2331,7 +2331,7 @@ var Ia = Ma(() => {
 	let e = Xe("core", "apps", []), n = Fa();
 	return e.find(({ id: e }) => e === n)?.name ?? n;
 });
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcAppContent.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcAppContent.mjs
 he(re);
 var La = /* @__PURE__ */ Nt(/* @__PURE__ */ He({
 	__name: "NcAppContentDetailsToggle",
@@ -3626,7 +3626,7 @@ function ws(e, n) {
 	let r = Cs[e];
 	return !r || !!r(n);
 }
-// ../base/node_modules/vue-material-design-icons/Counter.vue
+// node_modules/vue-material-design-icons/Counter.vue
 var Ts = {
 	name: "CounterIcon",
 	emits: ["click"],
@@ -4269,12 +4269,12 @@ function Wc(e, n, r, i, a, o) {
 	});
 }
 var Gc = /*#__PURE__*/ Y(Fc, [["render", Wc], ["__scopeId", "data-v-b2489870"]]);
-// ../base/node_modules/date-fns/addDays.js
+// node_modules/date-fns/addDays.js
 function Kc(e, n, r) {
 	let i = In(e, r?.in);
 	return isNaN(n) ? Pn(r?.in || e, NaN) : (n && i.setDate(i.getDate() + n), i);
 }
-// ../base/node_modules/date-fns/addMonths.js
+// node_modules/date-fns/addMonths.js
 function qc(e, n, r) {
 	let i = In(e, r?.in);
 	if (isNaN(n)) return Pn(r?.in || e, NaN);
@@ -4282,27 +4282,27 @@ function qc(e, n, r) {
 	let a = i.getDate(), o = Pn(r?.in || e, i.getTime());
 	return o.setMonth(i.getMonth() + n + 1, 0), a >= o.getDate() ? o : (i.setFullYear(o.getFullYear(), o.getMonth(), a), i);
 }
-// ../base/node_modules/date-fns/add.js
+// node_modules/date-fns/add.js
 function Jc(e, n, r) {
 	let { years: i = 0, months: a = 0, weeks: o = 0, days: s = 0, hours: c = 0, minutes: l = 0, seconds: u = 0 } = n, d = In(e, r?.in), f = a || i ? qc(d, a + i * 12) : d, p = s || o ? Kc(f, s + o * 7) : f, m = (u + (l + c * 60) * 60) * 1e3;
 	return Pn(r?.in || e, +p + m);
 }
-// ../base/node_modules/date-fns/addMilliseconds.js
+// node_modules/date-fns/addMilliseconds.js
 function Yc(e, n, r) {
 	return Pn(r?.in || e, +In(e) + n);
 }
-// ../base/node_modules/date-fns/addHours.js
+// node_modules/date-fns/addHours.js
 function Xc(e, n, r) {
 	return Yc(e, n * Vn, r);
 }
-// ../base/node_modules/date-fns/startOfISOWeek.js
+// node_modules/date-fns/startOfISOWeek.js
 function Zc(e, n) {
 	return Rn(e, {
 		...n,
 		weekStartsOn: 1
 	});
 }
-// ../base/node_modules/date-fns/getISOWeekYear.js
+// node_modules/date-fns/getISOWeekYear.js
 function Qc(e, n) {
 	let r = In(e, n?.in), i = r.getFullYear(), a = Pn(r, 0);
 	a.setFullYear(i + 1, 0, 4), a.setHours(0, 0, 0, 0);
@@ -4311,65 +4311,65 @@ function Qc(e, n) {
 	let c = Zc(s);
 	return r.getTime() >= o.getTime() ? i + 1 : r.getTime() >= c.getTime() ? i : i - 1;
 }
-// ../base/node_modules/date-fns/_lib/getTimezoneOffsetInMilliseconds.js
+// node_modules/date-fns/_lib/getTimezoneOffsetInMilliseconds.js
 function $c(e) {
 	let n = In(e), r = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), n.getSeconds(), n.getMilliseconds()));
 	return r.setUTCFullYear(n.getFullYear()), +e - r;
 }
-// ../base/node_modules/date-fns/startOfDay.js
+// node_modules/date-fns/startOfDay.js
 function el(e, n) {
 	let r = In(e, n?.in);
 	return r.setHours(0, 0, 0, 0), r;
 }
-// ../base/node_modules/date-fns/differenceInCalendarDays.js
+// node_modules/date-fns/differenceInCalendarDays.js
 function tl(e, n, r) {
 	let [i, a] = Hn(r?.in, e, n), o = el(i), s = el(a), c = +o - $c(o), l = +s - $c(s);
 	return Math.round((c - l) / zn);
 }
-// ../base/node_modules/date-fns/startOfISOWeekYear.js
+// node_modules/date-fns/startOfISOWeekYear.js
 function nl(e, n) {
 	let r = Qc(e, n), i = Pn(n?.in || e, 0);
 	return i.setFullYear(r, 0, 4), i.setHours(0, 0, 0, 0), Zc(i);
 }
-// ../base/node_modules/date-fns/addQuarters.js
+// node_modules/date-fns/addQuarters.js
 function rl(e, n, r) {
 	return qc(e, n * 3, r);
 }
-// ../base/node_modules/date-fns/addYears.js
+// node_modules/date-fns/addYears.js
 function il(e, n, r) {
 	return qc(e, n * 12, r);
 }
-// ../base/node_modules/date-fns/compareAsc.js
+// node_modules/date-fns/compareAsc.js
 function al(e, n) {
 	let r = +In(e) - In(n);
 	return r < 0 ? -1 : r > 0 ? 1 : r;
 }
-// ../base/node_modules/date-fns/isDate.js
+// node_modules/date-fns/isDate.js
 function ol(e) {
 	return e instanceof Date || typeof e == "object" && Object.prototype.toString.call(e) === "[object Date]";
 }
-// ../base/node_modules/date-fns/isValid.js
+// node_modules/date-fns/isValid.js
 function sl(e) {
 	return !(!ol(e) && typeof e != "number" || isNaN(+In(e)));
 }
-// ../base/node_modules/date-fns/getQuarter.js
+// node_modules/date-fns/getQuarter.js
 function cl(e, n) {
 	let r = In(e, n?.in);
 	return Math.trunc(r.getMonth() / 3) + 1;
 }
-// ../base/node_modules/date-fns/differenceInCalendarYears.js
+// node_modules/date-fns/differenceInCalendarYears.js
 function ll(e, n, r) {
 	let [i, a] = Hn(r?.in, e, n);
 	return i.getFullYear() - a.getFullYear();
 }
-// ../base/node_modules/date-fns/differenceInYears.js
+// node_modules/date-fns/differenceInYears.js
 function ul(e, n, r) {
 	let [i, a] = Hn(r?.in, e, n), o = al(i, a), s = Math.abs(ll(i, a));
 	i.setFullYear(1584), a.setFullYear(1584);
 	let c = o * (s - +(al(i, a) === -o));
 	return c === 0 ? 0 : c;
 }
-// ../base/node_modules/date-fns/_lib/normalizeInterval.js
+// node_modules/date-fns/_lib/normalizeInterval.js
 function dl(e, n) {
 	let [r, i] = Hn(e, n.start, n.end);
 	return {
@@ -4377,7 +4377,7 @@ function dl(e, n) {
 		end: i
 	};
 }
-// ../base/node_modules/date-fns/eachDayOfInterval.js
+// node_modules/date-fns/eachDayOfInterval.js
 function fl(e, n) {
 	let { start: r, end: i } = dl(n?.in, e), a = +r > +i, o = a ? +r : +i, s = a ? i : r;
 	s.setHours(0, 0, 0, 0);
@@ -4388,12 +4388,12 @@ function fl(e, n) {
 	for (; +s <= o;) l.push(Pn(r, s)), s.setDate(s.getDate() + c), s.setHours(0, 0, 0, 0);
 	return a ? l.reverse() : l;
 }
-// ../base/node_modules/date-fns/startOfQuarter.js
+// node_modules/date-fns/startOfQuarter.js
 function pl(e, n) {
 	let r = In(e, n?.in), i = r.getMonth(), a = i - i % 3;
 	return r.setMonth(a, 1), r.setHours(0, 0, 0, 0), r;
 }
-// ../base/node_modules/date-fns/eachQuarterOfInterval.js
+// node_modules/date-fns/eachQuarterOfInterval.js
 function ml(e, n) {
 	let { start: r, end: i } = dl(n?.in, e), a = +r > +i, o = a ? +pl(r) : +pl(i), s = pl(a ? i : r), c = n?.step ?? 1;
 	if (!c) return [];
@@ -4402,27 +4402,27 @@ function ml(e, n) {
 	for (; +s <= o;) l.push(Pn(r, s)), s = rl(s, c);
 	return a ? l.reverse() : l;
 }
-// ../base/node_modules/date-fns/startOfMonth.js
+// node_modules/date-fns/startOfMonth.js
 function hl(e, n) {
 	let r = In(e, n?.in);
 	return r.setDate(1), r.setHours(0, 0, 0, 0), r;
 }
-// ../base/node_modules/date-fns/endOfYear.js
+// node_modules/date-fns/endOfYear.js
 function gl(e, n) {
 	let r = In(e, n?.in), i = r.getFullYear();
 	return r.setFullYear(i + 1, 0, 0), r.setHours(23, 59, 59, 999), r;
 }
-// ../base/node_modules/date-fns/startOfYear.js
+// node_modules/date-fns/startOfYear.js
 function _l(e, n) {
 	let r = In(e, n?.in);
 	return r.setFullYear(r.getFullYear(), 0, 1), r.setHours(0, 0, 0, 0), r;
 }
-// ../base/node_modules/date-fns/endOfWeek.js
+// node_modules/date-fns/endOfWeek.js
 function vl(e, n) {
 	let r = Bn(), i = n?.weekStartsOn ?? n?.locale?.options?.weekStartsOn ?? r.weekStartsOn ?? r.locale?.options?.weekStartsOn ?? 0, a = In(e, n?.in), o = a.getDay(), s = (o < i ? -7 : 0) + 6 - (o - i);
 	return a.setDate(a.getDate() + s), a.setHours(23, 59, 59, 999), a;
 }
-// ../base/node_modules/date-fns/endOfQuarter.js
+// node_modules/date-fns/endOfQuarter.js
 function yl(e, n) {
 	let r = In(e, n?.in), i = r.getMonth(), a = i - i % 3 + 3;
 	return r.setMonth(a, 0), r.setHours(23, 59, 59, 999), r;
@@ -4467,17 +4467,17 @@ var bl = {
 		firstWeekContainsDate: 1
 	}
 };
-// ../base/node_modules/date-fns/getDayOfYear.js
+// node_modules/date-fns/getDayOfYear.js
 function Sl(e, n) {
 	let r = In(e, n?.in);
 	return tl(r, _l(r)) + 1;
 }
-// ../base/node_modules/date-fns/getISOWeek.js
+// node_modules/date-fns/getISOWeek.js
 function Cl(e, n) {
 	let r = In(e, n?.in), i = +Zc(r) - nl(r);
 	return Math.round(i / Un) + 1;
 }
-// ../base/node_modules/date-fns/getWeekYear.js
+// node_modules/date-fns/getWeekYear.js
 function wl(e, n) {
 	let r = In(e, n?.in), i = r.getFullYear(), a = Bn(), o = n?.firstWeekContainsDate ?? n?.locale?.options?.firstWeekContainsDate ?? a.firstWeekContainsDate ?? a.locale?.options?.firstWeekContainsDate ?? 1, s = Pn(n?.in || e, 0);
 	s.setFullYear(i + 1, 0, o), s.setHours(0, 0, 0, 0);
@@ -4486,21 +4486,21 @@ function wl(e, n) {
 	let u = Rn(l, n);
 	return +r >= +c ? i + 1 : +r >= +u ? i : i - 1;
 }
-// ../base/node_modules/date-fns/startOfWeekYear.js
+// node_modules/date-fns/startOfWeekYear.js
 function Tl(e, n) {
 	let r = Bn(), i = n?.firstWeekContainsDate ?? n?.locale?.options?.firstWeekContainsDate ?? r.firstWeekContainsDate ?? r.locale?.options?.firstWeekContainsDate ?? 1, a = wl(e, n), o = Pn(n?.in || e, 0);
 	return o.setFullYear(a, 0, i), o.setHours(0, 0, 0, 0), Rn(o, n);
 }
-// ../base/node_modules/date-fns/getWeek.js
+// node_modules/date-fns/getWeek.js
 function El(e, n) {
 	let r = In(e, n?.in), i = +Rn(r, n) - Tl(r, n);
 	return Math.round(i / Un) + 1;
 }
-// ../base/node_modules/date-fns/_lib/addLeadingZeros.js
+// node_modules/date-fns/_lib/addLeadingZeros.js
 function Dl(e, n) {
 	return (e < 0 ? "-" : "") + Math.abs(e).toString().padStart(n, "0");
 }
-// ../base/node_modules/date-fns/_lib/format/lightFormatters.js
+// node_modules/date-fns/_lib/format/lightFormatters.js
 var Ol = {
 	y(e, n) {
 		let r = e.getFullYear(), i = r > 0 ? r : 1 - r;
@@ -4911,7 +4911,7 @@ function Nl(e, n = "") {
 	let r = e > 0 ? "-" : "+", i = Math.abs(e), a = Dl(Math.trunc(i / 60), 2), o = Dl(i % 60, 2);
 	return r + a + n + o;
 }
-// ../base/node_modules/date-fns/_lib/format/longFormatters.js
+// node_modules/date-fns/_lib/format/longFormatters.js
 var Pl = (e, n) => {
 	switch (e) {
 		case "P": return n.date({ width: "short" });
@@ -4966,7 +4966,7 @@ function Ul(e, n, r) {
 	let i = e[0] === "Y" ? "years" : "days of the month";
 	return `Use \`${e.toLowerCase()}\` instead of \`${e}\` (in \`${n}\`) for formatting ${i} to the input \`${r}\`; see: https://github.com/date-fns/date-fns/blob/master/docs/unicodeTokens.md`;
 }
-// ../base/node_modules/date-fns/format.js
+// node_modules/date-fns/format.js
 var Wl = /[yYQqMLwIdDecihHKkms]o|(\w)\1*|''|'(''|[^'])+('|$)|./g, Gl = /P+p+|P+|p+|''|'(''|[^'])+('|$)|./g, Kl = /^'([^]*?)'?$/, ql = /''/g, Jl = /[a-zA-Z]/;
 function Yl(e, n, r) {
 	let i = Bn(), a = r?.locale ?? i.locale ?? xl, o = r?.firstWeekContainsDate ?? r?.locale?.options?.firstWeekContainsDate ?? i.firstWeekContainsDate ?? i.locale?.options?.firstWeekContainsDate ?? 1, s = r?.weekStartsOn ?? r?.locale?.options?.weekStartsOn ?? i.weekStartsOn ?? i.locale?.options?.weekStartsOn ?? 0, c = In(e, r?.in);
@@ -5010,57 +5010,57 @@ function Xl(e) {
 	let n = e.match(Kl);
 	return n ? n[1].replace(ql, "'") : e;
 }
-// ../base/node_modules/date-fns/getDay.js
+// node_modules/date-fns/getDay.js
 function Zl(e, n) {
 	return In(e, n?.in).getDay();
 }
-// ../base/node_modules/date-fns/getDaysInMonth.js
+// node_modules/date-fns/getDaysInMonth.js
 function Ql(e, n) {
 	let r = In(e, n?.in), i = r.getFullYear(), a = r.getMonth(), o = Pn(r, 0);
 	return o.setFullYear(i, a + 1, 0), o.setHours(0, 0, 0, 0), o.getDate();
 }
-// ../base/node_modules/date-fns/getDefaultOptions.js
+// node_modules/date-fns/getDefaultOptions.js
 function $l() {
 	return Object.assign({}, Bn());
 }
-// ../base/node_modules/date-fns/getHours.js
+// node_modules/date-fns/getHours.js
 function eu(e, n) {
 	return In(e, n?.in).getHours();
 }
-// ../base/node_modules/date-fns/getISODay.js
+// node_modules/date-fns/getISODay.js
 function tu(e, n) {
 	let r = In(e, n?.in).getDay();
 	return r === 0 ? 7 : r;
 }
-// ../base/node_modules/date-fns/getMinutes.js
+// node_modules/date-fns/getMinutes.js
 function nu(e, n) {
 	return In(e, n?.in).getMinutes();
 }
-// ../base/node_modules/date-fns/getMonth.js
+// node_modules/date-fns/getMonth.js
 function ru(e, n) {
 	return In(e, n?.in).getMonth();
 }
-// ../base/node_modules/date-fns/getSeconds.js
+// node_modules/date-fns/getSeconds.js
 function iu(e) {
 	return In(e).getSeconds();
 }
-// ../base/node_modules/date-fns/getYear.js
+// node_modules/date-fns/getYear.js
 function au(e, n) {
 	return In(e, n?.in).getFullYear();
 }
-// ../base/node_modules/date-fns/isAfter.js
+// node_modules/date-fns/isAfter.js
 function ou(e, n) {
 	return +In(e) > +In(n);
 }
-// ../base/node_modules/date-fns/isBefore.js
+// node_modules/date-fns/isBefore.js
 function su(e, n) {
 	return +In(e) < +In(n);
 }
-// ../base/node_modules/date-fns/isEqual.js
+// node_modules/date-fns/isEqual.js
 function cu(e, n) {
 	return +In(e) == +In(n);
 }
-// ../base/node_modules/date-fns/transpose.js
+// node_modules/date-fns/transpose.js
 function lu(e, n) {
 	let r = uu(n) ? new n(0) : Pn(n, 0);
 	return r.setFullYear(e.getFullYear(), e.getMonth(), e.getDate()), r.setHours(e.getHours(), e.getMinutes(), e.getSeconds(), e.getMilliseconds()), r;
@@ -5068,7 +5068,7 @@ function lu(e, n) {
 function uu(e) {
 	return typeof e == "function" && e.prototype?.constructor === e;
 }
-// ../base/node_modules/date-fns/parse/_lib/Setter.js
+// node_modules/date-fns/parse/_lib/Setter.js
 var du = 10, fu = class {
 	subPriority = 0;
 	validate(e, n) {
@@ -5151,7 +5151,7 @@ var du = 10, fu = class {
 	extended: /^([+-])(\d{2}):(\d{2})|Z/,
 	extendedOptionalSeconds: /^([+-])(\d{2}):(\d{2})(:(\d{2}))?|Z/
 };
-// ../base/node_modules/date-fns/parse/_lib/utils.js
+// node_modules/date-fns/parse/_lib/utils.js
 function yu(e, n) {
 	return e && {
 		value: n(e.value),
@@ -5221,7 +5221,7 @@ function Eu(e, n) {
 function Du(e) {
 	return e % 400 == 0 || e % 4 == 0 && e % 100 != 0;
 }
-// ../base/node_modules/date-fns/parse/_lib/parsers/YearParser.js
+// node_modules/date-fns/parse/_lib/parsers/YearParser.js
 var Ou = class extends hu {
 	priority = 130;
 	incompatibleTokens = [
@@ -5555,12 +5555,12 @@ var Ou = class extends hu {
 		"T"
 	];
 };
-// ../base/node_modules/date-fns/setWeek.js
+// node_modules/date-fns/setWeek.js
 function Iu(e, n, r) {
 	let i = In(e, r?.in), a = El(i, r) - n;
 	return i.setDate(i.getDate() - a * 7), In(i, r?.in);
 }
-// ../base/node_modules/date-fns/parse/_lib/parsers/LocalWeekParser.js
+// node_modules/date-fns/parse/_lib/parsers/LocalWeekParser.js
 var Lu = class extends hu {
 	priority = 100;
 	parse(e, n, r) {
@@ -5592,12 +5592,12 @@ var Lu = class extends hu {
 		"T"
 	];
 };
-// ../base/node_modules/date-fns/setISOWeek.js
+// node_modules/date-fns/setISOWeek.js
 function Ru(e, n, r) {
 	let i = In(e, r?.in), a = Cl(i, r) - n;
 	return i.setDate(i.getDate() - a * 7), i;
 }
-// ../base/node_modules/date-fns/parse/_lib/parsers/ISOWeekParser.js
+// node_modules/date-fns/parse/_lib/parsers/ISOWeekParser.js
 var zu = class extends hu {
 	priority = 100;
 	parse(e, n, r) {
@@ -5721,12 +5721,12 @@ var zu = class extends hu {
 		"T"
 	];
 };
-// ../base/node_modules/date-fns/setDay.js
+// node_modules/date-fns/setDay.js
 function Wu(e, n, r) {
 	let i = Bn(), a = r?.weekStartsOn ?? r?.locale?.options?.weekStartsOn ?? i.weekStartsOn ?? i.locale?.options?.weekStartsOn ?? 0, o = In(e, r?.in), s = o.getDay(), c = (n % 7 + 7) % 7, l = 7 - a;
 	return Kc(o, n < 0 || n > 6 ? n - (s + l) % 7 : (c + l) % 7 - (s + l) % 7, r);
 }
-// ../base/node_modules/date-fns/parse/_lib/parsers/DayParser.js
+// node_modules/date-fns/parse/_lib/parsers/DayParser.js
 var Gu = class extends hu {
 	priority = 90;
 	parse(e, n, r) {
@@ -5924,12 +5924,12 @@ var Gu = class extends hu {
 		"T"
 	];
 };
-// ../base/node_modules/date-fns/setISODay.js
+// node_modules/date-fns/setISODay.js
 function Ju(e, n, r) {
 	let i = In(e, r?.in);
 	return Kc(i, n - tu(i, r), r);
 }
-// ../base/node_modules/date-fns/parse/_lib/parsers/ISODayParser.js
+// node_modules/date-fns/parse/_lib/parsers/ISODayParser.js
 var Yu = class extends hu {
 	priority = 90;
 	parse(e, n, r) {
@@ -6386,66 +6386,66 @@ function _d(e, n, r, i) {
 function vd(e) {
 	return e.match(pd)[1].replace(md, "'");
 }
-// ../base/node_modules/date-fns/isSameQuarter.js
+// node_modules/date-fns/isSameQuarter.js
 function yd(e, n, r) {
 	let [i, a] = Hn(r?.in, e, n);
 	return +pl(i) == +pl(a);
 }
-// ../base/node_modules/date-fns/subDays.js
+// node_modules/date-fns/subDays.js
 function bd(e, n, r) {
 	return Kc(e, -n, r);
 }
-// ../base/node_modules/date-fns/setMonth.js
+// node_modules/date-fns/setMonth.js
 function xd(e, n, r) {
 	let i = In(e, r?.in), a = i.getFullYear(), o = i.getDate(), s = Pn(r?.in || e, 0);
 	s.setFullYear(a, n, 15), s.setHours(0, 0, 0, 0);
 	let c = Ql(s);
 	return i.setMonth(n, Math.min(o, c)), i;
 }
-// ../base/node_modules/date-fns/set.js
+// node_modules/date-fns/set.js
 function Sd(e, n, r) {
 	let i = In(e, r?.in);
 	return isNaN(+i) ? Pn(r?.in || e, NaN) : (n.year != null && i.setFullYear(n.year), n.month != null && (i = xd(i, n.month)), n.date != null && i.setDate(n.date), n.hours != null && i.setHours(n.hours), n.minutes != null && i.setMinutes(n.minutes), n.seconds != null && i.setSeconds(n.seconds), n.milliseconds != null && i.setMilliseconds(n.milliseconds), i);
 }
-// ../base/node_modules/date-fns/setHours.js
+// node_modules/date-fns/setHours.js
 function Cd(e, n, r) {
 	let i = In(e, r?.in);
 	return i.setHours(n), i;
 }
-// ../base/node_modules/date-fns/setMilliseconds.js
+// node_modules/date-fns/setMilliseconds.js
 function wd(e, n, r) {
 	let i = In(e, r?.in);
 	return i.setMilliseconds(n), i;
 }
-// ../base/node_modules/date-fns/setMinutes.js
+// node_modules/date-fns/setMinutes.js
 function Td(e, n, r) {
 	let i = In(e, r?.in);
 	return i.setMinutes(n), i;
 }
-// ../base/node_modules/date-fns/setSeconds.js
+// node_modules/date-fns/setSeconds.js
 function Ed(e, n, r) {
 	let i = In(e, r?.in);
 	return i.setSeconds(n), i;
 }
-// ../base/node_modules/date-fns/setYear.js
+// node_modules/date-fns/setYear.js
 function Dd(e, n, r) {
 	let i = In(e, r?.in);
 	return isNaN(+i) ? Pn(r?.in || e, NaN) : (i.setFullYear(n), i);
 }
-// ../base/node_modules/date-fns/subMonths.js
+// node_modules/date-fns/subMonths.js
 function Od(e, n, r) {
 	return qc(e, -n, r);
 }
-// ../base/node_modules/date-fns/sub.js
+// node_modules/date-fns/sub.js
 function kd(e, n, r) {
 	let { years: i = 0, months: a = 0, weeks: o = 0, days: s = 0, hours: c = 0, minutes: l = 0, seconds: u = 0 } = n, d = bd(Od(e, a + i * 12, r), s + o * 7, r), f = (u + (l + c * 60) * 60) * 1e3;
 	return Pn(r?.in || e, +d - f);
 }
-// ../base/node_modules/date-fns/subYears.js
+// node_modules/date-fns/subYears.js
 function Ad(e, n, r) {
 	return il(e, -n, r);
 }
-// ../base/node_modules/@vuepic/vue-datepicker/dist/vue-datepicker.js
+// node_modules/@vuepic/vue-datepicker/dist/vue-datepicker.js
 function jd() {
 	let e = a();
 	return M(), W("svg", {
@@ -11734,7 +11734,7 @@ var yf = (e, n) => e?.querySelector(`[data-dp-element="${n}"]`), bf = (e, n) => 
 		n.component("Vue3DatePicker", e);
 	}, e;
 })();
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcTimezonePicker.vue_vue_type_script_setup_true_lang.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcTimezonePicker.vue_vue_type_script_setup_true_lang.mjs
 Object.entries(/* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
 	__proto__: null,
 	default: zh
@@ -13776,7 +13776,7 @@ function t1(e) {
 	return [...n];
 }
 var $ = {};
-$.af = async () => (await import("./af-Cz-ILIHd.chunk.mjs")).af, $["ar-DZ"] = async () => (await import("./ar-DZ-DB4KBklU.chunk.mjs")).arDZ, $["ar-EG"] = async () => (await import("./ar-EG-bPieNE6n.chunk.mjs")).arEG, $["ar-MA"] = async () => (await import("./ar-MA-CHzzA_ya.chunk.mjs")).arMA, $["ar-SA"] = async () => (await import("./ar-SA-CjpLsrgZ.chunk.mjs")).arSA, $["ar-TN"] = async () => (await import("./ar-TN-BhSBBsDo.chunk.mjs")).arTN, $.ar = async () => (await import("./ar-DAQ1RYk4.chunk.mjs")).ar, $.az = async () => (await import("./az-CRDx0ML9.chunk.mjs")).az, $["be-tarask"] = async () => (await import("./be-tarask-BvRk9kiK.chunk.mjs")).beTarasak, $.be = async () => (await import("./be-BZsLjh5l.chunk.mjs")).be, $.bg = async () => (await import("./bg-KrG-ETky.chunk.mjs")).bg, $.bn = async () => (await import("./bn-Brbweo1l.chunk.mjs")).bn, $.bs = async () => (await import("./bs-D_Dz4kS6.chunk.mjs")).bs, $.ca = async () => (await import("./ca-Dc66No-h.chunk.mjs")).ca, $.ckb = async () => (await import("./ckb-9PIogxaL.chunk.mjs")).ckb, $.cs = async () => (await import("./cs-DDVgNtnt.chunk.mjs")).cs, $.cy = async () => (await import("./cy-Cv0OxcWG.chunk.mjs")).cy, $.da = async () => (await import("./da-In5vVZy5.chunk.mjs")).da, $["de-AT"] = async () => (await import("./de-AT-xm_bB_Xv.chunk.mjs")).deAT, $.de = async () => (await import("./de-CCiu_Uci.chunk.mjs")).de, $.el = async () => (await import("./el-D9JZ08dF.chunk.mjs")).el, $["en-AU"] = async () => (await import("./en-AU-XKuAAVWF.chunk.mjs")).enAU, $["en-CA"] = async () => (await import("./en-CA-BwZ-QNIV.chunk.mjs")).enCA, $["en-GB"] = async () => (await import("./en-GB-uJDMig59.chunk.mjs")).enGB, $["en-IE"] = async () => (await import("./en-IE-Cg6HI5Wy.chunk.mjs")).enIE, $["en-IN"] = async () => (await import("./en-IN-DWswr2R3.chunk.mjs")).enIN, $["en-NZ"] = async () => (await import("./en-NZ-CG5NsyKG.chunk.mjs")).enNZ, $["en-ZA"] = async () => (await import("./en-ZA-B03Fpn2T.chunk.mjs")).enZA, $.eo = async () => (await import("./eo-CLINQAZQ.chunk.mjs")).eo, $.es = async () => (await import("./es-6cHOIJr7.chunk.mjs")).es, $.et = async () => (await import("./et-C8KYfgCm.chunk.mjs")).et, $.eu = async () => (await import("./eu-D8mhz0AC.chunk.mjs")).eu, $["fa-IR"] = async () => (await import("./fa-IR-BGJJ9A3z.chunk.mjs")).faIR, $.fi = async () => (await import("./fi-BpUry1nr.chunk.mjs")).fi, $["fr-CA"] = async () => (await import("./fr-CA-n7Rkjk6l.chunk.mjs")).frCA, $["fr-CH"] = async () => (await import("./fr-CH-Dc8e178r.chunk.mjs")).frCH, $.fr = async () => (await import("./fr-D-nPHTeI.chunk.mjs")).fr, $.fy = async () => (await import("./fy-B9ZQmQyo.chunk.mjs")).fy, $.gd = async () => (await import("./gd-CihYFyyB.chunk.mjs")).gd, $.gl = async () => (await import("./gl-DBUYS7Hu.chunk.mjs")).gl, $.gu = async () => (await import("./gu-CpOytkiA.chunk.mjs")).gu, $.he = async () => (await import("./he-D3AqRDFu.chunk.mjs")).he, $.hi = async () => (await import("./hi-mtOcLHA_.chunk.mjs")).hi, $.hr = async () => (await import("./hr-DBiLyp_W.chunk.mjs")).hr, $.ht = async () => (await import("./ht-C7421i0Y.chunk.mjs")).ht, $.hu = async () => (await import("./hu-DGKHFE0Y.chunk.mjs")).hu, $.hy = async () => (await import("./hy-BZNl9wKM.chunk.mjs")).hy, $.id = async () => (await import("./id-BlivkGMz.chunk.mjs")).id, $.is = async () => (await import("./is-D7279tzM.chunk.mjs")).is, $["it-CH"] = async () => (await import("./it-CH-D7QTE7yr.chunk.mjs")).itCH, $.it = async () => (await import("./it-UV5ppx24.chunk.mjs")).it, $["ja-Hira"] = async () => (await import("./ja-Hira-DjmQ4ShP.chunk.mjs")).jaHira, $.ja = async () => (await import("./ja-D0-BitDS.chunk.mjs")).ja, $.ka = async () => (await import("./ka-0PFT3_S3.chunk.mjs")).ka, $.kk = async () => (await import("./kk-CDLL1Kia.chunk.mjs")).kk, $.km = async () => (await import("./km-Cdvify4I.chunk.mjs")).km, $.kn = async () => (await import("./kn-DPRsR9JC.chunk.mjs")).kn, $.ko = async () => (await import("./ko-AiD27-vi.chunk.mjs")).ko, $.lb = async () => (await import("./lb-Bun7x0s3.chunk.mjs")).lb, $.lt = async () => (await import("./lt-DsxhCxF1.chunk.mjs")).lt, $.lv = async () => (await import("./lv-BfiehXyF.chunk.mjs")).lv, $.mk = async () => (await import("./mk-BFnNqNXJ.chunk.mjs")).mk, $.mn = async () => (await import("./mn-PFhfp2dZ.chunk.mjs")).mn, $.ms = async () => (await import("./ms--08EuQGd.chunk.mjs")).ms, $.mt = async () => (await import("./mt-B26OwVWd.chunk.mjs")).mt, $.nb = async () => (await import("./nb-pOQ3OV0M.chunk.mjs")).nb, $["nl-BE"] = async () => (await import("./nl-BE-XUnqREu3.chunk.mjs")).nlBE, $.nl = async () => (await import("./nl-uT9RGnmh.chunk.mjs")).nl, $.nn = async () => (await import("./nn-JATzcykk.chunk.mjs")).nn, $.oc = async () => (await import("./oc-Dfw3NN_O.chunk.mjs")).oc, $.pl = async () => (await import("./pl-BtrG6B3F.chunk.mjs")).pl, $["pt-BR"] = async () => (await import("./pt-BR-Bt1sjajM.chunk.mjs")).ptBR, $.pt = async () => (await import("./pt-D3cGi4qo.chunk.mjs")).pt, $.ro = async () => (await import("./ro-Bl-FZyVB.chunk.mjs")).ro, $.ru = async () => (await import("./ru-CF7Pxw2j.chunk.mjs")).ru, $.se = async () => (await import("./se-JmPJEDex.chunk.mjs")).se, $.sk = async () => (await import("./sk-C2qdC4sH.chunk.mjs")).sk, $.sl = async () => (await import("./sl-C2xZI3Un.chunk.mjs")).sl, $.sq = async () => (await import("./sq-DWZdfIrl.chunk.mjs")).sq, $["sr-Latn"] = async () => (await import("./sr-Latn-IK8gKwMf.chunk.mjs")).srLatn, $.sr = async () => (await import("./sr-Bo51IE6v.chunk.mjs")).sr, $.sv = async () => (await import("./sv-CBTbKwyd.chunk.mjs")).sv, $.ta = async () => (await import("./ta-DuaNPkwa.chunk.mjs")).ta, $.te = async () => (await import("./te-DIjwH9vL.chunk.mjs")).te, $.th = async () => (await import("./th-DDSDVC7K.chunk.mjs")).th, $.tr = async () => (await import("./tr-BIZsEy22.chunk.mjs")).tr, $.ug = async () => (await import("./ug-CgyTnyZN.chunk.mjs")).ug, $.uk = async () => (await import("./uk-BriTuUI4.chunk.mjs")).uk, $["uz-Cyrl"] = async () => (await import("./uz-Cyrl-CBk9IJ_P.chunk.mjs")).uzCyrl, $.uz = async () => (await import("./uz-CRdhxTlh.chunk.mjs")).uz, $.vi = async () => (await import("./vi-DcO-tRfQ.chunk.mjs")).vi, $["zh-CN"] = async () => (await import("./zh-CN-C13mQH8x.chunk.mjs")).zhCN, $["zh-HK"] = async () => (await import("./zh-HK-KT0PgZ5O.chunk.mjs")).zhHK, $["zh-TW"] = async () => (await import("./zh-TW-CMq2m2ku.chunk.mjs")).zhTW;
+$.af = async () => (await import("./af-B3MPDtJC.chunk.mjs")).af, $["ar-DZ"] = async () => (await import("./ar-DZ-C0TTkKOE.chunk.mjs")).arDZ, $["ar-EG"] = async () => (await import("./ar-EG-CcShhFXj.chunk.mjs")).arEG, $["ar-MA"] = async () => (await import("./ar-MA-DEJfU4gv.chunk.mjs")).arMA, $["ar-SA"] = async () => (await import("./ar-SA-KYyNZUyl.chunk.mjs")).arSA, $["ar-TN"] = async () => (await import("./ar-TN-K-eapIGO.chunk.mjs")).arTN, $.ar = async () => (await import("./ar-B_TlRBff.chunk.mjs")).ar, $.az = async () => (await import("./az-DwFM_Ny9.chunk.mjs")).az, $["be-tarask"] = async () => (await import("./be-tarask-BvRk9kiK.chunk.mjs")).beTarasak, $.be = async () => (await import("./be-C92kcBQm.chunk.mjs")).be, $.bg = async () => (await import("./bg-IiFbWEYi.chunk.mjs")).bg, $.bn = async () => (await import("./bn-DVGMUTzc.chunk.mjs")).bn, $.bs = async () => (await import("./bs-ofaHkh8-.chunk.mjs")).bs, $.ca = async () => (await import("./ca-BcENUMRL.chunk.mjs")).ca, $.ckb = async () => (await import("./ckb-BrR8Iuqb.chunk.mjs")).ckb, $.cs = async () => (await import("./cs-Ci33OsuA.chunk.mjs")).cs, $.cy = async () => (await import("./cy-DrhNIHz8.chunk.mjs")).cy, $.da = async () => (await import("./da-Dym_sHmJ.chunk.mjs")).da, $["de-AT"] = async () => (await import("./de-AT-DRQvWsZv.chunk.mjs")).deAT, $.de = async () => (await import("./de-sA5f3zaq.chunk.mjs")).de, $.el = async () => (await import("./el-DJhzeTi0.chunk.mjs")).el, $["en-AU"] = async () => (await import("./en-AU-jsYxZqrw.chunk.mjs")).enAU, $["en-CA"] = async () => (await import("./en-CA-BPWCrL9o.chunk.mjs")).enCA, $["en-GB"] = async () => (await import("./en-GB-MOGhmtrv.chunk.mjs")).enGB, $["en-IE"] = async () => (await import("./en-IE-BnB5xOb1.chunk.mjs")).enIE, $["en-IN"] = async () => (await import("./en-IN-C3rr9jaR.chunk.mjs")).enIN, $["en-NZ"] = async () => (await import("./en-NZ-yDl8TyHA.chunk.mjs")).enNZ, $["en-ZA"] = async () => (await import("./en-ZA-CgEAfH9j.chunk.mjs")).enZA, $.eo = async () => (await import("./eo-CzPbj8c6.chunk.mjs")).eo, $.es = async () => (await import("./es-CfeVwWKY.chunk.mjs")).es, $.et = async () => (await import("./et-CC_njYad.chunk.mjs")).et, $.eu = async () => (await import("./eu-KH_UQSWC.chunk.mjs")).eu, $["fa-IR"] = async () => (await import("./fa-IR-mba2GgRI.chunk.mjs")).faIR, $.fi = async () => (await import("./fi-CaXIcpGL.chunk.mjs")).fi, $["fr-CA"] = async () => (await import("./fr-CA-BzYNkdkW.chunk.mjs")).frCA, $["fr-CH"] = async () => (await import("./fr-CH-C6Yw3Xj7.chunk.mjs")).frCH, $.fr = async () => (await import("./fr-CT4tKmM4.chunk.mjs")).fr, $.fy = async () => (await import("./fy-BucFFl8L.chunk.mjs")).fy, $.gd = async () => (await import("./gd-BaPiA3nc.chunk.mjs")).gd, $.gl = async () => (await import("./gl-CG5iquim.chunk.mjs")).gl, $.gu = async () => (await import("./gu-WmnD-cXT.chunk.mjs")).gu, $.he = async () => (await import("./he-DdjF7wYA.chunk.mjs")).he, $.hi = async () => (await import("./hi-WfdSIdrQ.chunk.mjs")).hi, $.hr = async () => (await import("./hr-V4PXVLSU.chunk.mjs")).hr, $.ht = async () => (await import("./ht-DNvbNLJG.chunk.mjs")).ht, $.hu = async () => (await import("./hu-BO3cBBw-.chunk.mjs")).hu, $.hy = async () => (await import("./hy-Ce0EuWeZ.chunk.mjs")).hy, $.id = async () => (await import("./id-COh-ny86.chunk.mjs")).id, $.is = async () => (await import("./is-Se_Jp712.chunk.mjs")).is, $["it-CH"] = async () => (await import("./it-CH-C9B75IwQ.chunk.mjs")).itCH, $.it = async () => (await import("./it-mcTHj3qH.chunk.mjs")).it, $["ja-Hira"] = async () => (await import("./ja-Hira-CibOS9hT.chunk.mjs")).jaHira, $.ja = async () => (await import("./ja-DXWCiaDq.chunk.mjs")).ja, $.ka = async () => (await import("./ka-w_mL0DQL.chunk.mjs")).ka, $.kk = async () => (await import("./kk-DKrOygmy.chunk.mjs")).kk, $.km = async () => (await import("./km-C-UtGOEA.chunk.mjs")).km, $.kn = async () => (await import("./kn-CB8Sm231.chunk.mjs")).kn, $.ko = async () => (await import("./ko-Du849c73.chunk.mjs")).ko, $.lb = async () => (await import("./lb-CYaJuA5N.chunk.mjs")).lb, $.lt = async () => (await import("./lt-D7LjviI5.chunk.mjs")).lt, $.lv = async () => (await import("./lv-CaQwWv5y.chunk.mjs")).lv, $.mk = async () => (await import("./mk-eoaJo0ds.chunk.mjs")).mk, $.mn = async () => (await import("./mn-Dj4ImaHe.chunk.mjs")).mn, $.ms = async () => (await import("./ms-0AnfSwf2.chunk.mjs")).ms, $.mt = async () => (await import("./mt-DHLzo9og.chunk.mjs")).mt, $.nb = async () => (await import("./nb-BWx9gpAP.chunk.mjs")).nb, $["nl-BE"] = async () => (await import("./nl-BE-BIqzG4vw.chunk.mjs")).nlBE, $.nl = async () => (await import("./nl-DDJHcZSD.chunk.mjs")).nl, $.nn = async () => (await import("./nn-Cb_-E3nK.chunk.mjs")).nn, $.oc = async () => (await import("./oc-DpuHsqqa.chunk.mjs")).oc, $.pl = async () => (await import("./pl---rgs0sE.chunk.mjs")).pl, $["pt-BR"] = async () => (await import("./pt-BR-CZdPuc9c.chunk.mjs")).ptBR, $.pt = async () => (await import("./pt-DJSWsp6o.chunk.mjs")).pt, $.ro = async () => (await import("./ro--OtnfaEt.chunk.mjs")).ro, $.ru = async () => (await import("./ru-syTQFmdf.chunk.mjs")).ru, $.se = async () => (await import("./se-DEX-k4iL.chunk.mjs")).se, $.sk = async () => (await import("./sk-lpNaJ5nu.chunk.mjs")).sk, $.sl = async () => (await import("./sl-CKqG07gy.chunk.mjs")).sl, $.sq = async () => (await import("./sq-B1tzNWqb.chunk.mjs")).sq, $["sr-Latn"] = async () => (await import("./sr-Latn-C2zRyn4p.chunk.mjs")).srLatn, $.sr = async () => (await import("./sr-DGvasI2A.chunk.mjs")).sr, $.sv = async () => (await import("./sv-BwGBW9d-.chunk.mjs")).sv, $.ta = async () => (await import("./ta-CggL-X3p.chunk.mjs")).ta, $.te = async () => (await import("./te-Br0DLOfo.chunk.mjs")).te, $.th = async () => (await import("./th-BWRUnWSm.chunk.mjs")).th, $.tr = async () => (await import("./tr-UsPBRrIX.chunk.mjs")).tr, $.ug = async () => (await import("./ug-CGxHIKVg.chunk.mjs")).ug, $.uk = async () => (await import("./uk-B-w6Gd3n.chunk.mjs")).uk, $["uz-Cyrl"] = async () => (await import("./uz-Cyrl-BDOc0YgL.chunk.mjs")).uzCyrl, $.uz = async () => (await import("./uz-BONRbPAf.chunk.mjs")).uz, $.vi = async () => (await import("./vi-Cs3AHiMy.chunk.mjs")).vi, $["zh-CN"] = async () => (await import("./zh-CN-DaE-jFSI.chunk.mjs")).zhCN, $["zh-HK"] = async () => (await import("./zh-HK-OWe0ayTZ.chunk.mjs")).zhHK, $["zh-TW"] = async () => (await import("./zh-TW-CHCm_yve.chunk.mjs")).zhTW;
 var n1 = xl, r1;
 function i1() {
 	let e = Tt();
@@ -14803,7 +14803,7 @@ var Y1 = /*#__PURE__*/ Y(W1, [["render", J1]]), X1 = {
 		approveMonth: w
 	};
 });
-// ../base/node_modules/@nextcloud/vue/dist/functions/dialog/index.mjs
+// node_modules/@nextcloud/vue/dist/functions/dialog/index.mjs
 function e0(e, n = {}, r = {}) {
 	let { container: i } = r;
 	"container" in n && typeof n.container == "string" && (i ??= n.container);
@@ -14823,7 +14823,7 @@ function e0(e, n = {}, r = {}) {
 		o.mount(a);
 	});
 }
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcNoteCard.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcNoteCard.mjs
 var t0 = ["role"], n0 = { class: "notecard__content" }, r0 = {
 	key: 0,
 	class: "notecard__heading"
@@ -14881,7 +14881,7 @@ var t0 = ["role"], n0 = { class: "notecard__content" }, r0 = {
 		this.title = e, this.multiSelect = n, this.mimeTypeFilter = r, this.directoriesAllowed = i, this.noMenu = a, this.path = s, this.filter = c, this.canPick = l, this.buttons = o, this.container = u, this.disabledNavigation = d;
 	}
 	async pickNodes() {
-		let { default: e } = await import("./FilePicker-qWi4RBGN-D-JHavNE.chunk.mjs"), n = await e0(e, {
+		let { default: e } = await import("./FilePicker-qWi4RBGN-C7M7Hwsy.chunk.mjs"), n = await e0(e, {
 			allowPickDirectory: this.directoriesAllowed,
 			noMenu: this.noMenu,
 			buttons: this.buttons,
@@ -15336,7 +15336,7 @@ function iv(e, n = 0) {
 		maximumFractionDigits: n
 	});
 }
-// ../base/node_modules/vue-material-design-icons/ChevronLeft.vue
+// node_modules/vue-material-design-icons/ChevronLeft.vue
 var av = {
 	name: "ChevronLeftIcon",
 	emits: ["click"],
@@ -16350,7 +16350,7 @@ function w2(e, n) {
 	let r = typeof n == "string" ? n : T0(n);
 	return T0(e) === r;
 }
-// ../base/node_modules/vue-material-design-icons/Plus.vue
+// node_modules/vue-material-design-icons/Plus.vue
 var T2 = {
 	name: "PlusIcon",
 	emits: ["click"],
@@ -25163,7 +25163,7 @@ function uE(e, n, r, i, a, o) {
 	}, G(e.t("worktime", "Mit WerkPlus freischalten")), 9, lE)) : V("", !0);
 }
 var dE = /*#__PURE__*/ Y(cE, [["render", uE], ["__scopeId", "data-v-4478ee82"]]);
-// ../base/node_modules/@ckpack/vue-color/libs/style-inject.es-746bb8ed.js
+// node_modules/@ckpack/vue-color/libs/style-inject.es-746bb8ed.js
 function fE(e, n) {
 	n === void 0 && (n = {});
 	var r = n.insertAt;
@@ -25172,7 +25172,7 @@ function fE(e, n) {
 		a.type = "text/css", r === "top" && i.firstChild ? i.insertBefore(a, i.firstChild) : i.appendChild(a), a.styleSheet ? a.styleSheet.cssText = e : a.appendChild(document.createTextNode(e));
 	}
 }
-// ../base/node_modules/@ckpack/vue-color/libs/utils/compoent.js
+// node_modules/@ckpack/vue-color/libs/utils/compoent.js
 var pE = function(e, n) {
 	let { componentPrefix: r = "" } = n || {};
 	e.component(`${r}${this.name}`, this);
@@ -25215,7 +25215,7 @@ fE(".vc-checkerboard{background-size:contain;bottom:0;left:0;position:absolute;r
 		style: _t(o.bgStyle)
 	}, null, 4);
 }, hE.__file = "src/components/checkboard/checkboard.vue", hE.install = pE;
-// ../base/node_modules/@ckpack/vue-color/libs/components/alpha/index.js
+// node_modules/@ckpack/vue-color/libs/components/alpha/index.js
 var vE = {
 	name: "Alpha",
 	components: { Checkboard: hE },
@@ -25281,7 +25281,7 @@ fE(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:
 		}, xE, 4)], 544)
 	]);
 }, vE.__file = "src/components/alpha/alpha.vue", vE.install = pE;
-// ../base/node_modules/@ctrl/tinycolor/dist/module/util.js
+// node_modules/@ctrl/tinycolor/dist/module/util.js
 function SE(e, n) {
 	wE(e) && (e = "100%");
 	var r = TE(e);
@@ -25305,7 +25305,7 @@ function DE(e) {
 function OE(e) {
 	return e.length === 1 ? "0" + e : String(e);
 }
-// ../base/node_modules/@ctrl/tinycolor/dist/module/conversion.js
+// node_modules/@ctrl/tinycolor/dist/module/conversion.js
 function kE(e, n, r) {
 	return {
 		r: SE(e, 255) * 255,
@@ -25437,7 +25437,7 @@ function BE(e) {
 		b: e & 255
 	};
 }
-// ../base/node_modules/@ctrl/tinycolor/dist/module/css-color-names.js
+// node_modules/@ctrl/tinycolor/dist/module/css-color-names.js
 var VE = {
 	aliceblue: "#f0f8ff",
 	antiquewhite: "#faebd7",
@@ -25588,7 +25588,7 @@ var VE = {
 	yellow: "#ffff00",
 	yellowgreen: "#9acd32"
 };
-// ../base/node_modules/@ctrl/tinycolor/dist/module/format-input.js
+// node_modules/@ctrl/tinycolor/dist/module/format-input.js
 function HE(e) {
 	var n = {
 		r: 0,
@@ -25683,7 +25683,7 @@ function qE(e) {
 function JE(e) {
 	return !!KE.CSS_UNIT.exec(String(e));
 }
-// ../base/node_modules/@ctrl/tinycolor/dist/module/index.js
+// node_modules/@ctrl/tinycolor/dist/module/index.js
 var YE = function() {
 	function e(n, r) {
 		if (n === void 0 && (n = ""), r === void 0 && (r = {}), n instanceof e) return n;
@@ -25873,7 +25873,7 @@ var YE = function() {
 		return this.toRgbString() === new e(n).toRgbString();
 	}, e;
 }();
-// ../base/node_modules/@ckpack/vue-color/libs/mixin/color.js
+// node_modules/@ckpack/vue-color/libs/mixin/color.js
 function XE(...e) {
 	return new YE(...e);
 }
@@ -26009,11 +26009,11 @@ fE(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;
 		L("span", rD, G(r.desc), 1)
 	]);
 }, $E.__file = "src/components/editable-input/editable-input.vue", $E.install = pE;
-// ../base/node_modules/@ckpack/vue-color/libs/utils/utils.js
+// node_modules/@ckpack/vue-color/libs/utils/utils.js
 function iD(e, n, r) {
 	return n < r ? e < n ? n : e > r ? r : e : e < r ? r : e > n ? n : e;
 }
-// ../base/node_modules/@ckpack/vue-color/libs/components/saturation/index.js
+// node_modules/@ckpack/vue-color/libs/components/saturation/index.js
 var aD = {
 	name: "Saturation",
 	props: { value: Object },
@@ -26079,7 +26079,7 @@ fE(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:p
 		}, cD, 4)
 	], 36);
 }, aD.__file = "src/components/saturation/saturation.vue", aD.install = pE;
-// ../base/node_modules/@ckpack/vue-color/libs/components/hue/index.js
+// node_modules/@ckpack/vue-color/libs/components/hue/index.js
 var lD = {
 	name: "Hue",
 	props: {
@@ -26171,7 +26171,7 @@ fE(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.v
 		role: "presentation"
 	}, dD, 4)], 40, uD)], 2);
 }, lD.__file = "src/components/hue/hue.vue", lD.install = pE;
-// ../base/node_modules/@ckpack/vue-color/libs/components/chrome/index.js
+// node_modules/@ckpack/vue-color/libs/components/chrome/index.js
 var fD = {
 	name: "Chrome",
 	components: {
@@ -26294,7 +26294,7 @@ var fD = {
 	fill: "#333",
 	d: "M12,18.17L8.83,15L7.42,16.41L12,21L16.59,16.41L15.17,15M12,5.83L15.17,9L16.58,7.59L12,3L7.41,7.59L8.83,9L12,5.83Z"
 }, null, -1)], ID = { class: "vc-chrome-toggle-icon-highlight" };
-// ../base/node_modules/@nextcloud/vue/dist/chunks/NcColorPicker.mjs
+// node_modules/@nextcloud/vue/dist/chunks/NcColorPicker.mjs
 fE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shadow:0 0 2px rgba(0,0,0,.3),0 4px 8px rgba(0,0,0,.3);box-sizing:initial;font-family:Menlo;width:225px}.vc-chrome-controls{display:flex}.vc-chrome-color-wrap{position:relative;width:36px}.vc-chrome-active-color{border-radius:15px;height:30px;overflow:hidden;position:relative;width:30px;z-index:1}.vc-chrome-color-wrap .vc-checkerboard{background-size:auto;border-radius:15px;height:30px;width:30px}.vc-chrome-sliders{flex:1}.vc-chrome-fields-wrap{display:flex;padding-top:16px}.vc-chrome-fields{display:flex;flex:1;margin-left:-6px}.vc-chrome-field{padding-left:6px;width:100%}.vc-chrome-toggle-btn{position:relative;text-align:right;width:32px}.vc-chrome-toggle-icon{cursor:pointer;margin-right:-4px;margin-top:12px;position:relative;z-index:2}.vc-chrome-toggle-icon-highlight{background:#eee;border-radius:4px;height:28px;left:12px;position:absolute;top:10px;width:24px}.vc-chrome-hue-wrap{margin-bottom:8px}.vc-chrome-alpha-wrap,.vc-chrome-hue-wrap{height:10px;position:relative}.vc-chrome-alpha-wrap .vc-alpha-gradient,.vc-chrome-hue-wrap .vc-hue{border-radius:2px}.vc-chrome-alpha-wrap .vc-alpha-picker,.vc-chrome-hue-wrap .vc-hue-picker{background-color:#f8f8f8;border-radius:6px;box-shadow:0 1px 4px 0 rgba(0,0,0,.37);height:12px;transform:translate(-6px,-2px);width:12px}.vc-chrome-body{background-color:#fff;padding:16px 16px 12px}.vc-chrome-saturation-wrap{border-radius:2px 2px 0 0;overflow:hidden;padding-bottom:55%;position:relative;width:100%}.vc-chrome-saturation-wrap .vc-saturation-circle{height:12px;width:12px}.vc-chrome-fields .vc-input__input{border:none;border-radius:2px;box-shadow:inset 0 0 0 1px #dadada;color:#333;font-size:11px;height:21px;text-align:center;width:100%}.vc-chrome-fields .vc-input__label{color:#969696;display:block;font-size:11px;line-height:11px;margin-top:12px;text-align:center;text-transform:uppercase}.vc-chrome__disable-alpha .vc-chrome-active-color{height:18px;width:18px}.vc-chrome__disable-alpha .vc-chrome-color-wrap{width:30px}.vc-chrome__disable-alpha .vc-chrome-hue-wrap{margin-bottom:4px;margin-top:4px}"), fD.render = function(e, n, r, i, a, o) {
 	let s = v("Saturation"), c = v("Checkboard"), l = v("Hue"), u = v("Alpha"), d = v("EdIn");
 	return M(), W("div", {
