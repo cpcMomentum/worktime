@@ -76,9 +76,6 @@ class OvertimeCalculationService {
     }
 
     /**
-     * Worked time and entry count of one month, taken from the same monthly
-     * calculation as the balance (unapproved emergency work is not counted).
-     *
      * @return array{totalWorkMinutes:int, totalWorkHours:float, entryCount:int}
      */
     public function getMonthWorkSummary(int $employeeId, int $year, int $month): array {
@@ -89,11 +86,14 @@ class OvertimeCalculationService {
 
         $stats = $this->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
         $workedMinutes = (int)$stats['workedMinutes'];
+        $entryCount = (int)$stats['entryCount'] === 0
+            ? 0
+            : count(array_filter($timeEntries, fn ($entry) => !$this->isUnapprovedEmergency($entry)));
 
         return [
             'totalWorkMinutes' => $workedMinutes,
             'totalWorkHours' => round($workedMinutes / 60, 2),
-            'entryCount' => (int)$stats['entryCount'],
+            'entryCount' => $entryCount,
         ];
     }
 

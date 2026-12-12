@@ -24,11 +24,6 @@ use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
 use PHPUnit\Framework\TestCase;
 
-/**
- * The monthly work summary behind GET /api/time-entries/stats/monthly must
- * come from the calculation service, so it agrees with getMonthlyStats and
- * leaves unapproved emergency work out.
- */
 class OvertimeCalculationMonthSummaryTest extends TestCase {
 
 	private const DAY = '2026-04-15';
@@ -38,6 +33,16 @@ class OvertimeCalculationMonthSummaryTest extends TestCase {
 	private AbsenceService $absenceService;
 	private HolidayService $holidayService;
 	private Employee $employee;
+	private ?DateTime $entryDate = null;
+	private ?DateTime $exitDate = null;
+
+	public function entryDate(): ?DateTime {
+		return $this->entryDate;
+	}
+
+	public function exitDate(): ?DateTime {
+		return $this->exitDate;
+	}
 
 	private function makeService(): OvertimeCalculationService {
 		$schedule = $this->createMock(WorkScheduleService::class);
@@ -45,15 +50,18 @@ class OvertimeCalculationMonthSummaryTest extends TestCase {
 		$schedule->method('calculateTargetMinutes')->willReturn(525);
 		$schedule->method('getDailyMinutesForDate')->willReturn(525);
 
-		$this->employee = new class extends Employee {
+		$test = $this;
+		$this->employee = new class($test) extends Employee {
+			public function __construct(private OvertimeCalculationMonthSummaryTest $test) {
+			}
 			public function getId(): int {
 				return 1;
 			}
 			public function getEntryDate(): ?DateTime {
-				return null;
+				return $this->test->entryDate();
 			}
 			public function getExitDate(): ?DateTime {
-				return null;
+				return $this->test->exitDate();
 			}
 		};
 		$this->employee->setFederalState('BY');
@@ -124,6 +132,7 @@ class OvertimeCalculationMonthSummaryTest extends TestCase {
 
 		$this->assertSame(300, $summary['totalWorkMinutes']);
 		$this->assertSame(5.0, $summary['totalWorkHours']);
+		$this->assertSame(1, $summary['entryCount']);
 	}
 
 	public function testApprovedEmergencyWorkIsCounted(): void {
@@ -135,6 +144,42 @@ class OvertimeCalculationMonthSummaryTest extends TestCase {
 		$summary = $service->getMonthWorkSummary(1, 2026, 4);
 
 		$this->assertSame(420, $summary['totalWorkMinutes']);
+		$this->assertSame(2, $summary['entryCount']);
+	}
+
+	public function testFutureMonthYieldsZeros(): void {
+		$service = $this->makeService();
+		$this->timeEntryService->method('findByEmployeeAndMonth')->willReturn([$this->entry(300)]);
+		$this->absenceService->method('findByEmployeeAndMonth')->willReturn([]);
+
+		$this->assertSame(
+			['totalWorkMinutes' => 0, 'totalWorkHours' => 0.0, 'entryCount' => 0],
+			$service->getMonthWorkSummary(1, 2099, 1)
+		);
+	}
+
+	public function testMonthBeforeEmploymentYieldsZeros(): void {
+		$service = $this->makeService();
+		$this->entryDate = new DateTime('2026-06-01');
+		$this->timeEntryService->method('findByEmployeeAndMonth')->willReturn([$this->entry(300)]);
+		$this->absenceService->method('findByEmployeeAndMonth')->willReturn([]);
+
+		$this->assertSame(
+			['totalWorkMinutes' => 0, 'totalWorkHours' => 0.0, 'entryCount' => 0],
+			$service->getMonthWorkSummary(1, 2026, 4)
+		);
+	}
+
+	public function testMonthAfterEmploymentYieldsZeros(): void {
+		$service = $this->makeService();
+		$this->exitDate = new DateTime('2026-02-28');
+		$this->timeEntryService->method('findByEmployeeAndMonth')->willReturn([$this->entry(300)]);
+		$this->absenceService->method('findByEmployeeAndMonth')->willReturn([]);
+
+		$this->assertSame(
+			['totalWorkMinutes' => 0, 'totalWorkHours' => 0.0, 'entryCount' => 0],
+			$service->getMonthWorkSummary(1, 2026, 4)
+		);
 	}
 
 	public function testEmptyMonthYieldsZeros(): void {

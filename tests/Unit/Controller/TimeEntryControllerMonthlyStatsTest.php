@@ -24,6 +24,7 @@ use OCA\WorkTime\Service\TimeEntryService;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -60,7 +61,7 @@ class TimeEntryControllerMonthlyStatsTest extends TestCase {
 		$response = $this->controller($calc, true)->monthlyStats(1, 2026, 1);
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame($summary, $response->getData()['data'] ?? $response->getData());
+		$this->assertSame($summary, $response->getData());
 	}
 
 	public function testMonthlyStatsDeniedWithoutViewPermission(): void {
@@ -70,5 +71,26 @@ class TimeEntryControllerMonthlyStatsTest extends TestCase {
 		$response = $this->controller($calc, false)->monthlyStats(1, 2026, 1);
 
 		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}
+
+	#[DataProvider('invalidPeriods')]
+	public function testMonthlyStatsRejectsInvalidPeriod(int $year, int $month): void {
+		$calc = $this->createMock(OvertimeCalculationService::class);
+		$calc->expects($this->never())->method('getMonthWorkSummary');
+
+		$response = $this->controller($calc, true)->monthlyStats(1, $year, $month);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertArrayHasKey('error', $response->getData());
+	}
+
+	public static function invalidPeriods(): array {
+		return [
+			'month 0' => [2026, 0],
+			'month 13' => [2026, 13],
+			'negative month' => [2026, -1],
+			'year 0' => [0, 5],
+			'negative year' => [-2026, 5],
+		];
 	}
 }
