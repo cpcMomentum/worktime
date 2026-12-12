@@ -1057,7 +1057,7 @@ OC.L10N.register(
     "Immer aufrunden" : "Immer aufrunden",
     "Ab 0,5 aufrunden" : "Ab 0,5 aufrunden",
     "Nicht runden, Bruchteile behalten" : "Nicht runden, Bruchteile behalten",
-    "Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert." : "Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert.",
-    "Ungültiger Wert für die Urlaubseinstellung." : "Ungültiger Wert für die Urlaubseinstellung."
+    "Ungültiger Wert für die Urlaubseinstellung." : "Ungültiger Wert für die Urlaubseinstellung.",
+    "Gilt für alle Jahre ab {year}." : "Gilt für alle Jahre ab {year}."
 },
 "nplurals=2; plural=(n != 1);");

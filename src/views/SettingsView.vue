@@ -175,12 +175,12 @@
                 <div class="form-group">
                     <NcCheckboxRadioSwitch v-model="settings.vacation_burlg"
                         @update:model-value="saveSettingBool('vacation_burlg')">
-                        {{ t('worktime', 'Teilurlaub nach Bundesurlaubsgesetz') }} <InfoIcon>{{ t('worktime', 'Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands.') }}</InfoIcon>
+                        {{ t('worktime', 'Teilurlaub nach Bundesurlaubsgesetz') }} <InfoIcon>{{ t('worktime', 'Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands.') }} {{ vacationRulesHint }}</InfoIcon>
                     </NcCheckboxRadioSwitch>
                 </div>
                 <div class="form-group">
                     <label class="special-day-label">
-                        {{ t('worktime', 'Rundung von Teilurlaub') }} <InfoIcon>{{ t('worktime', 'Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch.') }}</InfoIcon>
+                        {{ t('worktime', 'Rundung von Teilurlaub') }} <InfoIcon>{{ t('worktime', 'Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch.') }} {{ vacationRulesHint }}</InfoIcon>
                     </label>
                     <div class="special-day-options">
                         <NcCheckboxRadioSwitch v-model="settings.vacation_rounding"
@@ -200,9 +200,6 @@
                         </NcCheckboxRadioSwitch>
                     </div>
                 </div>
-                <p v-if="Number(settings.vacation_rules_from_year) > 0" class="help-text">
-                    {{ t('worktime', 'Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert.', { year: settings.vacation_rules_from_year }) }}
-                </p>
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
@@ -1087,6 +1084,11 @@ export default {
     },
     computed: {
         ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed', 'projectBudgetLicensed']),
+        vacationRulesHint() {
+            const fromYear = Number(this.settings.vacation_rules_from_year)
+            const year = fromYear > 0 ? fromYear : new Date().getFullYear()
+            return this.t('worktime', 'Gilt für alle Jahre ab {year}.', { year })
+        },
         archiveFailedJobs() {
             return (this.archiveStatus.jobs || []).filter(j => j.status === 'failed')
         },

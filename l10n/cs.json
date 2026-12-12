@@ -1067,8 +1067,8 @@
 		"Immer aufrunden": "Immer aufrunden",
 		"Ab 0,5 aufrunden": "Ab 0,5 aufrunden",
 		"Nicht runden, Bruchteile behalten": "Nicht runden, Bruchteile behalten",
-		"Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert.": "Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert.",
-		"Ungültiger Wert für die Urlaubseinstellung.": "Ungültiger Wert für die Urlaubseinstellung."
+		"Ungültiger Wert für die Urlaubseinstellung.": "Ungültiger Wert für die Urlaubseinstellung.",
+		"Gilt für alle Jahre ab {year}.": "Gilt für alle Jahre ab {year}."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }
