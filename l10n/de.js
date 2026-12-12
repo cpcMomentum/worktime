@@ -1048,6 +1048,7 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.",
     "Projektzuschlag (Prozent)" : "Projektzuschlag (Prozent)",
     "Projektzuschläge" : "Projektzuschläge",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen.",
+    "Beginn und Ende dürfen nicht gleich sein." : "Beginn und Ende dürfen nicht gleich sein."
 },
 "nplurals=2; plural=(n != 1);");

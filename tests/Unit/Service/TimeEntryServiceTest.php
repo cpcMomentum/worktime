@@ -144,6 +144,59 @@ class TimeEntryServiceTest extends TestCase {
         $this->service->create(1, '2020-01-06', '08:00', '16:00', 30);
     }
 
+    public function testCreateRejectsEqualStartAndEnd(): void {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, '2020-01-06', '16:24', '16:24', 0);
+            $this->fail('Expected ValidationException for equal start and end');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('endTime'));
+        }
+    }
+
+    public function testCreateStoresBreakFilledEntryWithZeroWorkMinutes(): void {
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->expects($this->once())->method('insert')
+            ->with($this->callback(function (TimeEntry $e): bool {
+                $this->assertSame(0, $e->getWorkMinutes());
+                $this->assertArrayHasKey('workMinutes', $e->getUpdatedFields());
+                return true;
+            }))
+            ->willReturnArgument(0);
+
+        $this->service->create(1, '2026-06-10', '08:00', '08:30', 30);
+    }
+
+    public function testUpdateRejectsEqualStartAndEnd(): void {
+        $this->expectActiveEmployee();
+        $entry = new TimeEntry();
+        $entry->setId(7);
+        $entry->setEmployeeId(1);
+        $entry->setDate(new DateTime('2020-01-06'));
+        $entry->setStartTime(new DateTime('08:00'));
+        $entry->setEndTime(new DateTime('16:00'));
+        $entry->setStatus(TimeEntry::STATUS_DRAFT);
+        $this->timeEntryMapper->method('find')->willReturn($entry);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->expects($this->never())->method('update');
+
+        try {
+            $this->service->update(7, '2020-01-06', '09:00', '09:00', 0);
+            $this->fail('Expected ValidationException for equal start and end');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('endTime'));
+        }
+    }
+
     public function testUpdateBlockedForRestingEmployee(): void {
         $this->expectRestingEmployee();
         $entry = new TimeEntry();
