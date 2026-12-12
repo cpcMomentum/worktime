@@ -75,7 +75,7 @@ Die Werte sind in der Verwaltung konfigurierbar. Der Server erlaubt Pausen von 0
 Die Firmeneinstellung hat drei Stufen:
 - **Aus**: keine Hinweise.
 - **Warnung** (ab Werk): der Tag zeigt einen Hinweis, gespeichert wird immer.
-- **Sperre**: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Ein Tag, der schon verletzt ist, lässt sich weiter verbessern (kürzer oder mehr Pause), aber nicht verschlechtern. Freigabe und Ablehnung sind nie gesperrt.
+- **Sperre**: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Ein Tag, der schon verletzt ist, lässt sich weiter verbessern (kürzer oder mehr Pause), aber nicht verschlechtern. Freigabe und Ablehnung sind nie gesperrt. Wird ein Eintrag auf einen anderen Tag verschoben, wird der Tag, den er verlässt, nicht erneut geprüft, genauso wie beim Löschen.
 
 Das Ausstempeln an der Stempeluhr wird immer gespeichert, auch bei Sperre. Der Tag zeigt dann die Warnung.
 

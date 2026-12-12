@@ -965,12 +965,11 @@ class TimeEntryService {
      * @return string[]
      */
     public function dayWarnings(array $entries): array {
-        $limits = $this->dayLimits();
-        if (empty($entries) || $limits['level'] === self::LEVEL_OFF) {
+        if (empty($entries) || $this->checkLevel() === self::LEVEL_OFF) {
             return [];
         }
 
-        return array_column($this->dayViolations($this->dayStats($entries), $limits), 'message');
+        return array_column($this->dayViolations($this->dayStats($entries), $this->dayLimits()), 'message');
     }
 
     /**
@@ -986,16 +985,15 @@ class TimeEntryService {
     }
 
     /**
-     * Under "block" a change is refused when the day violates a limit, unless it
-     * does not make the day worse, so a day can always be corrected.
+     * Under "block", refuses a change that leaves the day in violation and does not improve it.
      *
      * @return array<string, string[]>
      */
     private function blockingDayErrors(int $employeeId, DateTime $date, DateTime $startTime, DateTime $endTime, int $breakMinutes, ?TimeEntry $existing = null): array {
-        $limits = $this->dayLimits();
-        if ($limits['level'] !== self::LEVEL_BLOCK) {
+        if ($this->checkLevel() !== self::LEVEL_BLOCK) {
             return [];
         }
+        $limits = $this->dayLimits();
 
         $candidate = new TimeEntry();
         $candidate->setDate($date);
@@ -1028,8 +1026,7 @@ class TimeEntryService {
     }
 
     /**
-     * Working minutes (spans minus recorded breaks) and break minutes taken
-     * (recorded breaks plus gaps of at least 15 minutes).
+     * Working minutes and break minutes taken (recorded breaks plus gaps of 15+ minutes).
      *
      * @param TimeEntry[] $entries
      * @return array{working: int, taken: int}
