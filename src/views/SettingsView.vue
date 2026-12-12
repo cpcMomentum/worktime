@@ -200,6 +200,9 @@
                         </NcCheckboxRadioSwitch>
                     </div>
                 </div>
+                <p v-if="Number(settings.vacation_rules_from_year) > 0" class="help-text">
+                    {{ t('worktime', 'Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert.', { year: settings.vacation_rules_from_year }) }}
+                </p>
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"

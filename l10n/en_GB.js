@@ -1056,6 +1056,8 @@ OC.L10N.register(
     "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch." : "Applies to entry, exit and work profile changes during the year. Always rounding up never falls below the statutory minimum.",
     "Immer aufrunden" : "Always round up",
     "Ab 0,5 aufrunden" : "Round up from 0.5",
-    "Nicht runden, Bruchteile behalten" : "Do not round, keep fractions"
+    "Nicht runden, Bruchteile behalten" : "Do not round, keep fractions",
+    "Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert." : "The new rules apply from {year}. Earlier years remain unchanged.",
+    "Ungültiger Wert für die Urlaubseinstellung." : "Invalid value for the vacation setting."
 },
 "nplurals=2; plural=(n != 1);");

@@ -1056,6 +1056,8 @@ OC.L10N.register(
     "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch." : "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch.",
     "Immer aufrunden" : "Immer aufrunden",
     "Ab 0,5 aufrunden" : "Ab 0,5 aufrunden",
-    "Nicht runden, Bruchteile behalten" : "Nicht runden, Bruchteile behalten"
+    "Nicht runden, Bruchteile behalten" : "Nicht runden, Bruchteile behalten",
+    "Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert." : "Die neuen Regeln gelten ab {year}. Frühere Jahre bleiben unverändert.",
+    "Ungültiger Wert für die Urlaubseinstellung." : "Ungültiger Wert für die Urlaubseinstellung."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
