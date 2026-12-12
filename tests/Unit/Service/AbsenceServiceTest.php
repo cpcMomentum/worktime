@@ -2206,4 +2206,363 @@ class AbsenceServiceTest extends TestCase {
 
         $this->assertSame([], $this->service->findApprovedForOverview([], 2025));
     }
+
+    // ---------------------------------------------------------------------
+    // Krank im genehmigten Urlaub: der Urlaub wird geteilt
+    // ---------------------------------------------------------------------
+
+    /** @var Absence[] */
+    private array $inserted = [];
+    /** @var Absence[] */
+    private array $updated = [];
+
+    private function monday(): DateTime {
+        $year = (int)(new DateTime())->format('Y');
+        return new DateTime("first monday of june $year");
+    }
+
+    private function day(int $offsetFromMonday): DateTime {
+        return (clone $this->monday())->modify(sprintf('%+d days', $offsetFromMonday));
+    }
+
+    private function primeSickOverVacation(array $overlapping): void {
+        $this->inserted = [];
+        $this->updated = [];
+        $employee = $this->expectActiveEmployee();
+        $employee->setFederalState('BY');
+        $this->absenceMapper->method('findOverlapping')->willReturn($overlapping);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            static function (int $empId, DateTime $start, DateTime $end): float {
+                $count = 0.0;
+                for ($d = clone $start; $d <= $end; $d->modify('+1 day')) {
+                    if ((int)$d->format('N') < 6) {
+                        $count++;
+                    }
+                }
+                return $count;
+            }
+        );
+        $this->absenceMapper->method('insert')->willReturnCallback(function (Absence $a): Absence {
+            $a->setId(100 + count($this->inserted));
+            $this->inserted[] = clone $a;
+            return $a;
+        });
+        $this->absenceMapper->method('update')->willReturnCallback(function (Absence $a): Absence {
+            $this->updated[] = clone $a;
+            return $a;
+        });
+    }
+
+    private function approvedVacation(DateTime $start, DateTime $end, string $days, string $type = Absence::TYPE_VACATION): Absence {
+        $vacation = $this->makeAbsence($type, Absence::STATUS_APPROVED, $start, $end);
+        $vacation->setId(50);
+        $vacation->setDays($days);
+        $vacation->setScopeValue(1.0);
+        $vacation->setApprovedAt(new DateTime('2026-01-05'));
+        $vacation->setNote('Sommer');
+        return $vacation;
+    }
+
+    private function sickOver(DateTime $start, DateTime $end, ?string $reason = null, bool $override = false, ?int $minutes = null, float $scope = 1.0, string $type = Absence::TYPE_SICK): Absence {
+        return $this->service->create(
+            1, $type, $start->format('Y-m-d'), $end->format('Y-m-d'), null, 'BY', 'user1', $scope, $reason, $override, $minutes
+        );
+    }
+
+    public function testSickInMiddleOfApprovedVacationSplitsItAndReturnsDays(): void {
+        // Urlaub Mo-Fr, Mo-Fr (10 Tage); krank Mi-Fr der ersten Woche (3 Tage)
+        $vacation = $this->approvedVacation($this->day(0), $this->day(11), '10.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->auditLogService->expects($this->exactly(2))->method('logCreate');
+        $this->auditLogService->expects($this->once())->method('logUpdate')
+            ->with('user1', 'absence', 50, $this->anything(), $this->callback(
+                fn(array $new): bool => $new['endDate'] === $this->day(1)->format('Y-m-d') && (float)$new['days'] === 2.0
+            ));
+
+        $sick = $this->sickOver($this->day(2), $this->day(4));
+
+        $this->assertSame(Absence::TYPE_SICK, $sick->getType());
+        $this->assertCount(1, $this->updated);
+        $first = $this->updated[0];
+        $this->assertSame(Absence::STATUS_APPROVED, $first->getStatus());
+        $this->assertSame($this->day(0)->format('Y-m-d'), $first->getStartDate()->format('Y-m-d'));
+        $this->assertSame($this->day(1)->format('Y-m-d'), $first->getEndDate()->format('Y-m-d'));
+        $this->assertSame(2.0, (float)$first->getDays());
+
+        $this->assertCount(2, $this->inserted);
+        $second = $this->inserted[1];
+        $this->assertSame(Absence::TYPE_VACATION, $second->getType());
+        $this->assertSame(Absence::STATUS_APPROVED, $second->getStatus());
+        $this->assertSame($this->day(5)->format('Y-m-d'), $second->getStartDate()->format('Y-m-d'));
+        $this->assertSame($this->day(11)->format('Y-m-d'), $second->getEndDate()->format('Y-m-d'));
+        $this->assertSame(5.0, (float)$second->getDays());
+        $this->assertSame('Sommer', $second->getNote());
+        $this->assertNotNull($second->getApprovedAt());
+
+        // 10 Tage vorher, jetzt 2 + 5 = 7: drei Tage zurueck auf dem Konto
+        $this->assertSame(10.0, (float)$first->getDays() + (float)$second->getDays() + 3.0);
+    }
+
+    public function testSickAtStartOfApprovedVacationKeepsOnlyTheTail(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->sickOver($this->day(0), $this->day(1));
+
+        $this->assertCount(1, $this->inserted, 'only the sick entry is inserted');
+        $this->assertCount(1, $this->updated);
+        $this->assertSame($this->day(2)->format('Y-m-d'), $this->updated[0]->getStartDate()->format('Y-m-d'));
+        $this->assertSame($this->day(4)->format('Y-m-d'), $this->updated[0]->getEndDate()->format('Y-m-d'));
+        $this->assertSame(3.0, (float)$this->updated[0]->getDays());
+        $this->assertSame(Absence::STATUS_APPROVED, $this->updated[0]->getStatus());
+    }
+
+    public function testSickAtEndOfApprovedVacationKeepsOnlyTheHead(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->sickOver($this->day(3), $this->day(4));
+
+        $this->assertCount(1, $this->inserted);
+        $this->assertCount(1, $this->updated);
+        $this->assertSame($this->day(0)->format('Y-m-d'), $this->updated[0]->getStartDate()->format('Y-m-d'));
+        $this->assertSame($this->day(2)->format('Y-m-d'), $this->updated[0]->getEndDate()->format('Y-m-d'));
+        $this->assertSame(3.0, (float)$this->updated[0]->getDays());
+    }
+
+    public function testSickCoveringWholeVacationCancelsItWithAuditEntry(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(2), '3.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->auditLogService->expects($this->once())->method('log')
+            ->with('user1', 'cancel', 'absence', 50, $this->anything(), $this->anything());
+
+        $this->sickOver($this->day(0), $this->day(2));
+
+        $this->assertCount(1, $this->inserted);
+        $this->assertCount(1, $this->updated);
+        $this->assertSame(Absence::STATUS_CANCELLED, $this->updated[0]->getStatus());
+    }
+
+    public function testSickCoveringVacationWiderThanItCancelsIt(): void {
+        $vacation = $this->approvedVacation($this->day(1), $this->day(2), '2.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->sickOver($this->day(0), $this->day(4));
+
+        $this->assertSame(Absence::STATUS_CANCELLED, $this->updated[0]->getStatus());
+    }
+
+    public function testSickOverTrailingWeekendLeavesNoEmptyPart(): void {
+        // Urlaub Mo bis Sonntag der zweiten Woche; krank Mo-So der zweiten Woche -> nur der Kopf bleibt
+        $vacation = $this->approvedVacation($this->day(0), $this->day(13), '10.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->sickOver($this->day(7), $this->day(13));
+
+        $this->assertCount(1, $this->inserted);
+        $this->assertSame($this->day(0)->format('Y-m-d'), $this->updated[0]->getStartDate()->format('Y-m-d'));
+        $this->assertSame($this->day(6)->format('Y-m-d'), $this->updated[0]->getEndDate()->format('Y-m-d'));
+        $this->assertSame(5.0, (float)$this->updated[0]->getDays());
+    }
+
+    public function testSickReplacesHalfDayVacationAndReturnsHalfDay(): void {
+        $vacation = $this->approvedVacation($this->day(1), $this->day(1), '0.50');
+        $vacation->setScopeValue(0.5);
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->sickOver($this->day(1), $this->day(1));
+
+        $this->assertCount(1, $this->inserted);
+        $this->assertSame(Absence::STATUS_CANCELLED, $this->updated[0]->getStatus());
+    }
+
+    public function testSickOverCompanyClosureSplitsAndKeepsCentralMarkers(): void {
+        $closure = $this->approvedVacation($this->day(0), $this->day(4), '5.00', Absence::TYPE_COMPANY_CLOSURE);
+        $closure->setIsCentral(1);
+        $closure->setCentralGroup('grp-1');
+        $this->primeSickOverVacation([$closure]);
+
+        $this->sickOver($this->day(2), $this->day(2));
+
+        $this->assertCount(2, $this->inserted);
+        $tail = $this->inserted[1];
+        $this->assertSame(Absence::TYPE_COMPANY_CLOSURE, $tail->getType());
+        $this->assertSame('grp-1', $tail->getCentralGroup());
+        $this->assertSame(1, $tail->getIsCentral());
+        $this->assertSame(2.0, (float)$tail->getDays());
+        $this->assertSame(2.0, (float)$this->updated[0]->getDays());
+    }
+
+    public function testSickOverPendingVacationIsRejectedWithHint(): void {
+        $pending = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_PENDING, $this->day(0), $this->day(4));
+        $this->primeSickOverVacation([$pending]);
+
+        try {
+            $this->sickOver($this->day(1), $this->day(1));
+            $this->fail('pending vacation must still block');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('zurückziehen', $e->getFieldErrors('startDate')[0]);
+        }
+        $this->assertSame([], $this->inserted);
+        $this->assertSame([], $this->updated);
+    }
+
+    public function testHourlySickOverApprovedVacationIsRejected(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->companySettingsService->method('isHourlySickEnabled')->willReturn(true);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(480);
+
+        $this->expectException(ValidationException::class);
+        try {
+            $this->sickOver($this->day(1), $this->day(1), null, false, 240);
+        } finally {
+            $this->assertSame([], $this->inserted);
+            $this->assertSame([], $this->updated);
+        }
+    }
+
+    public function testHalfDaySickOverFullVacationDayIsRejected(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        $this->expectException(ValidationException::class);
+        $this->sickOver($this->day(1), $this->day(1), null, false, null, 0.5);
+    }
+
+    public function testChildSickOverApprovedVacationStillRejected(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+
+        try {
+            $this->sickOver($this->day(1), $this->day(1), null, false, null, 1.0, Absence::TYPE_CHILD_SICK);
+            $this->fail('child_sick is not covered by the vacation split');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('startDate', $e->getErrors());
+        }
+    }
+
+    public function testSickOverOtherApprovedAbsenceStillRejected(): void {
+        $training = $this->makeAbsence(Absence::TYPE_TRAINING, Absence::STATUS_APPROVED, $this->day(0), $this->day(4));
+        $this->primeSickOverVacation([$training]);
+
+        $this->expectException(ValidationException::class);
+        $this->sickOver($this->day(1), $this->day(1));
+    }
+
+    public function testVacationSplitInClosedMonthNeedsReason(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->monthClosed = true;
+
+        try {
+            $this->sickOver($this->day(1), $this->day(1), null, true);
+            $this->fail('a locked month needs a reason');
+        } catch (ValidationException $e) {
+            $this->assertNotEmpty($e->getErrors());
+        }
+        $this->assertSame([], $this->inserted);
+        $this->assertSame([], $this->updated);
+    }
+
+    public function testVacationSplitInClosedMonthWorksWithReasonAndWritesItToAudit(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->monthClosed = true;
+
+        $this->auditLogService->expects($this->once())->method('logUpdate')
+            ->with('hr', 'absence', 50, $this->anything(), $this->callback(
+                fn(array $new): bool => ($new['reason'] ?? null) === 'Krankmeldung nachgereicht'
+            ));
+
+        $this->service->create(
+            1, Absence::TYPE_SICK, $this->day(1)->format('Y-m-d'), $this->day(1)->format('Y-m-d'),
+            null, 'BY', 'hr', 1.0, 'Krankmeldung nachgereicht', true
+        );
+
+        $this->assertCount(2, $this->inserted);
+    }
+
+    public function testEmployeeBlockedInClosedMonthDoesNotTouchVacation(): void {
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->monthClosed = true;
+
+        try {
+            $this->sickOver($this->day(1), $this->day(1));
+            $this->fail('employee must be blocked');
+        } catch (ValidationException) {
+        }
+        $this->assertSame([], $this->updated);
+    }
+
+    public function testUpdatingSickOverApprovedVacationSplitsIt(): void {
+        $sick = $this->makeAbsence(Absence::TYPE_SICK, Absence::STATUS_APPROVED, $this->day(2), $this->day(2));
+        $sick->setId(77);
+        $sick->setDays('1.00');
+        $vacation = $this->approvedVacation($this->day(0), $this->day(4), '5.00');
+        $this->primeSickOverVacation([$vacation]);
+        $this->absenceMapper->method('find')->with(77)->willReturn($sick);
+
+        $this->service->update(77, Absence::TYPE_SICK, $this->day(2)->format('Y-m-d'), $this->day(3)->format('Y-m-d'), null, 'BY', 'user1');
+
+        $this->assertCount(2, $this->updated, 'sick and the shortened vacation head are updated');
+        $this->assertCount(1, $this->inserted, 'the vacation tail is inserted');
+        $this->assertSame($this->day(4)->format('Y-m-d'), $this->inserted[0]->getStartDate()->format('Y-m-d'));
+        $this->assertSame(1.0, (float)$this->inserted[0]->getDays());
+    }
+
+    public function testVacationStatsAvailableSubtractsApprovedAndPending(): void {
+        $employee = new Employee();
+        $employee->setFederalState('BY');
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $approved = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, '2026-03-02', '2026-03-03', '2.00');
+        $pending = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, '2026-05-04', '2026-05-06', '3.00');
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$approved, $pending]);
+
+        $stats = $this->service->getVacationStats(1, 2026, 10);
+
+        $this->assertSame(8.0, $stats['remaining'], 'remaining keeps the end balance (approved only)');
+        $this->assertSame(5.0, $stats['available']);
+        $this->assertSame(3.0, $stats['pending']);
+    }
+
+    public function testDisplayedAvailableEqualsServerQuotaCheck(): void {
+        // Anzeige 5, 3 Tage beantragt, neuer Antrag ueber 4 Tage: verfuegbar 2
+        $this->employeeMapper->method('find')->willReturn($this->employeeWithVacation(5));
+        $pending = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, '2026-05-04', '2026-05-06', '3.00');
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$pending]);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
+
+        $stats = $this->service->getVacationStats(1, 2026, $this->service->effectiveVacationDays(1, 2026));
+        $this->assertSame(2.0, $stats['available']);
+
+        try {
+            $this->service->create(1, Absence::TYPE_VACATION, '2026-06-01', '2026-06-04');
+            $this->fail('server must reject the 4-day request');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Verfügbar: 2.0', $e->getFieldErrors('vacationQuota')[0]);
+        }
+    }
+
+    private function employeeWithVacation(int $days): Employee {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setIsActive(true);
+        $employee->setFederalState('BY');
+        $employee->setVacationDays($days);
+        return $employee;
+    }
 }
