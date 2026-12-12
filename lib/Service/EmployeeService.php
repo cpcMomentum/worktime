@@ -473,7 +473,7 @@ class EmployeeService {
         }
 
         try {
-            $until = $employee->getRestingUntil() ?? (new DateTime('today'))->modify('+50 years');
+            $until = $employee->getRestingUntil() ?? LocalDate::today($this->dateTimeZone->getTimeZone())->modify('+50 years');
             $result = [];
             foreach ($this->absenceMapper->findByEmployeeAndDateRange($employee->getId(), $from, $until) as $absence) {
                 if (!in_array($absence->getStatus(), [Absence::STATUS_PENDING, Absence::STATUS_APPROVED], true)) {
