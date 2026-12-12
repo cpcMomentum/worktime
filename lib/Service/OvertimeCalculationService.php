@@ -195,11 +195,11 @@ class OvertimeCalculationService {
             // #625: single-day hourly sick is capped to the remaining daily target
             // instead of the scope-based full/half credit.
             if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $aStart);
+                $targets = $this->dayTargets($employeeId, $aStart, $holidays);
                 $worked = $workedByDate[$aStart->format('Y-m-d')] ?? 0;
-                $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
+                $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
                 $minutesByDay = [$aStart->format('Y-m-d') => $minutes];
-                $days = $dayTarget > 0 ? $minutes / $dayTarget : 0.0;
+                $days = $targets['profile'] > 0 ? $minutes / $targets['profile'] : 0.0;
             }
 
             if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -433,10 +433,10 @@ class OvertimeCalculationService {
 
                     // #625: single-day hourly sick caps to the remaining daily target.
                     if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                        $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $absenceStart);
+                        $targets = $this->dayTargets($employeeId, $absenceStart, $holidays);
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
-                        $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
-                        $effectiveDays = $dayTarget > 0 ? $absenceMinutes / $dayTarget : 0.0;
+                        $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
+                        $effectiveDays = $targets['profile'] > 0 ? $absenceMinutes / $targets['profile'] : 0.0;
                     }
 
                     if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -463,11 +463,11 @@ class OvertimeCalculationService {
 
                     // #625: single-day hourly sick caps to the remaining daily target.
                     if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                        $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $absenceStart);
+                        $targets = $this->dayTargets($employeeId, $absenceStart, $holidays);
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
-                        $absenceMinutesUntilToday = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
+                        $absenceMinutesUntilToday = $this->capSubDayCredit($absence->getAbsenceMinutes(), $targets['cap'], $worked);
                         $creditByDay = [$absenceStart->format('Y-m-d') => $absenceMinutesUntilToday];
-                        $effectiveDaysUntilToday = $dayTarget > 0 ? $absenceMinutesUntilToday / $dayTarget : 0.0;
+                        $effectiveDaysUntilToday = $targets['profile'] > 0 ? $absenceMinutesUntilToday / $targets['profile'] : 0.0;
                     }
 
                     if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -592,10 +592,7 @@ class OvertimeCalculationService {
      * @return array<string, int> Y-m-d => Minuten, nur Tage mit Tagessoll
      */
     private function absenceMinutesByDay(int $employeeId, DateTime $start, DateTime $end, float $scope, array $holidays): array {
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
+        $holidayScopes = WorkScheduleService::holidayScopes($holidays);
 
         $byDay = [];
         $current = clone $start;
@@ -605,7 +602,7 @@ class OvertimeCalculationService {
 
             if ($dayMinutes > 0) {
                 // #443: ein halber Feiertag laesst die andere Tageshaelfte als Gutschrift stehen, ein ganzer nichts.
-                $holidayScope = isset($holidayMap[$dateStr]) ? $holidayMap[$dateStr]->getScopeValue() : 0.0;
+                $holidayScope = $holidayScopes[$dateStr] ?? 0.0;
                 $byDay[$dateStr] = (int)round($dayMinutes * (1.0 - $holidayScope) * $scope);
             }
             $current->modify('+1 day');
@@ -673,13 +670,22 @@ class OvertimeCalculationService {
     }
 
     /**
+     * @param Holiday[] $holidays
+     * @return array{profile: int, cap: int} profile day target and its holiday-adjusted cap
+     */
+    private function dayTargets(int $employeeId, DateTime $date, array $holidays): array {
+        $profile = $this->workScheduleService->getDailyMinutesForDate($employeeId, $date);
+        return ['profile' => $profile, 'cap' => WorkScheduleService::applyHolidays($profile, $date, $holidays)];
+    }
+
+    /**
      * #625 Pro-Tag-Deckelung fuer stundenweise Krankheit: die Gutschrift eines
      * Einzeltags fuellt hoechstens bis zum Resttagessoll (Tagessoll minus der an
      * dem Tag bereits gearbeiteten Minuten). So entstehen keine kuenstlichen
      * Ueberstunden, wenn an einem Krank-Tag zusaetzlich gearbeitet wurde.
      *
-     * Der Aufrufer holt das Tagessoll einmal und reicht es (sowie die an dem Tag
-     * gearbeiteten Minuten) herein, um eine zweite identische DB-Abfrage zu sparen.
+     * Der Aufrufer reicht das feiertagsbereinigte Tagessoll und die an dem Tag
+     * gearbeiteten Minuten herein.
      */
     private function capSubDayCredit(int $absenceMinutes, int $dayTarget, int $workedOnDay): int {
         return max(0, min($absenceMinutes, $dayTarget - $workedOnDay));
