@@ -1048,6 +1048,11 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Projektové přirážky jsou součástí WerkPlus a momentálně nejsou aktivní. Uložené hodnoty zůstávají zachovány.",
     "Projektzuschlag (Prozent)" : "Projektová přirážka (procenta)",
     "Projektzuschläge" : "Projektové přirážky",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Projektová přirážka musí být mezi 0 a %s %%.",
+    "Offene Anträge, zählen noch nicht" : "Offene Anträge, zählen noch nicht",
+    "davon im Zeitraum: %s Tag" : "davon im Zeitraum: %s Tag",
+    "davon im Monat: %s Tag" : "davon im Monat: %s Tag",
+    "davon im Zeitraum: %s Tage" : "davon im Zeitraum: %s Tage",
+    "davon im Monat: %s Tage" : "davon im Monat: %s Tage"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

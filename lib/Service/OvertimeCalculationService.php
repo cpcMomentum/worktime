@@ -147,6 +147,7 @@ class OvertimeCalculationService {
                 'absenceDays' => 0, 'adjustedTargetMinutes' => 0, 'actualMinutes' => 0,
                 'overtimeMinutes' => 0, 'entryCount' => $entryCount,
                 'paidAbsenceByDay' => [],
+                'absenceDaysById' => [],
                 'workingDayValues' => [],
             ];
         }
@@ -172,6 +173,7 @@ class OvertimeCalculationService {
         $paidAbsenceMinutes = 0;
         $paidAbsenceDays = 0;
         $paidAbsenceByDay = [];
+        $absenceDaysById = [];
         $targetReductionMinutes = 0;
         $targetReductionDays = 0;
         $compensatoryDays = 0;
@@ -200,6 +202,10 @@ class OvertimeCalculationService {
                 $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                 $minutesByDay = [$aStart->format('Y-m-d') => $minutes];
                 $days = $dayTarget > 0 ? $minutes / $dayTarget : 0.0;
+            }
+
+            if ($absence->getId() !== null) {
+                $absenceDaysById[$absence->getId()] = $days;
             }
 
             if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -240,6 +246,7 @@ class OvertimeCalculationService {
             'overtimeMinutes' => $overtimeMinutes,
             'entryCount' => $entryCount,
             'paidAbsenceByDay' => $paidAbsenceByDay,
+            'absenceDaysById' => $absenceDaysById,
             'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $endDate, $holidays),
         ];
     }
@@ -297,11 +304,16 @@ class OvertimeCalculationService {
             // scope (0.5 for half days) so a half-day absence in a future month
             // shows as 0.5, consistent with the non-future branch (see #443 G).
             $absenceDaysMonth = 0;
+            $absenceDaysById = [];
             foreach ($absences as $absence) {
                 if ($absence->isApproved()) {
                     $absenceStart = $absence->getStartDate() < $startDate ? $startDate : $absence->getStartDate();
                     $absenceEnd = $absence->getEndDate() > $monthEndDate ? $monthEndDate : $absence->getEndDate();
-                    $absenceDaysMonth += $this->workScheduleService->countWorkingDays($employeeId, $absenceStart, $absenceEnd, $holidays) * $absence->getScopeValue();
+                    $planned = $this->workScheduleService->countWorkingDays($employeeId, $absenceStart, $absenceEnd, $holidays) * $absence->getScopeValue();
+                    $absenceDaysMonth += $planned;
+                    if ($absence->getId() !== null) {
+                        $absenceDaysById[$absence->getId()] = $planned;
+                    }
                 }
             }
 
@@ -333,6 +345,7 @@ class OvertimeCalculationService {
                 'entryCount' => 0,
                 'isFutureMonth' => true,
                 'paidAbsenceByDay' => [],
+                'absenceDaysById' => $absenceDaysById,
                 'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
             ];
         }
@@ -397,6 +410,7 @@ class OvertimeCalculationService {
         $paidAbsenceMinutesUntilToday = 0;
         $paidAbsenceDaysUntilToday = 0;
         $paidAbsenceByDay = [];
+        $absenceDaysById = [];
         $targetReductionMinutesUntilToday = 0;
         $targetReductionDaysUntilToday = 0;
         $compensatoryDaysUntilToday = 0;
@@ -437,6 +451,10 @@ class OvertimeCalculationService {
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
                         $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                         $effectiveDays = $dayTarget > 0 ? $absenceMinutes / $dayTarget : 0.0;
+                    }
+
+                    if ($absence->getId() !== null) {
+                        $absenceDaysById[$absence->getId()] = $effectiveDays;
                     }
 
                     if (in_array($absence->getType(), $targetReductionTypes, true)) {
@@ -540,6 +558,8 @@ class OvertimeCalculationService {
             'isFutureMonth' => false,
             // Gutschrift je Tag (Y-m-d => Minuten); die Summe ist paidAbsenceMinutes (#833).
             'paidAbsenceByDay' => $paidAbsenceByDay,
+            // Tage je genehmigter Abwesenheit innerhalb des Monats (id => Tage), Summe = absenceDays.
+            'absenceDaysById' => $absenceDaysById,
             // Arbeitstag-Wert je Datum (Y-m-d => 1.0/0.5), Basis der Abwesenheitsanzeige.
             'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
         ];
@@ -558,6 +578,7 @@ class OvertimeCalculationService {
             'targetReductionDays' => 0,
             'compensatoryDays' => 0,
             'absenceDays' => 0,
+            'absenceDaysById' => [],
             'dailyMinutes' => 0,
             'targetMinutes' => 0,
             'monthlyTargetMinutes' => 0,

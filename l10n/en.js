@@ -1048,6 +1048,11 @@ OC.L10N.register(
     "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten." : "Project surcharges are part of WerkPlus and currently not active. Saved values are kept.",
     "Projektzuschlag (Prozent)" : "Project surcharge (percent)",
     "Projektzuschläge" : "Project surcharges",
-    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "The project surcharge must be between 0 and %s %%."
+    "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "The project surcharge must be between 0 and %s %%.",
+    "Offene Anträge, zählen noch nicht" : "Open requests, not counted yet",
+    "davon im Zeitraum: %s Tag" : "of which in the period: %s day",
+    "davon im Monat: %s Tag" : "of which in the month: %s day",
+    "davon im Zeitraum: %s Tage" : "of which in the period: %s days",
+    "davon im Monat: %s Tage" : "of which in the month: %s days"
 },
 "nplurals=2; plural=(n != 1);");

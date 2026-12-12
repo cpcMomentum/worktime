@@ -77,7 +77,7 @@ class PdfService {
         $endDate = (clone $startDate)->modify('last day of this month');
         $periodLabel = $this->fmt->monthYear($year, $month);
 
-        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Monat:'));
+        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Monat:'), false);
     }
 
     /**
@@ -97,7 +97,7 @@ class PdfService {
     ): string {
         $this->useLanguage($l);
         $periodLabel = $this->fmt->date($startDate) . ' – ' . $this->fmt->date($endDate);
-        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Zeitraum:'));
+        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Zeitraum:'), true);
     }
 
     /**
@@ -113,7 +113,8 @@ class PdfService {
         array $holidays,
         array $statistics,
         ?array $approvalInfo,
-        string $workingDaysLabel
+        string $workingDaysLabel,
+        bool $isRange
     ): string {
         $pdf = $this->createPdf();
 
@@ -124,8 +125,13 @@ class PdfService {
         $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? [], $statistics['workingDayValues'] ?? null);
 
         // Absences section
-        if (!empty($absences)) {
-            $this->addAbsencesSection($pdf, $absences);
+        $approved = array_values(array_filter($absences, static fn (Absence $a): bool => $a->getStatus() === Absence::STATUS_APPROVED));
+        $pending = array_values(array_filter($absences, static fn (Absence $a): bool => $a->getStatus() === Absence::STATUS_PENDING));
+        if ($approved !== []) {
+            $this->addAbsencesSection($pdf, $approved, $this->l->t('Abwesenheiten'), $startDate, $endDate, $statistics['absenceDaysById'] ?? null, $isRange);
+        }
+        if ($pending !== []) {
+            $this->addAbsencesSection($pdf, $pending, $this->l->t('Offene Anträge, zählen noch nicht'), $startDate, $endDate, null, $isRange);
         }
 
         // Summary
@@ -648,12 +654,12 @@ class PdfService {
     /**
      * Add absences section
      */
-    private function addAbsencesSection(TCPDF $pdf, array $absences): void {
+    private function addAbsencesSection(TCPDF $pdf, array $absences, string $heading, DateTime $startDate, DateTime $endDate, ?array $daysInPeriod, bool $isRange): void {
         // Keep heading + table header + at least the first rows together.
         $this->ensureSpace($pdf, 14 + min(count($absences), 3) * 6 + 5);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
-        $pdf->Cell(0, 8, $this->l->t('Abwesenheiten'), 0, 1);
+        $pdf->Cell(0, 8, $heading, 0, 1);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
         $pdf->SetFillColor(230, 230, 230);
@@ -668,6 +674,21 @@ class PdfService {
         foreach ($absences as $absence) {
             $period = $this->fmt->dayMonth($absence->getStartDate()) . ' - ' . $this->fmt->dayMonth($absence->getEndDate());
             $days = $this->fmt->number((float)$absence->getDays(), 1);
+            $note = $absence->getNote() ?? '';
+
+            $inPeriod = $daysInPeriod[$absence->getId()] ?? null;
+            if ($inPeriod !== null) {
+                $beyond = $absence->getStartDate() < $startDate || $absence->getEndDate() > $endDate;
+                if ($beyond) {
+                    $count = $this->formatDayCount((float)$inPeriod);
+                    $subtotal = (float)$inPeriod === 1.0
+                        ? ($isRange ? $this->l->t('davon im Zeitraum: %s Tag', [$count]) : $this->l->t('davon im Monat: %s Tag', [$count]))
+                        : ($isRange ? $this->l->t('davon im Zeitraum: %s Tage', [$count]) : $this->l->t('davon im Monat: %s Tage', [$count]));
+                    $note = $note === '' ? $subtotal : $subtotal . "\n" . $note;
+                } else {
+                    $days = $this->fmt->number((float)$inPeriod, 1);
+                }
+            }
 
             $statusTranslation = [
                 Absence::STATUS_PENDING => $this->l->t('Ausstehend'),
@@ -677,7 +698,7 @@ class PdfService {
             ];
             $status = $statusTranslation[$absence->getStatus()] ?? $absence->getStatus();
 
-            $this->renderAbsenceRow($pdf, $period, $days, Absence::typeLabel($this->l, (string)$absence->getType()), $status, $absence->getNote() ?? '');
+            $this->renderAbsenceRow($pdf, $period, $days, Absence::typeLabel($this->l, (string)$absence->getType()), $status, $note);
         }
 
         $pdf->Ln(5);
