@@ -28,3 +28,9 @@ export function prefilledOvertimeHours(existing, actuals, wasActive) {
 	if (!wasActive) return 0
 	return actuals?.overtimeEndHours ?? 0
 }
+
+export function prefilledVacationDays(existing, actuals, wasActive) {
+	if (existing) return existing.vacationDays
+	if (!wasActive) return 0
+	return Math.max(0, actuals?.vacationEndDays ?? 0)
+}

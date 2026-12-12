@@ -959,7 +959,7 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, prefilledOvertimeHours } from '../utils/carryoverActuals.js'
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
 
 export default {
     name: 'SettingsView',
@@ -1885,7 +1885,7 @@ export default {
                     const wasActive = activityMap[emp.id] || false
                     const actuals = actualsMap[emp.id] || {}
                     const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
-                    const vacationDays = existing ? existing.vacationDays : 0
+                    const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
                     const note = existing ? (existing.note || '') : ''
                     return {
                         employeeId: emp.id,
@@ -1902,7 +1902,7 @@ export default {
                         yearVacationDays: wasActive ? (actuals.vacationYearDays ?? null) : null,
                         hasValues: existing
                             ? !!(existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)
-                            : overtimeHours !== 0,
+                            : overtimeHours !== 0 || vacationDays !== 0,
                     }
                 })
             } catch (error) {

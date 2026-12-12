@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { carryoverActuals, prefilledOvertimeHours } from '../../src/utils/carryoverActuals.js'
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../../src/utils/carryoverActuals.js'
 
 // Team-year row: 180 min previous carryover, months +960, payout 300 -> balance 840 (14 h).
 const row = {
@@ -64,5 +64,26 @@ describe('prefilledOvertimeHours', () => {
 
 	it('falls back to 0 without actuals', () => {
 		expect(prefilledOvertimeHours(null, {}, true)).toBe(0)
+	})
+})
+
+describe('prefilledVacationDays', () => {
+	const actuals = { vacationEndDays: 12.5 }
+
+	it('prefills the end balance for an active employee without a saved carryover', () => {
+		expect(prefilledVacationDays(null, actuals, true)).toBe(12.5)
+	})
+
+	it('keeps a saved carryover untouched', () => {
+		expect(prefilledVacationDays({ vacationDays: 4 }, actuals, true)).toBe(4)
+	})
+
+	it('does not prefill for an employee who was not active', () => {
+		expect(prefilledVacationDays(null, actuals, false)).toBe(0)
+	})
+
+	it('falls back to 0 without a balance and never prefills a negative value', () => {
+		expect(prefilledVacationDays(null, { vacationEndDays: null }, true)).toBe(0)
+		expect(prefilledVacationDays(null, { vacationEndDays: -1 }, true)).toBe(0)
 	})
 })
