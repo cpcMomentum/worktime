@@ -217,10 +217,61 @@ class HolidayMapper extends QBMapper {
     }
 
     /**
-     * Swap the auto-generated holiday on a date for $replacement (null = none) in one transaction.
-     * A manual holiday on that date wins and stays.
+     * Original dates of edited automatic holidays whose original date lies in $year.
+     *
+     * @return list<string> dates as Y-m-d
      */
-    public function replaceAutoOnDate(DateTime $date, string $federalState, ?Holiday $replacement): void {
+    public function findOriginDatesByYearAndState(int $year, string $federalState): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('auto_origin_date')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('federal_state', $qb->createNamedParameter($federalState)))
+            ->andWhere($qb->expr()->gte('auto_origin_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->lte('auto_origin_date', $qb->createNamedParameter(new DateTime("$year-12-31"), IQueryBuilder::PARAM_DATE)));
+
+        $result = $qb->executeQuery();
+        $dates = [];
+        while ($row = $result->fetch()) {
+            $dates[] = substr((string)$row['auto_origin_date'], 0, 10);
+        }
+        $result->closeCursor();
+
+        return $dates;
+    }
+
+    public function hasOriginOnDate(DateTime $date, string $federalState): bool {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select($qb->func()->count('id'))
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('auto_origin_date', $qb->createNamedParameter($date, IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->eq('federal_state', $qb->createNamedParameter($federalState)));
+
+        $result = $qb->executeQuery();
+        $count = $result->fetchOne();
+        $result->closeCursor();
+
+        return (int)$count > 0;
+    }
+
+    /**
+     * Delete the edited automatic holidays (own changes) whose original date lies in $year.
+     */
+    public function deleteEditedByYearAndState(int $year, string $federalState): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->delete($this->getTableName())
+            ->where($qb->expr()->eq('federal_state', $qb->createNamedParameter($federalState)))
+            ->andWhere($qb->expr()->gte('auto_origin_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->lte('auto_origin_date', $qb->createNamedParameter(new DateTime("$year-12-31"), IQueryBuilder::PARAM_DATE)));
+
+        return $qb->executeStatement();
+    }
+
+    /**
+     * Swap the auto-generated holiday on a date for $replacement (null = none) in one transaction.
+     * A manual holiday on that date wins and stays. With $overrideOwn, an automatic holiday the admin
+     * edited (it remembers this date as its origin) is replaced as well.
+     */
+    public function replaceAutoOnDate(DateTime $date, string $federalState, ?Holiday $replacement, bool $overrideOwn = false): void {
         $this->db->beginTransaction();
         try {
             $qb = $this->db->getQueryBuilder();
@@ -229,6 +280,14 @@ class HolidayMapper extends QBMapper {
                 ->andWhere($qb->expr()->eq('federal_state', $qb->createNamedParameter($federalState)))
                 ->andWhere($qb->expr()->eq('is_manual', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
             $qb->executeStatement();
+
+            if ($overrideOwn) {
+                $qb = $this->db->getQueryBuilder();
+                $qb->delete($this->getTableName())
+                    ->where($qb->expr()->eq('auto_origin_date', $qb->createNamedParameter($date, IQueryBuilder::PARAM_DATE)))
+                    ->andWhere($qb->expr()->eq('federal_state', $qb->createNamedParameter($federalState)));
+                $qb->executeStatement();
+            }
 
             if ($replacement !== null && !$this->isHoliday($date, $federalState)) {
                 $this->insert($replacement);
