@@ -195,7 +195,7 @@ class OvertimeCalculationService {
             // #625: single-day hourly sick is capped to the remaining daily target
             // instead of the scope-based full/half credit.
             if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $aStart);
+                $dayTarget = $this->holidayAwareDayTarget($employeeId, $aStart, $holidays);
                 $worked = $workedByDate[$aStart->format('Y-m-d')] ?? 0;
                 $minutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                 $minutesByDay = [$aStart->format('Y-m-d') => $minutes];
@@ -433,7 +433,7 @@ class OvertimeCalculationService {
 
                     // #625: single-day hourly sick caps to the remaining daily target.
                     if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                        $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $absenceStart);
+                        $dayTarget = $this->holidayAwareDayTarget($employeeId, $absenceStart, $holidays);
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
                         $absenceMinutes = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                         $effectiveDays = $dayTarget > 0 ? $absenceMinutes / $dayTarget : 0.0;
@@ -463,7 +463,7 @@ class OvertimeCalculationService {
 
                     // #625: single-day hourly sick caps to the remaining daily target.
                     if ($absence instanceof Absence && $absence->getAbsenceMinutes() !== null) {
-                        $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $absenceStart);
+                        $dayTarget = $this->holidayAwareDayTarget($employeeId, $absenceStart, $holidays);
                         $worked = $workedByDate[$absenceStart->format('Y-m-d')] ?? 0;
                         $absenceMinutesUntilToday = $this->capSubDayCredit($absence->getAbsenceMinutes(), $dayTarget, $worked);
                         $creditByDay = [$absenceStart->format('Y-m-d') => $absenceMinutesUntilToday];
@@ -670,6 +670,13 @@ class OvertimeCalculationService {
             $map[$key] = ($map[$key] ?? 0) + $entry->getWorkMinutes();
         }
         return $map;
+    }
+
+    /**
+     * @param Holiday[] $holidays
+     */
+    private function holidayAwareDayTarget(int $employeeId, DateTime $date, array $holidays): int {
+        return $this->absenceMinutesByDay($employeeId, $date, $date, 1.0, $holidays)[$date->format('Y-m-d')] ?? 0;
     }
 
     /**
