@@ -214,6 +214,23 @@ class RechenregelnTest extends TestCase {
         }
     }
 
+    public function testTwoHolidaysOnOneDateCountOnceWithTheLargestScope(): void {
+        $holidays = [$this->holiday('2026-11-05', 0.5), $this->holiday('2026-11-05', 1.0)];
+        $reversed = array_reverse($holidays);
+
+        foreach ([$holidays, $reversed] as $set) {
+            $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-05', 480)], $set);
+            $this->assertSame(21 * 480 - 480, $r['soll']);
+            $this->assertSame([], $r['tage']);
+
+            $vacation = $this->month(11, self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-11-05', '2026-11-06')], $set);
+            $this->assertSame(['2026-11-06' => 480], $vacation['tage']);
+
+            $range = $this->service(self::fullTime())->getRangeStats($this->employee(), new DateTime('2026-11-01'), new DateTime('2026-11-30'), [], [], $set);
+            $this->assertEqualsWithDelta(1.0, $range['holidayCount'], 0.0001);
+        }
+    }
+
     public function testHourlySickOnNormalDayNextToHolidaysStillCreditsFully(): void {
         $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-06', 480)], $this->novemberHolidays());
 
@@ -390,7 +407,7 @@ class RechenregelnTest extends TestCase {
      * @return array{soll:int, ist:int, tage:array<string,int>, tageAbwesend:float}
      */
     private function month(int $month, WorkSchedule $schedule, array $entries, array $absences, array $holidays = [], ?array $resting = null): array {
-        $service = $this->service($schedule);
+        $service = $this->service($schedule, new DateTime('2026-12-15'));
         $employee = $this->employee($resting);
         $first = new DateTime(sprintf('2026-%02d-01', $month));
 

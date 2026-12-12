@@ -701,29 +701,37 @@ class AbsenceService {
             throw new ValidationException($errors);
         }
 
+        $storedMinutes = $absence->getAbsenceMinutes();
+        $featureEnabled = $this->companySettingsService->isHourlySickEnabled();
+        $singleDay = $startDateObj->format('Y-m-d') === $endDateObj->format('Y-m-d');
         $holidayRelevantChange = $startDateObj->format('Y-m-d') !== $oldStart->format('Y-m-d')
             || $endDateObj->format('Y-m-d') !== $oldEnd->format('Y-m-d')
-            || $absenceMinutes !== $absence->getAbsenceMinutes();
+            || $type !== $absence->getType()
+            || ($featureEnabled && $absenceMinutes !== $storedMinutes);
 
-        // #625: serverseitig gedeckelte Krank-Minuten (oder null, wenn n/a).
-        $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $absence->getEmployeeId(), $absenceMinutes, $federalState, $holidayRelevantChange);
-        $effectiveAbsenceMinutes = $hourlySick['minutes'] ?? null;
+        if (!$holidayRelevantChange && $storedMinutes !== null && $type === Absence::TYPE_SICK && $singleDay) {
+            $hourlySick = ['minutes' => $storedMinutes, 'dayTarget' => $this->workScheduleService->getDailyMinutesForDate($absence->getEmployeeId(), $startDateObj)];
+            $effectiveAbsenceMinutes = $storedMinutes;
+        } else {
+            // #625: serverseitig gedeckelte Krank-Minuten (oder null, wenn n/a).
+            $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $absence->getEmployeeId(), $absenceMinutes, $federalState);
+            $effectiveAbsenceMinutes = $hourlySick['minutes'] ?? null;
+        }
 
         // #625: schaltet der Admin das Feature spaeter aus, darf ein blosses Bearbeiten
         // einer bestehenden stundenweisen Krankmeldung sie nicht still auf Ganztag
         // umwerten. Wert erhalten, solange Typ sick + Einzeltag; nur bei aktivem
         // Feature kann der Client ihn bewusst aendern/leeren.
         if ($hourlySick === null
-            && $absence->getAbsenceMinutes() !== null
-            && !$this->companySettingsService->isHourlySickEnabled()
+            && $storedMinutes !== null
+            && !$featureEnabled
             && $type === Absence::TYPE_SICK
-            && $startDateObj->format('Y-m-d') === $endDateObj->format('Y-m-d')) {
+            && $singleDay) {
             // Cap to the (possibly different, e.g. after a date change) target day's
             // minutes, same as resolveHourlySickMinutes — otherwise days could exceed
             // 1.0, or silently become 0.0 on a day with no schedule.
             $dayTarget = $this->workScheduleService->getDailyMinutesForDate($absence->getEmployeeId(), $startDateObj);
-            $holidayCap = $this->holidayAwareDayTarget($absence->getEmployeeId(), $startDateObj, $federalState);
-            $preservedMinutes = min($absence->getAbsenceMinutes(), $holidayCap > 0 ? $holidayCap : $dayTarget);
+            $preservedMinutes = min($storedMinutes, $this->holidayCap($dayTarget, $startDateObj, $federalState));
             if ($preservedMinutes > 0) {
                 $hourlySick = ['minutes' => $preservedMinutes, 'dayTarget' => $dayTarget];
                 $effectiveAbsenceMinutes = $preservedMinutes;
@@ -1229,18 +1237,12 @@ class AbsenceService {
      * @throws ValidationException
      */
     /**
-     * #625 stundenweise Krank: liefert die serverseitig gedeckelten Krank-Minuten
-     * samt Tagessoll (fuer die days-Berechnung, spart eine zweite DB-Abfrage) oder
-     * null, wenn der Fall nicht zutrifft. Server ist Autoritaet: nur bei aktivem
-     * Feature, Typ sick, Einzeltag und positivem Wert; gedeckelt auf das Tagessoll.
-     *
-     * dayTarget ist das ungekuerzte Profil-Tagessoll (Nenner fuer days); gedeckelt wird auf
-     * das feiertagsbereinigte Soll. Ein ganzer Feiertag lehnt ab, ausser $rejectOnFullHoliday ist false.
+     * Server caps hourly sick minutes to the holiday-adjusted day target; dayTarget is the profile target (days denominator).
      *
      * @return array{minutes: int, dayTarget: int}|null
      * @throws ValidationException
      */
-    private function resolveHourlySickMinutes(string $type, DateTime $startDate, DateTime $endDate, int $employeeId, ?int $absenceMinutes, string $federalState, bool $rejectOnFullHoliday = true): ?array {
+    private function resolveHourlySickMinutes(string $type, DateTime $startDate, DateTime $endDate, int $employeeId, ?int $absenceMinutes, string $federalState): ?array {
         if ($absenceMinutes === null || $absenceMinutes <= 0) {
             return null;
         }
@@ -1254,25 +1256,25 @@ class AbsenceService {
             return null;
         }
         $scheduled = $this->workScheduleService->getDailyMinutesForDate($employeeId, $startDate);
-        $cap = $this->holidayAwareDayTarget($employeeId, $startDate, $federalState);
-        if ($scheduled > 0 && $cap === 0) {
-            if ($rejectOnFullHoliday) {
-                throw new ValidationException(['absenceMinutes' => [$this->l->t('Feiertag, an diesem Tag gibt es kein Soll')]]);
-            }
-            $cap = $scheduled;
-        }
+        $cap = $this->holidayCap($scheduled, $startDate, $federalState);
         $capped = min($absenceMinutes, $cap);
         return $capped > 0 ? ['minutes' => $capped, 'dayTarget' => $scheduled] : null;
     }
 
-    private function holidayAwareDayTarget(int $employeeId, DateTime $date, string $federalState): int {
-        $scheduled = $this->workScheduleService->getDailyMinutesForDate($employeeId, $date);
+    /**
+     * @throws ValidationException on a full holiday of a scheduled day
+     */
+    private function holidayCap(int $scheduled, DateTime $date, string $federalState): int {
         if ($scheduled === 0) {
             return 0;
         }
         $this->holidayService->ensureHolidaysForRange($date, $date, $federalState);
         $holidays = $this->holidayMapper->findHolidaysInRange($date, $date, $federalState);
-        return WorkScheduleService::applyHolidays($scheduled, $date, $holidays);
+        $cap = WorkScheduleService::applyHolidays($scheduled, $date, $holidays);
+        if ($cap === 0) {
+            throw new ValidationException(['absenceMinutes' => [$this->l->t('Feiertag, an diesem Tag gibt es kein Soll')]]);
+        }
+        return $cap;
     }
 
     private function checkTimeEntryConflict(int $employeeId, DateTime $startDate, DateTime $endDate, float $scope, ?int $absenceMinutes = null): void {
