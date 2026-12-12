@@ -1460,7 +1460,9 @@ class TimeEntryService {
 
         if ($startTime && $endTime) {
             $grossMinutes = ($endTime->getTimestamp() - $startTime->getTimestamp()) / 60;
-            if ($grossMinutes < 0) {
+            if ($endTime->format('H:i') === $startTime->format('H:i')) {
+                $errors['endTime'] = [$this->l->t('Beginn und Ende dürfen nicht gleich sein.')];
+            } elseif ($grossMinutes < 0) {
                 $grossMinutes += 24 * 60;
             }
 

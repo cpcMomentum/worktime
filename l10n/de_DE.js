@@ -1045,6 +1045,7 @@ OC.L10N.register(
     "Projektzuschlag (Prozent)" : "Projektzuschlag (Prozent)",
     "Projektzuschläge" : "Projektzuschläge",
     "Der Projektzuschlag muss zwischen 0 und %s %% liegen." : "Der Projektzuschlag muss zwischen 0 und %s %% liegen.",
+    "Beginn und Ende dürfen nicht gleich sein." : "Beginn und Ende dürfen nicht gleich sein.",
     "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert." : "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert.",
     "Teilurlaub nach Bundesurlaubsgesetz" : "Teilurlaub nach Bundesurlaubsgesetz",
     "Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands." : "Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands.",

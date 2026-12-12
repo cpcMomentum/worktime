@@ -1053,6 +1053,7 @@
 		"Projektzuschlag (Prozent)": "Project surcharge (percent)",
 		"Projektzuschläge": "Project surcharges",
 		"Der Projektzuschlag muss zwischen 0 und %s %% liegen.": "The project surcharge must be between 0 and %s %%.",
+		"Beginn und Ende dürfen nicht gleich sein.": "Start and end must not be the same.",
 		"Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert.": "Vacation taken beyond the entitlement is not reclaimed on exit.",
 		"Teilurlaub nach Bundesurlaubsgesetz": "Partial vacation under the German Federal Leave Act",
 		"Eintritt, Austritt und Wartezeit werden nach § 4 und § 5 BUrlG berechnet: Zwölftel je vollem Monat, voller Anspruch nach der Wartezeit. Aus: Eintritt und Austritt werden nur nach Arbeitstagen bis zum Austrittsdatum gerechnet, zum Beispiel für den Einsatz außerhalb Deutschlands.": "Entry, exit and waiting period follow sections 4 and 5 BUrlG: one twelfth per full month, full entitlement after the waiting period. Off: entry and exit are calculated by working days up to the exit date only, for example for use outside Germany.",
