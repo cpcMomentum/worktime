@@ -487,6 +487,9 @@ class WorkScheduleService {
      * @return array{employee: ?Employee, legacy: bool, burlg: bool, mode: string}
      */
     private function rules(int $employeeId, int $year, ?Employee $employee): array {
+        if ($employee !== null && $employee->getId() !== $employeeId) {
+            throw new \InvalidArgumentException('Employee does not match the given employee id');
+        }
         if ($employee === null) {
             try {
                 $employee = $this->employeeMapper->find($employeeId);
@@ -629,27 +632,22 @@ class WorkScheduleService {
         return $this->roundVacationDays($this->entitlementForFullMonths($employeeId, $year, $accrualStart, $months), $rules['mode']);
     }
 
-    /** 1/12 of the entitlement valid at the start of each of the $months months counted from $start. */
+    /** Each of the $months months from $start counts 1/12 of the entitlement valid on its first day. */
     private function entitlementForFullMonths(int $employeeId, int $year, DateTime $start, int $months): float {
         $yearStart = new DateTime("$year-01-01");
         $yearEnd = new DateTime("$year-12-31");
         $segments = $this->buildSegments($employeeId, $yearStart, $yearEnd);
-        $startDay = (int)$start->format('j');
-        $base = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1;
+        foreach ($segments as $i => $segment) {
+            $segments[$i]['hasWorkingDays'] = $this->countScheduledWorkingDays($segment['schedule'], $yearStart, $yearEnd) > 0;
+        }
 
         $total = 0.0;
         for ($k = 0; $k < $months; $k++) {
-            $idx = $base + $k;
-            $y = intdiv($idx, 12);
-            $mo = $idx % 12 + 1;
-            $last = (int)(new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->format('t');
-            $monthStart = new DateTime(sprintf('%04d-%02d-%02d', $y, $mo, min($startDay, $last)));
+            $monthStart = $this->monthPeriodEnd($start, $k)->modify('+1 day');
             foreach ($segments as $segment) {
                 if ($segment['start'] <= $monthStart && $monthStart <= $segment['end']) {
-                    /** @var WorkSchedule $schedule */
-                    $schedule = $segment['schedule'];
-                    if ($this->countScheduledWorkingDays($schedule, $yearStart, $yearEnd) > 0) {
-                        $total += $schedule->getVacationDays() / 12;
+                    if ($segment['hasWorkingDays']) {
+                        $total += $segment['schedule']->getVacationDays() / 12;
                     }
                     break;
                 }
@@ -660,26 +658,24 @@ class WorkScheduleService {
 
     /** Completed months in [start, end] per § 188 BGB (15.08. to 14.09. is one month). */
     private function fullMonthsBetween(DateTime $start, DateTime $end): int {
-        $startDay = (int)$start->format('j');
-        $base = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1;
         $months = 0;
-        while (true) {
-            $m = $months + 1;
-            $idx = $base + $m;
-            $y = intdiv($idx, 12);
-            $mo = $idx % 12 + 1;
-            if ($startDay === 1) {
-                $periodEnd = new DateTime(sprintf('%04d-%02d-01', $y, $mo));
-                $periodEnd->modify('-1 day');
-            } else {
-                $last = (int)(new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->format('t');
-                $periodEnd = new DateTime(sprintf('%04d-%02d-%02d', $y, $mo, min($startDay - 1, $last)));
-            }
-            if ($periodEnd > $end) {
-                return $months;
-            }
-            $months = $m;
+        while ($this->monthPeriodEnd($start, $months + 1) <= $end) {
+            $months++;
         }
+        return $months;
+    }
+
+    /** Last day of the $m-th month period counted from $start (a missing day ends on the month's last day). */
+    private function monthPeriodEnd(DateTime $start, int $m): DateTime {
+        $startDay = (int)$start->format('j');
+        $idx = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1 + $m;
+        $y = intdiv($idx, 12);
+        $mo = $idx % 12 + 1;
+        if ($startDay === 1) {
+            return (new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->modify('-1 day');
+        }
+        $last = (int)(new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->format('t');
+        return new DateTime(sprintf('%04d-%02d-%02d', $y, $mo, min($startDay - 1, $last)));
     }
 
     private function entryDateInYear(?Employee $employee, int $year): ?DateTime {

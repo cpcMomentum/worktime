@@ -1121,7 +1121,7 @@ class AbsenceService {
             'year' => $year,
             'cutoff' => $cutoffDay->format('Y-m-d'),
             'entitlement' => $this->baseVacationEntitlement($employeeId, $year, $employee),
-            'usedBeforeEntry' => $this->vacationDaysUsedInYear($employeeId, $year),
+            'usedBeforeEntry' => $this->vacationDaysUsedInYear($employeeId, $year, $employee),
             'carryover' => $carryover,
             'taken' => min($taken, $yearTotal),
             'planned' => max(0.0, $yearTotal - $taken),

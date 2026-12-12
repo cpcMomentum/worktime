@@ -432,6 +432,49 @@ class VacationEntitlementTest extends TestCase {
         $this->assertSame(15.0, $service->getVacationDaysForExitYear(1, 2026));
     }
 
+    private function fullMonthsEntitlement(string $entry, int $months): float {
+        $method = new \ReflectionMethod(WorkScheduleService::class, 'entitlementForFullMonths');
+        $start = new DateTime($entry);
+
+        return $method->invoke($this->service, 1, (int)$start->format('Y'), $start, $months);
+    }
+
+    public function testMonthPeriodsFromThe31stStartTheDayAfterAShortPeriod(): void {
+        $this->schedules = [$this->profile('2020-01-01', 30, 5), $this->profile('2026-10-01', 24, 4)];
+
+        // Starts 31.07, 31.08, 01.10, 31.10, 01.12.
+        $this->assertSame(11.0, $this->fullMonthsEntitlement('2026-07-31', 5));
+    }
+
+    public function testMonthPeriodsFromThe30thKeepTheirStartDay(): void {
+        $this->schedules = [$this->profile('2020-01-01', 30, 5), $this->profile('2026-10-01', 24, 4)];
+
+        // Starts 30.07, 30.08, 30.09, 30.10, 30.11.
+        $this->assertSame(11.5, $this->fullMonthsEntitlement('2026-07-30', 5));
+    }
+
+    public function testMonthPeriodsFromJanuary31InALeapYear(): void {
+        $this->schedules = [$this->profile('2020-01-01', 30, 5), $this->profile('2024-03-01', 24, 4)];
+
+        // Starts 31.01 and 01.03 (the first period ends 29.02.).
+        $this->assertSame(4.5, $this->fullMonthsEntitlement('2024-01-31', 2));
+    }
+
+    public function testMonthTakesTheEntitlementValidOnItsFirstDay(): void {
+        $this->schedules = [$this->profile('2020-01-01', 30, 5), $this->profile('2024-10-01', 24, 4)];
+
+        // Starts 15.08, 15.09, 15.10, 15.11: the period 15.09. to 14.10. still counts 30.
+        $this->assertSame(9.0, $this->fullMonthsEntitlement('2024-08-15', 4));
+    }
+
+    public function testEmployeeOfAnotherIdIsRejected(): void {
+        $other = new Employee();
+        $other->setId(2);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->getVacationDaysForYear(1, 2026, $other);
+    }
+
     public function testFloatNoiseDoesNotRoundUp(): void {
         $this->assertSame(25.0, $this->service->roundVacationDays(25.0000001));
         $this->assertSame(26.0, $this->service->roundVacationDays(25.0001));

@@ -218,10 +218,7 @@ class WorkScheduleServiceTest extends TestCase {
     // #590: Teilurlaub im Eintrittsjahr (nur Eintritt geklippt, nicht Austritt)
     // ---------------------------------------------------------------------
 
-    /**
-     * #590: Eintritt zur Jahresmitte -> nur die Monate ab Eintritt zählen
-     * (Teilurlaub). Vollzeit 5-Tage/30, Eintritt 1.8. -> ~13 (Aug-Dez).
-     */
+    // Entry mid-year: only the months from entry count.
     public function testEntryYearIsProrated(): void {
         $pastYear = (int)(new DateTime())->format('Y') - 1;
         $this->employeeMapper->method('find')
