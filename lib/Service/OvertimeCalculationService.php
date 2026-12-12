@@ -294,6 +294,13 @@ class OvertimeCalculationService {
         if ($isFutureMonth) {
             $workingDaysMonth = $this->workScheduleService->countWorkingDays($employeeId, $startDate, $monthEndDate, $holidays);
             $monthlyTargetMinutes = $this->workScheduleService->calculateTargetMinutes($employeeId, $startDate, $monthEndDate, $holidays);
+            $holidayDaysMonth = $this->workScheduleService->countHolidayDays($employeeId, $startDate, $monthEndDate, $holidays);
+            [$restStart, $restEnd] = $this->restingOverlap($employee, $startDate, $monthEndDate);
+            if ($restStart !== null) {
+                $workingDaysMonth = max(0.0, $workingDaysMonth - $this->workScheduleService->countWorkingDays($employeeId, $restStart, $restEnd, $holidays));
+                $monthlyTargetMinutes = max(0, $monthlyTargetMinutes - $this->workScheduleService->calculateTargetMinutes($employeeId, $restStart, $restEnd, $holidays));
+                $holidayDaysMonth = max(0.0, $holidayDaysMonth - $this->workScheduleService->countHolidayDays($employeeId, $restStart, $restEnd, $holidays));
+            }
 
             // Count planned absences for display only. Weight by the absence
             // scope (0.5 for half days) so a half-day absence in a future month
@@ -316,7 +323,7 @@ class OvertimeCalculationService {
                 'workingDays' => $workingDaysMonth,
                 'workingDaysMonth' => $workingDaysMonth,
                 'workingDaysUntilToday' => 0,
-                'holidayCount' => $this->workScheduleService->countHolidayDays($employeeId, $startDate, $monthEndDate, $holidays),
+                'holidayCount' => $holidayDaysMonth,
                 'paidAbsenceDays' => $absenceDaysMonth,
                 'targetReductionDays' => 0,
                 'compensatoryDays' => 0,

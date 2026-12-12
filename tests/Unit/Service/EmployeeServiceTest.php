@@ -207,7 +207,7 @@ class EmployeeServiceTest extends TestCase {
         $employee->setRestingUntil(null);
 
         $this->absenceMapper->expects($this->once())->method('findByEmployeeAndDateRange')
-            ->with(3, $this->anything(), $this->callback(fn (DateTime $d) => (int)$d->format('Y') >= (int)date('Y') + 49))
+            ->with(3, $this->anything(), $this->callback(fn (DateTime $d) => (int)$d->format('Y') >= (int)date('Y') + 49 && (int)$d->format('Y') <= (int)date('Y') + 51))
             ->willReturn([]);
 
         $this->assertSame([], $this->service->getAbsencesInResting($employee));
