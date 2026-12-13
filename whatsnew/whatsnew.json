@@ -1,4 +1,180 @@
 {
+	"0.29.0": [
+		{
+			"title": {
+				"de": "Projektlaufzeit",
+				"en": "Project term",
+				"cs": "Doba trvání projektu"
+			},
+			"text": {
+				"de": "Projekte können ein Enddatum bekommen. Danach lässt sich auf das Projekt nichts mehr buchen, auch nicht per Stempeluhr. Bestehende Einträge bleiben korrigierbar.",
+				"en": "Projects can have an end date. After it, nothing can be booked on the project any more, not even with the punch clock. Existing entries can still be corrected.",
+				"cs": "Projekty mohou mít datum ukončení. Poté už na projekt nelze nic zaúčtovat, ani píchačkou. Stávající záznamy lze dál opravovat."
+			},
+			"icon": "folder",
+			"where": {
+				"de": "Verwaltung › Projekte",
+				"en": "Management › Projects",
+				"cs": "Správa › Projekty"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Projektzuschlag",
+				"en": "Project surcharge",
+				"cs": "Projektová přirážka"
+			},
+			"text": {
+				"de": "Im Projektbudget lässt sich ein Zuschlag in Prozent festlegen. Er erhöht die Euro-Beträge aller Buchungen und zählt gegen das Budget. Die Stunden bleiben gleich.",
+				"en": "A percentage surcharge can be set in the project budget. It raises the euro amounts of all bookings and counts against the budget. Hours stay the same.",
+				"cs": "V rozpočtu projektu lze nastavit přirážku v procentech. Zvyšuje částky v eurech u všech zaúčtování a počítá se do rozpočtu. Hodiny zůstávají stejné."
+			},
+			"icon": "chart-bar",
+			"where": {
+				"de": "Verwaltung › Projekte",
+				"en": "Management › Projects",
+				"cs": "Správa › Projekty"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Prüfstufen für Arbeitszeit-Regeln",
+				"en": "Check levels for working time rules",
+				"cs": "Úrovně kontroly pravidel pracovní doby"
+			},
+			"text": {
+				"de": "Die Prüfung von Mindestpause und Höchstarbeitszeit lässt sich ausschalten, auf Warnung (Standard) stellen oder als Sperre einrichten. Ausstempeln speichert immer.",
+				"en": "Violations of the minimum break and maximum daily hours can be ignored, trigger a warning (default) or block the entry. Punching out always saves.",
+				"cs": "Porušení minimální přestávky a maximální denní pracovní doby lze ignorovat, upozornit na ně (výchozí) nebo záznam zablokovat. Odchod se uloží vždy."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Arbeitszeit-Regeln",
+				"en": "Management › Working Time Rules",
+				"cs": "Správa › Pravidla pracovní doby"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Krank im Urlaub",
+				"en": "Sick during vacation",
+				"cs": "Nemoc během dovolené"
+			},
+			"text": {
+				"de": "Eine Krankmeldung über genehmigtem Urlaub kürzt oder storniert den betroffenen Urlaubsteil (mit ärztlichem Attest).",
+				"en": "Sick leave entered over approved vacation shortens or cancels the affected part of the vacation (with a medical certificate).",
+				"cs": "Nemoc zadaná přes schválenou dovolenou zkrátí nebo zruší dotčenou část dovolené (s lékařským potvrzením)."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Abwesenheiten › Neue Abwesenheit",
+				"en": "Absences › New Absence",
+				"cs": "Nepřítomnosti › Nová nepřítomnost"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Genehmigte Abwesenheiten",
+				"en": "Approved absences",
+				"cs": "Schválené nepřítomnosti"
+			},
+			"text": {
+				"de": "Der Reiter „Genehmigt“ zeigt jetzt auch genehmigte Abwesenheiten, mit Filter nach Art und Abteilung. Admin und HR können dort stornieren.",
+				"en": "The \"Approved\" tab now also lists approved absences, filtered by type and department. Admin and HR can cancel them there.",
+				"cs": "Karta „Schváleno“ nyní zobrazuje i schválené nepřítomnosti s filtrem podle typu a oddělení. Admin a HR je tam mohou stornovat."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Genehmigungen › Genehmigt",
+				"en": "Approvals › Approved",
+				"cs": "Schválení › Schváleno"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Urlaubsstand im PDF",
+				"en": "Vacation balance in the PDF",
+				"cs": "Stav dovolené v PDF"
+			},
+			"text": {
+				"de": "Monats- und Zeitraum-PDF zeigen den Urlaubsstand zum Ende des Berichtszeitraums: Anspruch, Übertrag, genommen, genehmigt und noch nicht genommen, Resturlaub.",
+				"en": "Monthly and period PDFs show the vacation balance at the end of the report period: entitlement, carryover, taken, approved but not yet taken and remaining.",
+				"cs": "Měsíční a období PDF ukazují stav dovolené ke konci vykazovaného období: nárok, převod, čerpáno, schváleno a zatím nečerpáno a zbývá."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Zeiterfassung › PDF Monatsbericht",
+				"en": "Time Tracking › PDF monthly report",
+				"cs": "Evidence pracovní doby › PDF měsíční zpráva"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Eigene Feiertage bleiben",
+				"en": "Your holiday changes are kept",
+				"cs": "Vlastní úpravy svátků zůstanou"
+			},
+			"text": {
+				"de": "Beim Neu-Erzeugen der Feiertage lassen sich geänderte oder gelöschte Feiertage behalten oder auf den automatischen Stand zurücksetzen.",
+				"en": "When regenerating holidays, edited or deleted holidays can be kept or reset to the automatic state.",
+				"cs": "Při novém vygenerování svátků lze upravené nebo smazané svátky ponechat, nebo je vrátit do automatického stavu."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Feiertage",
+				"en": "Management › Public Holidays",
+				"cs": "Správa › Státní svátky"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Mariä Himmelfahrt in Bayern",
+				"en": "Assumption Day in Bavaria",
+				"cs": "Nanebevzetí Panny Marie v Bavorsku"
+			},
+			"text": {
+				"de": "Ein Schalter legt fest, ob der 15. August bei euch als Feiertag gilt. Vergangene Jahre bleiben unverändert.",
+				"en": "A switch sets whether 15 August is a holiday for you. Past years stay unchanged.",
+				"cs": "Přepínač určuje, zda je u vás 15. srpen svátkem. Minulé roky zůstávají beze změny."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Sondertage",
+				"en": "Management › Special Days",
+				"cs": "Správa › Speciální dny"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Teilurlaub bei Ein- und Austritt",
+				"en": "Partial vacation on entry and exit",
+				"cs": "Poměrná dovolená při nástupu a odchodu"
+			},
+			"text": {
+				"de": "Der Urlaubsanspruch im Ein- und Austrittsjahr folgt jetzt dem Bundesurlaubsgesetz, mit einstellbarer Rundung. Bestehende Jahre bleiben unverändert.",
+				"en": "Vacation entitlement in the entry and exit year now follows the German Federal Leave Act, with configurable rounding. Existing years stay unchanged.",
+				"cs": "Nárok na dovolenou v roce nástupu a odchodu se nyní řídí německým spolkovým zákonem o dovolené s nastavitelným zaokrouhlením. Stávající roky zůstávají beze změny."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Firmendaten",
+				"en": "Management › Company Data",
+				"cs": "Správa › Firemní údaje"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.28.1": [
 		{
 			"title": {
