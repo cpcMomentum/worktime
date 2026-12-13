@@ -16,10 +16,10 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\ProjectMapper;
 use OCA\WorkTime\Db\TimeEntry;
+use OCA\WorkTime\Pdf\ReportPdf;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException as FilesNotFoundException;
 use OCP\IL10N;
-use TCPDF;
 
 class PdfService {
 
@@ -77,7 +77,7 @@ class PdfService {
         $endDate = (clone $startDate)->modify('last day of this month');
         $periodLabel = $this->fmt->monthYear($year, $month);
 
-        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Monat:'));
+        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Monat:'), false);
     }
 
     /**
@@ -97,7 +97,7 @@ class PdfService {
     ): string {
         $this->useLanguage($l);
         $periodLabel = $this->fmt->date($startDate) . ' – ' . $this->fmt->date($endDate);
-        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Zeitraum:'));
+        return $this->renderReport($employee, $periodLabel, $startDate, $endDate, $timeEntries, $absences, $holidays, $statistics, $approvalInfo, $this->l->t('Arbeitstage im Zeitraum:'), true);
     }
 
     /**
@@ -113,7 +113,8 @@ class PdfService {
         array $holidays,
         array $statistics,
         ?array $approvalInfo,
-        string $workingDaysLabel
+        string $workingDaysLabel,
+        bool $isRange
     ): string {
         $pdf = $this->createPdf();
 
@@ -124,12 +125,21 @@ class PdfService {
         $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? [], $statistics['workingDayValues'] ?? null);
 
         // Absences section
-        if (!empty($absences)) {
-            $this->addAbsencesSection($pdf, $absences);
+        $approved = array_values(array_filter($absences, static fn (Absence $a): bool => $a->getStatus() === Absence::STATUS_APPROVED));
+        $pending = array_values(array_filter($absences, static fn (Absence $a): bool => $a->getStatus() === Absence::STATUS_PENDING));
+        if ($approved !== []) {
+            $this->addAbsencesSection($pdf, $approved, $this->l->t('Abwesenheiten'), $startDate, $endDate, $statistics['absenceDaysById'] ?? null, $isRange);
+        }
+        if ($pending !== []) {
+            $this->addAbsencesSection($pdf, $pending, $this->l->t('Offene Anträge, zählen noch nicht'), $startDate, $endDate, null, $isRange);
         }
 
         // Summary
         $this->addSummary($pdf, $employee, $statistics, $workingDaysLabel);
+
+        if (isset($statistics['vacationBalance']['year'])) {
+            $this->addVacationBalance($pdf, $statistics['vacationBalance']);
+        }
 
         // Signature section
         $this->addSignatureSection($pdf);
@@ -153,7 +163,7 @@ class PdfService {
      */
     public function generateProjectEvaluation(string $label, array $entries, array $totals, array $filter = [], ?IL10N $l = null, int $absenceMinutes = 0): string {
         $this->useLanguage($l);
-        $pdf = new TCPDF('L', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf = new ReportPdf('L', 'mm', 'A4', true, 'UTF-8', false);
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Projektauswertung');
         $pdf->SetCreator('WorkTime Nextcloud App');
         $pdf->SetAuthor($companyName);
@@ -243,7 +253,7 @@ class PdfService {
      */
     public function generateProjectAggregate(string $label, array $rows, int $totalMinutes, array $filter = [], ?IL10N $l = null, bool $withAbsence = false): string {
         $this->useLanguage($l);
-        $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf = new ReportPdf('P', 'mm', 'A4', true, 'UTF-8', false);
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Projektauswertung');
         $pdf->SetCreator('WorkTime Nextcloud App');
         $pdf->SetAuthor($companyName);
@@ -321,7 +331,7 @@ class PdfService {
      *
      * @param array{projects?: string, employees?: string} $filter
      */
-    private function addFilterContext(TCPDF $pdf, array $filter): void {
+    private function addFilterContext(ReportPdf $pdf, array $filter): void {
         if (empty($filter)) {
             return;
         }
@@ -335,6 +345,7 @@ class PdfService {
     private function truncate(string $text, float $widthMm): string {
         // Rough character budget for the small font at the given column width.
         $max = (int)max(4, $widthMm / 1.7);
+        $text = preg_replace('/\s*[\r\n]+\s*/u', ' ', $text) ?? $text;
         if (mb_strlen($text) <= $max) {
             return $text;
         }
@@ -342,10 +353,10 @@ class PdfService {
     }
 
     /**
-     * Create and configure TCPDF instance
+     * Create and configure the PDF instance
      */
-    private function createPdf(): TCPDF {
-        $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
+    private function createPdf(): ReportPdf {
+        $pdf = new ReportPdf('P', 'mm', 'A4', true, 'UTF-8', false);
 
         // Set document information
         $companyName = $this->settingsService->getCompanyName() ?: $this->l->t('Arbeitszeitnachweis');
@@ -377,7 +388,7 @@ class PdfService {
     /**
      * Add header with company name and employee info
      */
-    private function addHeader(TCPDF $pdf, Employee $employee, string $periodLabel, DateTime $periodStart): void {
+    private function addHeader(ReportPdf $pdf, Employee $employee, string $periodLabel, DateTime $periodStart): void {
         $companyName = $this->settingsService->getCompanyName();
 
         // Company name
@@ -423,7 +434,7 @@ class PdfService {
     /**
      * Add time entries table
      */
-    private function addTimeEntriesTable(TCPDF $pdf, array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $dayCredits = [], ?array $workingDayValues = null): void {
+    private function addTimeEntriesTable(ReportPdf $pdf, array $timeEntries, array $absences, array $holidays, DateTime $startDate, DateTime $endDate, array $dayCredits = [], ?array $workingDayValues = null): void {
         // Project id -> name lookup (including inactive projects for historical entries).
         $projectNames = [];
         foreach ($this->projectMapper->findAll() as $project) {
@@ -635,7 +646,7 @@ class PdfService {
      * remaining space on the current page. Keeps a section (heading + content)
      * from being orphaned across a page break (#318).
      */
-    private function ensureSpace(TCPDF $pdf, float $neededMm): void {
+    private function ensureSpace(ReportPdf $pdf, float $neededMm): void {
         if ($pdf->GetY() + $neededMm > $pdf->getPageHeight() - $pdf->getBreakMargin()) {
             $pdf->AddPage();
         }
@@ -644,12 +655,12 @@ class PdfService {
     /**
      * Add absences section
      */
-    private function addAbsencesSection(TCPDF $pdf, array $absences): void {
+    private function addAbsencesSection(ReportPdf $pdf, array $absences, string $heading, DateTime $startDate, DateTime $endDate, ?array $daysInPeriod, bool $isRange): void {
         // Keep heading + table header + at least the first rows together.
         $this->ensureSpace($pdf, 14 + min(count($absences), 3) * 6 + 5);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
-        $pdf->Cell(0, 8, $this->l->t('Abwesenheiten'), 0, 1);
+        $pdf->Cell(0, 8, $heading, 0, 1);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
         $pdf->SetFillColor(230, 230, 230);
@@ -664,6 +675,25 @@ class PdfService {
         foreach ($absences as $absence) {
             $period = $this->fmt->dayMonth($absence->getStartDate()) . ' - ' . $this->fmt->dayMonth($absence->getEndDate());
             $days = $this->fmt->number((float)$absence->getDays(), 1);
+            $note = $absence->getNote() ?? '';
+
+            $inPeriod = $daysInPeriod !== null && $absence->getId() !== null ? ($daysInPeriod[$absence->getId()] ?? 0.0) : null;
+            if ($inPeriod !== null) {
+                $days = $this->fmt->number((float)$inPeriod, 1);
+                $beyond = $absence->getStartDate() < $startDate || $absence->getEndDate() > $endDate;
+                if ($beyond) {
+                    $total = $this->formatDayCount((float)$absence->getDays());
+                    $count = $this->formatDayCount((float)$inPeriod);
+                    $totalText = (float)$absence->getDays() === 1.0
+                        ? $this->l->t('Gesamt: %s Tag', [$total])
+                        : $this->l->t('Gesamt: %s Tage', [$total]);
+                    $partText = (float)$inPeriod === 1.0
+                        ? ($isRange ? $this->l->t('davon im Zeitraum: %s Tag', [$count]) : $this->l->t('davon im Monat: %s Tag', [$count]))
+                        : ($isRange ? $this->l->t('davon im Zeitraum: %s Tage', [$count]) : $this->l->t('davon im Monat: %s Tage', [$count]));
+                    $subtotal = $totalText . ', ' . $partText;
+                    $note = $note === '' ? $subtotal : $subtotal . "\n" . $note;
+                }
+            }
 
             $statusTranslation = [
                 Absence::STATUS_PENDING => $this->l->t('Ausstehend'),
@@ -673,7 +703,7 @@ class PdfService {
             ];
             $status = $statusTranslation[$absence->getStatus()] ?? $absence->getStatus();
 
-            $this->renderAbsenceRow($pdf, $period, $days, Absence::typeLabel($this->l, (string)$absence->getType()), $status, $absence->getNote() ?? '');
+            $this->renderAbsenceRow($pdf, $period, $days, Absence::typeLabel($this->l, (string)$absence->getType()), $status, $note);
         }
 
         $pdf->Ln(5);
@@ -682,7 +712,7 @@ class PdfService {
     /**
      * Width of the note column = page width minus margins and the sum of the fixed columns.
      */
-    private function getNoteCellWidth(TCPDF $pdf, float $fixedColumnsWidth): float {
+    private function getNoteCellWidth(ReportPdf $pdf, float $fixedColumnsWidth): float {
         $margins = $pdf->getMargins();
         return $pdf->getPageWidth() - $margins['left'] - $margins['right'] - $fixedColumnsWidth;
     }
@@ -690,18 +720,27 @@ class PdfService {
     /**
      * Calculate the row height needed so a wrapping note fits, with $minHeight as the floor.
      */
-    private function calculateRowHeight(TCPDF $pdf, string $note, float $noteWidth, float $minHeight = 6.0): float {
+    private function calculateRowHeight(ReportPdf $pdf, string $note, float $noteWidth, float $minHeight = 6.0): float {
         if ($note === '') {
             return $minHeight;
         }
         return max($minHeight, $pdf->getStringHeight($noteWidth, $note));
     }
 
+    // MultiCell() draws no frame or fill without text, so empty notes use Cell().
+    private function renderNoteCell(ReportPdf $pdf, float $width, float $height, string $note, bool $fill): void {
+        if ($note === '') {
+            $pdf->Cell($width, $height, '', 1, 1, 'L', $fill, '', 0, false, 'T', 'M');
+            return;
+        }
+        $pdf->MultiCell($width, $height, $note, 1, 'L', $fill, 1, '', '', true, 0, false, true, 0, 'M');
+    }
+
     /**
      * Render one row of the time entries table; the note column wraps and dictates row height.
      */
     private function renderTimeEntryRow(
-        TCPDF $pdf,
+        ReportPdf $pdf,
         string $date,
         string $day,
         string $start,
@@ -722,14 +761,14 @@ class PdfService {
         $pdf->Cell(17, $rowHeight, $break, 1, 0, 'C', $fill, '', 0, false, 'T', 'M');
         $pdf->Cell(20, $rowHeight, $work, 1, 0, 'C', $fill, '', 0, false, 'T', 'M');
         $pdf->Cell(28, $rowHeight, $this->truncate($project, 28), 1, 0, 'L', $fill, '', 0, false, 'T', 'M');
-        $pdf->MultiCell($noteWidth, $rowHeight, $note, 1, 'L', $fill, 1, '', '', true, 0, false, true, 0, 'M');
+        $this->renderNoteCell($pdf, $noteWidth, $rowHeight, $note, $fill);
     }
 
     /**
      * Render one row of the absences table; the note column wraps and dictates row height.
      */
     private function renderAbsenceRow(
-        TCPDF $pdf,
+        ReportPdf $pdf,
         string $period,
         string $days,
         string $type,
@@ -744,13 +783,13 @@ class PdfService {
         $pdf->Cell(20, $rowHeight, $days, 1, 0, 'C', $fill, '', 0, false, 'T', 'M');
         $pdf->Cell(30, $rowHeight, $type, 1, 0, 'L', $fill, '', 0, false, 'T', 'M');
         $pdf->Cell(25, $rowHeight, $status, 1, 0, 'C', $fill, '', 0, false, 'T', 'M');
-        $pdf->MultiCell($noteWidth, $rowHeight, $note, 1, 'L', $fill, 1, '', '', true, 0, false, true, 0, 'M');
+        $this->renderNoteCell($pdf, $noteWidth, $rowHeight, $note, $fill);
     }
 
     /**
      * Add summary section
      */
-    private function addSummary(TCPDF $pdf, Employee $employee, array $statistics, string $workingDaysLabel): void {
+    private function addSummary(ReportPdf $pdf, Employee $employee, array $statistics, string $workingDaysLabel): void {
         // Keep the whole summary block on one page.
         $this->ensureSpace($pdf, 54);
 
@@ -824,9 +863,50 @@ class PdfService {
     }
 
     /**
+     * Vacation balance as of the period end, so the archived timesheet also shows the administration what is left.
+     *
+     * @param array{year: int, cutoff: string, entitlement: float, usedBeforeEntry?: float, carryover: float, taken: float, planned: float, remaining: float, specialTaken: float} $balance
+     */
+    private function addVacationBalance(ReportPdf $pdf, array $balance): void {
+        $this->ensureSpace($pdf, 40);
+
+        $year = (int)$balance['year'];
+        $cutoff = new DateTime($balance['cutoff']);
+
+        $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
+        $pdf->Cell(0, 8, $this->l->t('Urlaub %1$s (Stand %2$s)', [$year, $this->fmt->date($cutoff)]), 0, 1);
+        $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
+
+        $rows = [
+            [$this->l->t('Anspruch %s:', [$year]), $balance['entitlement'], $this->l->t('Übertrag aus %s:', [$year - 1]), $balance['carryover']],
+        ];
+        if ((float)($balance['usedBeforeEntry'] ?? 0) > 0) {
+            $rows[] = [$this->l->t('Vor Eintritt verbraucht:'), $balance['usedBeforeEntry']];
+        }
+        $rows[] = [$this->l->t('Genommen bis %s:', [$this->fmt->dayMonth($cutoff)]), $balance['taken'], $this->l->t('Genehmigt, noch nicht genommen:'), $balance['planned']];
+        $last = [$this->l->t('Resturlaub:'), $balance['remaining']];
+        if ((float)$balance['specialTaken'] > 0) {
+            $last[] = $this->l->t('Sonderurlaub genommen:');
+            $last[] = $balance['specialTaken'];
+        }
+        $rows[] = $last;
+
+        foreach ($rows as $row) {
+            $pdf->Cell(50, 6, $row[0], 0, 0);
+            $pdf->Cell(30, 6, $this->formatDayCount((float)$row[1]), 0, isset($row[2]) ? 0 : 1);
+            if (isset($row[2])) {
+                $pdf->Cell(65, 6, $row[2], 0, 0);
+                $pdf->Cell(0, 6, $this->formatDayCount((float)$row[3]), 0, 1);
+            }
+        }
+
+        $pdf->Ln(3);
+    }
+
+    /**
      * Add signature section
      */
-    private function addSignatureSection(TCPDF $pdf): void {
+    private function addSignatureSection(ReportPdf $pdf): void {
         // Keep the confirmation text + signature lines together on one page.
         $this->ensureSpace($pdf, 50);
 
@@ -885,7 +965,7 @@ class PdfService {
     /**
      * Add approval info section to PDF (two columns: submitted / approved)
      */
-    private function addApprovalInfoSection(TCPDF $pdf, array $approvalInfo): void {
+    private function addApprovalInfoSection(ReportPdf $pdf, array $approvalInfo): void {
         // Keep the approval info block together on one page.
         $this->ensureSpace($pdf, 45);
 

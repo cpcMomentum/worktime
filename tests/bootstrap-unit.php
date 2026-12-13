@@ -41,3 +41,4 @@ spl_autoload_register(static function (string $class): void {
 });
 
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../lib/Pdf/autoload.php';

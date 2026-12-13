@@ -18,7 +18,6 @@ use OCP\AppFramework\Db\Entity;
  * @method int getEmployeeId()
  * @method void setEmployeeId(int $employeeId)
  * @method int getHourlyRateCents()
- * @method void setHourlyRateCents(int $hourlyRateCents)
  * @method DateTime getValidFrom()
  * @method void setValidFrom(DateTime $validFrom)
  */
@@ -35,5 +34,11 @@ class ProjectRate extends Entity {
         $this->addType('employeeId', 'integer');
         $this->addType('hourlyRateCents', 'integer');
         $this->addType('validFrom', 'date');
+    }
+
+    // the base setter skips unchanged values, so a rate of 0 would be left out of the INSERT
+    public function setHourlyRateCents(int $hourlyRateCents): void {
+        $this->hourlyRateCents = $hourlyRateCents;
+        $this->markFieldUpdated('hourlyRateCents');
     }
 }

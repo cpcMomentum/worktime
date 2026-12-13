@@ -65,6 +65,7 @@ return [
         ['name' => 'absence#overview', 'url' => '/api/absences/overview', 'verb' => 'GET'],
         ['name' => 'absence#types', 'url' => '/api/absences/types', 'verb' => 'GET'],
         ['name' => 'absence#pending', 'url' => '/api/absences/pending', 'verb' => 'GET'],
+        ['name' => 'absence#approved', 'url' => '/api/absences/approved', 'verb' => 'GET'],
         ['name' => 'absence#informational', 'url' => '/api/absences/informational', 'verb' => 'GET'],
         ['name' => 'absence#vacationStats', 'url' => '/api/absences/vacation-stats', 'verb' => 'GET'],
         ['name' => 'absence#previewDays', 'url' => '/api/absences/preview-days', 'verb' => 'GET'],

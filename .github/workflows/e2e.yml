@@ -1,0 +1,23 @@
+name: e2e
+
+# Role test: every view as Admin, HR, supervisor and employee against a fresh Nextcloud.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: cpcMomentum/nc-app-tooling/.github/workflows/e2e.yml@v1.28.0
+    with:
+      url-env: WT_E2E_URL
+      occ-env: WT_OCC

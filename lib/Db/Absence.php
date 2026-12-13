@@ -63,6 +63,15 @@ class Absence extends Entity implements JsonSerializable {
     /** Type shown instead of the real one when the viewer may not see absence details. */
     public const TYPE_MASKED = 'absent';
 
+    /** Types that go through an approval; sick leave is only reported and closures are set centrally. */
+    public const APPROVAL_TYPES = [
+        self::TYPE_VACATION,
+        self::TYPE_SPECIAL,
+        self::TYPE_TRAINING,
+        self::TYPE_UNPAID,
+        self::TYPE_COMPENSATORY,
+    ];
+
     public const STATUS_PENDING = 'pending';
     public const STATUS_APPROVED = 'approved';
     public const STATUS_REJECTED = 'rejected';

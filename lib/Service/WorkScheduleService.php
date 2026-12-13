@@ -13,6 +13,7 @@ use DateTime;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Db\WorkSchedule;
 use OCA\WorkTime\Db\WorkScheduleMapper;
@@ -333,10 +334,7 @@ class WorkScheduleService {
         $segments = $this->buildSegments($employeeId, $start, $end);
 
         // Build holiday lookup
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
+        $holidayScopes = self::holidayScopes($holidays);
 
         $totalMinutes = 0;
 
@@ -353,8 +351,8 @@ class WorkScheduleService {
                 $hours = $schedule->getHoursForDayOfWeek($dow);
 
                 if ($hours > 0) {
-                    if (isset($holidayMap[$dateStr])) {
-                        $holidayScope = $holidayMap[$dateStr]->getScopeValue();
+                    if (isset($holidayScopes[$dateStr])) {
+                        $holidayScope = $holidayScopes[$dateStr];
                         // scope=1.0 = full holiday → 0 hours; scope=0.5 = half holiday → 50% hours
                         $totalMinutes += (int)round($hours * (1.0 - $holidayScope) * 60);
                     } else {
@@ -387,10 +385,7 @@ class WorkScheduleService {
     public function getWorkingDayValues(int $employeeId, DateTime $start, DateTime $end, array $holidays): array {
         $segments = $this->buildSegments($employeeId, $start, $end);
 
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
+        $holidayScopes = self::holidayScopes($holidays);
 
         $values = [];
 
@@ -406,8 +401,8 @@ class WorkScheduleService {
                 $dateStr = $current->format('Y-m-d');
 
                 if ($schedule->isWorkingDay($dow)) {
-                    $value = isset($holidayMap[$dateStr])
-                        ? 1.0 - $holidayMap[$dateStr]->getScopeValue()
+                    $value = isset($holidayScopes[$dateStr])
+                        ? 1.0 - $holidayScopes[$dateStr]
                         : 1.0;
                     if ($value > 0) {
                         $values[$dateStr] = $value;
@@ -423,11 +418,8 @@ class WorkScheduleService {
 
     /** Holidays that lower the target: scheduled working days only, half holidays count 0.5. */
     public function countHolidayDays(int $employeeId, DateTime $start, DateTime $end, array $holidays): float {
-        $holidayMap = [];
-        foreach ($holidays as $holiday) {
-            $holidayMap[$holiday->getDate()->format('Y-m-d')] = $holiday;
-        }
-        if ($holidayMap === []) {
+        $holidayScopes = self::holidayScopes($holidays);
+        if ($holidayScopes === []) {
             return 0.0;
         }
 
@@ -438,14 +430,39 @@ class WorkScheduleService {
             $current = clone $segment['start'];
             while ($current <= $segment['end']) {
                 $dateStr = $current->format('Y-m-d');
-                if (isset($holidayMap[$dateStr]) && $schedule->isWorkingDay((int)$current->format('N'))) {
-                    $holidayDays += $holidayMap[$dateStr]->getScopeValue();
+                if (isset($holidayScopes[$dateStr]) && $schedule->isWorkingDay((int)$current->format('N'))) {
+                    $holidayDays += $holidayScopes[$dateStr];
                 }
                 $current->modify('+1 day');
             }
         }
 
         return $holidayDays;
+    }
+
+    /**
+     * Holiday scope per date (Y-m-d); the largest scope wins when two holidays share a date.
+     *
+     * @param Holiday[] $holidays
+     * @return array<string, float>
+     */
+    public static function holidayScopes(array $holidays): array {
+        $scopes = [];
+        foreach ($holidays as $holiday) {
+            $key = $holiday->getDate()->format('Y-m-d');
+            $scopes[$key] = max($scopes[$key] ?? 0.0, $holiday->getScopeValue());
+        }
+        return $scopes;
+    }
+
+    /**
+     * Scheduled day minutes reduced by the holiday on that date.
+     *
+     * @param Holiday[] $holidays
+     */
+    public static function applyHolidays(int $scheduledMinutes, DateTime $date, array $holidays): int {
+        $scope = self::holidayScopes($holidays)[$date->format('Y-m-d')] ?? 0.0;
+        return (int)round($scheduledMinutes * (1.0 - $scope));
     }
 
     /**
@@ -471,12 +488,68 @@ class WorkScheduleService {
         return $this->getDailyMinutesForDate($employeeId, $this->today());
     }
 
+    /** Vacation entitlement for a calendar year, rounded per the company setting. */
+    public function getVacationDaysForYear(int $employeeId, int $year, ?Employee $employee = null): float {
+        $rules = $this->rules($employeeId, $year, $employee);
+        $exact = $this->getVacationEntitlementForYear($employeeId, $year);
+        return $rules['legacy'] ? (float)(int)round($exact) : $this->roundVacationDays($exact, $rules['mode']);
+    }
+
+    /** True when the year keeps the pre-protection calculation (whole-day round, no exit proration, no month floor). */
+    public function usesLegacyVacationRules(int $employeeId, int $year, ?Employee $employee = null): bool {
+        return $this->rules($employeeId, $year, $employee)['legacy'];
+    }
+
     /**
-     * Whole-day vacation entitlement for a calendar year (rounded per
-     * getVacationEntitlementForYear + § 5 Abs. 2 BUrlG).
+     * @return array{employee: ?Employee, legacy: bool, burlg: bool, mode: string}
      */
-    public function getVacationDaysForYear(int $employeeId, int $year): int {
-        return (int)round($this->getVacationEntitlementForYear($employeeId, $year));
+    private function rules(int $employeeId, int $year, ?Employee $employee): array {
+        if ($employee !== null && $employee->getId() !== $employeeId) {
+            throw new \InvalidArgumentException('Employee does not match the given employee id');
+        }
+        if ($employee === null) {
+            try {
+                $employee = $this->employeeMapper->find($employeeId);
+            } catch (DoesNotExistException) {
+                $employee = null;
+            }
+        }
+
+        $settings = $this->vacationSettings();
+        $exit = $employee?->getExitDate();
+        $legacy = $year < $settings['from']
+            || ($employee !== null && $employee->getVacationExitLegacy() === true && $exit !== null && (int)$exit->format('Y') === $year);
+
+        return ['employee' => $employee, 'legacy' => $legacy, 'burlg' => $settings['burlg'], 'mode' => $settings['mode']];
+    }
+
+    /** @return array{from: int, burlg: bool, mode: string} */
+    private function vacationSettings(): array {
+        $burlg = $this->companySettingsService->get(CompanySetting::KEY_VACATION_BURLG)
+            ?? CompanySetting::DEFAULTS[CompanySetting::KEY_VACATION_BURLG];
+        $mode = $this->companySettingsService->get(CompanySetting::KEY_VACATION_ROUNDING)
+            ?? CompanySetting::DEFAULTS[CompanySetting::KEY_VACATION_ROUNDING];
+
+        return [
+            'from' => (int)($this->companySettingsService->get(CompanySetting::KEY_VACATION_RULES_FROM_YEAR) ?? 0),
+            'burlg' => $burlg === '1' || $burlg === 'true',
+            'mode' => in_array($mode, ['up', 'half', 'none'], true) ? $mode : 'up',
+        ];
+    }
+
+    /** Pre-rounding to 4 decimals keeps float noise like 25.0000001 from becoming 26. */
+    public function roundVacationDays(float $days, ?string $mode = null): float {
+        $mode ??= $this->vacationSettings()['mode'];
+        $days = round($days, 4);
+        return match ($mode) {
+            'half' => (float)floor($days + 0.5),
+            'none' => round($days, 2),
+            default => (float)ceil($days),
+        };
+    }
+
+    public function isTeilurlaubByBurlg(): bool {
+        return $this->vacationSettings()['burlg'];
     }
 
     /**
@@ -521,45 +594,124 @@ class WorkScheduleService {
         return $total;
     }
 
-    /**
-     * Whole-day Teilurlaub for a genuine new hire's entry year (#590, § 5).
-     */
-    public function getVacationDaysForEntryYear(int $employeeId, int $year): int {
-        return (int)round($this->getProratedEntitlementForEntryYear($employeeId, $year));
+    /** Entry year of a genuine new hire: full entitlement when the waiting period completes in-year, else working-day method with a per-month floor. */
+    public function getVacationDaysForEntryYear(int $employeeId, int $year, ?Employee $employee = null): float {
+        $rules = $this->rules($employeeId, $year, $employee);
+        $entry = $this->entryDateInYear($rules['employee'], $year);
+        if ($rules['legacy']) {
+            if ($entry !== null && $entry->format('m-d') <= '07-01') {
+                return (float)(int)round($this->getVacationEntitlementForYear($employeeId, $year));
+            }
+            return (float)(int)round($this->getProratedEntitlement($employeeId, $year, $entry, null));
+        }
+
+        if ($entry !== null && $rules['burlg'] && $entry->format('m-d') <= '07-01') {
+            return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year), $rules['mode']);
+        }
+
+        $exact = $this->getProratedEntitlement($employeeId, $year, $entry, null);
+        if ($entry !== null && $rules['burlg']) {
+            $months = $this->fullMonthsBetween($entry, new DateTime("$year-12-31"));
+            $exact = max($exact, $this->entitlementForFullMonths($employeeId, $year, $entry, $months));
+        }
+        return $this->roundVacationDays($exact, $rules['mode']);
     }
 
-    /**
-     * Exact (unrounded) Teilurlaub for the entry year: like
-     * getVacationEntitlementForYear, but the accrual window starts at the
-     * employee's entry date (§ 5 - a mid-year new hire only accrues leave for the
-     * months actually employed). The denominator stays the full year, so each
-     * profile is weighted by employed-working-days / full-year-working-days, and
-     * a pensum change within the entry year (#571) composes correctly.
-     *
-     * Only the START (entry) is clipped here, not the exit - the exit year
-     * (§ 5c) is handled separately (#591). Used only when the employee is NOT
-     * flagged as a takeover (vacation_transferred); see
-     * AbsenceService::effectiveVacationDays.
-     */
-    private function getProratedEntitlementForEntryYear(int $employeeId, int $year): float {
+    /** Exit year: 1/12 per full month, or the full entitlement after the waiting period from 01.07.; null when not the exit year. */
+    public function getVacationDaysForExitYear(int $employeeId, int $year, ?Employee $employee = null): ?float {
+        $rules = $this->rules($employeeId, $year, $employee);
+        $employee = $rules['employee'];
+        if ($rules['legacy'] || $employee === null) {
+            return null;
+        }
+        $exit = $employee->getExitDate();
+        if ($exit === null || (int)$exit->format('Y') !== $year) {
+            return null;
+        }
+        $exit = (clone $exit)->setTime(0, 0, 0);
+        $yearStart = new DateTime("$year-01-01");
+        $genuineEntry = $employee->getVacationTransferred() ? null : $this->entryDateInYear($employee, $year);
+
+        if (!$rules['burlg']) {
+            return $this->roundVacationDays($this->getProratedEntitlement($employeeId, $year, $genuineEntry, $exit), $rules['mode']);
+        }
+
+        $entry = $employee->getEntryDate();
+        $waitingFulfilled = $employee->getVacationTransferred()
+            || $entry === null
+            || $this->fullMonthsBetween((clone $entry)->setTime(0, 0, 0), $exit) >= 6;
+        if ($waitingFulfilled && $exit->format('m-d') >= '07-01') {
+            return $this->roundVacationDays($this->getVacationEntitlementForYear($employeeId, $year), $rules['mode']);
+        }
+
+        $accrualStart = $genuineEntry !== null && $genuineEntry > $yearStart ? $genuineEntry : $yearStart;
+        $months = $this->fullMonthsBetween($accrualStart, $exit);
+        return $this->roundVacationDays($this->entitlementForFullMonths($employeeId, $year, $accrualStart, $months), $rules['mode']);
+    }
+
+    /** Each of the $months months from $start counts 1/12 of the entitlement valid on its first day. */
+    private function entitlementForFullMonths(int $employeeId, int $year, DateTime $start, int $months): float {
         $yearStart = new DateTime("$year-01-01");
         $yearEnd = new DateTime("$year-12-31");
-
-        $windowStart = clone $yearStart;
-        try {
-            $entry = $this->employeeMapper->find($employeeId)->getEntryDate();
-            if ($entry !== null) {
-                $entry = (clone $entry)->setTime(0, 0, 0);
-                if ($entry > $windowStart) {
-                    $windowStart = $entry;
-                }
-            }
-        } catch (DoesNotExistException) {
-            // No employee record: fall back to the full year (no clipping).
+        $segments = $this->buildSegments($employeeId, $yearStart, $yearEnd);
+        foreach ($segments as $i => $segment) {
+            $segments[$i]['hasWorkingDays'] = $this->countScheduledWorkingDays($segment['schedule'], $yearStart, $yearEnd) > 0;
         }
 
         $total = 0.0;
-        foreach ($this->buildSegments($employeeId, $windowStart, $yearEnd) as $segment) {
+        for ($k = 0; $k < $months; $k++) {
+            $monthStart = $this->monthPeriodEnd($start, $k)->modify('+1 day');
+            foreach ($segments as $segment) {
+                if ($segment['start'] <= $monthStart && $monthStart <= $segment['end']) {
+                    if ($segment['hasWorkingDays']) {
+                        $total += $segment['schedule']->getVacationDays() / 12;
+                    }
+                    break;
+                }
+            }
+        }
+        return $total;
+    }
+
+    /** Completed months in [start, end] per § 188 BGB (15.08. to 14.09. is one month). */
+    private function fullMonthsBetween(DateTime $start, DateTime $end): int {
+        $months = 0;
+        while ($this->monthPeriodEnd($start, $months + 1) <= $end) {
+            $months++;
+        }
+        return $months;
+    }
+
+    /** Last day of the $m-th month period counted from $start (a missing day ends on the month's last day). */
+    private function monthPeriodEnd(DateTime $start, int $m): DateTime {
+        $startDay = (int)$start->format('j');
+        $idx = (int)$start->format('Y') * 12 + (int)$start->format('n') - 1 + $m;
+        $y = intdiv($idx, 12);
+        $mo = $idx % 12 + 1;
+        if ($startDay === 1) {
+            return (new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->modify('-1 day');
+        }
+        $last = (int)(new DateTime(sprintf('%04d-%02d-01', $y, $mo)))->format('t');
+        return new DateTime(sprintf('%04d-%02d-%02d', $y, $mo, min($startDay - 1, $last)));
+    }
+
+    private function entryDateInYear(?Employee $employee, int $year): ?DateTime {
+        $entry = $employee?->getEntryDate();
+        if ($entry === null || (int)$entry->format('Y') !== $year) {
+            return null;
+        }
+        return (clone $entry)->setTime(0, 0, 0);
+    }
+
+    /** Exact entitlement for the window [entry or 01.01., exit or 31.12.], weighted like getVacationEntitlementForYear. */
+    private function getProratedEntitlement(int $employeeId, int $year, ?DateTime $entry, ?DateTime $exit): float {
+        $yearStart = new DateTime("$year-01-01");
+        $yearEnd = new DateTime("$year-12-31");
+        $windowStart = $entry !== null && $entry > $yearStart ? clone $entry : clone $yearStart;
+        $windowEnd = $exit !== null && $exit < $yearEnd ? clone $exit : clone $yearEnd;
+
+        $total = 0.0;
+        foreach ($this->buildSegments($employeeId, $windowStart, $windowEnd) as $segment) {
             /** @var WorkSchedule $schedule */
             $schedule = $segment['schedule'];
             $workingDaysFullYear = $this->countScheduledWorkingDays($schedule, $yearStart, $yearEnd);

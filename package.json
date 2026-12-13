@@ -8,9 +8,11 @@
         "build": "vite build && rm -rf js css && mkdir -p js css && cp -r dist/js/* js/ && cp -r dist/css/* css/",
         "test": "vitest run",
         "test:watch": "vitest",
+        "test:e2e": "playwright test",
         "typecheck": "tsc --noEmit",
-        "lint": "eslint src tests/frontend",
-        "lint:fix": "eslint src tests/frontend --fix",
+        "vendor:build": "nc-vendor-build",
+        "lint": "eslint src tests/frontend tests/e2e playwright.config.ts",
+        "lint:fix": "eslint src tests/frontend tests/e2e playwright.config.ts --fix",
         "l10n:check": "nc-l10n-check",
         "l10n:fix": "nc-l10n-check --fix",
         "whatsnew:check": "nc-whatsnew-check",
@@ -44,15 +46,19 @@
     },
     "devDependencies": {
         "@nextcloud/eslint-config": "^9.0.1",
+        "@playwright/test": "1.62.1",
         "@vitejs/plugin-vue": "^6.1.1",
         "@vue/test-utils": "^2.5.0",
         "@vue/tsconfig": "^0.9.1",
         "eslint": "^10.16.0",
         "happy-dom": "^21.0.4",
-        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.28.0",
+        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.31.0",
         "typescript": "^5.7.2",
         "vite": "^8.4.1",
         "vitest": "^4.1.12"
+    },
+    "overrides": {
+        "glob": "14.0.6"
     },
     "engines": {
         "node": "^22.14.0 || ^24.0.0 || >=26.0.0"

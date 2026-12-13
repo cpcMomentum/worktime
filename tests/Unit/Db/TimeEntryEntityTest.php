@@ -61,4 +61,11 @@ class TimeEntryEntityTest extends TestCase {
         $this->assertFalse($entry->isEmergencyApproved());
         $this->assertFalse($entry->jsonSerialize()['emergencyApproved']);
     }
+
+    public function testZeroWorkMinutesIsPartOfTheInsert(): void {
+        $entry = new TimeEntry();
+        $entry->setWorkMinutes(0);
+
+        $this->assertArrayHasKey('workMinutes', $entry->getUpdatedFields());
+    }
 }

@@ -7,6 +7,36 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-13
+
+### Added
+- **Projektlaufzeit mit Buchungssperre (#909, WerkPlus)**: Projekte bekommen ein optionales Feld „Projektlaufzeit bis“. Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen, auch nicht per Stempeluhr, und die Projektauswahl bietet es für spätere Tage nicht mehr an. Bestehende Einträge lassen sich weiter korrigieren. In der Projektliste steht die Laufzeit, ein abgelaufenes Projekt ist markiert. Ohne WerkPlus bleibt das gespeicherte Datum erhalten, sperrt aber nichts. Projekte deaktivieren bleibt wie bisher frei.
+- **Projektzuschlag (#790, WerkPlus)**: Im Budget eines Projekts lässt sich ein Zuschlag in Prozent festlegen. Er erhöht die Euro-Beträge aller Buchungen auf dem Projekt und zählt damit auch gegen das Budget und die Benachrichtigungen bei 80 % und 100 %. Die Stunden bleiben unverändert. Die Budget-Auswertung und der CSV-Export nennen den Zuschlag. Ohne WerkPlus bleibt der gespeicherte Wert erhalten, wird aber nicht eingerechnet.
+- **Arbeitszeit-Prüfstufen (#968)**: Unter Verwaltung › Arbeitszeit-Regeln lässt sich wählen, wie WorkTime Verstöße gegen Mindestpause und Höchstarbeitszeit behandelt: aus, Warnung (Standard) oder Sperre. Die Sperre gilt nur für manuell erfasste oder geänderte Einträge; eine Änderung, die den Tag nicht verschlechtert, wird gespeichert, und Ausstempeln speichert immer. Mindestpause (0 bis 120 Minuten) und Höchstarbeitszeit (1 bis 24 Stunden) prüft der Server, Werte unter dem ArbZG sind mit Hinweis erlaubt.
+- **Krank im Urlaub (#969)**: Wird eine Krankmeldung über genehmigten Urlaub gelegt, kürzt oder storniert WorkTime den betroffenen Urlaubsteil in einem Schritt (§ 9 BUrlG, mit ärztlichem Attest). Das Formular weist nur dann auf das Attest hin und sagt, dass der Urlaub beim Löschen oder Verschieben der Krankmeldung nicht von selbst zurückkommt. Das Protokoll verweist auf die auslösende Krankmeldung.
+- **Genehmigte Abwesenheiten im Reiter „Genehmigt“ (#805)**: Die Genehmigungsübersicht zeigt neben genehmigten Monaten auch genehmigte Abwesenheiten (Urlaub, Sonderurlaub, Fortbildung, unbezahlt, Zeitausgleich) des laufenden und des Vorjahres, mit Filter nach Art und Abteilung. Admin und HR können dort direkt stornieren.
+- **Urlaubsstand im Arbeitszeitnachweis (#897)**: Monats-, Zeitraum- und Archiv-PDF zeigen den Urlaubsstand des Jahres zum letzten Tag des Berichtszeitraums: Anspruch, Übertrag, genommen, genehmigt und noch nicht genommen, Resturlaub, aus derselben Rechnung wie die Urlaubsübersicht der App.
+- **Feiertage: eigene Änderungen bleiben (#967)**: Bearbeitete oder gelöschte automatische Feiertage merkt sich WorkTime. Beim Neu-Erzeugen wird gefragt, ob die eigenen Änderungen bleiben oder alles auf den automatischen Stand zurückgeht. Unter Sondertage gibt es den Schalter „Mariä Himmelfahrt (15.08.) gilt bei uns in Bayern“; vergangene Jahre bleiben unverändert.
+- **Teilurlaub bei Ein- und Austritt (#591)**: Unter Verwaltung › Firmendaten gibt es die Einstellung „Teilurlaub nach Bundesurlaubsgesetz“ (Standard an) mit Rundung (aufrunden als Standard, ab 0,5 oder keine). Sie gilt für Eintritt, Austritt und Profilwechsel, nie unter 1/12 je vollem Monat. Bestehende Jahre und Austritte bleiben geschützt; die Regeln gelten ab dem gespeicherten Startjahr. Zu viel genommener Urlaub vor dem Austritt wird nicht zurückgefordert.
+- **Tschechisch**: 120 bisher fehlende Übersetzungen ergänzt. Einzelne neue Texte dieser Version erscheinen noch auf Deutsch.
+
+### Changed
+- **Resturlaub in der Anzeige**: Die Urlaubsanzeige (Abwesenheiten, Hinweis im Antragsformular, Zeiterfassung) zeigt die noch beantragbaren Tage, also abzüglich genehmigter und offener Anträge, wie die Prüfung beim Beantragen.
+- Wartung: nc-app-tooling 1.31.0. Das Release liefert `vendor/` aus dem letzten Commit statt aus dem Arbeitsordner aus und prüft die Pakete vorher auf bekannte Sicherheitslücken. Die CI meldet, wenn `vendor/` nicht zu `composer.lock` passt.
+- Wartung: nc-app-tooling 1.30.0. `vendor/` wird mit `npm run vendor:build` (nc-vendor-build) gebaut, der Release prüft `vendor/` gegen `composer.lock`
+
+### Fixed
+- **PDF-Tabellen**: Leere Bemerkungszellen behalten ihren Rahmen. Zeilenumbrüche in einzeiligen Zellen (z. B. Tätigkeit im Projekt-Export) sprengen die Zeile nicht mehr.
+- **Ruhend gestellte Mitarbeitende (#964)**: Während der Ruhezeit gibt es weder Soll noch Gutschrift aus Abwesenheiten, auch in künftigen Monaten. Beim Ruhend-Stellen und Reaktivieren listet WorkTime die Abwesenheiten im Ruhezeitraum auf; storniert wird nichts automatisch.
+- **Jahresansicht und Jahresübertrag (#965)**: Die Jahresansicht nimmt den Überstundensaldo vom Server, Auszahlungen eingerechnet; Kennzahl, Summenzeile und Monatszeilen stimmen überein. Der Jahresübertrag zeigt Jahreswert, Endsaldo und Auszahlung getrennt und schlägt den Endsaldo vor.
+- **Stundenweise Krankmeldung (#966)**: An einem ganzen Feiertag ist sie nicht möglich, an einem halben Feiertag wird sie auf das verbleibende Soll begrenzt. Tagesanteile und Überstundengutschrift richten sich nach dem Tagessoll des Arbeitszeitprofils.
+- **Abwesenheitstabelle im Monats-PDF (#970)**: Die Spalte „Tage“ zeigt die Tage im Monat, die Bemerkung die Gesamtdauer. Offene Anträge stehen in einem eigenen Block und zählen noch nicht; abgelehnte und stornierte fehlen.
+- **Tagesprüfung**: Lücken zwischen Einträgen werden nur noch einmal abgezogen (#968).
+- **Einträge mit 0 Minuten Arbeitszeit (#972)**: Speichern scheiterte mit einem Serverfehler, ebenso ein Stundensatz von 0. Gleicher Beginn und gleiches Ende werden jetzt mit einer Meldung abgelehnt.
+
+### Security
+- **PDF-Erzeugung auf tcpdf 7**: tcpdf 7 ersetzt tcpdf 6 und schließt die gemeldete Sicherheitslücke (SSRF über Weiterleitungen beim Laden externer Ressourcen). Die PDF-Bibliothek wird zudem mit eigenem Namensraum ausgeliefert und kann daher nicht mehr mit einer anderen App kollidieren, die dieselbe Bibliothek mitbringt.
+
 ## [0.28.1] - 2026-12-07
 
 ### Fixed

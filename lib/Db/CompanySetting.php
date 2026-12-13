@@ -42,6 +42,7 @@ class CompanySetting extends Entity implements JsonSerializable {
     public const KEY_PDF_ARCHIVE_USER = 'pdf_archive_user';
     public const KEY_CHRISTMAS_EVE_HALF_DAY = 'christmas_eve_half_day';
     public const KEY_NEW_YEARS_EVE_HALF_DAY = 'new_years_eve_half_day';
+    public const KEY_BAVARIA_ASSUMPTION_DAY = 'bavaria_assumption_day';
     // Teiltages-Absenzen (#625/#626): stundenweise Krank + Notarbeit im Urlaub.
     public const KEY_HOURLY_SICK_ENABLED = 'hourly_sick_enabled';
     public const KEY_EMERGENCY_WORK_ENABLED = 'emergency_work_enabled';
@@ -51,6 +52,13 @@ class CompanySetting extends Entity implements JsonSerializable {
     public const KEY_PUNCH_ONLY = 'punch_only';
     public const KEY_MONTH_SELF_CLOSE = 'month_self_close';
     public const KEY_EXPENSE_ALLOWANCE = 'expense_allowance';
+    public const KEY_WORKING_TIME_CHECK_LEVEL = 'working_time_check_level';
+    // 'up' | 'half' | 'none' - rounding of partial-year vacation entitlements.
+    public const KEY_VACATION_ROUNDING = 'vacation_rounding';
+    // Partial-year vacation by Bundesurlaubsgesetz (§ 4, § 5); off = by working days only.
+    public const KEY_VACATION_BURLG = 'vacation_burlg';
+    // Internal, set by migration on existing installations: earlier years keep the old vacation rules. Not in DEFAULTS.
+    public const KEY_VACATION_RULES_FROM_YEAR = 'vacation_rules_from_year';
 
     public const DEFAULTS = [
         self::KEY_COMPANY_NAME => '',
@@ -71,6 +79,8 @@ class CompanySetting extends Entity implements JsonSerializable {
         // ('1' = half, '0' = none), so existing instances need no migration.
         self::KEY_CHRISTMAS_EVE_HALF_DAY => 'half',
         self::KEY_NEW_YEARS_EVE_HALF_DAY => 'half',
+        // '1' = Assumption Day applies in Bavaria, '0' = it does not
+        self::KEY_BAVARIA_ASSUMPTION_DAY => '1',
         // Teiltages-Absenzen: standardmaessig aus, bis der Admin sie freischaltet.
         self::KEY_HOURLY_SICK_ENABLED => '0',
         self::KEY_EMERGENCY_WORK_ENABLED => '0',
@@ -79,6 +89,9 @@ class CompanySetting extends Entity implements JsonSerializable {
         self::KEY_PUNCH_ONLY => '0',
         self::KEY_MONTH_SELF_CLOSE => '0',
         self::KEY_EXPENSE_ALLOWANCE => '',
+        self::KEY_WORKING_TIME_CHECK_LEVEL => 'warning',
+        self::KEY_VACATION_ROUNDING => 'up',
+        self::KEY_VACATION_BURLG => '1',
     ];
 
     protected string $settingKey = '';

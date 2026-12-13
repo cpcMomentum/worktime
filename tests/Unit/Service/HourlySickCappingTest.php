@@ -12,6 +12,7 @@ namespace OCA\WorkTime\Tests\Unit\Service;
 use DateTime;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\Employee;
+use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Service\AbsenceService;
@@ -131,5 +132,39 @@ class HourlySickCappingTest extends TestCase {
 		$r = $this->stats([$this->workEntry(525)], [$this->hourlySick(315)]);
 		$this->assertSame(0, $r['paidAbsence']);
 		$this->assertSame(0, $r['overtime']);
+	}
+
+	private function holiday(float $scope): Holiday {
+		$holiday = new Holiday();
+		$holiday->setDate(new DateTime(self::DAY));
+		$holiday->setScopeValue($scope);
+		return $holiday;
+	}
+
+	/**
+	 * @return array{overtime:int, paidAbsence:int}
+	 */
+	private function statsWithHoliday(array $entries, array $absences, Holiday $holiday): array {
+		$stats = $this->makeService($this->schedule())
+			->getMonthlyStats($this->employee(), 2026, 4, $entries, $absences, [$holiday]);
+		return [
+			'overtime' => $stats['overtimeMinutes'],
+			'paidAbsence' => $stats['paidAbsenceMinutes'],
+		];
+	}
+
+	public function testSickCreditsNothingOnFullHoliday(): void {
+		$r = $this->statsWithHoliday([], [$this->hourlySick(525)], $this->holiday(1.0));
+		$this->assertSame(0, $r['paidAbsence']);
+	}
+
+	public function testSickIsCappedToHalfTargetOnHalfHoliday(): void {
+		$r = $this->statsWithHoliday([], [$this->hourlySick(525)], $this->holiday(0.5));
+		$this->assertSame(263, $r['paidAbsence']);
+	}
+
+	public function testSickOnHalfHolidayIsCappedToRemainingHalfTarget(): void {
+		$r = $this->statsWithHoliday([$this->workEntry(200)], [$this->hourlySick(525)], $this->holiday(0.5));
+		$this->assertSame(63, $r['paidAbsence']);
 	}
 }

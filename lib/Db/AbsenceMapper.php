@@ -304,6 +304,33 @@ class AbsenceMapper extends QBMapper {
     }
 
     /**
+     * Approved, non-central absences of the given employees and types ending on or after $endFrom,
+     * newest approval first.
+     *
+     * @param int[] $employeeIds
+     * @param string[] $types
+     * @return Absence[]
+     */
+    public function findApprovedByEmployeeIds(array $employeeIds, array $types, string $endFrom): array {
+        if ($employeeIds === [] || $types === []) {
+            return [];
+        }
+
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('*')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('status', $qb->createNamedParameter(Absence::STATUS_APPROVED)))
+            ->andWhere($qb->expr()->in('employee_id', $qb->createNamedParameter($employeeIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->in('type', $qb->createNamedParameter($types, IQueryBuilder::PARAM_STR_ARRAY)))
+            ->andWhere($qb->expr()->eq('is_central', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->gte('end_date', $qb->createNamedParameter(new \DateTime($endFrom), IQueryBuilder::PARAM_DATE)))
+            ->orderBy('approved_at', 'DESC')
+            ->addOrderBy('start_date', 'DESC');
+
+        return $this->findEntities($qb);
+    }
+
+    /**
      * Laufende und zukuenftige Krankmeldungen (sick, child_sick) fuer "Zur Kenntnisnahme"-Liste.
      * Filter: approved, type in sick/child_sick, end_date >= heute.
      *

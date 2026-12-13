@@ -100,6 +100,26 @@
             </div>
         </div>
 
+        <div class="form-group">
+            <label class="form-group-label">{{ t('worktime', 'Projektlaufzeit bis') }}</label>
+            <template v-if="termLicensed">
+                <NcDateTimePicker v-model="form.termEnd"
+                    class="term-date"
+                    :aria-label="t('worktime', 'Projektlaufzeit bis')"
+                    type="date"
+                    format="dd.MM.yyyy"
+                    clearable />
+                <p class="field-hint">
+                    {{ t('worktime', 'Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit.') }}
+                </p>
+            </template>
+            <p v-else class="field-hint werkplus-hint">
+                <span v-if="form.termEnd">{{ t('worktime', 'Gespeichert: bis {date}', { date: formatDate(form.termEnd) }) }}</span>
+                {{ t('worktime', 'Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
+                <WerkPlusUnlockLink />
+            </p>
+        </div>
+
         <div class="form-group budget-section">
             <label class="form-group-label">{{ t('worktime', 'Budget und Stundensätze') }}</label>
             <p v-if="!budgetLicensed" class="field-hint werkplus-hint">
@@ -140,6 +160,26 @@
                             step="0.01"
                             class="input-field">
                     </div>
+                </div>
+                <div class="form-group">
+                    <label for="projectSurcharge">{{ t('worktime', 'Projektzuschlag in Prozent') }}</label>
+                    <template v-if="surchargeLicensed">
+                        <input id="projectSurcharge"
+                            v-model="budget.surchargePercent"
+                            type="number"
+                            min="0"
+                            max="1000"
+                            step="0.5"
+                            class="input-field surcharge-input">
+                        <p class="field-hint">
+                            {{ t('worktime', 'Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.') }}
+                        </p>
+                    </template>
+                    <p v-else class="field-hint werkplus-hint">
+                        <span v-if="budget.surchargePercent">{{ t('worktime', 'Gespeichert: {percent} %', { percent: formatPercent(budget.surchargePercent) }) }}</span>
+                        {{ t('worktime', 'Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
+                        <WerkPlusUnlockLink />
+                    </p>
                 </div>
                 <p class="field-hint">
                     {{ t('worktime', 'HR und die Projektleitung werden benachrichtigt, sobald 80 % und 100 % des Budgets erreicht sind. Buchungen bleiben auch darüber möglich.') }}
@@ -220,7 +260,7 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ProjectBudgetService from '../services/ProjectBudgetService.js'
 import { usePermissionsStore } from '../stores/permissions.ts'
-import { parseISODate } from '../utils/dateUtils.js'
+import { formatDate, formatDateISO, getLocale, parseISODate } from '../utils/dateUtils.js'
 import { emptyBudget, budgetPayload, mayStoreBudget } from '../utils/projectBudget.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
@@ -262,6 +302,7 @@ export default {
                 isBillable: true,
                 allEmployees: true,
                 memberIds: [],
+                termEnd: null,
             },
             budget: emptyBudget(),
             budgetLoaded: true,
@@ -271,7 +312,7 @@ export default {
     computed: {
         ...mapState(useEmployeesStore, ['employees']),
         ...mapState(useProjectsStore, ['projects']),
-        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed' }),
+        ...mapState(usePermissionsStore, { budgetLicensed: 'projectBudgetLicensed', termLicensed: 'projectTermLicensed', surchargeLicensed: 'projectSurchargesLicensed' }),
         selectedLeads: {
             get() {
                 return this.employeeOptions.filter(o => this.budget.leadIds.includes(o.id))
@@ -339,6 +380,7 @@ export default {
                         isBillable: project.isBillable ?? true,
                         allEmployees: project.allEmployees ?? true,
                         memberIds: Array.isArray(project.memberIds) ? [...project.memberIds] : [],
+                        termEnd: project.termEnd ? parseISODate(project.termEnd) : null,
                     }
                     this.loadBudget(project.id)
                 } else {
@@ -372,6 +414,7 @@ export default {
                 isBillable: true,
                 allEmployees: true,
                 memberIds: [],
+                termEnd: null,
             }
         },
         async loadBudget(projectId) {
@@ -388,6 +431,7 @@ export default {
                     budgetAmount: data.budgetAmount,
                     leadIds: [...data.leadIds],
                     rates: data.rates.map(r => ({ ...r, key: nextRateKey(), validFrom: parseISODate(r.validFrom) })),
+                    surchargePercent: data.surchargePercent,
                 }
                 this.budgetLoaded = true
             } catch (error) {
@@ -404,6 +448,10 @@ export default {
             // Wert bedeutet das "geleert".
             this.form.color = color || null
         },
+        formatDate,
+        formatPercent(value) {
+            return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(value)
+        },
         cancel() {
             this.$emit('cancel')
         },
@@ -419,6 +467,7 @@ export default {
                     isBillable: this.form.isBillable,
                     allEmployees: this.form.allEmployees,
                     memberIds: this.form.allEmployees ? [] : this.form.memberIds,
+                    termEnd: this.form.termEnd ? formatDateISO(this.form.termEnd) : '',
                 }
 
                 const saved = this.isEdit
@@ -446,6 +495,14 @@ export default {
 </script>
 
 <style scoped>
+.surcharge-input {
+    max-width: 160px;
+}
+
+.term-date {
+    max-width: 220px;
+}
+
 .project-form {
     padding: 20px;
 }

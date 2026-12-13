@@ -104,7 +104,7 @@ class ProjectBudgetController extends BaseController {
     }
 
     #[NoAdminRequired]
-    public function save(int $id, ?string $poNumber = null, ?float $budgetHours = null, ?float $budgetAmount = null, array $rates = [], array $leadIds = []): JSONResponse {
+    public function save(int $id, ?string $poNumber = null, ?float $budgetHours = null, ?float $budgetAmount = null, array $rates = [], array $leadIds = [], ?float $surchargePercent = null): JSONResponse {
         if ($error = $this->requireAuth() ?? $this->licenseError()) {
             return $error;
         }
@@ -112,7 +112,7 @@ class ProjectBudgetController extends BaseController {
             return $this->forbiddenResponse();
         }
         try {
-            return $this->successResponse($this->budgetService->saveSettings($id, $poNumber, $budgetHours, $budgetAmount, $rates, $leadIds, $this->userId));
+            return $this->successResponse($this->budgetService->saveSettings($id, $poNumber, $budgetHours, $budgetAmount, $rates, $leadIds, $this->userId, $surchargePercent));
         } catch (\Exception $e) {
             return $this->handleException($e, 'projectBudgetSave');
         }
@@ -141,9 +141,14 @@ class ProjectBudgetController extends BaseController {
             $this->row([$this->l10n->t('PO-Nummer'), (string)($usage['poNumber'] ?? '')]),
             $this->row([$this->l10n->t('Budget Stunden'), $num($usage['budgetHours']), $this->l10n->t('Budget Euro'), $num($usage['budgetAmount'])]),
             $this->row([$this->l10n->t('Verbraucht Stunden'), $num($usage['usedHours']), $this->l10n->t('Verbraucht Euro'), $num($usage['usedAmount'])]),
+        ];
+        if (($usage['surchargePercent'] ?? null) !== null) {
+            $lines[] = $this->row([$this->l10n->t('Projektzuschlag (Prozent)'), $num($usage['surchargePercent'])]);
+        }
+        array_push($lines,
             '',
             $this->row([$this->l10n->t('Mitarbeiter'), $this->l10n->t('Stunden'), $this->l10n->t('Euro'), $this->l10n->t('Stunden ohne Satz')]),
-        ];
+        );
         foreach ($usage['employees'] as $employee) {
             $lines[] = $this->row([$employee['name'], $num($employee['hours']), $num($employee['amount']), $num($employee['unratedHours'])]);
         }

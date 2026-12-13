@@ -26,6 +26,11 @@
                         <span :class="['status-badge', project.isActive ? 'active' : 'inactive']">
                             {{ project.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Inaktiv') }}
                         </span>
+                        <div v-if="project.termEnd" class="project-term" :class="{ 'project-term--ended': termLicensed && termEndedBefore(project.termEnd, today) }">
+                            {{ termLicensed && termEndedBefore(project.termEnd, today)
+                                ? t('worktime', 'Laufzeit endete am {date}', { date: formatDate(project.termEnd) })
+                                : t('worktime', 'Laufzeit bis {date}', { date: formatDate(project.termEnd) }) }}
+                        </div>
                     </td>
                     <td class="actions-col">
                         <NcButton variant="tertiary"
@@ -79,6 +84,10 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
+import { mapState } from 'pinia'
+import { usePermissionsStore } from '../stores/permissions.ts'
+import { formatDate, formatDateISO } from '../utils/dateUtils.js'
+import { termEndedBefore } from '../utils/projectTerm.js'
 
 export default {
     name: 'ProjectList',
@@ -101,9 +110,15 @@ export default {
         return {
             showDeleteDialog: false,
             projectToDelete: null,
+            today: formatDateISO(new Date()),
         }
     },
+    computed: {
+        ...mapState(usePermissionsStore, { termLicensed: 'projectTermLicensed' }),
+    },
     methods: {
+        formatDate,
+        termEndedBefore,
         confirmDelete(project) {
             this.projectToDelete = project
             this.showDeleteDialog = true
@@ -118,6 +133,16 @@ export default {
 </script>
 
 <style scoped>
+.project-term {
+    margin-top: 4px;
+    font-size: 0.9em;
+    color: var(--color-text-maxcontrast);
+}
+
+.project-term--ended {
+    color: var(--color-error-text);
+}
+
 .project-list {
     margin-top: 16px;
 }

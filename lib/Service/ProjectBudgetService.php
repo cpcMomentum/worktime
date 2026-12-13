@@ -28,6 +28,8 @@ use Psr\Log\LoggerInterface;
 class ProjectBudgetService {
 
     public const FLAG = 'wt_project_budget';
+    public const SURCHARGE_FLAG = 'wt_project_surcharges';
+    private const MAX_SURCHARGE_PERCENT = 1000;
     private const LEVELS = [80, 100];
     private const MAX_BUDGET_HOURS = 1_000_000;
     private const MAX_AMOUNT = 1_000_000_000;
@@ -51,6 +53,10 @@ class ProjectBudgetService {
 
     public function isLicensed(): bool {
         return $this->entitlementService->hasFeature(self::FLAG);
+    }
+
+    public function isSurchargeLicensed(): bool {
+        return $this->entitlementService->hasFeature(self::SURCHARGE_FLAG);
     }
 
     /** @throws ForbiddenException */
@@ -102,11 +108,16 @@ class ProjectBudgetService {
                 'validFrom' => $r->getValidFrom()->format('Y-m-d'),
             ], $this->rateMapper->findForProject($projectId)),
             'leadIds' => $this->leadMapper->findEmployeeIdsForProject($projectId),
+            'surchargePercent' => $project->getSurchargeBasisPoints() === null ? null : $project->getSurchargeBasisPoints() / 100.0,
         ];
     }
 
-    /** @throws ForbiddenException|NotFoundException|ValidationException */
-    public function saveSettings(int $projectId, ?string $poNumber, ?float $budgetHours, ?float $budgetAmount, array $rates, array $leadIds, string $userId): array {
+    /**
+     * $surchargePercent: null keeps the stored surcharge, 0 removes it; without its WerkPlus flag it is never changed.
+     *
+     * @throws ForbiddenException|NotFoundException|ValidationException
+     */
+    public function saveSettings(int $projectId, ?string $poNumber, ?float $budgetHours, ?float $budgetAmount, array $rates, array $leadIds, string $userId, ?float $surchargePercent = null): array {
         $this->requireLicense();
         $project = $this->project($projectId);
         $old = $this->settings($projectId);
@@ -155,6 +166,11 @@ class ProjectBudgetService {
             $entities[] = $entity;
         }
 
+        $applySurcharge = $surchargePercent !== null && $this->isSurchargeLicensed();
+        if ($applySurcharge && ($surchargePercent < 0 || $surchargePercent > self::MAX_SURCHARGE_PERCENT)) {
+            $errors['surchargePercent'] = [$this->l->t('Der Projektzuschlag muss zwischen 0 und %s %% liegen.', [self::MAX_SURCHARGE_PERCENT])];
+        }
+
         $leadIds = array_values(array_unique(array_map('intval', $leadIds)));
         foreach ($leadIds as $leadId) {
             if (!isset($knownEmployees[$leadId])) {
@@ -170,6 +186,10 @@ class ProjectBudgetService {
         $project->setPoNumber($poNumber);
         $project->setBudgetMinutes($budgetHours === null ? null : (int)round($budgetHours * 60));
         $project->setBudgetCents($budgetAmount === null ? null : (int)round($budgetAmount * 100));
+        if ($applySurcharge) {
+            $basisPoints = (int)round($surchargePercent * 100);
+            $project->setSurchargeBasisPoints($basisPoints === 0 ? null : $basisPoints);
+        }
         $project->setUpdatedAt(new DateTime());
         $this->projectMapper->update($project);
         $this->rateMapper->replaceForProject($projectId, $entities);
@@ -196,6 +216,8 @@ class ProjectBudgetService {
     }
 
     private function computeUsage(Project $project, bool $withDetail = false): array {
+        $surchargeBasisPoints = $this->isSurchargeLicensed() ? $project->getSurchargeBasisPoints() : null;
+        $factorBasisPoints = 10000 + ($surchargeBasisPoints ?? 0);
         $ratesByEmployee = [];
         foreach ($this->rateMapper->findForProject($project->getId()) as $rate) {
             $ratesByEmployee[$rate->getEmployeeId()][] = [$rate->getValidFrom()->format('Y-m-d'), $rate->getHourlyRateCents()];
@@ -225,7 +247,7 @@ class ProjectBudgetService {
                 }
                 $rateCents = $cents;
             }
-            $cents = $rateCents === null ? 0 : (int)round($row['minutes'] * $rateCents / 60);
+            $cents = $rateCents === null ? 0 : (int)round($row['minutes'] * $rateCents * $factorBasisPoints / 600000);
             $unrated = $rateCents === null ? $row['minutes'] : 0;
 
             $totalMinutes += $row['minutes'];
@@ -295,6 +317,7 @@ class ProjectBudgetService {
             'remainingAmount' => $budgetCents === null ? null : self::money($budgetCents - $totalCents),
             'percentHours' => $percentHours,
             'percentAmount' => $percentAmount,
+            'surchargePercent' => $surchargeBasisPoints === null ? null : $surchargeBasisPoints / 100.0,
         ];
         return $withDetail ? $summary + ['employees' => $employeeRows, 'months' => $monthRows] : $summary;
     }

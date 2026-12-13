@@ -217,36 +217,87 @@
                 </NcEmptyContent>
             </template>
 
-            <!-- Genehmigte Monate (#387): HR kann eine Genehmigung zurücknehmen (Korrektur) -->
+            <!-- Genehmigte Monate und Abwesenheiten -->
             <template v-else>
                 <NcLoadingIcon v-if="approvedLoading" :size="44" class="loading" />
-                <div v-else-if="approvedMonths.length" class="approval-card">
+                <template v-else-if="approvedItems.length">
+                <div class="view-toolbar">
+                    <div class="layout-seg" role="group" :aria-label="t('worktime', 'Filter')">
+                        <button class="seg-btn" :class="{ active: approvedKindFilter === 'all' }" @click="kindFilter = 'all'">
+                            <FormatListBulletedIcon :size="18" />
+                            {{ t('worktime', 'Alle') }}
+                        </button>
+                        <button class="seg-btn" :class="{ active: approvedKindFilter === 'absence' }" @click="kindFilter = 'absence'">
+                            <CalendarIcon :size="18" />
+                            {{ t('worktime', 'Urlaub') }}
+                        </button>
+                        <button class="seg-btn" :class="{ active: approvedKindFilter === 'month' }" @click="kindFilter = 'month'">
+                            <ClockOutlineIcon :size="18" />
+                            {{ t('worktime', 'Zeiten') }}
+                        </button>
+                    </div>
+                    <div v-if="approvedDepartmentOptions.length > 1 || filterDepartmentId !== null" class="dept-filter">
+                        <label for="approvedDeptFilter">{{ t('worktime', 'Abteilung') }}</label>
+                        <NcSelect label-outside input-id="approvedDeptFilter"
+                            v-model="selectedDepartment"
+                            :options="approvedDepartmentOptions"
+                            :placeholder="t('worktime', 'Alle Abteilungen')"
+                            label="label"
+                            class="dept-filter-select" />
+                    </div>
+                </div>
+                <div v-if="filteredApprovedItems.length" class="approval-card">
                 <table class="approval-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
-                            <th>{{ t('worktime', 'Zeitraum') }}</th>
+                            <th>{{ t('worktime', 'Art') }}</th>
+                            <th>{{ t('worktime', 'Details') }}</th>
                             <th>{{ t('worktime', 'Genehmigt am') }}</th>
                             <th class="actions-col">{{ t('worktime', 'Aktion') }}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="m in visibleApprovedMonths" :key="approvedKey(m)">
+                        <tr v-for="item in visibleApprovedItems" :key="item.key">
                             <td>
                                 <div class="who">
-                                    <NcAvatar :user="m.employeeUserId" :display-name="m.employeeName" :size="30" />
-                                    <span class="employee-name">{{ m.employeeName }}</span>
+                                    <NcAvatar :user="item.employeeUserId" :display-name="item.employeeName" :size="30" />
+                                    <span class="employee-name">{{ item.employeeName }}</span>
                                 </div>
                             </td>
-                            <td class="detail">{{ approvedMonthLabel(m) }} · {{ hoursLabel(m.actualMinutes) }}</td>
-                            <td class="detail">{{ m.approvedAt ? formatDate(m.approvedAt) : '–' }}</td>
+                            <td>
+                                <span class="kind" :class="item.kind">
+                                    <span class="kind-dot"></span>
+                                    {{ item.typeLabel }}
+                                </span>
+                            </td>
+                            <td class="detail">
+                                <div>{{ item.detail }}</div>
+                                <div v-if="item.note" class="note-line">
+                                    <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
+                                </div>
+                            </td>
+                            <td class="detail">
+                                <div>{{ item.approvedAt ? formatDate(item.approvedAt) : '–' }}</div>
+                                <div v-if="item.approvedByName" class="note-line">
+                                    {{ t('worktime', 'von {name}', { name: item.approvedByName }) }}
+                                </div>
+                            </td>
                             <td class="actions-col">
                                 <div class="actions">
-                                    <NcButton variant="tertiary"
-                                        :disabled="reopeningKey === approvedKey(m)"
-                                        @click="openReopenApproved(m)">
+                                    <NcButton v-if="item.kind === 'month'"
+                                        variant="tertiary"
+                                        :disabled="reopeningKey === approvedKey(item.month)"
+                                        @click="openReopenApproved(item.month)">
                                         <template #icon><RestoreIcon :size="18" /></template>
                                         {{ t('worktime', 'Genehmigung zurücknehmen') }}
+                                    </NcButton>
+                                    <NcButton v-else-if="canManageEmployees"
+                                        variant="tertiary"
+                                        :disabled="cancellingAbsenceId === item.id"
+                                        @click="cancelApprovedAbsence(item)">
+                                        <template #icon><CloseIcon :size="18" /></template>
+                                        {{ t('worktime', 'Stornieren') }}
                                     </NcButton>
                                 </div>
                             </td>
@@ -255,8 +306,12 @@
                 </table>
                 <div ref="approvedSentinel" class="approved-sentinel"></div>
                 </div>
+                <NcEmptyContent v-else :name="t('worktime', 'Keine Einträge für diesen Filter')">
+                    <template #icon><CheckIcon /></template>
+                </NcEmptyContent>
+                </template>
                 <NcEmptyContent v-else
-                    :name="t('worktime', 'Keine genehmigten Monate')">
+                    :name="t('worktime', 'Noch nichts genehmigt')">
                     <template #icon><CheckIcon /></template>
                 </NcEmptyContent>
             </template>
@@ -359,6 +414,8 @@ import MonthCloseService from '../services/MonthCloseService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import MonthApprovalModal from '../components/MonthApprovalModal.vue'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
+import { confirmAction } from '../utils/errorHandler.js'
+import { buildApprovedItems, filterApprovedItems } from '../utils/approvedItems.js'
 
 function previousMonth() {
     const d = new Date()
@@ -408,6 +465,8 @@ export default {
             // Genehmigte Monate (#387)
             statusView: 'open',
             approvedMonths: [],
+            approvedAbsences: [],
+            cancellingAbsenceId: null,
             approvedLoaded: false,
             approvedLoading: false,
             approvedVisible: 50,
@@ -427,7 +486,7 @@ export default {
     computed: {
         ...mapState(useDepartmentsStore, ['departments']),
         ...mapState(useEmployeesStore, ['employees']),
-        ...mapState(usePermissionsStore, ['canManageSettings', 'monthCloseActive']),
+        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageEmployees', 'monthCloseActive']),
         departmentsById() {
             const map = {}
             for (const d of this.departments) {
@@ -479,7 +538,8 @@ export default {
         },
         selectedDepartment: {
             get() {
-                return this.departmentOptions.find(o => o.id === this.filterDepartmentId) || null
+                const options = { approved: this.approvedDepartmentOptions, close: this.closeDepartmentOptions }[this.statusView] ?? this.departmentOptions
+                return options.find(o => o.id === this.filterDepartmentId) || null
             },
             set(value) {
                 this.filterDepartmentId = value ? value.id : null
@@ -551,8 +611,45 @@ export default {
         visibleCloseRows() {
             return this.closeRows.filter(r => matchesDepartment(r.departmentId ?? null, this.filterDepartmentId))
         },
-        visibleApprovedMonths() {
-            return this.approvedMonths.slice(0, this.approvedVisible)
+        approvedItems() {
+            return buildApprovedItems(this.approvedMonths, this.approvedAbsences, {
+                monthLabel: () => this.t('worktime', 'Monat'),
+                monthDetail: m => `${this.approvedMonthLabel(m)} · ${this.hoursLabel(m.actualMinutes)}`,
+                absenceLabel: a => getAbsenceTypeLabel(a.type),
+                absenceDetail: a => `${formatDate(a.startDate)} – ${formatDate(a.endDate)} · ${formatDaysLabel(a.days)}`,
+            })
+        },
+        // The emergency filter only exists for open items.
+        approvedKindFilter() {
+            return this.kindFilter === 'emergency' ? 'all' : this.kindFilter
+        },
+        approvedDepartmentOptions() {
+            return departmentFilterOptions(
+                this.approvedItems,
+                item => this.itemDepartmentId(item),
+                id => this.departmentName(id),
+                this.t('worktime', 'Ohne Abteilung'),
+            )
+        },
+        filteredApprovedItems() {
+            return filterApprovedItems(this.approvedItems, this.approvedKindFilter, this.filterDepartmentId, this.itemDepartmentId)
+        },
+        visibleApprovedItems() {
+            return this.filteredApprovedItems.slice(0, this.approvedVisible)
+        },
+    },
+    watch: {
+        // A new filter result starts at the first page and needs the observer on the fresh sentinel.
+        filteredApprovedItems() {
+            this.approvedVisible = 50
+            this.$nextTick(() => this.setupApprovedObserver())
+        },
+        // The department filter is shared by the tabs; drop a choice the current tab cannot offer.
+        statusView() {
+            const options = { approved: this.approvedDepartmentOptions, close: this.closeDepartmentOptions }[this.statusView] ?? this.departmentOptions
+            if (this.filterDepartmentId !== null && !options.some(o => o.id === this.filterDepartmentId)) {
+                this.filterDepartmentId = null
+            }
         },
     },
     created() {
@@ -592,21 +689,44 @@ export default {
         async showApproved() {
             this.statusView = 'approved'
             if (!this.approvedLoaded) {
-                await this.loadApprovedMonths()
+                await this.loadApproved()
             }
             this.$nextTick(() => this.setupApprovedObserver())
         },
-        async loadApprovedMonths() {
+        async loadApproved() {
             this.approvedLoading = true
+            const [months, absences] = await Promise.allSettled([
+                TimeEntryService.getApprovedMonths(),
+                AbsenceService.getApproved(),
+            ])
+            this.approvedMonths = months.status === 'fulfilled' ? (months.value || []) : []
+            this.approvedAbsences = absences.status === 'fulfilled' ? (absences.value || []) : []
+            if (months.status === 'rejected' || absences.status === 'rejected') {
+                showError(t('worktime', 'Nicht alle genehmigten Einträge konnten geladen werden.'))
+            }
+            this.approvedVisible = 50
+            this.approvedLoaded = true
+            this.approvedLoading = false
+            this.$nextTick(() => this.setupApprovedObserver())
+        },
+        async cancelApprovedAbsence(item) {
+            const confirmed = await confirmAction(
+                t('worktime', 'Diese Abwesenheit stornieren? Sie bleibt mit Status "Storniert" sichtbar.'),
+                t('worktime', 'Abwesenheit stornieren'),
+                t('worktime', 'Stornieren'),
+                true,
+            )
+            if (!confirmed) return
+            this.cancellingAbsenceId = item.id
             try {
-                const months = await TimeEntryService.getApprovedMonths()
-                this.approvedMonths = months || []
-                this.approvedVisible = 50
-                this.approvedLoaded = true
-            } catch (e) {
-                console.error('Failed to load approved months:', e)
+                await AbsenceService.cancel(item.id)
+                showSuccess(t('worktime', 'Abwesenheit storniert'))
+                this.approvedAbsences = this.approvedAbsences.filter(a => a.id !== item.id)
+            } catch (error) {
+                showError(error.message || t('worktime', 'Fehler beim Entfernen'))
+                await this.loadApproved()
             } finally {
-                this.approvedLoading = false
+                this.cancellingAbsenceId = null
             }
         },
         setupApprovedObserver() {
@@ -616,7 +736,7 @@ export default {
             const el = this.$refs.approvedSentinel
             if (!el || typeof IntersectionObserver === 'undefined') return
             this._approvedObserver = new IntersectionObserver((entries) => {
-                if (entries[0].isIntersecting && this.approvedVisible < this.approvedMonths.length) {
+                if (entries[0].isIntersecting && this.approvedVisible < this.filteredApprovedItems.length) {
                     this.approvedVisible += 50
                 }
             })
@@ -690,7 +810,7 @@ export default {
                 const result = await TimeEntryService.reopenMonth(m.employeeId, m.year, m.month, this.reopenReason.trim())
                 showSuccess(t('worktime', '{count} Einträge zur Korrektur freigegeben', { count: result.reopened }))
                 this.closeReopenModal()
-                await this.loadApprovedMonths()
+                await this.loadApproved()
             } catch (error) {
                 console.error('Failed to reopen month:', error)
                 showError(t('worktime', 'Fehler beim Zurücknehmen der Genehmigung'))

@@ -1,6 +1,6 @@
 {
   "extends": "@vue/tsconfig/tsconfig.json",
-  "include": ["src/**/*", "tests/frontend/**/*", "vite.config.js", "vitest.config.ts"],
+  "include": ["src/**/*", "tests/frontend/**/*", "vite.config.js", "vitest.config.ts", "tests/e2e/**/*", "playwright.config.ts"],
   "compilerOptions": {
     "allowJs": true,
     "outDir": "dist",

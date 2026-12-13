@@ -34,6 +34,7 @@ use Psr\Log\LoggerInterface;
 class ProjectBudgetServiceTest extends TestCase {
 
     private bool $licensed = true;
+    private bool $surchargeLicensed = true;
     private Project $project;
     /** @var ProjectRate[] */
     private array $rates = [];
@@ -75,7 +76,11 @@ class ProjectBudgetServiceTest extends TestCase {
         $entries->method('sumWorkMinutesByEmployeeAndDateForProject')->willReturnCallback(fn () => $this->bookings);
 
         $entitlement = $this->createMock(EntitlementService::class);
-        $entitlement->method('hasFeature')->willReturnCallback(fn (string $flag) => $flag === 'wt_project_budget' && $this->licensed);
+        $entitlement->method('hasFeature')->willReturnCallback(fn (string $flag) => match ($flag) {
+            'wt_project_budget' => $this->licensed,
+            'wt_project_surcharges' => $this->surchargeLicensed,
+            default => false,
+        });
 
         $employees = $this->createMock(EmployeeMapper::class);
         $employees->method('findAll')->willReturn([
@@ -176,6 +181,103 @@ class ProjectBudgetServiceTest extends TestCase {
         $this->assertSame(2.0, $usage['months'][0]['hours']);
         $this->assertSame(4.5, $usage['months'][1]['cumulativeHours']);
         $this->assertSame(310.0, $usage['months'][1]['cumulativeAmount']);
+    }
+
+    public function testProjectSurchargeRaisesAmountsButNotHours(): void {
+        $this->project->setBudgetCents(100_000);
+        $this->project->setBudgetMinutes(10 * 60);
+        $this->project->setSurchargeBasisPoints(1500);
+        $this->rates = [$this->rate(1, 10000, '2026-01-01')];
+        $this->bookings = [$this->booking(1, '2026-11-02', 120), $this->booking(2, '2026-11-03', 60)];
+
+        $usage = $this->service()->usage(5);
+
+        $this->assertSame(15.0, $usage['surchargePercent']);
+        $this->assertSame(3.0, $usage['usedHours']);
+        $this->assertSame(230.0, $usage['usedAmount']);
+        $this->assertSame(770.0, $usage['remainingAmount']);
+        $this->assertSame(23.0, $usage['percentAmount']);
+        $this->assertSame(230.0, $usage['employees'][0]['amount']);
+        $this->assertSame(230.0, $usage['months'][0]['cumulativeAmount']);
+    }
+
+    public function testSurchargeRoundsTheCentsOnce(): void {
+        $this->project->setSurchargeBasisPoints(1250);
+        $this->rates = [$this->rate(1, 9999, '2026-01-01')];
+        $this->bookings = [$this->booking(1, '2026-11-02', 1), $this->booking(1, '2026-11-03', 7)];
+
+        // 1 min: 9999 * 1.125 / 60 = 187.48 -> 187 ct; 7 min: 1312.37 -> 1312 ct
+        $this->assertSame(14.99, $this->service()->usage(5)['usedAmount']);
+    }
+
+    public function testWithoutTheSurchargeFlagTheSurchargeIsNotApplied(): void {
+        $this->surchargeLicensed = false;
+        $this->project->setSurchargeBasisPoints(1500);
+        $this->rates = [$this->rate(1, 10000, '2026-01-01')];
+        $this->bookings = [$this->booking(1, '2026-11-02', 120)];
+
+        $usage = $this->service()->usage(5);
+
+        $this->assertNull($usage['surchargePercent']);
+        $this->assertSame(200.0, $usage['usedAmount']);
+    }
+
+    public function testSurchargeCountsTowardsTheBudgetNotification(): void {
+        $this->project->setBudgetCents(100_000);
+        $this->project->setSurchargeBasisPoints(1500);
+        $this->rates = [$this->rate(1, 10000, '2026-01-01')];
+        $this->bookings = [$this->booking(1, '2026-11-02', 450)];
+
+        $this->service()->checkThresholds(5);
+
+        $this->assertSame(80, $this->project->getBudgetNotifiedLevel());
+    }
+
+    public function testSaveStoresTheSurchargeAndAuditsIt(): void {
+        $this->audit->expects($this->once())->method('logUpdate')->with('hr', 'project_budget', 5, $this->anything(), $this->callback(
+            fn (array $new) => $new['surchargePercent'] === 12.5
+        ));
+
+        $settings = $this->service()->saveSettings(5, null, null, null, [], [], 'hr', 12.5);
+
+        $this->assertSame(1250, $this->project->getSurchargeBasisPoints());
+        $this->assertSame(12.5, $settings['surchargePercent']);
+    }
+
+    public function testSaveWithZeroRemovesTheSurcharge(): void {
+        $this->project->setSurchargeBasisPoints(1500);
+
+        $this->service()->saveSettings(5, null, null, null, [], [], 'hr', 0.0);
+
+        $this->assertNull($this->project->getSurchargeBasisPoints());
+    }
+
+    public function testSaveWithoutASurchargeValueKeepsTheStoredOne(): void {
+        $this->project->setSurchargeBasisPoints(1500);
+
+        $this->service()->saveSettings(5, null, null, null, [], [], 'hr');
+
+        $this->assertSame(1500, $this->project->getSurchargeBasisPoints());
+    }
+
+    public function testSaveWithoutTheSurchargeFlagKeepsTheStoredSurcharge(): void {
+        $this->surchargeLicensed = false;
+        $this->project->setSurchargeBasisPoints(1500);
+
+        $this->service()->saveSettings(5, null, null, null, [], [], 'hr', 20.0);
+
+        $this->assertSame(1500, $this->project->getSurchargeBasisPoints());
+    }
+
+    public function testSurchargeOutsideTheAllowedRangeIsRejected(): void {
+        foreach ([-1.0, 1000.01] as $value) {
+            try {
+                $this->service()->saveSettings(5, null, null, null, [], [], 'hr', $value);
+                $this->fail('expected ValidationException for ' . $value);
+            } catch (ValidationException $e) {
+                $this->assertSame(['surchargePercent'], array_keys($e->getErrors()));
+            }
+        }
     }
 
     public function testUsageBeforeTheFirstRateCountsAsUnrated(): void {
@@ -338,6 +440,7 @@ class ProjectBudgetServiceTest extends TestCase {
             'budgetAmount' => 123.45,
             'rates' => [['employeeId' => 1, 'hourlyRate' => 80.5, 'validFrom' => '2026-02-01']],
             'leadIds' => [3],
+            'surchargePercent' => null,
         ], $this->service()->settings(5));
     }
 

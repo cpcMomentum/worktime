@@ -121,6 +121,26 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(['2026-06-03' => 480, '2026-06-05' => 480, '2026-06-08' => 480], $r['tage']);
     }
 
+    // Krank im Urlaub: der geteilte Urlaub und die Krankmeldung gutschreiben jeden Tag genau einmal.
+    public function testVacationSplitAroundSickCreditsEveryDayOnce(): void {
+        $r = $this->june(
+            self::fullTime(),
+            [],
+            [
+                $this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-09'),
+                $this->absence(Absence::TYPE_SICK, '2026-06-10', '2026-06-11'),
+                $this->absence(Absence::TYPE_VACATION, '2026-06-12', '2026-06-12'),
+            ],
+        );
+
+        $this->assertSame(5 * self::FULL_TIME_DAY, $r['ist']);
+        $this->assertSame(self::FULL_TIME_MONTH, $r['soll']);
+        $this->assertSame(
+            ['2026-06-08' => 480, '2026-06-09' => 480, '2026-06-10' => 480, '2026-06-11' => 480, '2026-06-12' => 480],
+            $r['tage']
+        );
+    }
+
     public function testHalfDayVacationCreditsHalfTheDayValue(): void {
         $r = $this->june(
             self::fullTime(),
@@ -141,6 +161,107 @@ class RechenregelnTest extends TestCase {
 
         $this->assertSame(['2026-06-08' => 180], $r['tage']);
         $this->assertSame(480, $r['ist']);
+    }
+
+    // November 2026, 40 h Mo bis Fr: Mi 04.11. ganzer, Do 05.11. halber Feiertag. Das Soll sinkt auf 20 Tage minus 4 h.
+    private const NOV_HOLIDAYS = [['2026-11-04', 1.0], ['2026-11-05', 0.5]];
+    private const NOV_TARGET = 20 * 480 - 240;
+
+    private function novemberHolidays(): array {
+        return array_map(fn (array $h): Holiday => $this->holiday($h[0], $h[1]), self::NOV_HOLIDAYS);
+    }
+
+    private function hourlySick(string $date, int $minutes): Absence {
+        $sick = $this->absence(Absence::TYPE_SICK, $date, $date);
+        $sick->setAbsenceMinutes($minutes);
+        return $sick;
+    }
+
+    public function testHourlySickOnFullHolidayCreditsNothing(): void {
+        $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-04', 480)], $this->novemberHolidays());
+
+        $this->assertSame(self::NOV_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame([], $r['tage']);
+    }
+
+    public function testHourlySickOnHalfHolidayCreditsHalfTheDay(): void {
+        $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-05', 480)], $this->novemberHolidays());
+
+        $this->assertSame(self::NOV_TARGET, $r['soll']);
+        $this->assertSame(240, $r['ist']);
+        $this->assertSame(['2026-11-05' => 240], $r['tage']);
+    }
+
+    public function testHourlySickOnHalfHolidayIsCappedAtTheRemainingHalfTarget(): void {
+        $r = $this->month(
+            11,
+            self::fullTime(),
+            [$this->worked('2026-11-05', 180)],
+            [$this->hourlySick('2026-11-05', 480)],
+            $this->novemberHolidays(),
+        );
+
+        $this->assertSame(180 + 60, $r['ist']);
+        $this->assertSame(['2026-11-05' => 60], $r['tage']);
+    }
+
+    public function testHourlySickOnHalfHolidayWithHalfTargetWorkedCreditsNothing(): void {
+        $r = $this->month(
+            11,
+            self::fullTime(),
+            [$this->worked('2026-11-05', 240)],
+            [$this->hourlySick('2026-11-05', 120)],
+            $this->novemberHolidays(),
+        );
+
+        $this->assertSame(240, $r['ist']);
+        $this->assertSame([], $r['tage']);
+    }
+
+    public function testHourlySickDaysAreMinutesOverTheProfileDayOnHolidays(): void {
+        $service = $this->service(self::fullTime());
+        $holidays = $this->novemberHolidays();
+        $employee = $this->employee();
+
+        foreach ([['2026-11-05', 480, 0.5], ['2026-11-05', 120, 0.25], ['2026-11-04', 480, 0.0], ['2026-11-06', 480, 1.0]] as [$day, $minutes, $days]) {
+            $sick = $this->hourlySick($day, $minutes);
+            $monthly = $service->getMonthlyStats($employee, 2026, 11, [], [$sick], $holidays);
+            $range = $service->getRangeStats($employee, new DateTime('2026-11-01'), new DateTime('2026-11-30'), [], [$sick], $holidays);
+
+            $this->assertEqualsWithDelta($days, $monthly['paidAbsenceDays'], 0.0001, "monthly $day");
+            $this->assertEqualsWithDelta($days, $range['paidAbsenceDays'], 0.0001, "range $day");
+        }
+    }
+
+    public function testTwoHolidaysOnOneDateCountOnceWithTheLargestScope(): void {
+        $holidays = [$this->holiday('2026-11-05', 0.5), $this->holiday('2026-11-05', 1.0)];
+        $reversed = array_reverse($holidays);
+
+        foreach ([$holidays, $reversed] as $set) {
+            $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-05', 480)], $set);
+            $this->assertSame(21 * 480 - 480, $r['soll']);
+            $this->assertSame([], $r['tage']);
+
+            $vacation = $this->month(11, self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-11-05', '2026-11-06')], $set);
+            $this->assertSame(['2026-11-06' => 480], $vacation['tage']);
+
+            $range = $this->service(self::fullTime())->getRangeStats($this->employee(), new DateTime('2026-11-01'), new DateTime('2026-11-30'), [], [], $set);
+            $this->assertEqualsWithDelta(1.0, $range['holidayCount'], 0.0001);
+        }
+    }
+
+    public function testHourlySickOnNormalDayNextToHolidaysStillCreditsFully(): void {
+        $r = $this->month(11, self::fullTime(), [], [$this->hourlySick('2026-11-06', 480)], $this->novemberHolidays());
+
+        $this->assertSame(480, $r['ist']);
+        $this->assertSame(['2026-11-06' => 480], $r['tage']);
+    }
+
+    public function testHourlySickOnHalfHolidayIsCappedForPartTimeProfile(): void {
+        $r = $this->month(11, self::evenWeek('4.20'), [], [$this->hourlySick('2026-11-05', 300)], $this->novemberHolidays());
+
+        $this->assertSame(['2026-11-05' => 126], $r['tage']);
     }
 
     public function testUnpaidCompensatoryAndPendingAbsencesHaveNoDayCredit(): void {
@@ -178,21 +299,174 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(960, $stats['paidAbsenceMinutes']);
     }
 
+    // Ruhend hat Vorrang: Juni 2026, Ruhend 10.06. bis 20.06. (8 Arbeitstage), Soll 22 - 8 = 14 Tage.
+    private const RESTING_JUNE = ['2026-06-10', '2026-06-20'];
+    private const RESTING_TARGET = 14 * 480;
+
+    public function testUnpaidFullyInsideRestingChangesNothing(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-15', '2026-06-17')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame(-112 * 60, $r['ist'] - $r['soll']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testVacationFullyInsideRestingCreditsNothing(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-10', '2026-06-12')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame([], $r['tage']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testUnpaidOverlappingRestingEndCountsOnlyDaysAfter(): void {
+        // 18.06. bis 24.06.: Do, Fr im Ruhend, Mo bis Mi danach.
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-18', '2026-06-24')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET - 3 * 480, $r['soll']);
+        $this->assertSame(-88 * 60, $r['ist'] - $r['soll']);
+        $this->assertSame(3.0, $r['tageAbwesend']);
+    }
+
+    public function testVacationOverlappingRestingStartCreditsOnlyDaysBefore(): void {
+        // 08.06. bis 11.06.: Mo, Di davor, Mi, Do im Ruhend.
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-11')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(2 * 480, $r['ist']);
+        $this->assertSame(['2026-06-08' => 480, '2026-06-09' => 480], $r['tage']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+    }
+
+    public function testAbsenceSpanningTheWholeRestingSpellCountsBothSides(): void {
+        // 08.06. bis 24.06.: 2 Tage davor und 3 danach zaehlen, die 8 im Ruhend nicht.
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-24')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(5 * 480, $r['ist']);
+        $this->assertSame(5.0, $r['tageAbwesend']);
+    }
+
+    public function testRestingSpanningAMonthBoundarySplitsTheAbsenceByMonth(): void {
+        // Ruhend 25.06. bis 08.07.; Urlaub 22.06. bis 03.07.
+        $resting = ['2026-06-25', '2026-07-08'];
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-22', '2026-07-03')];
+
+        $june = $this->june(self::fullTime(), [], $vacation, [], $resting);
+        $this->assertSame(3 * 480, $june['ist']);
+        $this->assertSame(['2026-06-22' => 480, '2026-06-23' => 480, '2026-06-24' => 480], $june['tage']);
+        $this->assertSame(18 * 480, $june['soll']);
+
+        $july = $this->month(7, self::fullTime(), [], $vacation, [], $resting);
+        $this->assertSame(0, $july['ist']);
+        $this->assertSame(0.0, $july['tageAbwesend']);
+        $this->assertSame(17 * 480, $july['soll']);
+    }
+
+    public function testFutureMonthAbsenceDaysExcludeRestingDays(): void {
+        $service = $this->service(self::fullTime(), new DateTime('2026-01-15'));
+        $stats = $service->getMonthlyStats(
+            $this->employee(self::RESTING_JUNE),
+            2026,
+            6,
+            [],
+            [$this->absence(Absence::TYPE_VACATION, '2026-06-08', '2026-06-24')],
+            [],
+        );
+
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame(5.0, (float)$stats['absenceDays']);
+    }
+
+    public function testPartTimeWithHolidayInThePartOutsideResting(): void {
+        // Mo bis Do je 8 h; Ruhend 10.06. bis 20.06.; Urlaub 18.06. bis 24.06.; Feiertag Mo 22.06.
+        $schedule = self::evenWeek('8.00');
+        $schedule->setFriHours('0.00');
+        $holidays = [$this->holiday('2026-06-22')];
+
+        $r = $this->june($schedule, [], [$this->absence(Absence::TYPE_VACATION, '2026-06-18', '2026-06-24')], $holidays, self::RESTING_JUNE);
+
+        // Do 18.06. liegt im Ruhend, Fr frei, Mo Feiertag: gutgeschrieben nur Di 23. und Mi 24.
+        $this->assertSame(['2026-06-23' => 480, '2026-06-24' => 480], $r['tage']);
+        $this->assertSame(960, $r['ist']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+        // Juni: 18 Mo-Do-Tage, minus Feiertag = 17, minus 6 Mo-Do-Tage im Ruhend = 11
+        $this->assertSame(11 * 480, $r['soll']);
+    }
+
+    public function testHourlySickInsideRestingCreditsNothing(): void {
+        $r = $this->june(self::fullTime(), [], [$this->hourlySick('2026-06-12', 240)], [], self::RESTING_JUNE);
+
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame([], $r['tage']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testHourlySickOutsideRestingStillCredits(): void {
+        $r = $this->june(self::fullTime(), [], [$this->hourlySick('2026-06-09', 240)], [], self::RESTING_JUNE);
+
+        $this->assertSame(240, $r['ist']);
+    }
+
+    public function testCompensatoryInsideRestingIsNotCountedAsAbsenceDay(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_COMPENSATORY, '2026-06-15', '2026-06-16')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET, $r['soll']);
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+    public function testAbsenceOutsideRestingIsUnchanged(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-01', '2026-06-02')], [], self::RESTING_JUNE);
+
+        $this->assertSame(self::RESTING_TARGET - 2 * 480, $r['soll']);
+        $this->assertSame(2.0, $r['tageAbwesend']);
+    }
+
+    public function testAbsenceAfterAClosedRestingSpellIsUnchanged(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-22', '2026-06-23')], [], self::RESTING_JUNE);
+
+        $this->assertSame(2 * 480, $r['ist']);
+    }
+
+    public function testOpenRestingSpellSwallowsLaterAbsences(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_VACATION, '2026-06-22', '2026-06-23')], [], ['2026-06-10', null]);
+
+        $this->assertSame(0, $r['ist']);
+        $this->assertSame(0.0, $r['tageAbwesend']);
+    }
+
+
     /**
      * @param TimeEntry[] $entries
      * @param Absence[] $absences
      * @param Holiday[] $holidays
-     * @return array{soll:int, ist:int, tage:array<string,int>}
+     * @param array{0: string, 1: ?string}|null $resting
+     * @return array{soll:int, ist:int, tage:array<string,int>, tageAbwesend:float}
      */
-    private function june(WorkSchedule $schedule, array $entries, array $absences, array $holidays = []): array {
-        $service = $this->service($schedule);
-        $employee = $this->employee();
+    private function june(WorkSchedule $schedule, array $entries, array $absences, array $holidays = [], ?array $resting = null): array {
+        return $this->month(6, $schedule, $entries, $absences, $holidays, $resting);
+    }
 
-        $monthly = $service->getMonthlyStats($employee, 2026, 6, $entries, $absences, $holidays);
+    /**
+     * @param TimeEntry[] $entries
+     * @param Absence[] $absences
+     * @param Holiday[] $holidays
+     * @param array{0: string, 1: ?string}|null $resting
+     * @return array{soll:int, ist:int, tage:array<string,int>, tageAbwesend:float}
+     */
+    private function month(int $month, WorkSchedule $schedule, array $entries, array $absences, array $holidays = [], ?array $resting = null): array {
+        $service = $this->service($schedule, new DateTime('2026-12-15'));
+        $employee = $this->employee($resting);
+        $first = new DateTime(sprintf('2026-%02d-01', $month));
+
+        $monthly = $service->getMonthlyStats($employee, 2026, $month, $entries, $absences, $holidays);
         $range = $service->getRangeStats(
             $employee,
-            new DateTime('2026-06-01'),
-            new DateTime('2026-06-30'),
+            $first,
+            new DateTime($first->format('Y-m-t')),
             $entries,
             $absences,
             $holidays,
@@ -212,12 +486,54 @@ class RechenregelnTest extends TestCase {
             'Tageswerte ergeben nicht die Monatssumme der bezahlten Abwesenheiten',
         );
         $this->assertSame($monthly['paidAbsenceByDay'], $range['paidAbsenceByDay'], 'Tageswerte: Monat und Zeitraum weichen ab');
+        $this->assertEqualsWithDelta($monthly['absenceDays'], $range['absenceDays'], 0.0001, 'Abwesenheitstage: Monat und Zeitraum weichen ab');
 
         return [
             'soll' => $monthly['targetMinutes'],
             'ist' => $monthly['actualMinutes'],
             'tage' => $monthly['paidAbsenceByDay'],
+            'tageAbwesend' => (float)$monthly['absenceDays'],
         ];
+    }
+
+    // 30 days Mo-Fr: partial years round up by default, exit and entry count full months.
+    public function testExitInMarchGivesThreeTwelfthsRoundedUp(): void {
+        $this->assertSame(8.0, $this->vacationService('2020-01-01', '2026-03-31')->getVacationDaysForExitYear(1, 2026));
+    }
+
+    public function testEntryInAugustGivesFiveTwelfthsRoundedUp(): void {
+        $this->assertSame(13.0, $this->vacationService('2024-08-01', null)->getVacationDaysForEntryYear(1, 2024));
+    }
+
+    public function testEntryUpToFirstOfJulyGivesFullEntitlement(): void {
+        $this->assertSame(30.0, $this->vacationService('2026-07-01', null)->getVacationDaysForEntryYear(1, 2026));
+    }
+
+    private function vacationService(string $entry, ?string $exit): WorkScheduleService {
+        $schedule = self::fullTime();
+        $schedule->setVacationDays(30);
+        $mapper = $this->createMock(WorkScheduleMapper::class);
+        $mapper->method('findByEmployeeAndDateRange')->willReturn([$schedule]);
+
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setEntryDate(new DateTime($entry));
+        if ($exit !== null) {
+            $employee->setExitDate(new DateTime($exit));
+        }
+        $employeeMapper = $this->createMock(EmployeeMapper::class);
+        $employeeMapper->method('find')->willReturn($employee);
+
+        return new WorkScheduleService(
+            $mapper,
+            $employeeMapper,
+            $this->createMock(TimeEntryMapper::class),
+            $this->createMock(CompanySettingsService::class),
+            $this->createMock(AuditLogService::class),
+            $this->createMock(LoggerInterface::class),
+            $this->createMock(IL10N::class),
+            $this->createConfiguredMock(UserTimeZone::class, ['getTimeZone' => new \DateTimeZone('Europe/Berlin')]),
+        );
     }
 
     private static function fullTime(): WorkSchedule {
@@ -280,8 +596,19 @@ class RechenregelnTest extends TestCase {
         };
     }
 
-    private function employee(): Employee {
-        return new class extends Employee {
+    /**
+     * @param array{0: string, 1: ?string}|null $resting
+     */
+    private function employee(?array $resting = null): Employee {
+        return new class($resting) extends Employee {
+            public function __construct(private ?array $resting) {
+            }
+            public function getRestingFrom(): ?DateTime {
+                return $this->resting === null ? null : new DateTime($this->resting[0]);
+            }
+            public function getRestingUntil(): ?DateTime {
+                return $this->resting === null || $this->resting[1] === null ? null : new DateTime($this->resting[1]);
+            }
             public function getId(): int {
                 return 1;
             }
@@ -311,10 +638,10 @@ class RechenregelnTest extends TestCase {
         return $absence;
     }
 
-    private function holiday(string $date): Holiday {
+    private function holiday(string $date, float $scope = 1.0): Holiday {
         $holiday = new Holiday();
         $holiday->setDate(new DateTime($date));
-        $holiday->setScopeValue(1.0);
+        $holiday->setScopeValue($scope);
         return $holiday;
     }
 }

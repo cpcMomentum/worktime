@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Absence;
+use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\WorkSchedule;
@@ -48,6 +50,7 @@ class EmployeeService {
         private IL10N $l,
         private UserTimeZone $dateTimeZone,
         private IDBConnection $db,
+        private AbsenceMapper $absenceMapper,
     ) {
     }
 
@@ -324,7 +327,12 @@ class EmployeeService {
         $employee->setFederalState($federalState);
 
         $employee->setEntryDate($entryDate ? new DateTime($entryDate) : null);
-        $employee->setExitDate($exitDate ? new DateTime($exitDate) : null);
+        $newExit = $exitDate ? new DateTime($exitDate) : null;
+        // A changed exit date ends the protection of the pre-migration exit-year value.
+        if ($employee->getExitDate()?->format('Y-m-d') !== $newExit?->format('Y-m-d')) {
+            $employee->setVacationExitLegacy(false);
+        }
+        $employee->setExitDate($newExit);
         $employee->setVacationDaysUsed(self::normalizeVacationDaysUsed($vacationDaysUsed));
         $employee->setVacationTransferred($vacationTransferred);
 
@@ -459,6 +467,40 @@ class EmployeeService {
     }
 
     /**
+     * Pending and approved absences inside the resting spell, for the HR hint.
+     *
+     * @return list<array{id: int, type: string, typeLabel: string, status: string, startDate: string, endDate: string}>
+     */
+    public function getAbsencesInResting(Employee $employee): array {
+        $from = $employee->getRestingFrom();
+        if ($from === null) {
+            return [];
+        }
+
+        try {
+            $until = $employee->getRestingUntil() ?? LocalDate::today($this->dateTimeZone->getTimeZone())->modify('+50 years');
+            $result = [];
+            foreach ($this->absenceMapper->findByEmployeeAndDateRange($employee->getId(), $from, $until) as $absence) {
+                if (!in_array($absence->getStatus(), [Absence::STATUS_PENDING, Absence::STATUS_APPROVED], true)) {
+                    continue;
+                }
+                $result[] = [
+                    'id' => $absence->getId(),
+                    'type' => $absence->getType(),
+                    'typeLabel' => Absence::typeLabel($this->l, $absence->getType()),
+                    'status' => $absence->getStatus(),
+                    'startDate' => $absence->getStartDate()->format('Y-m-d'),
+                    'endDate' => $absence->getEndDate()->format('Y-m-d'),
+                ];
+            }
+            return $result;
+        } catch (\Throwable $e) {
+            $this->logger->warning('Could not list absences inside the resting spell', ['exception' => $e, 'employeeId' => $employee->getId()]);
+            return [];
+        }
+    }
+
+    /**
      * #497: parse a resting date (JJJJ-MM-TT), defaulting to today. Strict, so
      * relative expressions like "+1 week" (which new DateTime() would accept, #537)
      * are rejected.
@@ -566,9 +608,8 @@ class EmployeeService {
         // is how clients clear the field: the NC AppFramework substitutes the
         // parameter default for a null request body, so a literal null never
         // reaches here — clients send 0 to clear. null is still handled here
-        // defensively (equivalent to clearing). This is only a prefill; the §4
-        // ArbZG gate in TimeEntryService::validateBreak() stays authoritative and
-        // can never be undercut.
+        // defensively (equivalent to clearing). This is only a prefill; the day
+        // check of TimeEntryService (level warning or block) judges the break.
         if ($defaultBreakMinutes !== self::UNSET_BREAK) {
             if ($defaultBreakMinutes !== null && ($defaultBreakMinutes < 0 || $defaultBreakMinutes > self::MAX_BREAK_MINUTES)) {
                 throw ValidationException::fromSingleError('defaultBreakMinutes', $this->l->t('Die Pause muss zwischen 0 und %d Minuten liegen.', [self::MAX_BREAK_MINUTES]));

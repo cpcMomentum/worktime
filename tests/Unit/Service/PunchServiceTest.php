@@ -119,6 +119,26 @@ class PunchServiceTest extends TestCase {
 		$this->service->punchIn(7, null, null, 'web');
 	}
 
+	public function testPunchInOnAProjectWhoseTermEndedThrowsConflict(): void {
+		$this->mapper->method('findByEmployeeOrNull')->willReturn(null);
+		$this->timeEntryService->method('punchInBlockMessage')->willReturn(null);
+		$this->timeEntryService->expects($this->once())->method('projectTermBlockMessage')
+			->with(3, $this->isInstanceOf(DateTime::class))
+			->willReturn('Laufzeit beendet');
+		$this->mapper->expects($this->never())->method('insert');
+
+		$this->expectException(PunchConflictException::class);
+		$this->service->punchIn(7, 3, null, 'web');
+	}
+
+	public function testPunchInWithoutProjectSkipsTheTermCheck(): void {
+		$this->mapper->method('findByEmployeeOrNull')->willReturn(null);
+		$this->timeEntryService->expects($this->never())->method('projectTermBlockMessage');
+		$this->mapper->method('insert')->willReturnCallback(fn (ActivePunch $p): ActivePunch => $p);
+
+		$this->service->punchIn(7, null, null, 'web');
+	}
+
 	public function testPunchInAllowedOnEmergencyEligibleVacationDay(): void {
 		// #664: emergency work enabled on a full vacation day → not blocked; the clock
 		// starts and punch-out will ask for the reason.
@@ -219,6 +239,25 @@ class PunchServiceTest extends TestCase {
 		$this->service->punchOut(7, 'user1', null, null, null, '16:30', false);
 	}
 
+	public function testPunchOutBypassesTheDayLimitBlock(): void {
+		$punch = $this->punch($this->utc('2020-01-01 06:00:00'), 0);
+		$this->mapper->method('findByEmployeeOrNull')->willReturn($punch);
+		$this->mapper->method('deleteById')->willReturn(1);
+		$this->timeEntryService->method('suggestBreak')->willReturn(0);
+		$captured = null;
+		$this->timeEntryService->expects($this->once())->method('create')
+			->willReturnCallback(function (...$args) use (&$captured): TimeEntry {
+				$captured = $args;
+				return new TimeEntry();
+			});
+		$this->db->expects($this->once())->method('commit');
+		$this->db->expects($this->never())->method('rollBack');
+
+		$this->service->punchOut(7, 'user1', null, null, null, '20:00', false);
+
+		$this->assertFalse($captured[12], 'punch-out must pass enforceDayLimits = false');
+	}
+
 	public function testPunchOutWithLiveBreakUsesAccumulatedSeconds(): void {
 		$punch = $this->punch($this->utc('2020-01-01 08:00:00'), 3600); // 1h live break
 		$this->mapper->method('findByEmployeeOrNull')->willReturn($punch);
@@ -315,6 +354,25 @@ class PunchServiceTest extends TestCase {
 
 		$this->expectException(ValidationException::class);
 		$this->service->punchOut(7, 'user1', null, null, null, '16:30', false);
+	}
+
+	public function testPunchOutOverlappingOvernightEntryOfPreviousDayKeepsPunchOpen(): void {
+		$punch = $this->punch($this->utc('2020-01-02 05:00:00'), 0);
+		$this->mapper->method('findByEmployeeOrNull')->willReturn($punch);
+		$this->mapper->method('deleteById')->willReturn(1);
+		$this->timeEntryService->method('suggestBreak')->willReturn(0);
+		$this->timeEntryService->expects($this->once())->method('create')
+			->with(7, '2020-01-02', '05:00', '07:00')
+			->willThrowException(new ValidationException(['overlap' => ['Überlappung mit bestehendem Eintrag (22:00 - 06:00)']]));
+		$this->db->expects($this->once())->method('rollBack');
+		$this->db->expects($this->never())->method('commit');
+
+		try {
+			$this->service->punchOut(7, 'user1', null, null, null, '07:00', false);
+			$this->fail('Expected ValidationException');
+		} catch (ValidationException $e) {
+			$this->assertArrayHasKey('overlap', $e->getErrors());
+		}
 	}
 
 	public function testConcurrentPunchOutSecondFindsNoPunchAndBooksNothing(): void {

@@ -78,6 +78,11 @@ export default {
             type: Boolean,
             default: false,
         },
+        // Booking day (YYYY-MM-DD); empty means today on the server.
+        date: {
+            type: String,
+            default: '',
+        },
     },
     data() {
         return {
@@ -94,6 +99,10 @@ export default {
         // immediate watcher would race it and fire a second, redundant
         // ProjectService.getById() for the edit case (#682).
         modelValue() {
+            this.syncSelected()
+        },
+        async date() {
+            await this.loadInitial()
             this.syncSelected()
         },
     },
@@ -115,7 +124,7 @@ export default {
         async loadInitial() {
             this.loading = true
             try {
-                const results = await ProjectService.search('', 20) || []
+                const results = await ProjectService.search('', 20, this.date || undefined) || []
                 this.options = this.sortFavoritesFirst(results.map(this.toOption))
                 // Parent kann darauf reagieren (z. B. Projekt-Pflicht nur wenn es
                 // überhaupt buchbare Projekte gibt, #329).
@@ -134,7 +143,7 @@ export default {
             this.searchTimer = setTimeout(async () => {
                 this.loading = true
                 try {
-                    const results = await ProjectService.search(query || '', 20) || []
+                    const results = await ProjectService.search(query || '', 20, this.date || undefined) || []
                     let options = this.sortFavoritesFirst(results.map(this.toOption))
                     // Die aktuell gewählte Option sichtbar halten, auch wenn sie
                     // nicht in den Treffern ist.
