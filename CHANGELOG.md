@@ -7,6 +7,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+- **Tschechisch**: Die neuen Texte aus 0.29.0 sind jetzt übersetzt (Teilurlaub, Rundung, Arbeitszeit-Prüfstufen, Feiertage, Krank im Urlaub, Ruhend-Zeitraum, PDF-Abwesenheiten).
+
 ## [0.29.0] - 2026-12-13
 
 ### Added
