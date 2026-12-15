@@ -661,6 +661,11 @@ class ReportController extends BaseController {
     }
 
     private function csvCell(string $value): string {
+        // Tabellenprogramme werten Zellen mit führendem =, +, - oder @ als Formel aus
+        // (Freitext wie die Tätigkeit kommt von Mitarbeitern). Wie im Budget-Export.
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@'], true) && !is_numeric(str_replace(',', '.', $value))) {
+            $value = "'" . $value;
+        }
         return '"' . str_replace('"', '""', $value) . '"';
     }
 
