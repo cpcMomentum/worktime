@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\License;
 
 use OCA\WorkTime\AppInfo\Application;
+use OCA\WorkTime\License\Seat\CompanyBasis;
+use OCA\WorkTime\License\Seat\SeatService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -58,8 +60,12 @@ class EntitlementService {
     private const K_CLAIMS_REFRESH = 'werkplus_claims_refresh_at';
     private const CLAIMS_REFRESH_AFTER = 86400;
 
+    private const SOLO_MEMO = 60;
+
     /** @var array{jwt: string, token: ?EntitlementToken, state: string}|null */
     private ?array $current = null;
+    /** @var array{at: int, flags: string[]}|null */
+    private ?array $solo = null;
     /** Haelt die taegliche Pruefung aus dem heissen Pfad; schuetzt zugleich vor Wiedereintritt aus dem Notifier. */
     private int $nextEndCheck = 0;
 
@@ -74,6 +80,7 @@ class EntitlementService {
         private readonly LoggerInterface $logger,
         private readonly TrialNoticeService $trialNotices,
         private readonly WerkPlusEndNoticeService $endNotices,
+        private readonly ?SeatService $seatService = null,
     ) {
     }
 
@@ -82,13 +89,51 @@ class EntitlementService {
             throw new \InvalidArgumentException('Unbekanntes Flag: ' . $flag);
         }
         $token = $this->activeToken();
-        return $token !== null && in_array($flag, $token->features, true);
+        if ($token !== null && in_array($flag, $token->features, true)) {
+            return true;
+        }
+        return in_array($flag, $this->soloFlags(), true);
     }
 
     /** @return list<string> */
     public function licensedFlags(): array {
-        $features = $this->activeToken()?->features ?? [];
+        $features = array_merge($this->activeToken()?->features ?? [], $this->soloFlags());
         return array_values(array_intersect(self::FLAGS, $features));
+    }
+
+    /** Beitrag der Firmenlizenz zur Handy-Freigabe; die Platz-Rechte kommen aus dem SeatService. */
+    public function mobileBasis(): CompanyBasis {
+        $token = $this->activeToken();
+        if ($token === null || $token->tier !== 'werkplus') {
+            return CompanyBasis::none();
+        }
+        return $token->isTrial()
+            ? CompanyBasis::trial(TrialNoticeService::trialEnd($token))
+            : CompanyBasis::paid($token->licenseValidUntil);
+    }
+
+    /**
+     * Voller Umfang eines Platzes, wenn genau ein Konto aktiv ist; hoechstens eine Minute zwischengemerkt,
+     * die Kontenzahl selbst zaehlt der SeatService mit seinen fuenf Minuten.
+     *
+     * @return string[]
+     */
+    private function soloFlags(): array {
+        if ($this->seatService === null) {
+            return [];
+        }
+        $now = $this->now();
+        if ($this->solo !== null && $now >= $this->solo['at'] && $now - $this->solo['at'] < self::SOLO_MEMO) {
+            return $this->solo['flags'];
+        }
+        try {
+            $flags = $this->seatService->soloFeatures();
+        } catch (\Throwable $e) {
+            $this->logger->warning('WorkTime: Platz-Rechte nicht lesbar', ['reason' => get_class($e)]);
+            $flags = [];
+        }
+        $this->solo = ['at' => $now, 'flags' => $flags];
+        return $flags;
     }
 
     public function tier(): string {

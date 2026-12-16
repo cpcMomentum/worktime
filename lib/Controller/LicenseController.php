@@ -10,11 +10,15 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\License\Seat\CompanyBasis;
+use OCA\WorkTime\License\Seat\MobileStatusResolver;
+use OCA\WorkTime\License\Seat\SeatService;
 use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\License\WerkPlusClient;
 use OCA\WorkTime\Service\PermissionService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -30,6 +34,7 @@ class LicenseController extends BaseController {
         private readonly EntitlementService $entitlementService,
         private readonly IL10N $l10n,
         private readonly LoggerInterface $logger,
+        private readonly SeatService $seatService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -45,17 +50,80 @@ class LicenseController extends BaseController {
         return new JSONResponse($this->status());
     }
 
-    // Fuer die Mobile-App: liest nur das gespeicherte Token, ruft nie den Lizenzserver.
+    // Fuer die Mobile-App: liest nur gespeicherte Staende, ruft nie den Lizenzserver; heutige Felder unveraendert, dazu `mobile`.
     #[NoAdminRequired]
     public function publicStatus(): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
+        return new JSONResponse($this->publicBody());
+    }
+
+    // Die Person holt vorher ihr Platz-Token; gebremst je Person, antwortet wie der Status und nie mit einem Serverfehler.
+    #[NoAdminRequired]
+    #[UserRateLimit(limit: 10, period: 60)]
+    public function storeRefresh(bool $afterPurchase = false): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
         try {
-            return new JSONResponse($this->entitlementService->getPublicStatus());
+            $this->seatService->refresh((string)$this->userId, $afterPurchase);
+        } catch (\Throwable $e) {
+            $this->logger->warning('WorkTime: Platz-Token nicht erneuert', ['reason' => get_class($e)]);
+        }
+        return new JSONResponse($this->publicBody());
+    }
+
+    #[NoAdminRequired]
+    #[UserRateLimit(limit: 10, period: 60)]
+    public function storeBinding(): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        try {
+            return new JSONResponse(['binding' => $this->seatService->binding((string)$this->userId)]);
+        } catch (WerkPlusApiException $e) {
+            $code = $e->getErrorCode();
+            $status = match ($code) {
+                'RATE_LIMITED' => Http::STATUS_TOO_MANY_REQUESTS,
+                'SEAT_MOVED' => Http::STATUS_CONFLICT,
+                default => Http::STATUS_SERVICE_UNAVAILABLE,
+            };
+            return new JSONResponse(['error' => $code, 'code' => $code], $status);
+        } catch (\Throwable $e) {
+            $this->logger->warning('WorkTime: binding nicht lesbar', ['reason' => get_class($e)]);
+            return new JSONResponse(['error' => 'SERVER_ERROR', 'code' => 'SERVER_ERROR'], Http::STATUS_SERVICE_UNAVAILABLE);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function publicBody(): array {
+        try {
+            $body = $this->entitlementService->getPublicStatus();
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: WerkPlus-Status nicht lesbar', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
-            return new JSONResponse(['licensed' => false, 'tier' => 'free', 'state' => EntitlementService::STATE_INVALID, 'graceUntil' => null]);
+            $body = ['licensed' => false, 'tier' => 'free', 'state' => EntitlementService::STATE_INVALID, 'graceUntil' => null];
+        }
+        return $body + ['mobile' => $this->mobile()];
+    }
+
+    /** @return array<string, mixed> */
+    private function mobile(): array {
+        try {
+            $company = $this->entitlementService->mobileBasis();
+        } catch (\Throwable $e) {
+            $this->logger->warning('WorkTime: Firmenlizenz fuer das Handy nicht lesbar', ['reason' => get_class($e)]);
+            $company = CompanyBasis::none();
+        }
+        try {
+            return $this->seatService->status((string)$this->userId, $company, false);
+        } catch (\Throwable $e) {
+            $this->logger->warning('WorkTime: Handy-Status nicht lesbar', ['reason' => get_class($e)]);
+            // Kein Kaufangebot, wenn der Zustand unklar ist: eine Person mit Lizenz soll keine Kaufseite sehen.
+            return [
+                'contract' => MobileStatusResolver::CONTRACT, 'access' => false, 'state' => 'none', 'via' => null, 'until' => null,
+                'billingIssue' => false, 'storeActive' => false, 'canPurchase' => false,
+            ];
         }
     }
 

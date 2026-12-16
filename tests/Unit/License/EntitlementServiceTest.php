@@ -15,6 +15,8 @@ use OCA\WorkTime\License\WerkPlusClient;
 use OCA\WorkTime\License\TrialNoticeService;
 use OCA\WorkTime\License\WerkPlusEndNoticeService;
 use OCA\WorkTime\Notification\NotificationService;
+use OCA\WorkTime\License\Seat\CompanyBasis;
+use OCA\WorkTime\License\Seat\SeatService;
 use OCA\WorkTime\License\WerkwolkeStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -43,6 +45,7 @@ class EntitlementServiceTest extends TestCase {
     /** @var array<string, int> */
     private array $reads = [];
     private LoggerInterface&MockObject $logger;
+    private ?SeatService $seat = null;
 
     protected function setUp(): void {
         parent::setUp();
@@ -54,6 +57,7 @@ class EntitlementServiceTest extends TestCase {
         $this->logger = $this->createMock(LoggerInterface::class);
         $this->notifications = $this->createMock(NotificationService::class);
         $this->reads = [];
+        $this->seat = null;
     }
 
     private function service(): EntitlementService {
@@ -98,6 +102,7 @@ class EntitlementServiceTest extends TestCase {
             $this->logger,
             new TrialNoticeService($store, $this->notifications, $time),
             new WerkPlusEndNoticeService($appConfig, $store, $this->verifier(), $this->notifications, $time, $this->logger),
+            $this->seat,
         );
     }
 
@@ -966,5 +971,145 @@ class EntitlementServiceTest extends TestCase {
 
         $this->service()->removeKey();
         $this->assertNull($this->own('werkplus_claims_refresh_at'));
+    }
+
+    // Handy-Freigabe (store-entitlement-v1)
+
+    public function testMobileBasisWithoutAnyTokenIsNone(): void {
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAPaidLicenceCarriesItsEndDate(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 90 * 86400]);
+
+        $this->assertEquals(CompanyBasis::paid(self::NOW + 90 * 86400), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAPaidLicenceWithoutEndDate(): void {
+        $this->storeToken();
+
+        $this->assertEquals(CompanyBasis::paid(null), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfALicenceInGraceStillCountsAsPaid(): void {
+        $this->storeToken();
+        $this->now = self::NOW + 31 * 86400;
+
+        $this->assertTrue($this->service()->mobileBasis()->paid);
+    }
+
+    public function testMobileBasisOfATrialIsATrialWithItsEnd(): void {
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => self::NOW + 20 * 86400]);
+
+        $this->assertEquals(CompanyBasis::trial(self::NOW + 20 * 86400), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAFreeTokenIsNone(): void {
+        $this->storeToken(['tier' => 'free', 'features' => []]);
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisAfterTheGracePeriodIsNone(): void {
+        $this->storeToken();
+        $this->now = self::NOW + 60 * 86400;
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAnUnreadableTokenIsNone(): void {
+        $this->config['werkwolke/key'] = self::KEY;
+        $this->config['werkwolke/token'] = 'kaputt';
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    private function soloSeat(array $features, ?bool &$asked = null): SeatService {
+        $seat = $this->createMock(SeatService::class);
+        $seat->method('soloFeatures')->willReturnCallback(function () use ($features, &$asked): array {
+            $asked = true;
+            return $features;
+        });
+        return $seat;
+    }
+
+    public function testTheSoleAccountsSoloFeaturesOpenFlagsTheCompanyTokenLacks(): void {
+        $this->seat = $this->soloSeat(['wt_month_close', 'api_keys', 'datev_service']);
+        $service = $this->service();
+
+        $this->assertTrue($service->hasFeature('wt_month_close'));
+        $this->assertTrue($service->hasFeature('api_keys'));
+        $this->assertFalse($service->hasFeature('wt_export_absences'));
+    }
+
+    public function testLicensedFlagsIncludeSoloFeaturesButOnlyKnownOnesAndWithoutDuplicates(): void {
+        $this->storeToken(['features' => ['wt_mobile']]);
+        $this->seat = $this->soloSeat(['wt_mobile', 'wt_month_close', 'datev_service', 'pw_multi_board']);
+
+        $this->assertSame(['wt_mobile', 'wt_month_close'], $this->service()->licensedFlags());
+    }
+
+    public function testWithoutSoloFeaturesNothingChanges(): void {
+        $this->storeToken(['features' => ['wt_mobile']]);
+        $this->seat = $this->soloSeat([]);
+        $service = $this->service();
+
+        $this->assertSame(['wt_mobile'], $service->licensedFlags());
+        $this->assertFalse($service->hasFeature('wt_month_close'));
+    }
+
+    public function testTheCompanyTokenIsNotAskedAboutSoloFeaturesWhenItAlreadyGrantsTheFlag(): void {
+        $this->storeToken(['features' => ['wt_month_close']]);
+        $asked = false;
+        $this->seat = $this->soloSeat([], $asked);
+
+        $this->assertTrue($this->service()->hasFeature('wt_month_close'));
+        $this->assertFalse($asked);
+    }
+
+    public function testSoloFeaturesNeverChangeTheExistingPublicStatus(): void {
+        $this->storeToken();
+        $before = json_encode($this->service()->getPublicStatus());
+        $this->seat = $this->soloSeat(['wt_month_close', 'api_keys']);
+
+        $service = $this->service();
+        $this->assertSame($before, json_encode($service->getPublicStatus()));
+        $this->assertSame('werkplus', $service->tier());
+    }
+
+    public function testSoloFeaturesDoNotMakeAFreeInstanceLicensed(): void {
+        $this->seat = $this->soloSeat(['wt_month_close']);
+        $service = $this->service();
+
+        $this->assertSame('free', $service->tier());
+        $this->assertFalse($service->getPublicStatus()['licensed']);
+    }
+
+    public function testAFailingSoloLookupFallsBackToTheCompanyToken(): void {
+        $seat = $this->createMock(SeatService::class);
+        $seat->method('soloFeatures')->willThrowException(new \RuntimeException('db weg'));
+        $this->seat = $seat;
+        $this->storeToken(['features' => ['wt_mobile']]);
+        $service = $this->service();
+
+        $this->assertTrue($service->hasFeature('wt_mobile'));
+        $this->assertFalse($service->hasFeature('wt_month_close'));
+    }
+
+    public function testSoloFeaturesAreLookedUpAgainAfterAMinute(): void {
+        $calls = 0;
+        $seat = $this->createMock(SeatService::class);
+        $seat->method('soloFeatures')->willReturnCallback(function () use (&$calls): array {
+            return ++$calls === 1 ? ['wt_month_close'] : [];
+        });
+        $this->seat = $seat;
+        $service = $this->service();
+
+        $this->assertTrue($service->hasFeature('wt_month_close'));
+        $this->now += 59;
+        $this->assertTrue($service->hasFeature('wt_month_close'));
+        $this->assertSame(1, $calls);
+        $this->now += 1;
+        $this->assertFalse($service->hasFeature('wt_month_close'));
     }
 }
