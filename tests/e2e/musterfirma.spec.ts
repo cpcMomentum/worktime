@@ -172,6 +172,9 @@ test.describe('Musterfirma', () => {
 			await expect(seite.locator('#app-navigation-vue')).toBeVisible()
 			await seite.keyboard.press('Escape')
 			await seite.getByRole('button', { name: 'Jahr', exact: true }).click()
+			// Die Seite setzt das Jahr nach dem ersten Laden noch einmal; erst danach umschalten.
+			await expect(seite.locator('.year-table tbody tr')).toHaveCount(12)
+			await seite.waitForLoadState('networkidle')
 			const jahr = seite.locator('.view-header__nav')
 			for (let i = new Date().getFullYear(); i > JAHR; i--) {
 				await jahr.getByRole('button', { name: 'Vorheriges Jahr' }).click()
@@ -179,6 +182,7 @@ test.describe('Musterfirma', () => {
 			}
 
 			const zellen = (soll: number, ist: number, saldo: number) => [`${uhr(soll)} Std.`, `${uhr(ist)} Std.`, vorzeichen(saldo)]
+			await expect(jahr, 'Die Ansicht ist beim geprüften Jahr geblieben').toContainText(String(JAHR))
 			const zeilen = seite.locator('.year-table tbody tr')
 			await expect(zeilen).toHaveCount(12)
 			for (const i of MONATE.keys()) {
