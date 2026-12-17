@@ -7,8 +7,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+- **Fehlende gesetzliche Feiertage (#960)**: Der Buß- und Bettag in Sachsen, der Internationale Frauentag (08.03.) in Berlin und Mecklenburg-Vorpommern, der Weltkindertag (20.09.) in Thüringen und der einmalige Feiertag am 17.06.2028 in Berlin sind jetzt enthalten. Das Update trägt sie auch in bereits erzeugte Jahre ab 2026 nach; eigene Einträge bleiben erhalten, frühere Jahre bleiben unverändert. Urlaub über einem dieser Tage wird neu gezählt, auch vergangener und genehmigter, nachgetragene Feiertage und korrigierte Urlaube stehen im Protokoll. **Bitte prüfen, wenn Mitarbeitende in Sachsen arbeiten:** Für alle, die mittwochs arbeiten, sinkt das Soll am 18.11.2026, auch wenn der Monat schon genehmigt ist. Wer den Tag bisher mit einem Arbeitseintrag ausgeglichen hat, löscht diesen Eintrag, sonst entstehen zu viele Überstunden. Gebuchte Jahresüberträge und archivierte PDFs ändern sich nicht; ist der Übertrag nach 2027 schon gebucht, bitte prüfen.
+
 ### Changed
 - **Tschechisch**: Die neuen Texte aus 0.29.0 sind jetzt übersetzt (Teilurlaub, Rundung, Arbeitszeit-Prüfstufen, Feiertage, Krank im Urlaub, Ruhend-Zeitraum, PDF-Abwesenheiten).
+- Wartung: Ein Test vergleicht die Feiertage aller 16 Bundesländer für 2026 bis 2035 mit der unabhängigen Bibliothek Yasumi (nur Entwicklung, nicht Teil der App).
 
 ## [0.29.0] - 2026-12-13
 

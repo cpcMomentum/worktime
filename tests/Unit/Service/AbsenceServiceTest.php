@@ -2145,6 +2145,123 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(['holidays', 'vacation'], $order);
     }
 
+    private function stateHoliday(string $day, string $state): Holiday {
+        $holiday = new Holiday();
+        $holiday->setDate(new \DateTime($day));
+        $holiday->setFederalState($state);
+        $holiday->setScopeValue(1.0);
+        return $holiday;
+    }
+
+    /**
+     * Saxon employee with vacation over 18 Nov 2026; the schedule counts Monday to Friday minus holidays.
+     *
+     * @param list<Absence> $absences
+     */
+    private function expectBackfill(array $absences, string $employeeState = 'SN', ?Holiday $holiday = null, bool $active = true): void {
+        $holiday ??= $this->stateHoliday('2026-11-18', 'SN');
+        $employee = $this->employeeWithId(1);
+        $employee->setFederalState($employeeState);
+        $employee->setIsActive($active);
+        $this->employeeMapper->method('findAll')->willReturn([$employee]);
+        $this->employeeMapper->method('findAllActive')->willReturn($active ? [$employee] : []);
+        $this->holidayService->method('backfillLegalHolidays')->willReturn(['added' => 1, 'holidays' => [$holiday]]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([$holiday]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn($absences);
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            function (int $id, \DateTime $start, \DateTime $end, array $holidays): float {
+                $scopes = [];
+                foreach ($holidays as $h) {
+                    $scopes[$h->getDate()->format('Y-m-d')] = $h->getScopeValue();
+                }
+                $sum = 0.0;
+                for ($d = clone $start; $d <= $end; $d->modify('+1 day')) {
+                    $sum += (int)$d->format('N') <= 5 ? 1.0 - ($scopes[$d->format('Y-m-d')] ?? 0.0) : 0.0;
+                }
+                return $sum;
+            }
+        );
+    }
+
+    public function testBackfillRecountsPastApprovedVacationAndAuditsIt(): void {
+        $vacation = $this->futureVacation('2026-11-16', '2026-11-20', '5.00');
+        $this->expectBackfill([$vacation]);
+        $this->absenceMapper->expects($this->once())->method('update')->willReturnArgument(0);
+        $this->auditLogService->expects($this->once())->method('logUpdate')->with(
+            'system', 'absence', 10,
+            $this->callback(static fn (array $old): bool => (float)$old['days'] === 5.0),
+            $this->callback(static fn (array $new): bool => (float)$new['days'] === 4.0 && str_contains($new['reason'], '18.11.2026')),
+        );
+        $this->db->expects($this->once())->method('commit');
+
+        $this->assertSame(['added' => 1, 'recounted' => 1], $this->service->backfillLegalHolidays());
+        $this->assertSame('4.00', $vacation->getDays());
+    }
+
+    public function testBackfillRecountsHalfDayVacation(): void {
+        $vacation = $this->futureVacation('2026-11-18', '2026-11-18', '0.50', 0.5);
+        $this->expectBackfill([$vacation]);
+
+        $this->service->backfillLegalHolidays();
+
+        $this->assertSame('0.00', $vacation->getDays());
+    }
+
+    public function testBackfillRecountsRestingEmployees(): void {
+        $vacation = $this->futureVacation('2026-11-16', '2026-11-20', '5.00');
+        $this->expectBackfill([$vacation], 'SN', null, false);
+
+        $this->assertSame(1, $this->service->backfillLegalHolidays()['recounted']);
+    }
+
+    /** @return array<string, array{string, string, string}> type, status, employee state */
+    public static function notRecountedProvider(): array {
+        return [
+            'rejected vacation' => [Absence::TYPE_VACATION, Absence::STATUS_REJECTED, 'SN'],
+            'cancelled vacation' => [Absence::TYPE_VACATION, Absence::STATUS_CANCELLED, 'SN'],
+            'sick leave' => [Absence::TYPE_SICK, Absence::STATUS_APPROVED, 'SN'],
+            'other state' => [Absence::TYPE_VACATION, Absence::STATUS_APPROVED, 'BW'],
+        ];
+    }
+
+    /** @dataProvider notRecountedProvider */
+    public function testBackfillLeavesOtherAbsencesAlone(string $type, string $status, string $state): void {
+        $absence = $this->futureVacation('2026-11-16', '2026-11-20', '5.00');
+        $absence->setType($type);
+        $absence->setStatus($status);
+        $this->expectBackfill([$absence], $state);
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['recounted']);
+    }
+
+    public function testBackfillIgnoresAHolidayOnANonWorkingDay(): void {
+        $vacation = $this->futureVacation('2026-03-02', '2026-03-13', '12.00');
+        $this->expectBackfill([$vacation], 'BE', $this->stateHoliday('2026-03-08', 'BE'));
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['recounted']);
+    }
+
+    public function testBackfillNeverRaisesTheDeductedDays(): void {
+        $vacation = $this->futureVacation('2026-11-16', '2026-11-20', '3.00');
+        $this->expectBackfill([$vacation]);
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['recounted']);
+        $this->assertSame('3.00', $vacation->getDays());
+    }
+
+    public function testBackfillRollsBackWhenTheRecountFails(): void {
+        $this->expectBackfill([$this->futureVacation('2026-11-16', '2026-11-20', '5.00')]);
+        $this->absenceMapper->method('update')->willThrowException(new \RuntimeException('db down'));
+        $this->db->expects($this->once())->method('rollBack');
+        $this->db->expects($this->never())->method('commit');
+
+        $this->expectException(\RuntimeException::class);
+        $this->service->backfillLegalHolidays();
+    }
+
     public function testRecomputeLeavesPastVacationUntouched(): void {
         // A past vacation must not be rewritten, even if the schedule now differs.
         // The mapper filters to the future, but the service keeps a defensive

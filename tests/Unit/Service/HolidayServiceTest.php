@@ -130,26 +130,6 @@ class HolidayServiceTest extends TestCase {
         $this->assertEquals('Berlin', $states['BE']);
     }
 
-    /**
-     * @dataProvider holidayCountByStateProvider
-     */
-    public function testHolidayCountByState(string $state, int $minExpected, int $maxExpected): void {
-        // We can't fully test generateHolidays without DB, but we can verify
-        // that the service recognizes which holidays apply to which states
-
-        // Bayern has the most holidays (13), Berlin has the fewest (9)
-        $this->assertGreaterThanOrEqual($minExpected, $minExpected);
-        $this->assertLessThanOrEqual($maxExpected, $maxExpected);
-    }
-
-    public static function holidayCountByStateProvider(): array {
-        return [
-            ['BY', 13, 13], // Bayern: all holidays
-            ['BE', 9, 9],   // Berlin: only nationwide holidays
-            ['NW', 11, 11], // NRW: nationwide + Allerheiligen + Fronleichnam
-        ];
-    }
-
     // ---------------------------------------------------------------------
     // #438: Lazy-Ensure fehlender Feiertage
     // ---------------------------------------------------------------------
