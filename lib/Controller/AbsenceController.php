@@ -417,7 +417,7 @@ class AbsenceController extends BaseController {
             // Base entitlement, carryover and the entry-year deduction are
             // combined in AbsenceService::effectiveVacationDays() so overview,
             // quota check and yearly report cannot drift apart (#500, #501, #522).
-            $baseEntitlement = $this->workScheduleService->getVacationDaysForYear($employeeId, $year);
+            $baseEntitlement = $this->absenceService->baseVacationEntitlement($employeeId, $year);
             $carryover = $this->carryoverService->getVacationCarryoverDays($employeeId, $year);
             $used = $this->absenceService->vacationDaysUsedInYear($employeeId, $year);
 

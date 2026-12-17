@@ -433,42 +433,6 @@ class TimeEntryMapper extends QBMapper {
         return $this->findEntities($qb);
     }
 
-    public function sumWorkMinutesByEmployeeAndMonth(int $employeeId, int $year, int $month): int {
-        $startDate = new DateTime("$year-$month-01");
-        $endDate = (clone $startDate)->modify('last day of this month');
-
-        $qb = $this->db->getQueryBuilder();
-        $qb->select($qb->func()->sum('work_minutes'))
-            ->from($this->getTableName())
-            ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->gte('date', $qb->createNamedParameter($startDate, IQueryBuilder::PARAM_DATE)))
-            ->andWhere($qb->expr()->lte('date', $qb->createNamedParameter($endDate, IQueryBuilder::PARAM_DATE)));
-
-        $result = $qb->executeQuery();
-        $sum = $result->fetchOne();
-        $result->closeCursor();
-
-        return (int)$sum;
-    }
-
-    public function countEntriesByEmployeeAndMonth(int $employeeId, int $year, int $month): int {
-        $startDate = new DateTime("$year-$month-01");
-        $endDate = (clone $startDate)->modify('last day of this month');
-
-        $qb = $this->db->getQueryBuilder();
-        $qb->select($qb->func()->count('id'))
-            ->from($this->getTableName())
-            ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->gte('date', $qb->createNamedParameter($startDate, IQueryBuilder::PARAM_DATE)))
-            ->andWhere($qb->expr()->lte('date', $qb->createNamedParameter($endDate, IQueryBuilder::PARAM_DATE)));
-
-        $result = $qb->executeQuery();
-        $count = $result->fetchOne();
-        $result->closeCursor();
-
-        return (int)$count;
-    }
-
     /**
      * Get monthly status summary for an employee
      *

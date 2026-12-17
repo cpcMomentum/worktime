@@ -23,8 +23,8 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
-        // Load Composer autoloader for TCPDF (must be in register(), not global scope)
-        include_once __DIR__ . '/../../vendor/autoload.php';
+        // Scoped PDF engine and its fonts (must be in register(), not global scope)
+        require_once dirname(__DIR__) . '/Pdf/autoload.php';
 
         $context->registerNotifierService(Notifier::class);
     }

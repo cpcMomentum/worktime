@@ -10,14 +10,16 @@
     ],
     "require": {
         "php": "^8.2",
-        "tecnickcom/tcpdf": "^6.6"
+        "tecnickcom/tcpdf": "7.0.31"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5",
         "nextcloud/ocp": "^34.0.3",
         "doctrine/dbal": "^3.6",
         "symfony/string": "^6.4 || ^7.0",
-        "symfony/http-foundation": "^6.4 || ^7.0"
+        "symfony/http-foundation": "^6.4 || ^7.0",
+        "smalot/pdfparser": "2.15.0",
+        "azuyalabs/yasumi": "2.12.0"
     },
     "autoload": {
         "psr-4": {
@@ -26,11 +28,44 @@
     },
     "scripts": {
         "test": "phpunit",
-        "test:unit": "phpunit --testsuite Unit"
+        "test:unit": "phpunit --testsuite Unit",
+        "fonts:build": "sh bin/build-fonts.sh"
     },
     "config": {
         "platform": {
             "php": "8.2"
+        },
+        "autoloader-suffix": "WorkTime"
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor/prefixed",
+            "namespace_prefix": "OCA\\WorkTime\\Vendor\\",
+            "classmap_prefix": "OCA_WorkTime_Vendor_",
+            "constant_prefix": "WORKTIME_VENDOR_",
+            "delete_vendor_packages": true,
+            "override_autoload": {
+                "tecnickcom/tcpdf": {
+                    "classmap": [
+                        "config",
+                        "tcpdf.php",
+                        "tcpdf_autoconfig.php"
+                    ]
+                }
+            },
+            "exclude_from_copy": {
+                "file_patterns": [
+                    "#(^|/)\\.github/#",
+                    "#^tecnickcom/tcpdf/(examples|test|scripts)/#",
+                    "#^tecnickcom/tcpdf/(CHANGELOG\\.TXT|CONTRIBUTING\\.md|MAPPING\\.md|Makefile|mago\\..*|phpunit\\.xml\\.dist)$#",
+                    "#^tecnickcom/tc-lib-pdf/doc/#",
+                    "#^tecnickcom/tc-lib-pdf-font/(util|Makefile)#",
+                    "#/(context7\\.json|codecov\\.yml|CHANGELOG\\.md)$#"
+                ]
+            }
+        },
+        "nc-vendor-build": {
+            "post-build": "bin/prefix-fixups.php"
         }
     }
 }

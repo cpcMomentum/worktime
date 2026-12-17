@@ -89,6 +89,9 @@ class CompensatoryOvertimeTest extends TestCase {
 		return new class($date) {
 			public function __construct(private string $date) {
 			}
+			public function getId(): ?int {
+				return null;
+			}
 			public function isApproved(): bool {
 				return true;
 			}

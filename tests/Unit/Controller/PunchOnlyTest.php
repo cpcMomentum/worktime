@@ -20,6 +20,7 @@ use OCA\WorkTime\Service\ArchiveService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
+use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
@@ -96,6 +97,7 @@ class PunchOnlyTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             $this->punchOnly($permissions),
             $this->l10n(),
+            $this->createMock(OvertimeCalculationService::class),
         );
     }
 

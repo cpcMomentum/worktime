@@ -8,23 +8,27 @@ use DateTime;
 use OCA\WorkTime\Db\CompanySettingMapper;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\HolidayMapper;
+use OCA\WorkTime\Db\HolidaySkipMapper;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\HolidayService;
 use OCP\DB\Exception as DbException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCP\IDBConnection;
 use OCP\IL10N;
 
 class HolidayServiceTest extends TestCase {
 
     private HolidayService $service;
     private HolidayMapper $holidayMapper;
+    private HolidaySkipMapper $skipMapper;
     private CompanySettingMapper $settingsMapper;
     private AuditLogService $auditLogService;
     private LoggerInterface $logger;
 
     protected function setUp(): void {
         $this->holidayMapper = $this->createMock(HolidayMapper::class);
+        $this->skipMapper = $this->createMock(HolidaySkipMapper::class);
         $this->settingsMapper = $this->createMock(CompanySettingMapper::class);
         $this->auditLogService = $this->createMock(AuditLogService::class);
         $this->logger = $this->createMock(LoggerInterface::class);
@@ -35,6 +39,8 @@ class HolidayServiceTest extends TestCase {
             $this->auditLogService,
             $this->logger,
             $this->l10nStub(),
+            $this->skipMapper,
+            $this->createMock(IDBConnection::class),
         );
     }
 
@@ -122,26 +128,6 @@ class HolidayServiceTest extends TestCase {
 
         $this->assertArrayHasKey('BE', $states);
         $this->assertEquals('Berlin', $states['BE']);
-    }
-
-    /**
-     * @dataProvider holidayCountByStateProvider
-     */
-    public function testHolidayCountByState(string $state, int $minExpected, int $maxExpected): void {
-        // We can't fully test generateHolidays without DB, but we can verify
-        // that the service recognizes which holidays apply to which states
-
-        // Bayern has the most holidays (13), Berlin has the fewest (9)
-        $this->assertGreaterThanOrEqual($minExpected, $minExpected);
-        $this->assertLessThanOrEqual($maxExpected, $maxExpected);
-    }
-
-    public static function holidayCountByStateProvider(): array {
-        return [
-            ['BY', 13, 13], // Bayern: all holidays
-            ['BE', 9, 9],   // Berlin: only nationwide holidays
-            ['NW', 11, 11], // NRW: nationwide + Allerheiligen + Fronleichnam
-        ];
     }
 
     // ---------------------------------------------------------------------
@@ -311,6 +297,7 @@ class HolidayServiceTest extends TestCase {
             '2026-12-31 BW' => 1.0,
             '2027-12-24 BY' => 1.0,
             '2027-12-31 BY' => 1.0,
+            '2027-08-15 BY' => 1.0,
         ], $calls);
     }
 

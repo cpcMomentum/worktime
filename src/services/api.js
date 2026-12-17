@@ -39,7 +39,8 @@ export function handleApiError(error) {
                 }
             }
             if (messages.length > 0) {
-                const validationError = new Error(messages.join('. '))
+                const text = messages.reduce((acc, msg, i) => i === 0 ? msg : acc + (/[.!?]$/.test(acc) ? ' ' : '. ') + msg, '')
+                const validationError = new Error(text)
                 validationError.userMessage = validationError.message
                 throw validationError
             }

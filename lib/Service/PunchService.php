@@ -290,6 +290,7 @@ class PunchService {
 				false,
 				$isEmergency,
 				$offSite,
+				false,
 			);
 			$this->db->commit();
 			return $entry;

@@ -27,7 +27,6 @@ use OCP\AppFramework\Db\Entity;
  * @method int getBreakMinutes()
  * @method void setBreakMinutes(int $breakMinutes)
  * @method int getWorkMinutes()
- * @method void setWorkMinutes(int $workMinutes)
  * @method int|null getProjectId()
  * @method void setProjectId(?int $projectId)
  * @method string|null getDescription()
@@ -104,6 +103,12 @@ class TimeEntry extends Entity implements JsonSerializable {
         $this->addType('approvedBy', 'integer');
         $this->addType('isOffSite', 'integer');
         $this->addType('offSiteAllowanceCents', 'integer');
+    }
+
+    // the base setter skips unchanged values, so 0 would be left out of the INSERT
+    public function setWorkMinutes(int $workMinutes): void {
+        $this->workMinutes = $workMinutes;
+        $this->markFieldUpdated('workMinutes');
     }
 
     public function isEmergency(): bool {

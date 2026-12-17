@@ -52,7 +52,7 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
         $permissions = $this->createMock(PermissionService::class);
         $permissions->method('canViewEmployee')->willReturn(true);
         $this->overtime = $this->createMock(OvertimeCalculationService::class);
-        $this->overtime->method('getMonthlyStats')->willReturn(['actualMinutes' => 60]);
+        $this->overtime->method('getMonthlyStats')->willReturn(['actualMinutes' => 60, 'absenceDaysById' => [1 => 1.0]]);
         $this->overtime->method('getRangeStats')->willReturn(['actualMinutes' => 60]);
         $this->pdf = $this->createMock(PdfService::class);
         $allowance = $this->createMock(ExpenseAllowanceService::class);
@@ -83,6 +83,16 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
             $this->createMock(EntitlementService::class),
             $allowance,
         );
+    }
+
+    public function testMonthlyJsonDropsThePerAbsenceDaysButThePdfKeepsThem(): void {
+        $controller = $this->controller();
+        $this->assertArrayNotHasKey('absenceDaysById', $controller->monthly(7, 2026, 11)->getData()['statistics']);
+
+        $this->pdf->expects($this->once())->method('generateMonthlyReport')
+            ->with($this->anything(), 2026, 11, $this->anything(), $this->anything(), $this->anything(), $this->callback(fn (array $s) => $s['absenceDaysById'] === [1 => 1.0]))
+            ->willReturn('%PDF');
+        $controller->pdf(7, 2026, 11);
     }
 
     public function testMonthlyReportCarriesTheAllowance(): void {

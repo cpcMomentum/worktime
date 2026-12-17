@@ -22,6 +22,11 @@ describe('handleApiError userMessage', () => {
 		expect(e.userMessage).toBe('Eins. Zwei')
 	})
 
+	it('does not double the period when messages already end with one', () => {
+		const e = catchError({ response: { data: { errors: { workingTime: ['Pause fehlt.', 'Zu lang!'], b: 'Drei' } } } })
+		expect(e.message).toBe('Pause fehlt. Zu lang! Drei')
+	})
+
 	it('sets no userMessage for a 500 response', () => {
 		const e = catchError({ response: { data: { error: 'An unexpected error occurred' } } })
 		expect(e.message).toBe('An unexpected error occurred')
