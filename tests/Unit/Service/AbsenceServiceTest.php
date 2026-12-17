@@ -2109,40 +2109,29 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(2, $this->service->recomputeFutureVacationDaysForAll());
     }
 
-    public function testRecomputeForAllContinuesAfterOneEmployeeFails(): void {
+    public function testRecomputeForAllFailsAsAWholeSoTheCallerCanRollBack(): void {
         $this->employeeMapper->method('findAllActive')->willReturn([$this->employeeWithId(1), $this->employeeWithId(2)]);
-        $this->employeeMapper->method('find')->willReturnCallback(function (int $id) {
-            if ($id === 1) {
-                throw new \RuntimeException('broken');
-            }
-            return $this->employeeWithId($id);
-        });
+        $this->employeeMapper->method('find')->willThrowException(new \RuntimeException('broken'));
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->expectExceptionMessage('broken');
+        $this->service->recomputeFutureVacationDaysForAll();
+    }
+
+    public function testRecomputeAuditsEveryRewrittenVacation(): void {
+        $this->employeeMapper->method('find')->willReturn($this->employeeForRecompute());
         $this->absenceMapper->method('findFutureVacationByEmployee')
-            ->willReturn([$this->futureVacation('2099-12-23', '2100-01-03', '5.00')]);
-        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+            ->willReturn([$this->futureVacation('2099-06-01', '2099-06-07', '2.00'), $this->futureVacation('2099-07-06', '2099-07-12', '4.00')]);
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
-        $this->absenceMapper->method('update')->willReturnArgument(0);
+        $this->auditLogService->expects($this->once())->method('logUpdate')->with(
+            'hr', 'absence', 10,
+            $this->callback(static fn (array $old): bool => (float)$old['days'] === 2.0),
+            $this->callback(static fn (array $new): bool => (float)$new['days'] === 4.0 && $new['reason'] === 'Arbeitstage neu berechnet'),
+        );
 
-        $this->assertSame(1, $this->service->recomputeFutureVacationDaysForAll());
-    }
-
-    public function testApplySpecialDaySettingsRefreshesHolidaysBeforeVacation(): void {
-        $order = [];
-        $this->holidayService->expects($this->once())->method('refreshSpecialDays')
-            ->with($this->anything(), ['christmas_eve_half_day'])
-            ->willReturnCallback(function () use (&$order): void {
-                $order[] = 'holidays';
-            });
-        $this->employeeMapper->method('findAllActive')->willReturnCallback(function () use (&$order): array {
-            $order[] = 'vacation';
-            return [];
-        });
-
-        $this->service->applySpecialDaySettings(['christmas_eve_half_day']);
-
-        $this->assertSame(['holidays', 'vacation'], $order);
+        $this->assertSame(1, $this->service->recomputeFutureVacationDays(1, 'hr')['updated']);
     }
 
     private function stateHoliday(string $day, string $state): Holiday {

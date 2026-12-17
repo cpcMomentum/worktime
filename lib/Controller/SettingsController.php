@@ -11,13 +11,13 @@ namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
-use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\PunchOnlyService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -58,7 +58,7 @@ class SettingsController extends BaseController {
         private MonthCloseService $monthCloseService,
         private ProjectBudgetService $projectBudgetService,
         private ExpenseAllowanceService $expenseAllowanceService,
-        private AbsenceService $absenceService,
+        private VacationRecountService $vacationRecount,
     ) {
         parent::__construct($request, $userId);
     }
@@ -308,7 +308,7 @@ class SettingsController extends BaseController {
         $after = $this->specialDayValues();
         $changed = array_values(array_filter($touched, static fn (string $key): bool => ($before[$key] ?? null) !== ($after[$key] ?? null)));
         try {
-            $this->absenceService->applySpecialDaySettings($changed);
+            $this->vacationRecount->applySpecialDaySettings($changed, $this->userId);
         } catch (\Exception $e) {
             return $this->handleException($e, 'apply special days');
         }

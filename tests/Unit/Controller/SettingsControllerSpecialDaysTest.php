@@ -7,7 +7,7 @@ namespace OCA\WorkTime\Tests\Unit\Controller;
 use OCA\WorkTime\Controller\SettingsController;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
-use OCA\WorkTime\Service\AbsenceService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\MonthCloseService;
@@ -26,7 +26,7 @@ class SettingsControllerSpecialDaysTest extends TestCase {
     private CompanySettingsService&MockObject $settings;
     /** @var array<string, ?string> */
     private array $stored = [];
-    private AbsenceService&MockObject $absences;
+    private VacationRecountService&MockObject $absences;
 
     protected function setUp(): void {
         $this->stored = [
@@ -53,7 +53,7 @@ class SettingsControllerSpecialDaysTest extends TestCase {
             }
         });
         $this->settings->method('getAll')->willReturn([]);
-        $this->absences = $this->createMock(AbsenceService::class);
+        $this->absences = $this->createMock(VacationRecountService::class);
     }
 
     private function controller(): SettingsController {
@@ -134,7 +134,7 @@ class SettingsControllerSpecialDaysTest extends TestCase {
     }
 
     private function expectRefreshWith(array $changedKeys): void {
-        $this->absences->expects($this->once())->method('applySpecialDaySettings')->with($changedKeys);
+        $this->absences->expects($this->once())->method('applySpecialDaySettings')->with($changedKeys, 'admin');
     }
 
     public function testChangedValueIsReportedAsChanged(): void {

@@ -7,7 +7,7 @@ namespace OCA\WorkTime\Tests\Unit\Controller;
 use OCA\WorkTime\Controller\SettingsController;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
-use OCA\WorkTime\Service\AbsenceService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\MonthCloseService;
@@ -49,7 +49,7 @@ class SettingsControllerRangeTest extends TestCase {
             $this->createMock(MonthCloseService::class),
             $this->createMock(ProjectBudgetService::class),
             $this->createMock(ExpenseAllowanceService::class),
-            $this->createMock(AbsenceService::class),
+            $this->createMock(VacationRecountService::class),
         );
     }
 
