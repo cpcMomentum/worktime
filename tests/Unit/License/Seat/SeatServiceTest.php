@@ -359,6 +359,13 @@ class SeatServiceTest extends TestCase {
         return ['SEAT_ENDED' => ['SEAT_ENDED'], 'SEAT_EMPTY' => ['SEAT_EMPTY']];
     }
 
+    public function testRefreshReportsSettledAfterSeatMoved(): void {
+        $this->giveSeat();
+        $this->answerWithError('SEAT_MOVED');
+
+        $this->assertTrue($this->service()->refresh('anna'));
+    }
+
     #[DataProvider('endedCodes')]
     public function testAnEndedAnswerDeletesTheTokenKeepsTheSeatAndMakesNoneCertain(string $code): void {
         $ref = $this->giveSeat();

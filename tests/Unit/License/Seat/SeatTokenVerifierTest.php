@@ -78,11 +78,64 @@ class SeatTokenVerifierTest extends TestCase {
         $this->assertFalse($token->isUsableAt(self::NOW + 86400));
     }
 
-    public function testATrialSeatNeverHasGraceEvenWhenTheTokenClaimsSome(): void {
+    public function testAStoreTrialKeepsTheGraceTheTokenClaimsUpToThreeDays(): void {
         $token = $this->verify($this->seatJwt(['state' => 'trial', 'exp' => self::NOW + 86400, 'seatGraceUntil' => self::NOW + 4 * 86400, 'periodEnd' => self::NOW + 14 * 86400]));
 
-        $this->assertSame($token->expiresAt, $token->graceUntil);
-        $this->assertFalse($token->isUsableAt(self::NOW + 2 * 86400));
+        $this->assertSame(self::NOW + 4 * 86400, $token->graceUntil);
+        $this->assertTrue($token->isUsableAt(self::NOW + 2 * 86400));
+    }
+
+    public function testATestSeatHasNoGraceBecauseItsTokenSaysSo(): void {
+        $token = $this->verify($this->seatJwt(['state' => 'trial', 'exp' => self::NOW + 86400, 'seatGraceUntil' => self::NOW + 86400, 'periodEnd' => self::NOW + 14 * 86400]));
+
+        $this->assertFalse($token->isUsableAt(self::NOW + 86400));
+    }
+
+    /** @return array<string, array{string, string, string, string, int, int}> */
+    public static function backendExamples(): array {
+        return [
+            'worktime store' => ['store-token-payload.json', 'worktime', 'wt_mobile', 'store', 1798020000, 1798279200],
+            'worktime existing' => ['store-token-payload-existing.json', 'worktime', 'wt_mobile', 'existing', 1798020000, 1798279200],
+        ];
+    }
+
+    #[DataProvider('backendExamples')]
+    public function testTheBackendsExamplePayloadIsAccepted(string $file, string $app, string $flag, string $kind, int $exp, int $grace): void {
+        $claims = json_decode((string)file_get_contents(__DIR__ . '/fixtures/' . $file), true, 512, JSON_THROW_ON_ERROR);
+        $verifier = new \OCA\WorkTime\License\Seat\SeatTokenVerifier($app, $flag, true, [self::TEST_KID => self::testKey()['public']]);
+
+        $token = $verifier->verify($this->token($claims), $claims['sub'], $claims['iat'] + 60, $claims['seat']);
+
+        $this->assertSame($kind, $token->kind);
+        $this->assertSame($exp, $token->expiresAt);
+        $this->assertSame($grace, $token->graceUntil);
+    }
+
+    public function testTheBackendsProjektwerkExampleIsAcceptedByProjektwerkAndRefusedByWorktime(): void {
+        $claims = json_decode((string)file_get_contents(__DIR__ . '/fixtures/store-token-payload-projektwerk.json'), true, 512, JSON_THROW_ON_ERROR);
+        $jwt = $this->token($claims);
+        $keys = [self::TEST_KID => self::testKey()['public']];
+
+        $token = (new \OCA\WorkTime\License\Seat\SeatTokenVerifier('projektwerk', 'pw_mobile', false, $keys))->verify($jwt, $claims['sub'], $claims['iat'] + 60, $claims['seat']);
+        $this->assertSame('trial', $token->kind);
+        $this->assertSame($claims['seatGraceUntil'], $token->graceUntil);
+
+        $this->expectException(InvalidTokenException::class);
+        (new \OCA\WorkTime\License\Seat\SeatTokenVerifier('worktime', 'wt_mobile', true, $keys))->verify($jwt, $claims['sub'], $claims['iat'] + 60, $claims['seat']);
+    }
+
+    public function testTheBackendsWorktimeExampleWithoutScopeOrWithAnotherScopeIsRefused(): void {
+        $claims = json_decode((string)file_get_contents(__DIR__ . '/fixtures/store-token-payload.json'), true, 512, JSON_THROW_ON_ERROR);
+        $verifier = new \OCA\WorkTime\License\Seat\SeatTokenVerifier('worktime', 'wt_mobile', true, [self::TEST_KID => self::testKey()['public']]);
+        foreach ([null, 'instance', 'user_or_solo'] as $scope) {
+            $changed = $scope === null ? array_diff_key($claims, ['scope' => 1]) : ['scope' => $scope] + $claims;
+            try {
+                $verifier->verify($this->token($changed), $claims['sub'], $claims['iat'] + 60, $claims['seat']);
+                $this->fail('Ausnahme erwartet');
+            } catch (InvalidTokenException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testAStoreSeatKeepsItsGraceUpToThreeDays(): void {

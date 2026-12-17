@@ -101,10 +101,8 @@ final class SeatTokenVerifier {
 
         // Die Nextcloud kappt selbst: nie ueber das Periodenende, nie mehr als 3 Tage Karenz.
         $expiresAt = min($claims['exp'], $claims['periodEnd'], $claims['iat'] + self::MAX_LIFETIME);
-        // Ein Test hat keine Karenz, was das Token auch behauptet.
-        $graceUntil = $kind === SeatToken::KIND_TRIAL
-            ? $expiresAt
-            : max($expiresAt, min($claims['seatGraceUntil'], $expiresAt + self::GRACE, $claims['periodEnd'] + self::GRACE));
+        // Test-Plaetze tragen seatGraceUntil = exp und haben damit keine Karenz; der Store-Test (state trial) hat wie ein Abo bis zu 3 Tage.
+        $graceUntil = max($expiresAt, min($claims['seatGraceUntil'], $expiresAt + self::GRACE, $claims['periodEnd'] + self::GRACE));
 
         return new SeatToken($seat, $kind, $claims['iat'], $expiresAt, $claims['periodEnd'], $graceUntil, $billingIssue);
     }
