@@ -143,6 +143,7 @@ return [
         ['name' => 'settings#hrManagers', 'url' => '/api/settings/hr-managers', 'verb' => 'GET'],
         ['name' => 'settings#setHrManagers', 'url' => '/api/settings/hr-managers', 'verb' => 'PUT'],
         ['name' => 'settings#availablePrincipals', 'url' => '/api/settings/available-principals', 'verb' => 'GET'],
+        ['name' => 'settings#profileDefaults', 'url' => '/api/settings/profile-defaults', 'verb' => 'GET'],
         ['name' => 'settings#index', 'url' => '/api/settings', 'verb' => 'GET'],
         ['name' => 'settings#updateMultiple', 'url' => '/api/settings', 'verb' => 'PUT'],
         ['name' => 'settings#show', 'url' => '/api/settings/{key}', 'verb' => 'GET'],

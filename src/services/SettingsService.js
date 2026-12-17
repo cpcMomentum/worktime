@@ -19,6 +19,15 @@ export default {
         }
     },
 
+    async getProfileDefaults() {
+        try {
+            const response = await api.get('/settings/profile-defaults')
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
     async update(key, value) {
         try {
             const response = await api.put(`/settings/${key}`, { value })
