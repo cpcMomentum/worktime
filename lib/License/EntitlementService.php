@@ -11,7 +11,6 @@ namespace OCA\WorkTime\License;
 
 use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\License\Seat\CompanyBasis;
-use OCA\WorkTime\License\Seat\SeatService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -53,6 +52,8 @@ class EntitlementService {
     private const SLOW_RETRY_AFTER = 86400;
     /** Nach diesen Codes faellt die Instanz auf Free, das Token wird verworfen. */
     private const DROP_TOKEN = ['KEY_REVOKED', 'KEY_EXPIRED'];
+    /** Antworten des Backends, nach denen die Lizenz sicher zu Ende ist. */
+    private const LICENCE_ENDED = ['KEY_REVOKED', 'KEY_EXPIRED', 'KEY_UNKNOWN'];
 
     private const K_LAST_ATTEMPT = 'werkplus_last_attempt_at';
     private const K_LAST_ERROR = 'werkplus_last_error';
@@ -60,12 +61,8 @@ class EntitlementService {
     private const K_CLAIMS_REFRESH = 'werkplus_claims_refresh_at';
     private const CLAIMS_REFRESH_AFTER = 86400;
 
-    private const SOLO_MEMO = 60;
-
     /** @var array{jwt: string, token: ?EntitlementToken, state: string}|null */
     private ?array $current = null;
-    /** @var array{at: int, flags: string[]}|null */
-    private ?array $solo = null;
     /** Haelt die taegliche Pruefung aus dem heissen Pfad; schuetzt zugleich vor Wiedereintritt aus dem Notifier. */
     private int $nextEndCheck = 0;
 
@@ -80,7 +77,6 @@ class EntitlementService {
         private readonly LoggerInterface $logger,
         private readonly TrialNoticeService $trialNotices,
         private readonly WerkPlusEndNoticeService $endNotices,
-        private readonly ?SeatService $seatService = null,
     ) {
     }
 
@@ -89,51 +85,38 @@ class EntitlementService {
             throw new \InvalidArgumentException('Unbekanntes Flag: ' . $flag);
         }
         $token = $this->activeToken();
-        if ($token !== null && in_array($flag, $token->features, true)) {
-            return true;
-        }
-        return in_array($flag, $this->soloFlags(), true);
+        return $token !== null && in_array($flag, $token->features, true);
     }
 
     /** @return list<string> */
     public function licensedFlags(): array {
-        $features = array_merge($this->activeToken()?->features ?? [], $this->soloFlags());
+        $features = $this->activeToken()?->features ?? [];
         return array_values(array_intersect(self::FLAGS, $features));
     }
 
-    /** Beitrag der Firmenlizenz zur Handy-Freigabe; die Platz-Rechte kommen aus dem SeatService. */
+    /**
+     * Beitrag der Firmenlizenz zur Handy-Freigabe; ein Platz schaltet im Browser nie etwas frei und kommt hier nicht vor.
+     */
     public function mobileBasis(): CompanyBasis {
-        $token = $this->activeToken();
+        $current = $this->current();
+        $token = $current['token'];
         if ($token === null || $token->tier !== 'werkplus') {
             return CompanyBasis::none();
         }
-        return $token->isTrial()
-            ? CompanyBasis::trial(TrialNoticeService::trialEnd($token))
-            : CompanyBasis::paid($token->licenseValidUntil);
+        if (in_array($current['state'], [EntitlementToken::STATE_VALID, EntitlementToken::STATE_GRACE], true)) {
+            return $token->isTrial()
+                ? CompanyBasis::trial(TrialNoticeService::trialEnd($token))
+                : CompanyBasis::paid($token->licenseValidUntil);
+        }
+        return $this->licenceMayStillRun($token) ? CompanyBasis::unreachable() : CompanyBasis::none();
     }
 
-    /**
-     * Voller Umfang eines Platzes, wenn genau ein Konto aktiv ist; hoechstens eine Minute zwischengemerkt,
-     * die Kontenzahl selbst zaehlt der SeatService mit seinen fuenf Minuten.
-     *
-     * @return string[]
-     */
-    private function soloFlags(): array {
-        if ($this->seatService === null) {
-            return [];
+    // Token samt Karenz abgelaufen: nur wenn die Lizenz laut Token weiterlaeuft und das Backend nie "beendet" gesagt hat, steht das Ende nicht fest.
+    private function licenceMayStillRun(EntitlementToken $token): bool {
+        if ($token->isTrial() || $token->licenseValidUntil === null || $token->licenseValidUntil <= $this->now()) {
+            return false;
         }
-        $now = $this->now();
-        if ($this->solo !== null && $now >= $this->solo['at'] && $now - $this->solo['at'] < self::SOLO_MEMO) {
-            return $this->solo['flags'];
-        }
-        try {
-            $flags = $this->seatService->soloFeatures();
-        } catch (\Throwable $e) {
-            $this->logger->warning('WorkTime: Platz-Rechte nicht lesbar', ['reason' => get_class($e)]);
-            $flags = [];
-        }
-        $this->solo = ['at' => $now, 'flags' => $flags];
-        return $flags;
+        return !in_array($this->lastError()['code'] ?? null, self::LICENCE_ENDED, true);
     }
 
     public function tier(): string {

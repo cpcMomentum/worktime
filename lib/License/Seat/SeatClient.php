@@ -37,12 +37,12 @@ class SeatClient {
      * @return string die `binding` der Person
      * @throws WerkPlusApiException
      */
-    public function binding(string $instanceUuid, #[\SensitiveParameter] string $seatRef, string $app): string {
+    public function binding(string $instanceUuid, #[\SensitiveParameter] string $seatRef, string $app, int $timeoutSeconds = self::TIMEOUT_SECONDS): string {
         $body = $this->post('/store/seats', [
             'instanceUuid' => $instanceUuid,
             'seatRef' => $seatRef,
             'app' => $app,
-        ], $seatRef);
+        ], $seatRef, $timeoutSeconds);
         $binding = $body['binding'] ?? null;
         if (!is_string($binding) || preg_match(self::UUID_PATTERN, $binding) !== 1) {
             throw new WerkPlusApiException(self::INVALID_RESPONSE);
@@ -54,11 +54,12 @@ class SeatClient {
      * @return array{token: string, expiresAt: string, graceUntil: string}
      * @throws WerkPlusApiException
      */
-    public function seatToken(string $instanceUuid, #[\SensitiveParameter] string $seatRef): array {
+    public function seatToken(string $instanceUuid, #[\SensitiveParameter] string $seatRef, string $app, int $timeoutSeconds = self::TIMEOUT_SECONDS): array {
         $body = $this->post('/store/seat-token', [
             'instanceUuid' => $instanceUuid,
             'seatRef' => $seatRef,
-        ], $seatRef);
+            'app' => $app,
+        ], $seatRef, $timeoutSeconds);
         $token = $body['token'] ?? null;
         if (!is_string($token) || $token === ''
             || !is_string($body['expiresAt'] ?? null)
@@ -73,12 +74,12 @@ class SeatClient {
      * @return array<mixed>
      * @throws WerkPlusApiException
      */
-    private function post(string $path, #[\SensitiveParameter] array $payload, #[\SensitiveParameter] string $seatRef): array {
+    private function post(string $path, #[\SensitiveParameter] array $payload, #[\SensitiveParameter] string $seatRef, int $timeoutSeconds): array {
         try {
             $response = $this->clientService->newClient()->post(WerkPlusClient::BASE_URL . $path, [
                 'json' => $payload,
                 'headers' => ['Accept' => 'application/json'],
-                'timeout' => self::TIMEOUT_SECONDS,
+                'timeout' => max(1, $timeoutSeconds),
                 'http_errors' => false,
             ]);
         } catch (\Throwable $e) {

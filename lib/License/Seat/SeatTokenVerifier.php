@@ -17,23 +17,29 @@ final class SeatTokenVerifier {
 
     public const ISSUER = 'https://api.werkwolke.de';
     public const AUDIENCE = 'werkplus-seat';
-    public const GRACE_AFTER_PERIOD = 3 * 86400;
+    private const GRACE = 3 * 86400;
     private const CLOCK_LEEWAY = 60;
     private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
     /**
+     * @param string $app eigene Kennung beim Backend (`app` im Token)
+     * @param string $flag das eine Flag dieser App; mehr oder ein anderes macht das Token ungueltig
+     * @param bool $allowExisting `existing` gibt es nur in WorkTime
      * @param array<string, string> $publicKeys kid => PEM; nur Tests reichen eine andere Liste herein
      */
     public function __construct(
+        private readonly string $app,
+        private readonly string $flag,
+        private readonly bool $allowExisting = false,
         private readonly array $publicKeys = EntitlementKeys::PUBLIC_KEYS,
     ) {
     }
 
     /**
-     * @param string|null $expectedBinding wenn die Nextcloud die `binding` der Person kennt
+     * @param string $binding Vergleichswert fuer `seat`: die gespeicherte `seat_binding`
      * @throws InvalidTokenException
      */
-    public function verify(#[\SensitiveParameter] string $jwt, string $instanceUuid, int $now, ?string $expectedBinding = null): SeatToken {
+    public function verify(#[\SensitiveParameter] string $jwt, string $instanceUuid, int $now, string $binding): SeatToken {
         $claims = $this->signedClaims($jwt);
 
         if (($claims['iss'] ?? null) !== self::ISSUER) {
@@ -50,8 +56,20 @@ final class SeatTokenVerifier {
         if (!is_string($seat) || preg_match(self::UUID_PATTERN, $seat) !== 1) {
             throw new InvalidTokenException('Anspruch seat fehlt');
         }
-        if ($expectedBinding !== null && strtolower($seat) !== strtolower($expectedBinding)) {
+        if ($binding === '' || strtolower($seat) !== strtolower($binding)) {
             throw new InvalidTokenException('Token gehoert zu einer anderen Bindung');
+        }
+        if (($claims['app'] ?? null) !== $this->app) {
+            throw new InvalidTokenException('Token gehoert zu einer anderen App');
+        }
+        if (($claims['scope'] ?? null) !== 'user') {
+            throw new InvalidTokenException('Unbekannte Reichweite');
+        }
+        // Firmen- und Rest-Anspruch eines anderen Ausstellers haben in einem Platz-Token nichts verloren.
+        foreach (['tier', 'graceUntil', 'soloFeatures'] as $foreign) {
+            if (array_key_exists($foreign, $claims)) {
+                throw new InvalidTokenException('Unerlaubter Anspruch: ' . $foreign);
+            }
         }
         foreach (['iat', 'nbf', 'exp', 'periodEnd', 'seatGraceUntil'] as $name) {
             if (!is_int($claims[$name] ?? null)) {
@@ -61,38 +79,30 @@ final class SeatTokenVerifier {
         if ($claims['nbf'] > $now + self::CLOCK_LEEWAY) {
             throw new InvalidTokenException('Token ist noch nicht gueltig');
         }
-        $state = $claims['state'] ?? null;
-        if (!in_array($state, [SeatToken::KIND_STORE, SeatToken::KIND_TRIAL, SeatToken::KIND_EXISTING], true)) {
+        $kind = $claims['state'] ?? null;
+        $kinds = $this->allowExisting
+            ? [SeatToken::KIND_STORE, SeatToken::KIND_TRIAL, SeatToken::KIND_EXISTING]
+            : [SeatToken::KIND_STORE, SeatToken::KIND_TRIAL];
+        if (!in_array($kind, $kinds, true)) {
             throw new InvalidTokenException('Unbekannter Zustand');
         }
-        $scope = $claims['scope'] ?? null;
-        if (!in_array($scope, [SeatToken::SCOPE_USER, SeatToken::SCOPE_USER_OR_SOLO, SeatToken::SCOPE_INSTANCE], true)) {
-            throw new InvalidTokenException('Unbekannte Reichweite');
+        $features = $claims['features'] ?? null;
+        if (!is_array($features) || !array_is_list($features)) {
+            throw new InvalidTokenException('features ist keine Liste');
         }
-        $features = self::names($claims['features'] ?? null, 'features');
-        $soloFeatures = array_key_exists('soloFeatures', $claims) ? self::names($claims['soloFeatures'], 'soloFeatures') : [];
+        if ($features !== [$this->flag]) {
+            throw new InvalidTokenException('features nennt nicht genau das eigene Flag');
+        }
         $billingIssue = $claims['billingIssue'] ?? false;
         if (!is_bool($billingIssue)) {
             throw new InvalidTokenException('billingIssue ist kein Wahrheitswert');
         }
 
-        // Nie ueber das Periodenende plus Karenz hinaus, auch wenn das Token mehr behauptet.
-        $limit = $claims['periodEnd'] + self::GRACE_AFTER_PERIOD;
-        $expiresAt = min($claims['exp'], $limit);
-        $graceUntil = max($expiresAt, min($claims['seatGraceUntil'], $limit));
+        // Die Nextcloud kappt selbst: nie ueber das Periodenende, nie mehr als 3 Tage Karenz.
+        $expiresAt = min($claims['exp'], $claims['periodEnd']);
+        $graceUntil = max($expiresAt, min($claims['seatGraceUntil'], $claims['exp'] + self::GRACE, $claims['periodEnd'] + self::GRACE));
 
-        return new SeatToken(
-            $seat,
-            $scope,
-            $state,
-            $features,
-            $soloFeatures,
-            $claims['iat'],
-            $expiresAt,
-            $claims['periodEnd'],
-            $graceUntil,
-            $billingIssue,
-        );
+        return new SeatToken($seat, $kind, $claims['iat'], $expiresAt, $claims['periodEnd'], $graceUntil, $billingIssue);
     }
 
     /**
@@ -125,22 +135,6 @@ final class SeatTokenVerifier {
             throw new InvalidTokenException('Signatur ungueltig');
         }
         return $this->decodeJson($payloadPart);
-    }
-
-    /**
-     * @return string[]
-     * @throws InvalidTokenException
-     */
-    private static function names(mixed $value, string $claim): array {
-        if (!is_array($value) || !array_is_list($value)) {
-            throw new InvalidTokenException($claim . ' ist keine Liste');
-        }
-        foreach ($value as $name) {
-            if (!is_string($name)) {
-                throw new InvalidTokenException($claim . ' enthaelt einen Nicht-Namen');
-            }
-        }
-        return $value;
     }
 
     /**

@@ -17,22 +17,17 @@ use Psr\Log\LoggerInterface;
 // Platz einer Person: binding holen, Platz-Token erneuern, Handy-Status berechnen. Die App-Besonderheiten kommen per Konstruktor.
 class SeatService {
 
-    public const TOKEN_REJECTED = 'TOKEN_REJECTED';
-
-    private const RENEW_AFTER = 86400;
-    private const ENDED_RETRY_AFTER = 86400;
-    private const FAILURE_RETRY_AFTER = 300;
-    private const ENDED_CODES = ['SEAT_EMPTY', 'SEAT_ENDED'];
+    // Hoechstens so lange haengt eine Anfrage der App am Backend; danach gilt der gespeicherte Stand.
+    public const BACKEND_BUDGET_SECONDS = 5;
 
     /**
      * @param \Closure(): string $instanceUuid
-     * @param string $app Kennung der App beim Backend (`/store/seats`)
+     * @param string $app Kennung der App beim Backend
      */
     public function __construct(
         private readonly SeatStore $store,
         private readonly SeatClient $client,
         private readonly SeatTokenVerifier $verifier,
-        private readonly SoleAccountResolver $soleAccount,
         private readonly MobileStatusResolver $resolver,
         private readonly ITimeFactory $timeFactory,
         private readonly LoggerInterface $logger,
@@ -42,138 +37,127 @@ class SeatService {
     }
 
     /**
+     * Fragt jedes Mal das Backend und merkt sich die Antwort als Vergleichswert fuer das Platz-Token.
+     *
      * @throws WerkPlusApiException
+     * @throws SeatStoreException wenn ein gespeicherter Wert ein unbekanntes Format hat
      */
     public function binding(string $userId): string {
         $uuid = ($this->instanceUuid)();
+        $timeout = self::BACKEND_BUDGET_SECONDS;
         try {
-            return $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app);
+            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, $timeout);
         } catch (WerkPlusApiException $e) {
             if ($e->getErrorCode() !== 'SEAT_MOVED') {
                 throw $e;
             }
+            // Die Referenz stammt aus einer anderen Nextcloud (etwa eine Kopie): verwerfen, einmal mit einer frischen neu beginnen.
+            $this->store->deleteAll($userId);
+            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, $timeout);
         }
-        // Die Referenz stammt aus einer anderen Nextcloud (etwa eine Kopie): verwerfen, einmal mit einer frischen neu beginnen.
-        $this->store->deleteAll($userId);
-        return $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app);
+        $this->store->setBinding($userId, $binding);
+        return $binding;
     }
 
     /**
-     * @return array{contract: int, access: bool, state: string, via: ?string, until: ?string, billingIssue: bool, storeActive: bool, canPurchase: bool}
+     * @return array{contract: int, access: bool, state: string, via: ?string, until: ?string, billingIssue: bool, storeActive: bool, canPurchase: bool, refreshDue: bool}
      */
     public function status(string $userId, CompanyBasis $company, bool $isGuest): array {
         $now = $this->timeFactory->getTime();
-        return $this->resolver->resolve($company, $this->storedToken($userId, $now), $now, $isGuest, $this->isSoleAccount($userId));
+        return $this->resolver->resolve($company, $this->context($userId, $now), $now, $isGuest);
     }
 
-    /**
-     * Die Rechte des vollen Umfangs fuer die ganze Nextcloud, wenn genau ein Konto aktiv ist; ohne Sitzung nutzbar.
-     *
-     * @return string[]
-     */
-    public function soloFeatures(): array {
-        try {
-            $user = $this->soleAccount->soleActiveUser();
-            if ($user === null) {
-                return [];
-            }
-            $now = $this->timeFactory->getTime();
-            $token = $this->storedToken($user, $now);
-            return $token !== null && $token->isUsableAt($now) && $token->allowsSolo() ? $token->soloFeatures : [];
-        } catch (\Throwable $e) {
-            $this->logger->warning('WorkTime: Platz-Rechte nicht lesbar', ['reason' => get_class($e)]);
-            return [];
-        }
+    // Fuer `occ`: die Person beginnt neu, auch wenn ein Wert in unbekanntem Format steht.
+    public function reset(string $userId): void {
+        $this->store->deleteAll($userId);
     }
 
-    // Wirft nie: ein Fehler hier darf den Handy-Status nicht verhindern, das gespeicherte Token gilt weiter.
-    public function refresh(string $userId, bool $afterPurchase = false): void {
+    // Wirft nie: ein Fehler hier darf den Handy-Status nicht verhindern, der gespeicherte Stand gilt weiter.
+    public function refresh(string $userId): void {
         try {
-            $this->doRefresh($userId, $afterPurchase);
+            $this->doRefresh($userId);
+        } catch (SeatStoreException $e) {
+            $this->logger->warning('WorkTime: Platz-Ablage in unbekanntem Format, nichts geaendert', ['reason' => $e->getMessage()]);
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: Platz-Token nicht erneuert', ['reason' => get_class($e)]);
         }
     }
 
-    private function doRefresh(string $userId, bool $afterPurchase): void {
+    private function doRefresh(string $userId): void {
+        if ($this->store->hasUnknownFormat($userId)) {
+            return;
+        }
         $seatRef = $this->store->getSeatRef($userId);
-        if ($seatRef === '') {
+        $binding = $this->store->getBinding($userId);
+        if ($seatRef === '' || $binding === '') {
             return;
         }
         $now = $this->timeFactory->getTime();
-        $current = $this->storedToken($userId, $now);
-        if (!$afterPurchase && !$this->isDue($userId, $current, $now)) {
-            return;
-        }
+        $uuid = ($this->instanceUuid)();
 
         try {
-            $answer = $this->client->seatToken(($this->instanceUuid)(), $seatRef);
+            $answer = $this->client->seatToken($uuid, $seatRef, $this->app, self::BACKEND_BUDGET_SECONDS);
         } catch (WerkPlusApiException $e) {
             $this->recordFailure($userId, $e->getErrorCode(), $now);
             return;
         }
 
         try {
-            $token = $this->verifier->verify($answer['token'], ($this->instanceUuid)(), $now);
+            $token = $this->verifier->verify($answer['token'], $uuid, $now, $binding);
         } catch (InvalidTokenException $e) {
             $this->logger->warning('WorkTime: Platz-Token abgelehnt', ['reason' => $e->getMessage()]);
-            $this->store->setAttempt($userId, $now, self::TOKEN_REJECTED);
+            $this->store->setAttempt($userId, $now, MobileStatusResolver::TOKEN_REJECTED);
             return;
         }
+        $current = $this->storedToken($userId, $now, $binding);
         if ($current === null || $token->issuedAt > $current->issuedAt) {
             $this->store->setToken($userId, $answer['token']);
         }
         $this->store->setAttempt($userId, $now, null);
     }
 
-    private function isDue(string $userId, ?SeatToken $current, int $now): bool {
-        $attempt = $this->store->getAttempt($userId);
-        if ($attempt !== null && $attempt['code'] !== null && $now >= $attempt['at']) {
-            $wait = in_array($attempt['code'], self::ENDED_CODES, true) ? self::ENDED_RETRY_AFTER : self::FAILURE_RETRY_AFTER;
-            if ($now - $attempt['at'] < $wait) {
-                return false;
-            }
-        }
-        $fresh = $current !== null
-            && $current->stateAt($now) === SeatToken::STATE_VALID
-            && $now - $current->issuedAt < self::RENEW_AFTER;
-        return !$fresh;
-    }
-
+    // Nur Antworten des Backends zum Platz werden gemerkt; Netzfehler, Bremse und Serverfehler lassen alles, wie es ist.
     private function recordFailure(string $userId, string $code, int $now): void {
         if ($code === 'SEAT_MOVED') {
             $this->store->deleteAll($userId);
             return;
         }
-        if (in_array($code, self::ENDED_CODES, true)) {
+        if (in_array($code, SeatContext::ENDED_CODES, true)) {
             $this->store->deleteToken($userId);
+            $this->store->setAttempt($userId, $now, $code);
         }
-        // Alle anderen Codes (Bremse, Store nicht erreichbar, Netz): Referenz und Token bleiben.
-        $this->store->setAttempt($userId, $now, $code);
     }
 
-    private function storedToken(string $userId, int $now): ?SeatToken {
+    private function context(string $userId, int $now): SeatContext {
+        try {
+            if ($this->store->hasUnknownFormat($userId)) {
+                return SeatContext::unreadable();
+            }
+            $binding = $this->store->getBinding($userId);
+            $attempt = $this->store->getAttempt($userId);
+            return new SeatContext(
+                $binding === '' ? null : $this->storedToken($userId, $now, $binding),
+                $binding !== '',
+                $attempt['code'] ?? null,
+                $attempt['at'] ?? null,
+                false,
+            );
+        } catch (SeatStoreException $e) {
+            $this->logger->warning('WorkTime: Platz-Ablage in unbekanntem Format', ['reason' => $e->getMessage()]);
+            return SeatContext::unreadable();
+        }
+    }
+
+    private function storedToken(string $userId, int $now, string $binding): ?SeatToken {
         try {
             $jwt = $this->store->getToken($userId);
             if ($jwt === '') {
                 return null;
             }
-            return $this->verifier->verify($jwt, ($this->instanceUuid)(), $now);
+            return $this->verifier->verify($jwt, ($this->instanceUuid)(), $now, $binding);
         } catch (InvalidTokenException $e) {
             $this->logger->debug('WorkTime: gespeichertes Platz-Token ungueltig', ['reason' => $e->getMessage()]);
             return null;
-        } catch (\Throwable $e) {
-            $this->logger->warning('WorkTime: Platz-Token nicht lesbar', ['reason' => get_class($e)]);
-            return null;
-        }
-    }
-
-    private function isSoleAccount(string $userId): bool {
-        try {
-            return $this->soleAccount->soleActiveUser() === $userId;
-        } catch (\Throwable $e) {
-            $this->logger->warning('WorkTime: Konten nicht zaehlbar', ['reason' => get_class($e)]);
-            return false;
         }
     }
 }

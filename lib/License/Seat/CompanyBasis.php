@@ -16,6 +16,7 @@ final class CompanyBasis {
         public readonly bool $paid,
         public readonly ?int $trialEnd,
         public readonly ?int $validUntil,
+        public readonly bool $unreachable = false,
     ) {
     }
 
@@ -30,6 +31,11 @@ final class CompanyBasis {
 
     public static function trial(int $trialEnd): self {
         return new self(false, $trialEnd, null);
+    }
+
+    // Token samt Karenz abgelaufen, die Lizenz laeuft laut Token aber noch und das Backend hat nicht geantwortet.
+    public static function unreachable(): self {
+        return new self(false, null, null, true);
     }
 
     public function hasTrial(): bool {

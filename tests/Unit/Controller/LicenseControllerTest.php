@@ -185,7 +185,7 @@ class LicenseControllerTest extends TestCase {
 
     // Handy-Abo (store-entitlement-v1)
 
-    private const MOBILE = ['contract' => 1, 'access' => true, 'state' => 'store', 'via' => 'store', 'until' => '2027-01-01T00:00:00Z', 'billingIssue' => false, 'storeActive' => true, 'canPurchase' => false];
+    private const MOBILE = ['contract' => 1, 'access' => true, 'state' => 'store', 'via' => 'store', 'until' => '2027-01-01T00:00:00Z', 'billingIssue' => false, 'storeActive' => true, 'canPurchase' => false, 'refreshDue' => false];
 
     public function testPublicStatusKeepsTodaysFieldsByteForByteAndAddsMobile(): void {
         $today = ['licensed' => true, 'tier' => 'werkplus', 'state' => 'valid', 'graceUntil' => null];
@@ -229,20 +229,23 @@ class LicenseControllerTest extends TestCase {
         $this->assertSame(['licensed' => false, 'tier' => 'free', 'state' => 'invalid', 'graceUntil' => null, 'mobile' => self::MOBILE], $data);
     }
 
-    public function testWhenTheCompanyBasisFailsTheSeatStillDecides(): void {
+    public function testWhenTheCompanyBasisCannotBeReadTheAnswerIsUnreachableNotNone(): void {
         $entitlement = $this->createMock(EntitlementService::class);
         $entitlement->method('getPublicStatus')->willReturn(['licensed' => false, 'tier' => 'free', 'state' => 'none', 'graceUntil' => null]);
         $entitlement->method('mobileBasis')->willThrowException(new \RuntimeException('db weg'));
         $this->entitlement = $entitlement;
-        $this->seat->expects($this->once())->method('status')->with('lea', $this->callback(fn ($b) => $b instanceof CompanyBasis && !$b->paid && !$b->hasTrial()), false)->willReturn(self::MOBILE);
+        $this->seat->expects($this->never())->method('status');
 
         $response = $this->controller('lea', false, false)->publicStatus();
+        $mobile = $response->getData()['mobile'];
 
         $this->assertSame(Http::STATUS_OK, $response->getStatus());
-        $this->assertSame(self::MOBILE, $response->getData()['mobile']);
+        $this->assertSame('unreachable', $mobile['state']);
+        $this->assertFalse($mobile['access']);
+        $this->assertFalse($mobile['canPurchase']);
     }
 
-    public function testWhenEverythingFailsMobileIsStillThereAndNeverOffersAPurchase(): void {
+    public function testWhenEverythingFailsMobileIsStillThereAsUnreachableAndNeverOffersAPurchase(): void {
         $this->entitlement->method('getPublicStatus')->willThrowException(new \RuntimeException('kaputt'));
         $this->seat->method('status')->willThrowException(new \RuntimeException('auch kaputt'));
 
@@ -252,8 +255,9 @@ class LicenseControllerTest extends TestCase {
         $this->assertSame(Http::STATUS_OK, $response->getStatus());
         $this->assertSame(1, $mobile['contract']);
         $this->assertFalse($mobile['access']);
+        $this->assertSame('unreachable', $mobile['state']);
         $this->assertFalse($mobile['canPurchase']);
-        $this->assertSame(['contract', 'access', 'state', 'via', 'until', 'billingIssue', 'storeActive', 'canPurchase'], array_keys($mobile));
+        $this->assertSame(['contract', 'access', 'state', 'via', 'until', 'billingIssue', 'storeActive', 'canPurchase', 'refreshDue'], array_keys($mobile));
     }
 
     public function testStoreBindingReturnsTheBindingOfTheCaller(): void {
@@ -288,6 +292,16 @@ class LicenseControllerTest extends TestCase {
         $this->assertStringNotContainsString('Servertext', json_encode($response->getData()));
     }
 
+    public function testStoreBindingSaysWhenTheStoredValueHasAnUnknownFormat(): void {
+        $this->seat->method('binding')->willThrowException(new \OCA\WorkTime\License\Seat\SeatStoreException('Unbekanntes Format: seat_ref'));
+
+        $response = $this->controller('lea', false, false)->storeBinding();
+
+        $this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+        $this->assertSame('SEAT_STORE_UNREADABLE', $response->getData()['code']);
+        $this->assertStringNotContainsString('seat_ref', json_encode($response->getData()));
+    }
+
     public function testStoreBindingSurvivesAnUnexpectedError(): void {
         $this->seat->method('binding')->willThrowException(new \RuntimeException('db weg'));
 
@@ -300,8 +314,8 @@ class LicenseControllerTest extends TestCase {
     public function testStoreRefreshRefreshesThenAnswersLikeStatus(): void {
         $this->entitlement->method('getPublicStatus')->willReturn(['licensed' => false, 'tier' => 'free', 'state' => 'none', 'graceUntil' => null]);
         $order = [];
-        $this->seat->method('refresh')->willReturnCallback(function (string $user, bool $afterPurchase) use (&$order): void {
-            $order[] = "refresh:$user:" . var_export($afterPurchase, true);
+        $this->seat->method('refresh')->willReturnCallback(function (string $user) use (&$order): void {
+            $order[] = "refresh:$user";
         });
         $this->seat->method('status')->willReturnCallback(function () use (&$order): array {
             $order[] = 'status';
@@ -310,18 +324,10 @@ class LicenseControllerTest extends TestCase {
 
         $response = $this->controller('lea', false, false)->storeRefresh();
 
-        $this->assertSame(['refresh:lea:false', 'status'], $order);
+        $this->assertSame(['refresh:lea', 'status'], $order);
         $this->assertSame(Http::STATUS_OK, $response->getStatus());
         $this->assertSame(self::MOBILE, $response->getData()['mobile']);
         $this->assertSame(['licensed', 'tier', 'state', 'graceUntil', 'mobile'], array_keys($response->getData()));
-    }
-
-    public function testStoreRefreshPassesTheAfterPurchaseHint(): void {
-        $this->entitlement->method('getPublicStatus')->willReturn(['licensed' => false, 'tier' => 'free', 'state' => 'none', 'graceUntil' => null]);
-        $this->seat->expects($this->once())->method('refresh')->with('lea', true);
-        $this->seat->method('status')->willReturn(self::MOBILE);
-
-        $this->controller('lea', false, false)->storeRefresh(true);
     }
 
     public function testStoreRefreshNeverFailsWithAServerError(): void {

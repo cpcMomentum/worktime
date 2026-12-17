@@ -50,13 +50,25 @@ class SeatClientTest extends TestCase {
         $this->assertLessThanOrEqual(10, $captured['options']['timeout']);
     }
 
-    public function testSeatTokenSendsOnlyInstanceAndSeatRef(): void {
+    public function testSeatTokenSendsInstanceSeatRefAndApp(): void {
         $captured = null;
-        $result = $this->client(200, '{"token":"a.b.c","expiresAt":"e","graceUntil":"g"}', $captured)->seatToken(self::UUID, self::REF);
+        $result = $this->client(200, '{"token":"a.b.c","expiresAt":"e","graceUntil":"g"}', $captured)->seatToken(self::UUID, self::REF, 'worktime');
 
         $this->assertSame('https://api.werkwolke.de/store/seat-token', $captured['uri']);
-        $this->assertSame(['instanceUuid' => self::UUID, 'seatRef' => self::REF], $captured['options']['json']);
+        $this->assertSame(['instanceUuid' => self::UUID, 'seatRef' => self::REF, 'app' => 'worktime'], $captured['options']['json']);
         $this->assertSame(['token' => 'a.b.c', 'expiresAt' => 'e', 'graceUntil' => 'g'], $result);
+    }
+
+    public function testTheCallerSetsTheTimeBudgetAndItIsNeverBelowOneSecond(): void {
+        $captured = null;
+        $this->client(200, '{"token":"a.b.c","expiresAt":"e","graceUntil":"g"}', $captured)->seatToken(self::UUID, self::REF, 'worktime', 3);
+        $this->assertSame(3, $captured['options']['timeout']);
+
+        $this->client(200, '{"token":"a.b.c","expiresAt":"e","graceUntil":"g"}', $captured)->seatToken(self::UUID, self::REF, 'worktime', 0);
+        $this->assertSame(1, $captured['options']['timeout']);
+
+        $this->client(200, '{"binding":"' . self::BINDING . '"}', $captured)->binding(self::UUID, self::REF, 'worktime', 4);
+        $this->assertSame(4, $captured['options']['timeout']);
     }
 
     /** @return array<string, array{int, string, string}> */
@@ -80,7 +92,7 @@ class SeatClientTest extends TestCase {
     public function testFailuresMapToStableCodesOnBothCalls(int $status, string $body, string $expected): void {
         foreach ([
             fn (SeatClient $c) => $c->binding(self::UUID, self::REF, 'worktime'),
-            fn (SeatClient $c) => $c->seatToken(self::UUID, self::REF),
+            fn (SeatClient $c) => $c->seatToken(self::UUID, self::REF, 'worktime'),
         ] as $call) {
             try {
                 $call($this->client($status, $body));
@@ -125,7 +137,7 @@ class SeatClientTest extends TestCase {
     #[DataProvider('badTokens')]
     public function testAnInvalidTokenAnswerIsRefused(string $body): void {
         try {
-            $this->client(200, $body)->seatToken(self::UUID, self::REF);
+            $this->client(200, $body)->seatToken(self::UUID, self::REF, 'worktime');
             $this->fail('Ausnahme erwartet');
         } catch (WerkPlusApiException $e) {
             $this->assertSame(SeatClient::INVALID_RESPONSE, $e->getErrorCode());
@@ -142,7 +154,7 @@ class SeatClientTest extends TestCase {
 
         foreach ([
             fn (SeatClient $c) => $c->binding(self::UUID, self::REF, 'worktime'),
-            fn (SeatClient $c) => $c->seatToken(self::UUID, self::REF),
+            fn (SeatClient $c) => $c->seatToken(self::UUID, self::REF, 'worktime'),
         ] as $call) {
             try {
                 $call(new SeatClient($service));
@@ -157,7 +169,7 @@ class SeatClientTest extends TestCase {
 
     public function testASeatRefInAnErrorAnswerNeverReachesTheException(): void {
         try {
-            $this->client(403, '{"error":{"code":"SEAT_ENDED","message":"Platz ' . self::REF . ' beendet"}}')->seatToken(self::UUID, self::REF);
+            $this->client(403, '{"error":{"code":"SEAT_ENDED","message":"Platz ' . self::REF . ' beendet"}}')->seatToken(self::UUID, self::REF, 'worktime');
             $this->fail('Ausnahme erwartet');
         } catch (WerkPlusApiException $e) {
             $this->assertStringNotContainsString(self::REF, $e->getServerMessage());

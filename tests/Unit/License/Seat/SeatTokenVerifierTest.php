@@ -19,7 +19,7 @@ class SeatTokenVerifierTest extends TestCase {
     use SeatTokenFactory;
     use TraceStrings;
 
-    private function verify(#[\SensitiveParameter] string $jwt, ?string $binding = null): SeatToken {
+    private function verify(#[\SensitiveParameter] string $jwt, string $binding = self::BINDING): SeatToken {
         return $this->seatVerifier()->verify($jwt, self::UUID, self::NOW, $binding);
     }
 
@@ -27,21 +27,12 @@ class SeatTokenVerifierTest extends TestCase {
         $token = $this->verify($this->seatJwt());
 
         $this->assertSame(self::BINDING, $token->binding);
-        $this->assertSame('user_or_solo', $token->scope);
-        $this->assertSame('store', $token->state);
-        $this->assertSame(['wt_mobile', 'pw_mobile'], $token->features);
-        $this->assertSame(['wt_mobile', 'pw_mobile', 'api_keys', 'kontingent'], $token->soloFeatures);
+        $this->assertSame('store', $token->kind);
         $this->assertSame(self::NOW, $token->issuedAt);
         $this->assertSame(self::NOW + 7 * 86400, $token->expiresAt);
         $this->assertSame(self::NOW + 30 * 86400, $token->periodEnd);
         $this->assertSame(self::NOW + 10 * 86400, $token->graceUntil);
         $this->assertFalse($token->billingIssue);
-    }
-
-    public function testSoloFeaturesAreEmptyWhenTheScopeIsUserOnly(): void {
-        $token = $this->verify($this->seatJwt(['scope' => 'user', 'soloFeatures' => null]));
-
-        $this->assertSame([], $token->soloFeatures);
     }
 
     public function testBillingIssueIsReadAndDefaultsToFalse(): void {
@@ -58,20 +49,64 @@ class SeatTokenVerifierTest extends TestCase {
         $this->assertSame(SeatToken::STATE_EXPIRED, $token->stateAt(self::NOW + 10 * 86400));
     }
 
+    public function testExpiryNeverReachesPastThePeriodEnd(): void {
+        $token = $this->verify($this->seatJwt(['periodEnd' => self::NOW + 2 * 86400]));
+
+        $this->assertSame(self::NOW + 2 * 86400, $token->expiresAt);
+    }
+
     public function testGraceNeverReachesPastThreeDaysAfterThePeriodEnd(): void {
         $token = $this->verify($this->seatJwt([
-            'periodEnd' => self::NOW + 8 * 86400,
+            'periodEnd' => self::NOW + 5 * 86400,
+            'exp' => self::NOW + 7 * 86400,
             'seatGraceUntil' => self::NOW + 20 * 86400,
         ]));
 
-        $this->assertSame(self::NOW + 11 * 86400, $token->graceUntil);
+        $this->assertSame(self::NOW + 8 * 86400, $token->graceUntil);
     }
 
-    public function testTheBindingIsCheckedWhenTheCallerKnowsIt(): void {
-        $this->assertSame(self::BINDING, $this->verify($this->seatJwt(), self::BINDING)->binding);
+    public function testGraceNeverReachesPastThreeDaysAfterExpiry(): void {
+        $token = $this->verify($this->seatJwt(['seatGraceUntil' => self::NOW + 29 * 86400]));
+
+        $this->assertSame(self::NOW + 10 * 86400, $token->graceUntil);
+    }
+
+    public function testATrialSeatWithoutGraceHasNoAccessAfterExpiry(): void {
+        $token = $this->verify($this->seatJwt(['state' => 'trial', 'exp' => self::NOW + 86400, 'seatGraceUntil' => self::NOW + 86400]));
+
+        $this->assertTrue($token->isUsableAt(self::NOW + 86399));
+        $this->assertFalse($token->isUsableAt(self::NOW + 86400));
+    }
+
+    public function testExistingIsAcceptedOnlyWhereTheAppAllowsIt(): void {
+        $this->assertSame('existing', $this->verify($this->seatJwt(['state' => 'existing']))->kind);
 
         $this->expectException(InvalidTokenException::class);
+        $this->projektwerkVerifier()->verify($this->seatJwt(['app' => 'projektwerk', 'features' => ['pw_mobile'], 'state' => 'existing']), self::UUID, self::NOW, self::BINDING);
+    }
+
+    public function testTheBindingMustMatchTheStoredOne(): void {
+        $this->expectException(InvalidTokenException::class);
+        $this->expectExceptionMessage('Token gehoert zu einer anderen Bindung');
         $this->verify($this->seatJwt(), '11111111-2222-4333-8444-555555555555');
+    }
+
+    public function testWithoutAStoredBindingNoTokenIsValid(): void {
+        $this->expectException(InvalidTokenException::class);
+        $this->verify($this->seatJwt(), '');
+    }
+
+    public function testAGenuineProjektwerkTokenDoesNotOpenWorktime(): void {
+        $jwt = $this->seatJwt(['app' => 'projektwerk', 'features' => ['pw_mobile']]);
+        $this->assertSame('store', $this->projektwerkVerifier()->verify($jwt, self::UUID, self::NOW, self::BINDING)->kind);
+
+        $this->expectException(InvalidTokenException::class);
+        $this->verify($jwt);
+    }
+
+    public function testAGenuineWorktimeTokenDoesNotOpenProjektwerk(): void {
+        $this->expectException(InvalidTokenException::class);
+        $this->projektwerkVerifier()->verify($this->seatJwt(), self::UUID, self::NOW, self::BINDING);
     }
 
     public function testACompanyTokenIsRefusedByTheSeatVerifier(): void {
@@ -87,20 +122,19 @@ class SeatTokenVerifierTest extends TestCase {
     }
 
     public function testASeatTokenWithEveryCompanyClaimAddedIsStillRefusedByTheCompanyVerifier(): void {
-        $jwt = $this->seatJwt(['tier' => 'werkplus', 'graceUntil' => self::NOW + 44 * 86400]);
-
         $this->expectException(InvalidTokenException::class);
-        $this->verifier()->verify($jwt, self::UUID, self::NOW);
+        $this->verifier()->verify($this->seatJwt(['tier' => 'werkplus', 'graceUntil' => self::NOW + 44 * 86400]), self::UUID, self::NOW);
     }
 
-    public function testAnAudienceListIsRefusedEvenWhenItContainsTheSeatAudience(): void {
-        $this->expectException(InvalidTokenException::class);
-        $this->verify($this->seatJwt(['aud' => ['werkplus-seat']]));
-    }
-
-    public function testAnAudienceListWithTheCompanyAudienceIsRefused(): void {
-        $this->expectException(InvalidTokenException::class);
-        $this->verify($this->seatJwt(['aud' => ['werkplus-seat', 'werkplus']]));
+    public function testAnAudienceListIsRefusedEvenWithTheSeatAudienceInIt(): void {
+        foreach ([['werkplus-seat'], ['werkplus-seat', 'werkplus']] as $aud) {
+            try {
+                $this->verify($this->seatJwt(['aud' => $aud]));
+                $this->fail('Ausnahme erwartet');
+            } catch (InvalidTokenException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     /** @return array<string, array{array<string, mixed>, string}> */
@@ -111,16 +145,28 @@ class SeatTokenVerifierTest extends TestCase {
             'no seat' => [['seat' => null], 'Anspruch seat fehlt'],
             'seat not a uuid' => [['seat' => 'nicht-eine-uuid'], 'Anspruch seat fehlt'],
             'seat is a number' => [['seat' => 7], 'Anspruch seat fehlt'],
+            'other binding' => [['seat' => '11111111-2222-4333-8444-555555555555'], 'Token gehoert zu einer anderen Bindung'],
+            'no app' => [['app' => null], 'Token gehoert zu einer anderen App'],
+            'other app' => [['app' => 'projektwerk'], 'Token gehoert zu einer anderen App'],
+            'scope instance' => [['scope' => 'instance'], 'Unbekannte Reichweite'],
+            'scope user_or_solo' => [['scope' => 'user_or_solo'], 'Unbekannte Reichweite'],
+            'no scope' => [['scope' => null], 'Unbekannte Reichweite'],
+            'tier claim' => [['tier' => 'werkplus'], 'Unerlaubter Anspruch: tier'],
+            'graceUntil claim' => [['graceUntil' => self::NOW + 1], 'Unerlaubter Anspruch: graceUntil'],
+            'soloFeatures claim' => [['soloFeatures' => ['wt_mobile']], 'Unerlaubter Anspruch: soloFeatures'],
             'not yet valid' => [['nbf' => self::NOW + 3600], 'Token ist noch nicht gueltig'],
             'exp missing' => [['exp' => null], 'Anspruch fehlt oder ist keine Zahl: exp'],
             'iat is text' => [['iat' => 'heute'], 'Anspruch fehlt oder ist keine Zahl: iat'],
             'periodEnd missing' => [['periodEnd' => null], 'Anspruch fehlt oder ist keine Zahl: periodEnd'],
             'seatGraceUntil missing' => [['seatGraceUntil' => null], 'Anspruch fehlt oder ist keine Zahl: seatGraceUntil'],
             'unknown state' => [['state' => 'werkplus'], 'Unbekannter Zustand'],
-            'unknown scope' => [['scope' => 'galaxy'], 'Unbekannte Reichweite'],
             'features not a list' => [['features' => ['a' => 'wt_mobile']], 'features ist keine Liste'],
-            'features with a non-name' => [['features' => ['wt_mobile', 3]], 'features enthaelt einen Nicht-Namen'],
-            'soloFeatures not a list' => [['soloFeatures' => 'alles'], 'soloFeatures ist keine Liste'],
+            'features is text' => [['features' => 'wt_mobile'], 'features ist keine Liste'],
+            'features empty' => [['features' => []], 'features nennt nicht genau das eigene Flag'],
+            'other flag' => [['features' => ['pw_mobile']], 'features nennt nicht genau das eigene Flag'],
+            'two flags' => [['features' => ['wt_mobile', 'pw_mobile']], 'features nennt nicht genau das eigene Flag'],
+            'own flag twice' => [['features' => ['wt_mobile', 'wt_mobile']], 'features nennt nicht genau das eigene Flag'],
+            'flag is a number' => [['features' => [3]], 'features nennt nicht genau das eigene Flag'],
             'billingIssue is text' => [['billingIssue' => 'ja'], 'billingIssue ist kein Wahrheitswert'],
         ];
     }
@@ -137,11 +183,9 @@ class SeatTokenVerifierTest extends TestCase {
     }
 
     public function testASignatureFromAnotherKeyIsRefused(): void {
-        $jwt = $this->token($this->seatClaims(), [], self::foreignKey()['private']);
-
         $this->expectException(InvalidTokenException::class);
         $this->expectExceptionMessage('Signatur ungueltig');
-        $this->verify($jwt);
+        $this->verify($this->token($this->seatClaims(), [], self::foreignKey()['private']));
     }
 
     public function testAnUnknownKeyIdIsRefused(): void {
@@ -184,6 +228,6 @@ class SeatTokenVerifierTest extends TestCase {
 
     public function testAnEmptyInstanceUuidNeverMatches(): void {
         $this->expectException(InvalidTokenException::class);
-        $this->seatVerifier()->verify($this->seatJwt(), '', self::NOW);
+        $this->seatVerifier()->verify($this->seatJwt(), '', self::NOW, self::BINDING);
     }
 }

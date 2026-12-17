@@ -10,9 +10,9 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\License\EntitlementService;
-use OCA\WorkTime\License\Seat\CompanyBasis;
 use OCA\WorkTime\License\Seat\MobileStatusResolver;
 use OCA\WorkTime\License\Seat\SeatService;
+use OCA\WorkTime\License\Seat\SeatStoreException;
 use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\License\WerkPlusClient;
 use OCA\WorkTime\Service\PermissionService;
@@ -62,12 +62,12 @@ class LicenseController extends BaseController {
     // Die Person holt vorher ihr Platz-Token; gebremst je Person, antwortet wie der Status und nie mit einem Serverfehler.
     #[NoAdminRequired]
     #[UserRateLimit(limit: 10, period: 60)]
-    public function storeRefresh(bool $afterPurchase = false): JSONResponse {
+    public function storeRefresh(): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
         try {
-            $this->seatService->refresh((string)$this->userId, $afterPurchase);
+            $this->seatService->refresh((string)$this->userId);
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: Platz-Token nicht erneuert', ['reason' => get_class($e)]);
         }
@@ -90,6 +90,9 @@ class LicenseController extends BaseController {
                 default => Http::STATUS_SERVICE_UNAVAILABLE,
             };
             return new JSONResponse(['error' => $code, 'code' => $code], $status);
+        } catch (SeatStoreException $e) {
+            $this->logger->warning('WorkTime: Platz-Ablage in unbekanntem Format', ['reason' => $e->getMessage()]);
+            return new JSONResponse(['error' => 'SEAT_STORE_UNREADABLE', 'code' => 'SEAT_STORE_UNREADABLE'], Http::STATUS_SERVICE_UNAVAILABLE);
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: binding nicht lesbar', ['reason' => get_class($e)]);
             return new JSONResponse(['error' => 'SERVER_ERROR', 'code' => 'SERVER_ERROR'], Http::STATUS_SERVICE_UNAVAILABLE);
@@ -110,20 +113,11 @@ class LicenseController extends BaseController {
     /** @return array<string, mixed> */
     private function mobile(): array {
         try {
-            $company = $this->entitlementService->mobileBasis();
-        } catch (\Throwable $e) {
-            $this->logger->warning('WorkTime: Firmenlizenz fuer das Handy nicht lesbar', ['reason' => get_class($e)]);
-            $company = CompanyBasis::none();
-        }
-        try {
-            return $this->seatService->status((string)$this->userId, $company, false);
+            return $this->seatService->status((string)$this->userId, $this->entitlementService->mobileBasis(), false);
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: Handy-Status nicht lesbar', ['reason' => get_class($e)]);
-            // Kein Kaufangebot, wenn der Zustand unklar ist: eine Person mit Lizenz soll keine Kaufseite sehen.
-            return [
-                'contract' => MobileStatusResolver::CONTRACT, 'access' => false, 'state' => 'none', 'via' => null, 'until' => null,
-                'billingIssue' => false, 'storeActive' => false, 'canPurchase' => false,
-            ];
+            // Kein Kaufangebot, wenn der Zustand unklar ist: die App behaelt ihren letzten Stand.
+            return MobileStatusResolver::unreachableFallback();
         }
     }
 

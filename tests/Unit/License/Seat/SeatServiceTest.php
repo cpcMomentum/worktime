@@ -14,7 +14,7 @@ use OCA\WorkTime\License\Seat\MobileStatusResolver;
 use OCA\WorkTime\License\Seat\SeatClient;
 use OCA\WorkTime\License\Seat\SeatService;
 use OCA\WorkTime\License\Seat\SeatStore;
-use OCA\WorkTime\License\Seat\SoleAccountResolver;
+use OCA\WorkTime\License\Seat\SeatStoreException;
 use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\Tests\Unit\License\TraceStrings;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -29,7 +29,6 @@ class SeatServiceTest extends TestCase {
     use TraceStrings;
 
     private int $now = self::NOW;
-    private ?string $sole = null;
     /** @var MockObject&SeatClient */
     private $client;
     /** @var MockObject&LoggerInterface */
@@ -50,15 +49,12 @@ class SeatServiceTest extends TestCase {
     private function service(): SeatService {
         $time = $this->createMock(ITimeFactory::class);
         $time->method('getTime')->willReturnCallback(fn (): int => $this->now);
-        $sole = $this->createMock(SoleAccountResolver::class);
-        $sole->method('soleActiveUser')->willReturnCallback(fn (): ?string => $this->sole);
 
         return new SeatService(
-            new SeatStore($this->userConfig()),
+            $this->store(),
             $this->client,
             $this->seatVerifier(),
-            $sole,
-            new MobileStatusResolver('wt_mobile'),
+            new MobileStatusResolver(),
             $time,
             $this->logger,
             fn (): string => self::UUID,
@@ -67,10 +63,16 @@ class SeatServiceTest extends TestCase {
     }
 
     private function store(): SeatStore {
-        return new SeatStore($this->userConfig());
+        return new SeatStore($this->userConfig(), 'worktime');
     }
 
-    private function giveToken(string $user, array $overrides = []): string {
+    private function giveSeat(string $user = 'anna'): string {
+        $ref = $this->store()->ensureSeatRef($user);
+        $this->store()->setBinding($user, self::BINDING);
+        return $ref;
+    }
+
+    private function giveToken(string $user = 'anna', array $overrides = []): string {
         $jwt = $this->seatJwt($overrides);
         $this->store()->setToken($user, $jwt);
         return $jwt;
@@ -81,24 +83,28 @@ class SeatServiceTest extends TestCase {
     }
 
     private function answerWithToken(array $overrides = []): void {
-        $jwt = $this->seatJwt($overrides);
-        $this->client->method('seatToken')->willReturn(['token' => $jwt, 'expiresAt' => 'e', 'graceUntil' => 'g']);
+        $this->client->method('seatToken')->willReturn(['token' => $this->seatJwt($overrides), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+    }
+
+    private function answerWithError(string $code): void {
+        $this->client->method('seatToken')->willThrowException(new WerkPlusApiException($code));
     }
 
     // binding
 
-    public function testBindingCreatesTheSeatRefAndAsksTheBackendWithIt(): void {
+    public function testBindingCreatesTheSeatRefAsksTheBackendAndSavesTheAnswer(): void {
         $this->client->expects($this->once())->method('binding')
             ->with(self::UUID, $this->matchesRegularExpression('/^[0-9a-f]{64}$/'), 'worktime')
             ->willReturn(self::BINDING);
 
         $this->assertSame(self::BINDING, $this->service()->binding('anna'));
         $this->assertNotSame('', $this->store()->getSeatRef('anna'));
+        $this->assertSame(self::BINDING, $this->store()->getBinding('anna'));
     }
 
-    public function testBindingReusesTheSameSeatRefEveryTime(): void {
+    public function testBindingAsksTheBackendEveryTimeWithTheSameSeatRef(): void {
         $refs = [];
-        $this->client->method('binding')->willReturnCallback(function (string $uuid, string $ref) use (&$refs): string {
+        $this->client->expects($this->exactly(2))->method('binding')->willReturnCallback(function (string $uuid, string $ref) use (&$refs): string {
             $refs[] = $ref;
             return self::BINDING;
         });
@@ -109,9 +115,19 @@ class SeatServiceTest extends TestCase {
         $this->assertSame($refs[0], $refs[1]);
     }
 
-    public function testACopiedSeatRefIsDroppedAndTheBindingIsRequestedAgainWithAFreshOne(): void {
-        $this->store()->setToken('anna', 'alt.token.x');
-        $copied = $this->store()->ensureSeatRef('anna');
+    public function testANewAnswerReplacesTheSavedBinding(): void {
+        $this->giveSeat();
+        $other = '11111111-2222-4333-8444-555555555555';
+        $this->client->method('binding')->willReturn($other);
+
+        $this->service()->binding('anna');
+
+        $this->assertSame($other, $this->store()->getBinding('anna'));
+    }
+
+    public function testACopiedSeatRefIsDroppedAndTheBindingIsAskedAgainWithAFreshOne(): void {
+        $this->giveToken();
+        $copied = $this->giveSeat();
         $calls = [];
         $this->client->method('binding')->willReturnCallback(function (string $uuid, string $ref) use (&$calls, $copied): string {
             $calls[] = $ref;
@@ -123,395 +139,444 @@ class SeatServiceTest extends TestCase {
 
         $this->assertSame(self::BINDING, $this->service()->binding('anna'));
         $this->assertCount(2, $calls);
-        $this->assertNotSame($copied, $calls[1]);
-        $this->assertSame($calls[1], $this->store()->getSeatRef('anna'));
+        $this->assertNotSame($copied, $this->store()->getSeatRef('anna'));
         $this->assertSame('', $this->store()->getToken('anna'));
     }
 
-    public function testBindingGivesUpAfterOneRetry(): void {
-        $this->client->expects($this->exactly(2))->method('binding')->willThrowException(new WerkPlusApiException('SEAT_MOVED'));
+    public function testASecondSeatMovedAnswerIsPassedOn(): void {
+        $this->client->method('binding')->willThrowException(new WerkPlusApiException('SEAT_MOVED'));
+
+        $this->expectException(WerkPlusApiException::class);
+        $this->service()->binding('anna');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function binderErrors(): array {
+        return ['rate limit' => ['RATE_LIMITED'], 'store down' => ['STORE_UNAVAILABLE'], 'network' => ['BACKEND_UNREACHABLE'], 'server' => ['SERVER_ERROR']];
+    }
+
+    #[DataProvider('binderErrors')]
+    public function testOtherBindingErrorsAreRethrownAndNothingIsDropped(string $code): void {
+        $ref = $this->giveSeat();
+        $this->giveToken();
+        $this->client->method('binding')->willThrowException(new WerkPlusApiException($code));
 
         try {
             $this->service()->binding('anna');
             $this->fail('Ausnahme erwartet');
         } catch (WerkPlusApiException $e) {
-            $this->assertSame('SEAT_MOVED', $e->getErrorCode());
+            $this->assertSame($code, $e->getErrorCode());
+        }
+        $this->assertSame($ref, $this->store()->getSeatRef('anna'));
+        $this->assertSame(self::BINDING, $this->store()->getBinding('anna'));
+        $this->assertNotSame('', $this->store()->getToken('anna'));
+    }
+
+    public function testBindingNeverOverwritesAnUnknownFormat(): void {
+        $this->userValues['anna/worktime/seat_ref'] = 'v2:neu';
+        $this->client->expects($this->never())->method('binding');
+
+        $this->expectException(SeatStoreException::class);
+        try {
+            $this->service()->binding('anna');
+        } finally {
+            $this->assertSame('v2:neu', $this->userValues['anna/worktime/seat_ref']);
         }
     }
 
-    public function testBindingFailuresPassThroughAndKeepTheSeat(): void {
-        $this->client->method('binding')->willThrowException(new WerkPlusApiException('RATE_LIMITED'));
-        $service = $this->service();
-        $ref = $this->store()->ensureSeatRef('anna');
+    public function testTheBackendTimeBudgetOfBindingIsFiveSeconds(): void {
+        $this->client->expects($this->once())->method('binding')->with($this->anything(), $this->anything(), 'worktime', 5)->willReturn(self::BINDING);
 
-        try {
-            $service->binding('anna');
-            $this->fail('Ausnahme erwartet');
-        } catch (WerkPlusApiException $e) {
-            $this->assertSame('RATE_LIMITED', $e->getErrorCode());
-        }
-        $this->assertSame($ref, $this->store()->getSeatRef('anna'));
+        $this->service()->binding('anna');
     }
 
     // status
 
-    public function testAPersonWithoutASeatHasNoAccess(): void {
-        $this->assertSame('none', $this->mobile()['state']);
+    public function testAPersonWithoutASeatIsNoneAndMayBuy(): void {
+        $status = $this->mobile();
+
+        $this->assertSame('none', $status['state']);
+        $this->assertTrue($status['canPurchase']);
+        $this->assertFalse($status['refreshDue']);
+    }
+
+    public function testAStoredValidTokenGivesStore(): void {
+        $this->giveSeat();
+        $this->giveToken();
+
+        $status = $this->mobile();
+
+        $this->assertSame('store', $status['state']);
+        $this->assertTrue($status['access']);
     }
 
     public function testStatusNeverCallsTheBackend(): void {
-        $this->client->expects($this->never())->method($this->anything());
-        $this->giveToken('anna');
+        $this->giveSeat();
+        $this->client->expects($this->never())->method('binding');
+        $this->client->expects($this->never())->method('seatToken');
 
-        $this->assertSame('store', $this->mobile()['state']);
+        $this->mobile();
+        $this->now += 30 * 86400;
+        $this->mobile();
     }
 
-    public function testStatusReadsOnlyThisPersonsToken(): void {
-        $this->giveToken('anna');
+    public function testASeatTokenTwoWeeksOldWhileTheSubscriptionRunsIsUnreachableNeverNone(): void {
+        $this->giveSeat();
+        $this->giveToken('anna', ['periodEnd' => self::NOW + 60 * 86400, 'exp' => self::NOW + 7 * 86400, 'seatGraceUntil' => self::NOW + 10 * 86400]);
+        $this->now = self::NOW + 14 * 86400;
 
-        $this->assertSame('none', $this->mobile('ben')['state']);
+        $status = $this->mobile();
+
+        $this->assertSame('unreachable', $status['state']);
+        $this->assertFalse($status['canPurchase']);
+        $this->assertTrue($status['refreshDue']);
     }
 
-    public function testAGarbledOrForeignTokenCountsAsNoSeat(): void {
-        foreach (['kaputt', $this->token($this->claims()), $this->token($this->seatClaims(['sub' => '11111111-2222-5333-8444-555555555555']))] as $jwt) {
-            $this->store()->setToken('anna', $jwt);
-            $this->assertSame('none', $this->mobile()['state']);
-        }
+    public function testAfterTheRefreshTheTwoWeekOldSeatIsStore(): void {
+        $this->giveSeat();
+        $this->giveToken('anna', ['periodEnd' => self::NOW + 60 * 86400]);
+        $this->now = self::NOW + 14 * 86400;
+        $this->client->method('seatToken')->willReturn(['token' => $this->seatJwt([
+            'iat' => $this->now, 'nbf' => $this->now, 'exp' => $this->now + 7 * 86400, 'seatGraceUntil' => $this->now + 10 * 86400,
+            'periodEnd' => self::NOW + 60 * 86400,
+        ]), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+
+        $this->service()->refresh('anna');
+
+        $status = $this->mobile();
+        $this->assertSame('store', $status['state']);
+        $this->assertFalse($status['refreshDue']);
     }
 
-    public function testATokenOfAnotherInstanceIsRefusedEvenWithAValidSignature(): void {
-        $this->giveToken('anna', ['sub' => '11111111-2222-5333-8444-555555555555']);
+    public function testATokenOfAnotherBindingIsIgnored(): void {
+        $this->giveSeat();
+        $this->store()->setToken('anna', $this->seatJwt(['seat' => '11111111-2222-4333-8444-555555555555']));
 
-        $this->assertSame('none', $this->mobile()['state']);
+        $this->assertSame('unreachable', $this->mobile()['state']);
     }
 
-    public function testASeatCopiedToAnotherPersonInTheSameNextcloudStillOnlyHoldsItsOwnToken(): void {
-        $this->giveToken('anna');
-        $this->userValues['ben/werkwolke/seat_ref'] = $this->store()->ensureSeatRef('anna');
+    public function testAGenuineProjektwerkTokenInWorktimeStorageDoesNotOpenWorktime(): void {
+        $this->giveSeat();
+        $this->userValues['anna/worktime/seat_token'] = $this->seatJwt(['app' => 'projektwerk', 'features' => ['pw_mobile']]);
 
-        $this->assertSame('none', $this->mobile('ben')['state']);
+        $status = $this->mobile();
+
+        $this->assertFalse($status['access']);
+        $this->assertSame('unreachable', $status['state']);
     }
 
-    public function testTheSoleAccountGetsTheSoloFeatures(): void {
-        $this->giveToken('anna', ['features' => ['pw_mobile'], 'soloFeatures' => ['wt_mobile', 'pw_mobile']]);
+    public function testATokenOfAnotherPersonStoredByMistakeDoesNotOpen(): void {
+        $this->giveSeat('anna');
+        $this->userValues['anna/worktime/seat_token'] = $this->seatJwt(['sub' => '11111111-2222-5333-8444-555555555555']);
 
-        $this->sole = null;
-        $this->assertSame('none', $this->mobile()['state']);
-        $this->sole = 'anna';
-        $this->assertSame('store', $this->mobile()['state']);
-    }
-
-    public function testASecondAccountTakesTheSoloFeaturesAway(): void {
-        $this->giveToken('anna', ['features' => ['pw_mobile'], 'soloFeatures' => ['wt_mobile', 'pw_mobile']]);
-        $this->sole = 'anna';
-        $this->assertTrue($this->mobile()['access']);
-
-        $this->sole = null;
         $this->assertFalse($this->mobile()['access']);
     }
 
-    public function testTheSoleAccountRuleNeverBreaksTheStatus(): void {
-        $sole = $this->createMock(SoleAccountResolver::class);
-        $sole->method('soleActiveUser')->willThrowException(new \RuntimeException('db weg'));
-        $time = $this->createMock(ITimeFactory::class);
-        $time->method('getTime')->willReturn($this->now);
+    public function testEachPersonHasTheirOwnState(): void {
+        $this->giveSeat('anna');
         $this->giveToken('anna');
-        $service = new SeatService($this->store(), $this->client, $this->seatVerifier(), $sole, new MobileStatusResolver('wt_mobile'), $time, $this->logger, fn (): string => self::UUID, 'worktime');
 
-        $this->assertSame('store', $service->status('anna', CompanyBasis::none(), false)['state']);
+        $this->assertSame('store', $this->mobile('anna')['state']);
+        $this->assertSame('none', $this->mobile('ben')['state']);
     }
 
-    public function testAStoreThatFailsWhileReadingTheTokenCountsAsNoSeat(): void {
-        $store = $this->createMock(SeatStore::class);
-        $store->method('getToken')->willThrowException(new \RuntimeException('db weg'));
-        $time = $this->createMock(ITimeFactory::class);
-        $time->method('getTime')->willReturn($this->now);
-        $sole = $this->createMock(SoleAccountResolver::class);
-        $service = new SeatService($store, $this->client, $this->seatVerifier(), $sole, new MobileStatusResolver('wt_mobile'), $time, $this->logger, fn (): string => self::UUID, 'worktime');
+    public function testAnUnknownFormatInTheStoreIsUnreachableAndNotTouchedByAnyCall(): void {
+        $this->giveSeat();
+        $this->userValues['anna/worktime/seat_token'] = '{"v":2}';
+        $this->client->expects($this->never())->method('seatToken');
+        $service = $this->service();
 
-        $this->assertSame('none', $service->status('anna', CompanyBasis::none(), false)['state']);
+        $status = $service->status('anna', CompanyBasis::none(), false);
+        $service->refresh('anna');
+
+        $this->assertSame('unreachable', $status['state']);
+        $this->assertFalse($status['refreshDue']);
+        $this->assertSame('{"v":2}', $this->userValues['anna/worktime/seat_token']);
     }
 
-    public function testADeletedPersonLeavesNothingBehind(): void {
-        $this->giveToken('anna');
-        $this->store()->ensureSeatRef('anna');
+    public function testDeletingTheAccountRemovesEveryValue(): void {
+        $this->giveSeat();
+        $this->giveToken();
+        $this->store()->setAttempt('anna', self::NOW, 'SEAT_ENDED');
+
         $this->deleteUserValues('anna');
 
-        $this->assertSame('none', $this->mobile()['state']);
-        $this->assertSame('', $this->store()->getSeatRef('anna'));
-        $this->assertSame('', $this->store()->getToken('anna'));
-    }
-
-    public function testSeveralSourcesAtOnceFollowTheContractOrder(): void {
-        $this->giveToken('anna');
-
-        $this->assertSame('werkplus', $this->mobile('anna', CompanyBasis::paid(null))['state']);
-        $this->assertSame('store', $this->mobile('anna', CompanyBasis::trial($this->now + 86400), true)['state']);
-    }
-
-    // soloFeatures without a person (background jobs)
-
-    public function testSoloFeaturesOfTheSoleAccountAreAvailableWithoutASession(): void {
-        $this->giveToken('anna');
-        $this->sole = 'anna';
-
-        $this->assertSame(['wt_mobile', 'pw_mobile', 'api_keys', 'kontingent'], $this->service()->soloFeatures());
-    }
-
-    public function testNoSoloFeaturesWithSeveralAccounts(): void {
-        $this->giveToken('anna');
-        $this->sole = null;
-
-        $this->assertSame([], $this->service()->soloFeatures());
-    }
-
-    public function testNoSoloFeaturesWhenTheScopeIsUserOnly(): void {
-        $this->giveToken('anna', ['scope' => 'user', 'soloFeatures' => null]);
-        $this->sole = 'anna';
-
-        $this->assertSame([], $this->service()->soloFeatures());
-    }
-
-    public function testNoSoloFeaturesWhenTheSeatIsPastItsGraceOrBroken(): void {
-        $this->giveToken('anna');
-        $this->sole = 'anna';
-        $this->now = self::NOW + 10 * 86400;
-        $this->assertSame([], $this->service()->soloFeatures());
-
-        $this->now = self::NOW;
-        $this->store()->setToken('anna', 'kaputt');
-        $this->assertSame([], $this->service()->soloFeatures());
-    }
-
-    public function testSoloFeaturesNeverThrow(): void {
-        $sole = $this->createMock(SoleAccountResolver::class);
-        $sole->method('soleActiveUser')->willThrowException(new \RuntimeException('db weg'));
-        $time = $this->createMock(ITimeFactory::class);
-        $time->method('getTime')->willReturn($this->now);
-        $service = new SeatService($this->store(), $this->client, $this->seatVerifier(), $sole, new MobileStatusResolver('wt_mobile'), $time, $this->logger, fn (): string => self::UUID, 'worktime');
-
-        $this->assertSame([], $service->soloFeatures());
+        $this->assertSame([], $this->userValues);
     }
 
     // refresh
 
-    public function testRefreshWithoutASeatDoesNotCallTheBackend(): void {
+    public function testARefreshFetchesTheTokenWithTheSeatRefAndAppInAtMostFiveSeconds(): void {
+        $ref = $this->giveSeat();
+        $this->client->expects($this->once())->method('seatToken')
+            ->with(self::UUID, $ref, 'worktime', $this->callback(fn (int $t): bool => $t >= 1 && $t <= 5))
+            ->willReturn(['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame($this->seatJwt(), $this->store()->getToken('anna'));
+        $this->assertSame(['at' => self::NOW, 'code' => null], $this->store()->getAttempt('anna'));
+    }
+
+    public function testRefreshWithoutASeatDoesNothing(): void {
         $this->client->expects($this->never())->method('seatToken');
 
         $this->service()->refresh('anna');
+        $this->store()->ensureSeatRef('anna');
+        $this->service()->refresh('anna');
+
+        $this->assertSame('', $this->store()->getToken('anna'));
     }
 
-    public function testRefreshStoresAValidTokenAndNotesTheAttempt(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->answerWithToken();
+    public function testRefreshAfterSeatEndedIsNotHeldBackByTheOnceADayLimit(): void {
+        $this->giveSeat();
+        $this->store()->setAttempt('anna', self::NOW, 'SEAT_ENDED');
+        $this->now = self::NOW + 600;
+        $calls = 0;
+        $this->client->method('seatToken')->willReturnCallback(function () use (&$calls): array {
+            $calls++;
+            return ['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g'];
+        });
+
+        $this->assertFalse($this->mobile()['refreshDue']);
+        $this->service()->refresh('anna');
+
+        $this->assertSame(1, $calls);
+        $this->assertSame('store', $this->mobile()['state']);
+    }
+
+    public function testRefreshAfterSeatEmptyIsNotHeldBackByTheOnceADayLimit(): void {
+        $this->giveSeat();
+        $this->store()->setAttempt('anna', self::NOW, 'SEAT_EMPTY');
+        $this->now = self::NOW + 60;
+        $this->client->expects($this->once())->method('seatToken')->willReturn(['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g']);
 
         $this->service()->refresh('anna');
 
         $this->assertSame('store', $this->mobile()['state']);
-        $this->assertSame(['at' => $this->now, 'code' => null], $this->store()->getAttempt('anna'));
     }
 
-    public function testRefreshSendsTheInstanceUuidAndSeatRef(): void {
-        $ref = $this->store()->ensureSeatRef('anna');
-        $this->client->expects($this->once())->method('seatToken')->with(self::UUID, $ref)
-            ->willReturn(['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+    public function testAFreshTokenIsStillRenewedOnAnExplicitRefresh(): void {
+        $this->giveSeat();
+        $this->giveToken();
+        $this->now = self::NOW + 60;
+        $this->client->expects($this->once())->method('seatToken')->willReturn(['token' => $this->seatJwt(['iat' => $this->now, 'nbf' => $this->now]), 'expiresAt' => 'e', 'graceUntil' => 'g']);
 
         $this->service()->refresh('anna');
     }
 
-    public function testAFreshTokenIsNotRefreshedAgain(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna');
-        $this->client->expects($this->never())->method('seatToken');
+    /** @return array<string, array{string}> */
+    public static function endedCodes(): array {
+        return ['SEAT_ENDED' => ['SEAT_ENDED'], 'SEAT_EMPTY' => ['SEAT_EMPTY']];
+    }
+
+    #[DataProvider('endedCodes')]
+    public function testAnEndedAnswerDeletesTheTokenKeepsTheSeatAndMakesNoneCertain(string $code): void {
+        $ref = $this->giveSeat();
+        $this->giveToken();
+        $this->answerWithError($code);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame('', $this->store()->getToken('anna'));
+        $this->assertSame($ref, $this->store()->getSeatRef('anna'));
+        $this->assertSame(self::BINDING, $this->store()->getBinding('anna'));
+        $this->assertSame(['at' => self::NOW, 'code' => $code], $this->store()->getAttempt('anna'));
+        $status = $this->mobile();
+        $this->assertSame('none', $status['state']);
+        $this->assertTrue($status['canPurchase']);
+        $this->assertFalse($status['refreshDue']);
+    }
+
+    #[DataProvider('endedCodes')]
+    public function testTheOnceADayLimitEndsAfterADay(string $code): void {
+        $this->giveSeat();
+        $this->answerWithError($code);
+        $this->service()->refresh('anna');
+
         $this->now = self::NOW + 86400 - 1;
-
-        $this->service()->refresh('anna');
-    }
-
-    public function testATokenOlderThanADayIsRefreshed(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna');
-        $this->client->expects($this->once())->method('seatToken')
-            ->willReturn(['token' => $this->seatJwt(['iat' => self::NOW + 86400, 'nbf' => self::NOW + 86400]), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+        $this->assertFalse($this->mobile()['refreshDue']);
         $this->now = self::NOW + 86400;
-
-        $this->service()->refresh('anna');
+        $this->assertTrue($this->mobile()['refreshDue']);
     }
 
-    public function testAnExpiredTokenIsRefreshedEvenWhenItIsYoungByIssueDate(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna', ['exp' => self::NOW + 3600]);
-        $this->client->expects($this->once())->method('seatToken')->willReturn(['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g']);
-        $this->now = self::NOW + 7200;
+    public function testSeatMovedDropsRefBindingTokenAndAttempt(): void {
+        $this->giveSeat();
+        $this->giveToken();
+        $this->store()->setAttempt('anna', self::NOW - 5, 'SEAT_ENDED');
+        $this->answerWithError('SEAT_MOVED');
 
         $this->service()->refresh('anna');
+
+        $this->assertSame([], $this->userValues);
+        $this->assertSame('none', $this->mobile()['state']);
     }
 
-    public function testAfterAPurchaseTheBackendIsAskedAtOnceEvenWithAFreshToken(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna');
-        $this->client->expects($this->once())->method('seatToken')->willReturn(['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+    /** @return array<string, array{string}> */
+    public static function keepEverythingCodes(): array {
+        return ['rate limit' => ['RATE_LIMITED'], 'store down' => ['STORE_UNAVAILABLE'], 'network' => ['BACKEND_UNREACHABLE'], 'server' => ['SERVER_ERROR'], 'bad answer' => ['INVALID_RESPONSE'], 'bad request' => ['REQUEST_INVALID']];
+    }
 
-        $this->service()->refresh('anna', true);
+    #[DataProvider('keepEverythingCodes')]
+    public function testOtherFailuresKeepEverythingAndAreNotRemembered(string $code): void {
+        $ref = $this->giveSeat();
+        $jwt = $this->giveToken();
+        $this->store()->setAttempt('anna', self::NOW - 100, 'SEAT_ENDED');
+        $this->answerWithError($code);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame($jwt, $this->store()->getToken('anna'));
+        $this->assertSame($ref, $this->store()->getSeatRef('anna'));
+        $this->assertSame(['at' => self::NOW - 100, 'code' => 'SEAT_ENDED'], $this->store()->getAttempt('anna'));
+    }
+
+    public function testAnUnansweredRefreshAfterAnEndedAnswerStaysNone(): void {
+        $this->giveSeat();
+        $this->store()->setAttempt('anna', self::NOW - 3 * 86400, 'SEAT_ENDED');
+        $this->answerWithError('BACKEND_UNREACHABLE');
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame('none', $this->mobile()['state']);
+    }
+
+    public function testAnUnansweredRefreshWithoutAnyAnswerYetIsUnreachableAndNeverNone(): void {
+        $this->giveSeat();
+        $this->answerWithError('BACKEND_UNREACHABLE');
+
+        $this->service()->refresh('anna');
+
+        $status = $this->mobile();
+        $this->assertSame('unreachable', $status['state']);
+        $this->assertFalse($status['canPurchase']);
+        $this->assertTrue($status['refreshDue']);
+    }
+
+    public function testRefreshNeverThrows(): void {
+        $this->giveSeat();
+        $this->client->method('seatToken')->willThrowException(new \RuntimeException('boom'));
+
+        $this->service()->refresh('anna');
+
+        $this->assertNotEmpty($this->logged);
+    }
+
+    public function testRefreshNeverOverwritesAnUnknownFormatAndSaysSo(): void {
+        $this->giveSeat();
+        $this->userValues['anna/worktime/seat_attempt'] = 'kaputt';
+        $this->client->expects($this->never())->method('seatToken');
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame('kaputt', $this->userValues['anna/worktime/seat_attempt']);
+    }
+
+    public function testATokenTheVerifierRefusesIsNotStoredAndIsRememberedAsRejected(): void {
+        $this->giveSeat();
+        $this->answerWithToken(['features' => ['wt_mobile', 'pw_mobile']]);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame('', $this->store()->getToken('anna'));
+        $this->assertSame(['at' => self::NOW, 'code' => MobileStatusResolver::TOKEN_REJECTED], $this->store()->getAttempt('anna'));
+        $this->assertSame('unreachable', $this->mobile()['state']);
+        $this->assertNotEmpty($this->logged);
+    }
+
+    public function testAProjektwerkTokenFromTheBackendIsRefused(): void {
+        $this->giveSeat();
+        $this->answerWithToken(['app' => 'projektwerk', 'features' => ['pw_mobile']]);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame('', $this->store()->getToken('anna'));
+    }
+
+    public function testACompanyTokenAnsweredAsSeatTokenIsRefused(): void {
+        $this->giveSeat();
+        $this->client->method('seatToken')->willReturn(['token' => $this->token($this->claims()), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame('', $this->store()->getToken('anna'));
+        $this->assertSame(MobileStatusResolver::TOKEN_REJECTED, $this->store()->getAttempt('anna')['code']);
+    }
+
+    public function testARejectedAnswerKeepsTheStoredGoodToken(): void {
+        $this->giveSeat();
+        $jwt = $this->giveToken();
+        $this->answerWithToken(['scope' => 'instance']);
+
+        $this->service()->refresh('anna');
+
+        $this->assertSame($jwt, $this->store()->getToken('anna'));
     }
 
     public function testAnOlderTokenNeverReplacesANewerOne(): void {
-        $this->store()->ensureSeatRef('anna');
-        $newer = $this->giveToken('anna', ['iat' => self::NOW + 100, 'nbf' => self::NOW]);
-        $this->client->method('seatToken')->willReturn(['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+        $this->giveSeat();
+        $newer = $this->giveToken('anna', ['iat' => self::NOW + 100, 'nbf' => self::NOW + 100]);
+        $this->now = self::NOW + 100;
+        $this->answerWithToken(['iat' => self::NOW, 'nbf' => self::NOW]);
 
-        $this->service()->refresh('anna', true);
+        $this->service()->refresh('anna');
 
         $this->assertSame($newer, $this->store()->getToken('anna'));
     }
 
-    /** @return array<string, array{string}> */
-    public static function endCodes(): array {
-        return ['SEAT_EMPTY' => ['SEAT_EMPTY'], 'SEAT_ENDED' => ['SEAT_ENDED']];
-    }
-
-    #[DataProvider('endCodes')]
-    public function testSeatEmptyAndSeatEndedDropTheTokenButKeepTheSeatRef(string $code): void {
-        $ref = $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna', ['exp' => self::NOW + 100]);
-        $this->client->method('seatToken')->willThrowException(new WerkPlusApiException($code));
-        $this->now = self::NOW + 200;
+    public function testANewerTokenReplacesTheOldOne(): void {
+        $this->giveSeat();
+        $this->giveToken();
+        $this->now = self::NOW + 3600;
+        $newer = $this->seatJwt(['iat' => $this->now, 'nbf' => $this->now]);
+        $this->client->method('seatToken')->willReturn(['token' => $newer, 'expiresAt' => 'e', 'graceUntil' => 'g']);
 
         $this->service()->refresh('anna');
 
-        $this->assertSame('', $this->store()->getToken('anna'));
-        $this->assertSame($ref, $this->store()->getSeatRef('anna'));
-        $this->assertSame('none', $this->mobile()['state']);
-        $this->assertSame(['at' => $this->now, 'code' => $code], $this->store()->getAttempt('anna'));
+        $this->assertSame($newer, $this->store()->getToken('anna'));
     }
 
-    #[DataProvider('endCodes')]
-    public function testAfterAnEndedSeatTheBackendIsAskedAtMostOncePerDay(string $code): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->client->expects($this->exactly(2))->method('seatToken')->willThrowException(new WerkPlusApiException($code));
-        $service = $this->service();
-        $service->refresh('anna');
+    public function testNoSecretReachesTheLogs(): void {
+        $ref = $this->giveSeat();
+        $jwt = $this->seatJwt(['features' => ['wt_mobile', 'pw_mobile']]);
+        $this->client->method('seatToken')->willReturn(['token' => $jwt, 'expiresAt' => 'e', 'graceUntil' => 'g']);
 
-        $this->now += 86400 - 1;
-        $service->refresh('anna');
-        $this->now += 1;
-        $service->refresh('anna');
-    }
-
-    #[DataProvider('endCodes')]
-    public function testDirectlyAfterAPurchaseTheEndedSeatIsAskedAgainAtOnce(string $code): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->client->expects($this->exactly(2))->method('seatToken')
-            ->willReturnOnConsecutiveCalls(
-                $this->throwException(new WerkPlusApiException($code)),
-                ['token' => $this->seatJwt(), 'expiresAt' => 'e', 'graceUntil' => 'g'],
-            );
-        $service = $this->service();
-        $service->refresh('anna');
-
-        $service->refresh('anna', true);
-
-        $this->assertSame('store', $this->mobile()['state']);
-    }
-
-    public function testSeatMovedDropsTokenAndSeatRef(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna');
-        $this->client->method('seatToken')->willThrowException(new WerkPlusApiException('SEAT_MOVED'));
-        $this->now = self::NOW + 2 * 86400;
-
-        $this->service()->refresh('anna');
-
-        $this->assertSame('', $this->store()->getSeatRef('anna'));
-        $this->assertSame('', $this->store()->getToken('anna'));
-        $this->assertSame('none', $this->mobile()['state']);
-    }
-
-    /** @return array<string, array{string}> */
-    public static function keepCodes(): array {
-        return [
-            'RATE_LIMITED' => ['RATE_LIMITED'], 'STORE_UNAVAILABLE' => ['STORE_UNAVAILABLE'], 'SERVER_ERROR' => ['SERVER_ERROR'],
-            'UNREACHABLE' => ['UNREACHABLE'], 'INVALID_RESPONSE' => ['INVALID_RESPONSE'], 'REQUEST_INVALID' => ['REQUEST_INVALID'],
-        ];
-    }
-
-    #[DataProvider('keepCodes')]
-    public function testTransientFailuresKeepSeatRefAndToken(string $code): void {
-        $ref = $this->store()->ensureSeatRef('anna');
-        $jwt = $this->giveToken('anna', ['exp' => self::NOW + 100]);
-        $this->client->method('seatToken')->willThrowException(new WerkPlusApiException($code));
-        $this->now = self::NOW + 200;
-
-        $this->service()->refresh('anna');
-
-        $this->assertSame($ref, $this->store()->getSeatRef('anna'));
-        $this->assertSame($jwt, $this->store()->getToken('anna'));
-        $this->assertSame('store', $this->mobile()['state'], 'the token still counts through its grace');
-    }
-
-    public function testWhenTheBackendIsDownTheTokenLivesOnThroughItsGraceThenEnds(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->giveToken('anna');
-        $this->client->method('seatToken')->willThrowException(new WerkPlusApiException('UNREACHABLE'));
-
-        $this->now = self::NOW + 8 * 86400;
-        $this->service()->refresh('anna');
-        $this->assertTrue($this->mobile()['access']);
-
-        $this->now = self::NOW + 10 * 86400;
-        $this->assertFalse($this->mobile()['access']);
-    }
-
-    public function testAFailedAttemptIsNotRepeatedWithinFiveMinutes(): void {
-        $this->store()->ensureSeatRef('anna');
-        $this->client->expects($this->exactly(2))->method('seatToken')->willThrowException(new WerkPlusApiException('UNREACHABLE'));
-        $service = $this->service();
-        $service->refresh('anna');
-
-        $this->now += 299;
-        $service->refresh('anna');
-        $this->now += 1;
-        $service->refresh('anna');
-    }
-
-    public function testARejectedTokenIsNeverStoredAndTheOldOneStays(): void {
-        $this->store()->ensureSeatRef('anna');
-        $old = $this->giveToken('anna', ['exp' => self::NOW + 100]);
-        $this->client->method('seatToken')->willReturn(['token' => $this->token($this->claims()), 'expiresAt' => 'e', 'graceUntil' => 'g']);
-        $this->now = self::NOW + 200;
-
-        $this->service()->refresh('anna');
-
-        $this->assertSame($old, $this->store()->getToken('anna'));
-        $this->assertSame(['at' => $this->now, 'code' => 'TOKEN_REJECTED'], $this->store()->getAttempt('anna'));
-    }
-
-    public function testRefreshNeverThrowsEvenWhenTheStorageFails(): void {
-        $store = $this->createMock(SeatStore::class);
-        $store->method('getSeatRef')->willThrowException(new \RuntimeException('db weg'));
-        $time = $this->createMock(ITimeFactory::class);
-        $time->method('getTime')->willReturn($this->now);
-        $sole = $this->createMock(SoleAccountResolver::class);
-        $service = new SeatService($store, $this->client, $this->seatVerifier(), $sole, new MobileStatusResolver('wt_mobile'), $time, $this->logger, fn (): string => self::UUID, 'worktime');
-
-        $service->refresh('anna');
-        $this->addToAssertionCount(1);
-    }
-
-    public function testNothingSecretReachesTheLog(): void {
-        $ref = $this->store()->ensureSeatRef('anna');
-        $jwt = $this->seatJwt();
-        $this->client->method('seatToken')->willReturn(['token' => $this->token($this->claims()), 'expiresAt' => 'e', 'graceUntil' => 'g']);
-        $this->service()->refresh('anna');
-        $this->client = $this->createMock(SeatClient::class);
-        $this->client->method('seatToken')->willThrowException(new WerkPlusApiException('SERVER_ERROR', 'x', new \RuntimeException('boom')));
-        $this->now += 3600;
         $this->service()->refresh('anna');
 
         foreach ($this->logged as $line) {
             $this->assertStringNotContainsString($ref, $line);
             $this->assertStringNotContainsString($jwt, $line);
-            $this->assertStringNotContainsString('anna', $line);
         }
+    }
+
+    public function testResetRemovesEverythingEvenValuesInAnUnknownFormat(): void {
+        $this->giveSeat();
+        $this->userValues['anna/worktime/seat_token'] = '{"v":2}';
+
+        $this->service()->reset('anna');
+
+        $this->assertSame([], $this->userValues);
+        $this->assertSame('none', $this->mobile()['state']);
+    }
+
+    // trial and companies
+
+    public function testASeatTrialEndsAtItsExpiryWithoutGrace(): void {
+        $this->giveSeat();
+        $this->giveToken('anna', ['state' => 'trial', 'exp' => self::NOW + 86400, 'seatGraceUntil' => self::NOW + 86400, 'periodEnd' => self::NOW + 14 * 86400]);
+
+        $this->now = self::NOW + 86400 - 1;
+        $this->assertSame('trial', $this->mobile()['state']);
+        $this->now = self::NOW + 86400;
+        $status = $this->mobile();
+        $this->assertFalse($status['access']);
+        $this->assertSame('unreachable', $status['state']);
+    }
+
+    public function testACompanyUnreachableDoesNotHideAStoreSeat(): void {
+        $this->giveSeat();
+        $this->giveToken();
+
+        $this->assertSame('store', $this->mobile('anna', CompanyBasis::unreachable())['state']);
     }
 }

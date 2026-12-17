@@ -18,7 +18,11 @@ trait SeatTokenFactory {
     protected const BINDING = '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a93';
 
     protected function seatVerifier(): SeatTokenVerifier {
-        return new SeatTokenVerifier([self::TEST_KID => self::testKey()['public']]);
+        return new SeatTokenVerifier('worktime', 'wt_mobile', true, [self::TEST_KID => self::testKey()['public']]);
+    }
+
+    protected function projektwerkVerifier(): SeatTokenVerifier {
+        return new SeatTokenVerifier('projektwerk', 'pw_mobile', false, [self::TEST_KID => self::testKey()['public']]);
     }
 
     /**
@@ -31,13 +35,13 @@ trait SeatTokenFactory {
             'aud' => 'werkplus-seat',
             'sub' => self::UUID,
             'seat' => self::BINDING,
+            'app' => 'worktime',
             'iat' => self::NOW,
             'nbf' => self::NOW,
             'exp' => self::NOW + 7 * 86400,
-            'scope' => 'user_or_solo',
+            'scope' => 'user',
             'state' => 'store',
-            'features' => ['wt_mobile', 'pw_mobile'],
-            'soloFeatures' => ['wt_mobile', 'pw_mobile', 'api_keys', 'kontingent'],
+            'features' => ['wt_mobile'],
             'periodEnd' => self::NOW + 30 * 86400,
             'seatGraceUntil' => self::NOW + 10 * 86400,
             'billingIssue' => false,

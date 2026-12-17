@@ -10,36 +10,18 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Tests\Unit\License\Seat;
 
 use OCA\WorkTime\License\Seat\SeatStore;
+use OCA\WorkTime\License\Seat\SeatStoreException;
 use OCP\Config\IUserConfig;
 use PHPUnit\Framework\TestCase;
 
 class SeatStoreTest extends TestCase {
+    use InMemoryUserConfig;
 
-    /** @var array<string, string> user/app/key => value */
-    private array $values = [];
-    /** @var array<string, int> user/app/key => flags */
-    private array $flags = [];
-    /** @var list<string> */
-    private array $writes = [];
-    /** @var list<string> */
-    private array $deletes = [];
+    private const BINDING = '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a93';
+    private const JWT = 'aaa.bbb.ccc';
 
-    private function store(): SeatStore {
-        $config = $this->createMock(IUserConfig::class);
-        $config->method('getValueString')->willReturnCallback(
-            fn (string $user, string $app, string $key, string $default = '', bool $lazy = false) => $this->values["$user/$app/$key"] ?? $default
-        );
-        $config->method('setValueString')->willReturnCallback(function (string $user, string $app, string $key, string $value, bool $lazy = false, int $flags = 0): bool {
-            $this->values["$user/$app/$key"] = $value;
-            $this->flags["$user/$app/$key"] = $flags;
-            $this->writes[] = "$user/$app/$key";
-            return true;
-        });
-        $config->method('deleteUserConfig')->willReturnCallback(function (string $user, string $app, string $key): void {
-            unset($this->values["$user/$app/$key"]);
-            $this->deletes[] = "$user/$app/$key";
-        });
-        return new SeatStore($config);
+    private function store(string $app = 'worktime'): SeatStore {
+        return new SeatStore($this->userConfig(), $app);
     }
 
     public function testASeatRefIsCreatedOnceAsThirtyTwoRandomBytesInHex(): void {
@@ -50,7 +32,7 @@ class SeatStoreTest extends TestCase {
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $first);
         $this->assertSame($first, $second);
-        $this->assertSame(['anna/werkwolke/seat_ref'], $this->writes);
+        $this->assertSame(['anna/worktime/seat_ref'], array_keys($this->userValues));
     }
 
     public function testEveryPersonGetsTheirOwnSeatRef(): void {
@@ -59,70 +41,107 @@ class SeatStoreTest extends TestCase {
         $this->assertNotSame($store->ensureSeatRef('anna'), $store->ensureSeatRef('ben'));
     }
 
-    public function testAnExistingSeatRefIsNeverOverwritten(): void {
-        $this->values['anna/werkwolke/seat_ref'] = str_repeat('ab', 32);
+    public function testValuesLiveUnderTheOwnAppIdNeverUnderWerkwolke(): void {
+        $store = $this->store('worktime');
+        $store->ensureSeatRef('anna');
+        $store->setBinding('anna', self::BINDING);
+        $store->setToken('anna', self::JWT);
+        $store->setAttempt('anna', 100, 'SEAT_ENDED');
 
-        $this->assertSame(str_repeat('ab', 32), $this->store()->ensureSeatRef('anna'));
-        $this->assertSame([], $this->writes);
+        $this->assertSame(
+            ['anna/worktime/seat_ref', 'anna/worktime/seat_binding', 'anna/worktime/seat_token', 'anna/worktime/seat_attempt'],
+            array_keys($this->userValues),
+        );
+    }
+
+    public function testTheOtherAppsValuesAreNotSeen(): void {
+        $this->store('projektwerk')->ensureSeatRef('anna');
+        $this->store('projektwerk')->setToken('anna', self::JWT);
+
+        $this->assertSame('', $this->store('worktime')->getSeatRef('anna'));
+        $this->assertSame('', $this->store('worktime')->getToken('anna'));
+    }
+
+    public function testTheCompanyStoreKeysAreNeverTouched(): void {
+        $this->userValues['anna/werkwolke/key'] = 'wp_X';
+        $this->userValues['anna/werkwolke/token'] = 'x.y.z';
+        $store = $this->store();
+        $store->ensureSeatRef('anna');
+        $store->setToken('anna', self::JWT);
+        $store->deleteToken('anna');
+        $store->deleteAll('anna');
+
+        $this->assertSame(['anna/werkwolke/key' => 'wp_X', 'anna/werkwolke/token' => 'x.y.z'], $this->userValues);
+    }
+
+    public function testSeatRefBindingAndTokenAreSensitiveTheAttemptIsNot(): void {
+        $store = $this->store();
+        $store->ensureSeatRef('anna');
+        $store->setBinding('anna', self::BINDING);
+        $store->setToken('anna', self::JWT);
+        $store->setAttempt('anna', 5, null);
+
+        $this->assertSame(IUserConfig::FLAG_SENSITIVE, $this->userFlags['anna/worktime/seat_ref']);
+        $this->assertSame(IUserConfig::FLAG_SENSITIVE, $this->userFlags['anna/worktime/seat_binding']);
+        $this->assertSame(IUserConfig::FLAG_SENSITIVE, $this->userFlags['anna/worktime/seat_token']);
+        $this->assertSame(0, $this->userFlags['anna/worktime/seat_attempt']);
     }
 
     public function testAfterCreatingTheValueIsReadAgainSoAConcurrentWriterWins(): void {
         $config = $this->createMock(IUserConfig::class);
         $reads = 0;
         $config->method('getValueString')->willReturnCallback(function () use (&$reads): string {
-            return ++$reads <= 1 ? '' : str_repeat('cd', 32);
+            return ++$reads <= 2 ? '' : str_repeat('cd', 32);
         });
         $config->method('setValueString')->willReturn(true);
 
-        $this->assertSame(str_repeat('cd', 32), (new SeatStore($config))->ensureSeatRef('anna'));
+        $this->assertSame(str_repeat('cd', 32), (new SeatStore($config, 'worktime'))->ensureSeatRef('anna'));
     }
 
-    public function testSeatRefAndTokenAreSensitiveAndLazy(): void {
+    public function testBindingAndTokenAreStoredReadAndDeleted(): void {
         $store = $this->store();
-        $store->ensureSeatRef('anna');
-        $store->setToken('anna', 'a.b.c');
+        $store->setBinding('anna', self::BINDING);
+        $store->setToken('anna', self::JWT);
 
-        $this->assertSame(IUserConfig::FLAG_SENSITIVE, $this->flags['anna/werkwolke/seat_ref']);
-        $this->assertSame(IUserConfig::FLAG_SENSITIVE, $this->flags['anna/werkwolke/seat_token']);
-    }
-
-    public function testTheCompanyStoreKeysAreNeverTouched(): void {
-        $store = $this->store();
-        $store->ensureSeatRef('anna');
-        $store->setToken('anna', 'a.b.c');
-        $store->setAttempt('anna', 100, 'SEAT_ENDED');
-        $store->deleteToken('anna');
-        $store->deleteAll('anna');
-
-        foreach (array_merge($this->writes, $this->deletes) as $path) {
-            $this->assertStringNotContainsString('/werkwolke/key', $path . '|');
-            $this->assertStringNotContainsString('/werkwolke/token', $path . '|');
-        }
-    }
-
-    public function testTheTokenIsStoredReadAndDeleted(): void {
-        $store = $this->store();
-        $this->assertSame('', $store->getToken('anna'));
-
-        $store->setToken('anna', 'a.b.c');
-        $this->assertSame('a.b.c', $store->getToken('anna'));
+        $this->assertSame(self::BINDING, $store->getBinding('anna'));
+        $this->assertSame(self::JWT, $store->getToken('anna'));
         $this->assertSame('', $store->getToken('ben'));
 
         $store->deleteToken('anna');
         $this->assertSame('', $store->getToken('anna'));
+        $this->assertSame(self::BINDING, $store->getBinding('anna'));
     }
 
-    public function testDeletingTheSeatDropsRefTokenAndAttempt(): void {
+    public function testNothingButAUuidIsStoredAsBindingAndNothingButAJwtShapeAsToken(): void {
+        $store = $this->store();
+        foreach (['', 'abc', '<script>'] as $bad) {
+            try {
+                $store->setBinding('anna', $bad);
+                $this->fail('Ausnahme erwartet');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        foreach (['', 'abc', 'a.b', 'a.b.c d'] as $bad) {
+            try {
+                $store->setToken('anna', $bad);
+                $this->fail('Ausnahme erwartet');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testDeletingTheSeatDropsEveryValue(): void {
         $store = $this->store();
         $store->ensureSeatRef('anna');
-        $store->setToken('anna', 'a.b.c');
+        $store->setBinding('anna', self::BINDING);
+        $store->setToken('anna', self::JWT);
         $store->setAttempt('anna', 100, 'SEAT_MOVED');
 
         $store->deleteAll('anna');
 
-        $this->assertSame('', $store->getSeatRef('anna'));
-        $this->assertSame('', $store->getToken('anna'));
-        $this->assertNull($store->getAttempt('anna'));
+        $this->assertSame([], $this->userValues);
     }
 
     public function testTheLastAttemptIsRememberedWithItsCode(): void {
@@ -136,12 +155,59 @@ class SeatStoreTest extends TestCase {
         $this->assertSame(['at' => 2000, 'code' => null], $store->getAttempt('anna'));
     }
 
-    public function testAGarbledAttemptReadsAsNone(): void {
-        $this->values['anna/werkwolke/seat_attempt'] = 'kaputt';
-        $this->assertNull($this->store()->getAttempt('anna'));
+    /** @return array<string, array{string, string}> */
+    public static function unknownValues(): array {
+        return [
+            'seat_ref not hex' => ['seat_ref', 'v2:abc'],
+            'seat_ref wrong length' => ['seat_ref', 'abcd'],
+            'seat_binding not a uuid' => ['seat_binding', 'v2:xyz'],
+            'seat_token not a jwt' => ['seat_token', '{"v":2}'],
+            'seat_attempt garbled' => ['seat_attempt', 'kaputt'],
+            'seat_attempt without at' => ['seat_attempt', '{"code":"X"}'],
+            'seat_attempt at as text' => ['seat_attempt', '{"at":"x","code":null}'],
+            'seat_attempt without code' => ['seat_attempt', '{"at":5}'],
+        ];
+    }
 
-        $this->values['anna/werkwolke/seat_attempt'] = '{"at":"x"}';
-        $this->assertNull($this->store()->getAttempt('anna'));
+    #[\PHPUnit\Framework\Attributes\DataProvider('unknownValues')]
+    public function testAValueInAnUnknownFormatIsReportedAndNeverOverwritten(string $key, string $value): void {
+        $this->userValues["anna/worktime/$key"] = $value;
+        $store = $this->store();
+
+        $this->assertTrue($store->hasUnknownFormat('anna'));
+        try {
+            match ($key) {
+                'seat_ref' => $store->ensureSeatRef('anna'),
+                'seat_binding' => $store->setBinding('anna', self::BINDING),
+                'seat_token' => $store->setToken('anna', self::JWT),
+                'seat_attempt' => $store->setAttempt('anna', 1, null),
+            };
+            $this->fail('Ausnahme erwartet');
+        } catch (SeatStoreException) {
+            $this->addToAssertionCount(1);
+        }
+        $this->assertSame($value, $this->userValues["anna/worktime/$key"]);
+    }
+
+    public function testResettingAPersonRemovesUnknownValuesToo(): void {
+        $this->userValues['anna/worktime/seat_ref'] = 'v2:abc';
+        $store = $this->store();
+
+        $store->deleteAll('anna');
+
+        $this->assertFalse($store->hasUnknownFormat('anna'));
+        $this->assertSame([], $this->userValues);
+    }
+
+    public function testKnownValuesAreNotUnknown(): void {
+        $store = $this->store();
+        $store->ensureSeatRef('anna');
+        $store->setBinding('anna', self::BINDING);
+        $store->setToken('anna', self::JWT);
+        $store->setAttempt('anna', 1, 'SEAT_EMPTY');
+
+        $this->assertFalse($store->hasUnknownFormat('anna'));
+        $this->assertFalse($store->hasUnknownFormat('ben'));
     }
 
     public function testAnEmptyUserIdIsRefused(): void {

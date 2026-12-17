@@ -94,6 +94,7 @@ Behalten Sie den Überblick über Arbeitszeiten, Überstunden und Urlaub.
 
     <commands>
         <command>OCA\WorkTime\Command\PushTest</command>
+        <command>OCA\WorkTime\Command\SeatReset</command>
     </commands>
 
     <navigations>
