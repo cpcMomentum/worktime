@@ -4,7 +4,7 @@
             <!-- Ist / Soll -->
             <div class="kpi-card kpi-card--main">
                 <div class="kpi-card__head">
-                    <span class="kpi-lab">{{ headLabel }}</span>
+                    <span class="kpi-lab kpi-lab--head"><span>{{ headLabel }}</span><span v-if="weeklyHoursLabel" class="kpi-weekly">{{ weeklyHoursLabel }}</span></span>
                     <NcButton v-if="statistics && period === 'month'"
                         variant="tertiary"
                         :aria-label="t('worktime', 'Berechnung anzeigen')"
@@ -95,7 +95,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import { formatMinutesWithUnit, formatMinutes as formatHM } from '../utils/timeUtils.js'
-import { getMonthName } from '../utils/dateUtils.js'
+import { getLocale, getMonthName } from '../utils/dateUtils.js'
 import { formatNumber } from '../utils/formatters.js'
 import InfoIcon from '../components/InfoIcon.vue'
 
@@ -178,6 +178,13 @@ export default {
                 return this.t('worktime', 'Ist / Soll · {year}', { year: this.year })
             }
             return this.t('worktime', 'Ist / Soll · {month}', { month: this.monthLabel })
+        },
+        // Mehrere Werte: das Arbeitszeitprofil wechselt innerhalb des Monats.
+        weeklyHoursLabel() {
+            const hours = this.period === 'month' ? (this.statistics?.weeklyHours ?? []) : []
+            if (!hours.length) return ''
+            const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 })
+            return `${hours.map(h => number.format(h)).join(' → ')} ${this.t('worktime', 'Std./Woche')}`
         },
         // Volles Periodensoll (Monat: aus statistics, Jahr: aus prop)
         periodSoll() {
@@ -289,6 +296,18 @@ export default {
     font-size: 13px;
     font-weight: 600;
     color: var(--color-main-text);
+}
+
+.kpi-lab--head {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+}
+
+.kpi-weekly {
+    font-weight: normal;
+    color: var(--color-text-maxcontrast);
+    white-space: nowrap;
 }
 
 .kpi-num {

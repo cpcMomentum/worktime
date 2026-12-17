@@ -772,6 +772,29 @@ class WorkScheduleService {
         return false;
     }
 
+    /**
+     * Weekly hours in a period in order of validity, without repeats; more than one value means
+     * the profile changed. Empty when the employee is not employed in the period.
+     *
+     * @return list<float>
+     */
+    public function getWeeklyHoursForPeriod(Employee $employee, DateTime $start, DateTime $end): array {
+        $start = max($start, $employee->getEntryDate() ?? $start);
+        $end = min($end, $employee->getExitDate() ?? $end);
+        if ($start > $end) {
+            return [];
+        }
+
+        $hours = [];
+        foreach ($this->buildSegments($employee->getId(), $start, $end) as $segment) {
+            $weekly = round($segment['schedule']->getWeeklyHours(), 2);
+            if ($hours === [] || end($hours) !== $weekly) {
+                $hours[] = $weekly;
+            }
+        }
+        return $hours;
+    }
+
     // ---- Private helpers ----
 
     /**
