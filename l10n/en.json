@@ -729,6 +729,7 @@
 		"Urlaubstage müssen zwischen 0 und 365 liegen": "Vacation days must be between 0 and 365",
 		"Für jeden Wochentag von Montag bis Sonntag muss ein Stundenwert angegeben werden": "An hour value must be given for every weekday from Monday to Sunday",
 		"Die Tagesstunden müssen Zahlen sein": "Daily hours must be numbers",
+		"Es wurde keine Änderung angegeben": "No change was given",
 		"Mindestens ein Wochentag braucht Arbeitsstunden. Für Elternzeit oder Ähnliches eine Abwesenheit erfassen": "At least one weekday needs working hours. For parental leave or similar, record an absence",
 		"Arbeitszeit pro Tag": "Working hours per day",
 		"Stunden je Wochentag laut Vertrag. Daraus berechnet WorkTime das tägliche Soll, die Wochenstunden und die Arbeitstage. Spätere Änderungen im Arbeitszeitprofil des Mitarbeiters.": "Contractual hours per weekday. WorkTime derives the daily target, the weekly hours and the working days from them. Later changes go into the employee's work schedule.",

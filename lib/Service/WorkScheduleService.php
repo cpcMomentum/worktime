@@ -249,7 +249,7 @@ class WorkScheduleService {
         int $id,
         int $employeeId,
         array $dayHours,
-        int $vacationDays,
+        mixed $vacationDays,
         string $currentUserId
     ): WorkSchedule {
         $schedule = $this->find($id);
@@ -259,19 +259,33 @@ class WorkScheduleService {
         }
         $oldValues = $schedule->jsonSerialize();
 
+        if ($vacationDays === null && array_intersect_key($dayHours, array_flip(self::DAY_KEYS)) === []) {
+            throw new ValidationException(['dayHours' => [$this->l->t('Es wurde keine Änderung angegeben')]]);
+        }
         $errors = $this->validate($dayHours, $vacationDays);
         if (!empty($errors)) {
             throw new ValidationException($errors);
         }
 
-        $schedule->setMonHours(number_format((float)($dayHours['mon'] ?? 8), 2, '.', ''));
-        $schedule->setTueHours(number_format((float)($dayHours['tue'] ?? 8), 2, '.', ''));
-        $schedule->setWedHours(number_format((float)($dayHours['wed'] ?? 8), 2, '.', ''));
-        $schedule->setThuHours(number_format((float)($dayHours['thu'] ?? 8), 2, '.', ''));
-        $schedule->setFriHours(number_format((float)($dayHours['fri'] ?? 8), 2, '.', ''));
-        $schedule->setSatHours(number_format((float)($dayHours['sat'] ?? 0), 2, '.', ''));
-        $schedule->setSunHours(number_format((float)($dayHours['sun'] ?? 0), 2, '.', ''));
-        $schedule->setVacationDays($vacationDays);
+        // Absent keys keep the stored value, so a partial update cannot reset the profile.
+        $setters = [
+            'mon' => 'setMonHours',
+            'tue' => 'setTueHours',
+            'wed' => 'setWedHours',
+            'thu' => 'setThuHours',
+            'fri' => 'setFriHours',
+            'sat' => 'setSatHours',
+            'sun' => 'setSunHours',
+        ];
+        foreach ($setters as $key => $setter) {
+            if (array_key_exists($key, $dayHours)) {
+                $schedule->$setter(number_format((float)$dayHours[$key], 2, '.', ''));
+            }
+        }
+
+        if ($vacationDays !== null) {
+            $schedule->setVacationDays((int)$vacationDays);
+        }
         $schedule->setUpdatedAt(new DateTime());
 
         $schedule = $this->mapper->update($schedule);
@@ -908,21 +922,27 @@ class WorkScheduleService {
     /**
      * @return array<string, string[]>
      */
-    private function validate(array $dayHours, int $vacationDays): array {
+    private function validate(array $dayHours, mixed $vacationDays): array {
         $errors = [];
 
         $maxDailyHours = $this->getEffectiveMaxDailyHours();
 
-        $days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+        $days = self::DAY_KEYS;
         foreach ($days as $day) {
+            if (array_key_exists($day, $dayHours) && !is_numeric($dayHours[$day])) {
+                $errors[$day] = [$this->l->t('Die Tagesstunden müssen Zahlen sein')];
+                continue;
+            }
             $value = (float)($dayHours[$day] ?? 0);
             if ($value < 0 || $value > $maxDailyHours) {
                 $errors[$day] = [$this->l->t('Maximale tägliche Arbeitszeit ist %s Stunden (siehe Verwaltung)', [(string)$maxDailyHours])];
             }
         }
 
-        if ($vacationDays < 0 || $vacationDays > 365) {
-            $errors['vacationDays'] = ['Vacation days must be between 0 and 365'];
+        $validDays = !is_bool($vacationDays)
+            && filter_var($vacationDays, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 365]]) !== false;
+        if ($vacationDays !== null && !$validDays) {
+            $errors['vacationDays'] = [$this->l->t('Urlaubstage müssen zwischen 0 und 365 liegen')];
         }
 
         // Check total weekly hours

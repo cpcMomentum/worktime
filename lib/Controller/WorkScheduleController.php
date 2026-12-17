@@ -98,7 +98,7 @@ class WorkScheduleController extends BaseController {
         int $employeeId,
         int $id,
         array $dayHours = [],
-        int $vacationDays = 30
+        mixed $vacationDays = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;

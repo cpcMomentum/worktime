@@ -729,6 +729,7 @@
 		"Urlaubstage müssen zwischen 0 und 365 liegen": "Urlaubstage müssen zwischen 0 und 365 liegen",
 		"Für jeden Wochentag von Montag bis Sonntag muss ein Stundenwert angegeben werden": "Für jeden Wochentag von Montag bis Sonntag muss ein Stundenwert angegeben werden",
 		"Die Tagesstunden müssen Zahlen sein": "Die Tagesstunden müssen Zahlen sein",
+		"Es wurde keine Änderung angegeben": "Es wurde keine Änderung angegeben",
 		"Mindestens ein Wochentag braucht Arbeitsstunden. Für Elternzeit oder Ähnliches eine Abwesenheit erfassen": "Mindestens ein Wochentag braucht Arbeitsstunden. Für Elternzeit oder Ähnliches eine Abwesenheit erfassen",
 		"Arbeitszeit pro Tag": "Arbeitszeit pro Tag",
 		"Stunden je Wochentag laut Vertrag. Daraus berechnet WorkTime das tägliche Soll, die Wochenstunden und die Arbeitstage. Spätere Änderungen im Arbeitszeitprofil des Mitarbeiters.": "Stunden je Wochentag laut Vertrag. Daraus berechnet WorkTime das tägliche Soll, die Wochenstunden und die Arbeitstage. Spätere Änderungen im Arbeitszeitprofil des Mitarbeiters.",
