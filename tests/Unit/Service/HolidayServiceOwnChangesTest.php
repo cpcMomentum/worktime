@@ -21,6 +21,7 @@ use Psr\Log\LoggerInterface;
 class HolidayServiceOwnChangesTest extends TestCase {
 
     private HolidayService $service;
+    private AuditLogService $auditLog;
     /** @var array<int, Holiday> */
     private array $rows = [];
     /** @var array<string, true> 'state|Y-m-d' */
@@ -149,10 +150,11 @@ class HolidayServiceOwnChangesTest extends TestCase {
         $l = $this->createMock(IL10N::class);
         $l->method('t')->willReturnCallback(static fn (string $text): string => $text);
 
+        $this->auditLog = $this->createMock(AuditLogService::class);
         $this->service = new HolidayService(
             $holidays,
             $settings,
-            $this->createMock(AuditLogService::class),
+            $this->auditLog,
             $this->createMock(LoggerInterface::class),
             $l,
             $skips,
@@ -613,5 +615,93 @@ class HolidayServiceOwnChangesTest extends TestCase {
 
         $this->assertSame(0, $this->service->addOneOffHolidaysToGeneratedYears());
         $this->assertSame('Eigener Tag', $this->rowOn('2025-05-08', 'BE')->getName());
+    }
+
+    /** @return array<string, array{string, int, string}> */
+    public static function addedHolidayProvider(): array {
+        return [
+            'Saxony 2026' => ['SN', 2026, '2026-11-18'],
+            'Saxony 2027' => ['SN', 2027, '2027-11-17'],
+            'Saxony, 23 November is a Wednesday' => ['SN', 2033, '2033-11-16'],
+            'Berlin Women\'s Day' => ['BE', 2027, '2027-03-08'],
+            'Mecklenburg Women\'s Day' => ['MV', 2027, '2027-03-08'],
+            'Thuringia Children\'s Day' => ['TH', 2027, '2027-09-20'],
+            'Berlin one-off' => ['BE', 2028, '2028-06-17'],
+        ];
+    }
+
+    /** Puts the year into the state an installation had before the holiday was added. */
+    private function generateWithout(string $state, int $year, string $day): void {
+        $this->service->generateHolidays($year, $state);
+        $row = $this->rowOn($day, $state);
+        $this->assertNotNull($row, "$day is generated for $state");
+        unset($this->rows[$row->getId()]);
+    }
+
+    /** @dataProvider addedHolidayProvider */
+    public function testBackfillAddsTheHolidayToAGeneratedYear(string $state, int $year, string $day): void {
+        $this->generateWithout($state, $year, $day);
+
+        $result = $this->service->backfillLegalHolidays();
+
+        $this->assertSame(1, $result['added']);
+        $this->assertSame(1, $this->rowCount($day, $state));
+        $this->assertFalse((bool)$this->rowOn($day, $state)->getIsManual());
+        $this->assertContains($day, array_map(static fn (Holiday $h): string => $h->getDate()->format('Y-m-d'), $result['holidays']));
+    }
+
+    public function testBackfillAuditsEachAddedHolidayOnce(): void {
+        $this->generateWithout('SN', 2026, '2026-11-18');
+        $this->auditLog->expects($this->once())->method('logCreate')->with(
+            'system', 'holiday', $this->greaterThan(0),
+            $this->callback(static fn (array $new): bool => $new['date'] === '2026-11-18' && $new['federalState'] === 'SN'),
+        );
+
+        $this->service->backfillLegalHolidays();
+        $this->service->backfillLegalHolidays();
+    }
+
+    public function testBackfillLeavesYearsBefore2026Alone(): void {
+        $this->generateWithout('SN', 2025, '2025-11-19');
+
+        $this->assertSame(['added' => 0, 'holidays' => []], $this->service->backfillLegalHolidays());
+        $this->assertSame(0, $this->rowCount('2025-11-19', 'SN'));
+    }
+
+    public function testBackfillIsIdempotent(): void {
+        $this->generateWithout('SN', 2026, '2026-11-18');
+
+        $this->assertSame(1, $this->service->backfillLegalHolidays()['added']);
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['added']);
+        $this->assertSame(1, $this->rowCount('2026-11-18', 'SN'));
+    }
+
+    public function testBackfillKeepsAManualHolidayAndReportsItForTheRecount(): void {
+        $this->generateWithout('SN', 2026, '2026-11-18');
+        $this->service->createManual('2026-11-18', 'Eigener Tag', ['SN'], 0.5, 'admin');
+
+        $result = $this->service->backfillLegalHolidays();
+
+        $this->assertSame(0, $result['added']);
+        $this->assertSame('Eigener Tag', $this->rowOn('2026-11-18', 'SN')->getName());
+        $this->assertCount(1, $result['holidays']);
+    }
+
+    public function testBackfillRespectsADeletedAndAMovedHoliday(): void {
+        $this->service->generateHolidays(2026, 'SN');
+        $this->service->delete($this->rowOn('2026-11-18', 'SN')->getId(), 'admin');
+        $this->service->generateHolidays(2027, 'TH');
+        $this->service->update($this->rowOn('2027-09-20', 'TH')->getId(), '2027-09-21', 'Verschoben', 1.0, 'admin');
+
+        $this->assertSame(['added' => 0, 'holidays' => []], $this->service->backfillLegalHolidays());
+        $this->assertSame(0, $this->rowCount('2026-11-18', 'SN'));
+        $this->assertSame(0, $this->rowCount('2027-09-20', 'TH'));
+    }
+
+    public function testBackfillDoesNotRestoreOtherHolidays(): void {
+        $this->generateWithout('SN', 2026, '2026-10-31');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['added']);
+        $this->assertSame(0, $this->rowCount('2026-10-31', 'SN'));
     }
 }

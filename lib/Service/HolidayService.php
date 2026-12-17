@@ -31,8 +31,10 @@ class HolidayService {
     private const FIXED_HOLIDAYS = [
         'Neujahr' => ['month' => 1, 'day' => 1, 'all' => true],
         'Heilige Drei Könige' => ['month' => 1, 'day' => 6, 'states' => ['BY', 'BW', 'ST']],
+        'Internationaler Frauentag' => ['month' => 3, 'day' => 8, 'states' => ['BE', 'MV']],
         'Tag der Arbeit' => ['month' => 5, 'day' => 1, 'all' => true],
         'Mariä Himmelfahrt' => ['month' => 8, 'day' => 15, 'states' => ['BY', 'SL'], 'switch' => ['BY' => CompanySetting::KEY_BAVARIA_ASSUMPTION_DAY]],
+        'Weltkindertag' => ['month' => 9, 'day' => 20, 'states' => ['TH']],
         'Tag der Deutschen Einheit' => ['month' => 10, 'day' => 3, 'all' => true],
         'Reformationstag' => ['month' => 10, 'day' => 31, 'states' => ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH']],
         'Allerheiligen' => ['month' => 11, 'day' => 1, 'states' => ['BY', 'BW', 'NW', 'RP', 'SL']],
@@ -46,10 +48,13 @@ class HolidayService {
         [12, 31, 'Silvester', CompanySetting::KEY_NEW_YEARS_EVE_HALF_DAY],
     ];
 
+    private const UPRISING_DAY = 'Jahrestag des Aufstandes vom 17. Juni 1953';
+
     /** [state, year, month, day, name] */
     private const ONE_OFF_HOLIDAYS = [
         ['BE', 2020, 5, 8, 'Tag der Befreiung'],
         ['BE', 2025, 5, 8, 'Tag der Befreiung'],
+        ['BE', 2028, 6, 17, self::UPRISING_DAY],
     ];
 
     private const ASSUMPTION_DAY = ['month' => 8, 'day' => 15, 'name' => 'Mariä Himmelfahrt', 'state' => 'BY'];
@@ -63,6 +68,18 @@ class HolidayService {
      * States where Ostersonntag and Pfingstsonntag are public holidays
      */
     private const EASTER_WHIT_SUNDAY_STATES = ['BB'];
+
+    private const REPENTANCE_DAY = 'Buß- und Bettag';
+    private const REPENTANCE_DAY_STATES = ['SN'];
+
+    /** Holidays missing from earlier versions, added to generated years from BACKFILL_FROM_YEAR on. */
+    private const BACKFILL_NAMES = [
+        'Internationaler Frauentag',
+        'Weltkindertag',
+        self::REPENTANCE_DAY,
+        self::UPRISING_DAY,
+    ];
+    private const BACKFILL_FROM_YEAR = 2026;
 
     /** @var array<string, true> memo of (year, state) combos already ensured this request */
     private array $ensuredYearStates = [];
@@ -176,42 +193,8 @@ class HolidayService {
             $holidays[] = $this->createHoliday($year, $month, $day, $name, $federalState, $scope);
         };
 
-        foreach (self::FIXED_HOLIDAYS as $name => $config) {
-            if (!$this->isHolidayInState($config, $federalState)) {
-                continue;
-            }
-            $switchKey = $config['switch'][$federalState] ?? null;
-            if ($switchKey !== null && !$this->settingEnabled($switchKey)) {
-                continue;
-            }
-            $add($config['month'], $config['day'], $name);
-        }
-
-        foreach (self::ONE_OFF_HOLIDAYS as [$state, $oneOffYear, $month, $day, $name]) {
-            if ($state === $federalState && $oneOffYear === $year) {
-                $add($month, $day, $name);
-            }
-        }
-
-        $easterSunday = $this->calculateEasterSunday($year);
-        $easterBased = static function (int $offset, string $name) use ($easterSunday): array {
-            $date = (clone $easterSunday)->modify(sprintf('%+d days', $offset));
-            return [(int)$date->format('m'), (int)$date->format('d'), $name];
-        };
-        $hasEasterWhitSunday = in_array($federalState, self::EASTER_WHIT_SUNDAY_STATES);
-
-        $add(...$easterBased(-2, 'Karfreitag'));
-        if ($hasEasterWhitSunday) {
-            $add(...$easterBased(0, 'Ostersonntag'));
-        }
-        $add(...$easterBased(1, 'Ostermontag'));
-        $add(...$easterBased(39, 'Christi Himmelfahrt'));
-        if ($hasEasterWhitSunday) {
-            $add(...$easterBased(49, 'Pfingstsonntag'));
-        }
-        $add(...$easterBased(50, 'Pfingstmontag'));
-        if (in_array($federalState, self::FRONLEICHNAM_STATES)) {
-            $add(...$easterBased(60, 'Fronleichnam'));
+        foreach ($this->legalHolidays($year, $federalState) as [$month, $day, $name]) {
+            $add($month, $day, $name);
         }
 
         foreach (self::SPECIAL_DAYS as [$month, $day, $name, $settingKey]) {
@@ -232,6 +215,85 @@ class HolidayService {
         }
 
         return $holidays;
+    }
+
+    /** @return list<array{int, int, string}> month, day, name */
+    private function legalHolidays(int $year, string $federalState): array {
+        $days = [];
+        foreach (self::FIXED_HOLIDAYS as $name => $config) {
+            if (!$this->isHolidayInState($config, $federalState)) {
+                continue;
+            }
+            $switchKey = $config['switch'][$federalState] ?? null;
+            if ($switchKey !== null && !$this->settingEnabled($switchKey)) {
+                continue;
+            }
+            $days[] = [$config['month'], $config['day'], $name];
+        }
+
+        foreach (self::ONE_OFF_HOLIDAYS as [$state, $oneOffYear, $month, $day, $name]) {
+            if ($state === $federalState && $oneOffYear === $year) {
+                $days[] = [$month, $day, $name];
+            }
+        }
+
+        $easterSunday = $this->calculateEasterSunday($year);
+        $easterBased = static function (int $offset, string $name) use ($easterSunday): array {
+            $date = (clone $easterSunday)->modify(sprintf('%+d days', $offset));
+            return [(int)$date->format('m'), (int)$date->format('d'), $name];
+        };
+        $hasEasterWhitSunday = in_array($federalState, self::EASTER_WHIT_SUNDAY_STATES);
+
+        $days[] = $easterBased(-2, 'Karfreitag');
+        if ($hasEasterWhitSunday) {
+            $days[] = $easterBased(0, 'Ostersonntag');
+        }
+        $days[] = $easterBased(1, 'Ostermontag');
+        $days[] = $easterBased(39, 'Christi Himmelfahrt');
+        if ($hasEasterWhitSunday) {
+            $days[] = $easterBased(49, 'Pfingstsonntag');
+        }
+        $days[] = $easterBased(50, 'Pfingstmontag');
+        if (in_array($federalState, self::FRONLEICHNAM_STATES)) {
+            $days[] = $easterBased(60, 'Fronleichnam');
+        }
+        if (in_array($federalState, self::REPENTANCE_DAY_STATES, true)) {
+            $date = (new DateTime("$year-11-23"))->modify('last wednesday');
+            $days[] = [(int)$date->format('m'), (int)$date->format('d'), self::REPENTANCE_DAY];
+        }
+
+        return $days;
+    }
+
+    /**
+     * Adds the legal holidays earlier versions did not know to years already generated.
+     * Deleted or moved days stay as they are, a manual holiday on the date is kept.
+     *
+     * @return array{added: int, holidays: list<Holiday>} holidays: added and manual ones on these dates
+     */
+    public function backfillLegalHolidays(): array {
+        $added = 0;
+        $holidays = [];
+        foreach ($this->holidayMapper->findAutoYearStatesFrom(self::BACKFILL_FROM_YEAR) as ['year' => $year, 'federalState' => $state]) {
+            foreach ($this->legalHolidays($year, $state) as [$month, $day, $name]) {
+                if (!in_array($name, self::BACKFILL_NAMES, true)) {
+                    continue;
+                }
+                $date = new DateTime(sprintf('%04d-%02d-%02d', $year, $month, $day));
+                if ($this->holidayMapper->isHoliday($date, $state)) {
+                    $holidays[] = $this->holidayMapper->findByDateAndState($date, $state);
+                    continue;
+                }
+                if ($this->skipMapper->exists($date, $state) || $this->holidayMapper->hasOriginOnDate($date, $state)) {
+                    continue;
+                }
+                $holiday = $this->createHoliday($year, $month, $day, $name, $state);
+                $this->auditLogService->logCreate('system', 'holiday', $holiday->getId(), $holiday->jsonSerialize());
+                $holidays[] = $holiday;
+                $added++;
+            }
+        }
+        return ['added' => $added, 'holidays' => $holidays];
     }
 
     /** Adds one-off holidays to years generated before they existed. */
