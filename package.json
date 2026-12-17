@@ -11,8 +11,8 @@
         "test:e2e": "playwright test",
         "typecheck": "tsc --noEmit",
         "vendor:build": "nc-vendor-build",
-        "lint": "eslint src tests/frontend tests/e2e playwright.config.ts",
-        "lint:fix": "eslint src tests/frontend tests/e2e playwright.config.ts --fix",
+        "lint": "eslint src tests/frontend tests/e2e tests/musterfirma playwright.config.ts",
+        "lint:fix": "eslint src tests/frontend tests/e2e tests/musterfirma playwright.config.ts --fix",
         "l10n:check": "nc-l10n-check",
         "l10n:fix": "nc-l10n-check --fix",
         "whatsnew:check": "nc-whatsnew-check",
@@ -53,6 +53,7 @@
         "eslint": "^10.16.0",
         "happy-dom": "^21.0.4",
         "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.32.0",
+        "pdfjs-dist": "6.5.438",
         "typescript": "^5.7.2",
         "vite": "^8.4.1",
         "vitest": "^4.1.12"
