@@ -18,13 +18,14 @@ final class SeatTokenVerifier {
     public const ISSUER = 'https://api.werkwolke.de';
     public const AUDIENCE = 'werkplus-seat';
     private const GRACE = 3 * 86400;
+    private const MAX_LIFETIME = 7 * 86400;
     private const CLOCK_LEEWAY = 60;
     private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
     /**
      * @param string $app eigene Kennung beim Backend (`app` im Token)
      * @param string $flag das eine Flag dieser App; mehr oder ein anderes macht das Token ungueltig
-     * @param bool $allowExisting `existing` gibt es nur in WorkTime
+     * @param bool $allowExisting `existing` nur, wenn die App Bestandsnutzer kennt
      * @param array<string, string> $publicKeys kid => PEM; nur Tests reichen eine andere Liste herein
      */
     public function __construct(
@@ -76,7 +77,7 @@ final class SeatTokenVerifier {
                 throw new InvalidTokenException('Anspruch fehlt oder ist keine Zahl: ' . $name);
             }
         }
-        if ($claims['nbf'] > $now + self::CLOCK_LEEWAY) {
+        if ($claims['nbf'] > $now + self::CLOCK_LEEWAY || $claims['iat'] > $now + self::CLOCK_LEEWAY) {
             throw new InvalidTokenException('Token ist noch nicht gueltig');
         }
         $kind = $claims['state'] ?? null;
@@ -99,8 +100,11 @@ final class SeatTokenVerifier {
         }
 
         // Die Nextcloud kappt selbst: nie ueber das Periodenende, nie mehr als 3 Tage Karenz.
-        $expiresAt = min($claims['exp'], $claims['periodEnd']);
-        $graceUntil = max($expiresAt, min($claims['seatGraceUntil'], $claims['exp'] + self::GRACE, $claims['periodEnd'] + self::GRACE));
+        $expiresAt = min($claims['exp'], $claims['periodEnd'], $claims['iat'] + self::MAX_LIFETIME);
+        // Ein Test hat keine Karenz, was das Token auch behauptet.
+        $graceUntil = $kind === SeatToken::KIND_TRIAL
+            ? $expiresAt
+            : max($expiresAt, min($claims['seatGraceUntil'], $expiresAt + self::GRACE, $claims['periodEnd'] + self::GRACE));
 
         return new SeatToken($seat, $kind, $claims['iat'], $expiresAt, $claims['periodEnd'], $graceUntil, $billingIssue);
     }

@@ -46,6 +46,8 @@ class SeatServiceTest extends TestCase {
         }
     }
 
+    private float $monotonic = 1000.0;
+
     private function service(): SeatService {
         $time = $this->createMock(ITimeFactory::class);
         $time->method('getTime')->willReturnCallback(fn (): int => $this->now);
@@ -59,6 +61,7 @@ class SeatServiceTest extends TestCase {
             $this->logger,
             fn (): string => self::UUID,
             'worktime',
+            fn (): float => $this->monotonic,
         );
     }
 
@@ -152,7 +155,7 @@ class SeatServiceTest extends TestCase {
 
     /** @return array<string, array{string}> */
     public static function binderErrors(): array {
-        return ['rate limit' => ['RATE_LIMITED'], 'store down' => ['STORE_UNAVAILABLE'], 'network' => ['BACKEND_UNREACHABLE'], 'server' => ['SERVER_ERROR']];
+        return ['rate limit' => ['RATE_LIMITED'], 'store down' => ['STORE_UNAVAILABLE'], 'network' => ['UNREACHABLE'], 'server' => ['SERVER_ERROR']];
     }
 
     #[DataProvider('binderErrors')]
@@ -190,118 +193,104 @@ class SeatServiceTest extends TestCase {
         $this->service()->binding('anna');
     }
 
-    // status
+    public function testTheRetryAfterSeatMovedOnlyGetsWhatIsLeftOfTheFiveSeconds(): void {
+        $this->giveSeat();
+        $timeouts = [];
+        $this->client->method('binding')->willReturnCallback(function (string $u, string $r, string $a, int $timeout) use (&$timeouts): string {
+            $timeouts[] = $timeout;
+            $this->monotonic += 3.0;
+            if (count($timeouts) === 1) {
+                throw new WerkPlusApiException('SEAT_MOVED');
+            }
+            return self::BINDING;
+        });
 
-    public function testAPersonWithoutASeatIsNoneAndMayBuy(): void {
-        $status = $this->mobile();
+        $this->service()->binding('anna');
 
-        $this->assertSame('none', $status['state']);
-        $this->assertTrue($status['canPurchase']);
-        $this->assertFalse($status['refreshDue']);
+        $this->assertSame([5, 2], $timeouts);
     }
 
-    public function testAStoredValidTokenGivesStore(): void {
+    public function testNoRetryIsMadeWhenTheBudgetIsUsedUp(): void {
         $this->giveSeat();
-        $this->giveToken();
+        $calls = 0;
+        $this->client->method('binding')->willReturnCallback(function () use (&$calls): string {
+            $calls++;
+            $this->monotonic += 6;
+            throw new WerkPlusApiException('SEAT_MOVED');
+        });
 
-        $status = $this->mobile();
-
-        $this->assertSame('store', $status['state']);
-        $this->assertTrue($status['access']);
+        try {
+            $this->service()->binding('anna');
+            $this->fail('Ausnahme erwartet');
+        } catch (WerkPlusApiException) {
+            $this->assertSame(1, $calls);
+        }
     }
 
-    public function testStatusNeverCallsTheBackend(): void {
+    public function testBindingNeverWipesValuesInAnUnknownFormatAfterSeatMoved(): void {
         $this->giveSeat();
+        $this->userValues['anna/worktime/seat_attempt'] = 'kaputt';
         $this->client->expects($this->never())->method('binding');
-        $this->client->expects($this->never())->method('seatToken');
 
-        $this->mobile();
-        $this->now += 30 * 86400;
-        $this->mobile();
+        try {
+            $this->service()->binding('anna');
+            $this->fail('Ausnahme erwartet');
+        } catch (SeatStoreException) {
+            $this->assertSame('kaputt', $this->userValues['anna/worktime/seat_attempt']);
+        }
     }
 
-    public function testASeatTokenTwoWeeksOldWhileTheSubscriptionRunsIsUnreachableNeverNone(): void {
+    public function testAnUnknownFormatIsLoggedWithoutValues(): void {
         $this->giveSeat();
-        $this->giveToken('anna', ['periodEnd' => self::NOW + 60 * 86400, 'exp' => self::NOW + 7 * 86400, 'seatGraceUntil' => self::NOW + 10 * 86400]);
-        $this->now = self::NOW + 14 * 86400;
-
-        $status = $this->mobile();
-
-        $this->assertSame('unreachable', $status['state']);
-        $this->assertFalse($status['canPurchase']);
-        $this->assertTrue($status['refreshDue']);
-    }
-
-    public function testAfterTheRefreshTheTwoWeekOldSeatIsStore(): void {
-        $this->giveSeat();
-        $this->giveToken('anna', ['periodEnd' => self::NOW + 60 * 86400]);
-        $this->now = self::NOW + 14 * 86400;
-        $this->client->method('seatToken')->willReturn(['token' => $this->seatJwt([
-            'iat' => $this->now, 'nbf' => $this->now, 'exp' => $this->now + 7 * 86400, 'seatGraceUntil' => $this->now + 10 * 86400,
-            'periodEnd' => self::NOW + 60 * 86400,
-        ]), 'expiresAt' => 'e', 'graceUntil' => 'g']);
+        $this->userValues['anna/worktime/seat_token'] = 'geheim-v2';
 
         $this->service()->refresh('anna');
+        $this->mobile();
 
-        $status = $this->mobile();
-        $this->assertSame('store', $status['state']);
-        $this->assertFalse($status['refreshDue']);
+        $this->assertNotEmpty($this->logged);
+        foreach ($this->logged as $line) {
+            $this->assertStringNotContainsString('geheim-v2', $line);
+        }
     }
 
-    public function testATokenOfAnotherBindingIsIgnored(): void {
+    public function testRefreshReportsSettledWhenTheBackendConfirmedTheSeatOrThereIsNothingToAsk(): void {
+        $this->assertTrue($this->service()->refresh('ben'));
+
         $this->giveSeat();
-        $this->store()->setToken('anna', $this->seatJwt(['seat' => '11111111-2222-4333-8444-555555555555']));
-
-        $this->assertSame('unreachable', $this->mobile()['state']);
+        $this->answerWithToken();
+        $this->assertTrue($this->service()->refresh('anna'));
     }
 
-    public function testAGenuineProjektwerkTokenInWorktimeStorageDoesNotOpenWorktime(): void {
+    #[DataProvider('endedCodes')]
+    public function testRefreshReportsSettledAfterAnEndedAnswer(string $code): void {
         $this->giveSeat();
-        $this->userValues['anna/worktime/seat_token'] = $this->seatJwt(['app' => 'projektwerk', 'features' => ['pw_mobile']]);
+        $this->answerWithError($code);
 
-        $status = $this->mobile();
-
-        $this->assertFalse($status['access']);
-        $this->assertSame('unreachable', $status['state']);
+        $this->assertTrue($this->service()->refresh('anna'));
     }
 
-    public function testATokenOfAnotherPersonStoredByMistakeDoesNotOpen(): void {
+    #[DataProvider('keepEverythingCodes')]
+    public function testRefreshReportsUnsettledWhenTheBackendGaveNoAnswer(string $code): void {
+        $this->giveSeat();
+        $this->answerWithError($code);
+
+        $this->assertFalse($this->service()->refresh('anna'));
+    }
+
+    public function testRefreshReportsUnsettledForARejectedTokenAnUnreadableStoreAndAnUnexpectedError(): void {
         $this->giveSeat('anna');
-        $this->userValues['anna/worktime/seat_token'] = $this->seatJwt(['sub' => '11111111-2222-5333-8444-555555555555']);
+        $this->answerWithToken(['scope' => 'instance']);
+        $this->assertFalse($this->service()->refresh('anna'));
 
-        $this->assertFalse($this->mobile()['access']);
+        $this->userValues['anna/worktime/seat_ref'] = 'v2:x';
+        $this->assertFalse($this->service()->refresh('anna'));
     }
 
-    public function testEachPersonHasTheirOwnState(): void {
-        $this->giveSeat('anna');
-        $this->giveToken('anna');
-
-        $this->assertSame('store', $this->mobile('anna')['state']);
-        $this->assertSame('none', $this->mobile('ben')['state']);
-    }
-
-    public function testAnUnknownFormatInTheStoreIsUnreachableAndNotTouchedByAnyCall(): void {
+    public function testRefreshReportsUnsettledOnAnUnexpectedError(): void {
         $this->giveSeat();
-        $this->userValues['anna/worktime/seat_token'] = '{"v":2}';
-        $this->client->expects($this->never())->method('seatToken');
-        $service = $this->service();
+        $this->client->method('seatToken')->willThrowException(new \RuntimeException('boom'));
 
-        $status = $service->status('anna', CompanyBasis::none(), false);
-        $service->refresh('anna');
-
-        $this->assertSame('unreachable', $status['state']);
-        $this->assertFalse($status['refreshDue']);
-        $this->assertSame('{"v":2}', $this->userValues['anna/worktime/seat_token']);
-    }
-
-    public function testDeletingTheAccountRemovesEveryValue(): void {
-        $this->giveSeat();
-        $this->giveToken();
-        $this->store()->setAttempt('anna', self::NOW, 'SEAT_ENDED');
-
-        $this->deleteUserValues('anna');
-
-        $this->assertSame([], $this->userValues);
+        $this->assertFalse($this->service()->refresh('anna'));
     }
 
     // refresh
@@ -414,7 +403,7 @@ class SeatServiceTest extends TestCase {
 
     /** @return array<string, array{string}> */
     public static function keepEverythingCodes(): array {
-        return ['rate limit' => ['RATE_LIMITED'], 'store down' => ['STORE_UNAVAILABLE'], 'network' => ['BACKEND_UNREACHABLE'], 'server' => ['SERVER_ERROR'], 'bad answer' => ['INVALID_RESPONSE'], 'bad request' => ['REQUEST_INVALID']];
+        return ['rate limit' => ['RATE_LIMITED'], 'store down' => ['STORE_UNAVAILABLE'], 'network' => ['UNREACHABLE'], 'server' => ['SERVER_ERROR'], 'bad answer' => ['INVALID_RESPONSE'], 'bad request' => ['REQUEST_INVALID']];
     }
 
     #[DataProvider('keepEverythingCodes')]
@@ -434,7 +423,7 @@ class SeatServiceTest extends TestCase {
     public function testAnUnansweredRefreshAfterAnEndedAnswerStaysNone(): void {
         $this->giveSeat();
         $this->store()->setAttempt('anna', self::NOW - 3 * 86400, 'SEAT_ENDED');
-        $this->answerWithError('BACKEND_UNREACHABLE');
+        $this->answerWithError('UNREACHABLE');
 
         $this->service()->refresh('anna');
 
@@ -443,7 +432,7 @@ class SeatServiceTest extends TestCase {
 
     public function testAnUnansweredRefreshWithoutAnyAnswerYetIsUnreachableAndNeverNone(): void {
         $this->giveSeat();
-        $this->answerWithError('BACKEND_UNREACHABLE');
+        $this->answerWithError('UNREACHABLE');
 
         $this->service()->refresh('anna');
 

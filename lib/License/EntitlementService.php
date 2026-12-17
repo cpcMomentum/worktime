@@ -100,13 +100,18 @@ class EntitlementService {
     public function mobileBasis(): CompanyBasis {
         $current = $this->current();
         $token = $current['token'];
-        if ($token === null || $token->tier !== 'werkplus') {
+        // Ein gespeichertes Token, das sich nicht pruefen laesst, ist kein Beleg fuer "keine Lizenz".
+        if ($token === null) {
+            return $current['state'] === self::STATE_INVALID ? CompanyBasis::unreachable() : CompanyBasis::none();
+        }
+        if ($token->tier !== 'werkplus') {
             return CompanyBasis::none();
         }
+        if ($token->isTrial()) {
+            return $current['state'] === EntitlementToken::STATE_VALID ? CompanyBasis::trial(TrialNoticeService::trialEnd($token)) : CompanyBasis::none();
+        }
         if (in_array($current['state'], [EntitlementToken::STATE_VALID, EntitlementToken::STATE_GRACE], true)) {
-            return $token->isTrial()
-                ? CompanyBasis::trial(TrialNoticeService::trialEnd($token))
-                : CompanyBasis::paid($token->licenseValidUntil);
+            return CompanyBasis::paid($token->licenseValidUntil);
         }
         return $this->licenceMayStillRun($token) ? CompanyBasis::unreachable() : CompanyBasis::none();
     }

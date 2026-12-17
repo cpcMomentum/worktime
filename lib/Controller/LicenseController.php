@@ -67,11 +67,12 @@ class LicenseController extends BaseController {
             return $authError;
         }
         try {
-            $this->seatService->refresh((string)$this->userId);
+            $settled = $this->seatService->refresh((string)$this->userId);
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: Platz-Token nicht erneuert', ['reason' => get_class($e)]);
+            $settled = false;
         }
-        return new JSONResponse($this->publicBody());
+        return new JSONResponse($this->publicBody($settled));
     }
 
     #[NoAdminRequired]
@@ -100,20 +101,24 @@ class LicenseController extends BaseController {
     }
 
     /** @return array<string, mixed> */
-    private function publicBody(): array {
+    private function publicBody(bool $settled = true): array {
         try {
             $body = $this->entitlementService->getPublicStatus();
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: WerkPlus-Status nicht lesbar', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
             $body = ['licensed' => false, 'tier' => 'free', 'state' => EntitlementService::STATE_INVALID, 'graceUntil' => null];
         }
-        return $body + ['mobile' => $this->mobile()];
+        return $body + ['mobile' => $this->mobile($settled)];
     }
 
     /** @return array<string, mixed> */
-    private function mobile(): array {
+    private function mobile(bool $settled): array {
         try {
-            return $this->seatService->status((string)$this->userId, $this->entitlementService->mobileBasis(), false);
+            $mobile = $this->seatService->status((string)$this->userId, $this->entitlementService->mobileBasis(), false);
+            // Ein Aufruf ans Backend blieb ohne Antwort: `none` steht nicht fest, sonst droht ein Doppelkauf.
+            return !$settled && $mobile['state'] === 'none'
+                ? ['state' => 'unreachable', 'canPurchase' => false, 'refreshDue' => true] + $mobile
+                : $mobile;
         } catch (\Throwable $e) {
             $this->logger->warning('WorkTime: Handy-Status nicht lesbar', ['reason' => get_class($e)]);
             // Kein Kaufangebot, wenn der Zustand unklar ist: die App behaelt ihren letzten Stand.

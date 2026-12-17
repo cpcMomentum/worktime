@@ -1013,11 +1013,19 @@ class EntitlementServiceTest extends TestCase {
         $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
     }
 
-    public function testMobileBasisOfAnUnreadableTokenIsNone(): void {
+    public function testMobileBasisOfAnUnreadableTokenIsUnreachableNotNone(): void {
         $this->config['werkwolke/key'] = self::KEY;
         $this->config['werkwolke/token'] = 'kaputt';
 
-        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+        $this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfATokenFromAnUnknownKeyIsUnreachableNotNone(): void {
+        $this->config['werkwolke/store_version'] = '1';
+        $this->config['werkwolke/key'] = self::KEY;
+        $this->config['werkwolke/token'] = $this->token($this->claims(), ['kid' => 'unbekannt']);
+
+        $this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
     }
 
     public function testATokenWithoutTheTrialClaimCountsAsPaid(): void {
@@ -1056,6 +1064,16 @@ class EntitlementServiceTest extends TestCase {
         $this->now = $end - 1;
         $this->assertEquals(CompanyBasis::trial(self::NOW + 20 * 86400), $this->service()->mobileBasis());
         $this->now = $end;
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testK4ATrialTokenThatClaimsGraceStillEndsAtItsExpiry(): void {
+        $end = self::NOW + 10 * 86400;
+        $this->storeToken(['trial' => true, 'exp' => $end, 'graceUntil' => $end + 3 * 86400, 'licenseValidUntil' => $end + 3 * 86400]);
+
+        $this->now = $end - 1;
+        $this->assertTrue($this->service()->mobileBasis()->hasTrial());
+        $this->now = $end + 86400;
         $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
     }
 

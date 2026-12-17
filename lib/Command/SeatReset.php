@@ -11,16 +11,12 @@ namespace OCA\WorkTime\Command;
 
 use OCA\WorkTime\License\Seat\SeatService;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-/**
- * `occ worktime:seat:reset <user>` — removes the stored mobile seat of one person (reference,
- * binding, token, last answer). Needed only when a stored value has an unknown format and the
- * app therefore leaves it untouched. An existing subscription is not lost: the person asks
- * for a new binding and restores their purchase.
- */
+// Only needed when a stored value has an unknown format, which the app never overwrites.
 class SeatReset extends Command {
 
 	public function __construct(
@@ -42,7 +38,7 @@ class SeatReset extends Command {
 			return 1;
 		}
 		$this->seatService->reset($user);
-		$output->writeln('<info>Platz zurueckgesetzt: ' . $user . '</info>');
+		$output->writeln('<info>Platz zurueckgesetzt: ' . OutputFormatter::escape($user) . '</info>');
 		return 0;
 	}
 }

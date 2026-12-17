@@ -33,6 +33,7 @@ class SeatService {
         private readonly LoggerInterface $logger,
         private readonly \Closure $instanceUuid,
         private readonly string $app,
+        private readonly ?\Closure $monotonic = null,
     ) {
     }
 
@@ -43,17 +44,22 @@ class SeatService {
      * @throws SeatStoreException wenn ein gespeicherter Wert ein unbekanntes Format hat
      */
     public function binding(string $userId): string {
+        if ($this->store->hasUnknownFormat($userId)) {
+            $this->logger->warning('Seat: Ablage in unbekanntem Format, binding verweigert');
+            throw new SeatStoreException('Unbekanntes Format');
+        }
         $uuid = ($this->instanceUuid)();
-        $timeout = self::BACKEND_BUDGET_SECONDS;
+        $started = $this->monotonic();
         try {
-            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, $timeout);
+            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, self::BACKEND_BUDGET_SECONDS);
         } catch (WerkPlusApiException $e) {
-            if ($e->getErrorCode() !== 'SEAT_MOVED') {
+            $left = (int)floor(self::BACKEND_BUDGET_SECONDS - ($this->monotonic() - $started));
+            if ($e->getErrorCode() !== 'SEAT_MOVED' || $left < 1) {
                 throw $e;
             }
             // Die Referenz stammt aus einer anderen Nextcloud (etwa eine Kopie): verwerfen, einmal mit einer frischen neu beginnen.
             $this->store->deleteAll($userId);
-            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, $timeout);
+            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, $left);
         }
         $this->store->setBinding($userId, $binding);
         return $binding;
@@ -72,25 +78,31 @@ class SeatService {
         $this->store->deleteAll($userId);
     }
 
-    // Wirft nie: ein Fehler hier darf den Handy-Status nicht verhindern, der gespeicherte Stand gilt weiter.
-    public function refresh(string $userId): void {
+    /**
+     * Wirft nie: ein Fehler hier darf den Handy-Status nicht verhindern, der gespeicherte Stand gilt weiter.
+     *
+     * @return bool false, wenn ein Aufruf ans Backend ohne verwertbare Antwort blieb; dann darf kein `none` als sicher gelten
+     */
+    public function refresh(string $userId): bool {
         try {
-            $this->doRefresh($userId);
+            return $this->doRefresh($userId);
         } catch (SeatStoreException $e) {
-            $this->logger->warning('WorkTime: Platz-Ablage in unbekanntem Format, nichts geaendert', ['reason' => $e->getMessage()]);
+            $this->logger->warning('Seat: Ablage in unbekanntem Format, nichts geaendert', ['reason' => $e->getMessage()]);
         } catch (\Throwable $e) {
-            $this->logger->warning('WorkTime: Platz-Token nicht erneuert', ['reason' => get_class($e)]);
+            $this->logger->warning('Seat: Platz-Token nicht erneuert', ['reason' => get_class($e)]);
         }
+        return false;
     }
 
-    private function doRefresh(string $userId): void {
+    private function doRefresh(string $userId): bool {
         if ($this->store->hasUnknownFormat($userId)) {
-            return;
+            $this->logger->warning('Seat: Ablage in unbekanntem Format, nichts geaendert');
+            return false;
         }
         $seatRef = $this->store->getSeatRef($userId);
         $binding = $this->store->getBinding($userId);
         if ($seatRef === '' || $binding === '') {
-            return;
+            return true;
         }
         $now = $this->timeFactory->getTime();
         $uuid = ($this->instanceUuid)();
@@ -98,39 +110,46 @@ class SeatService {
         try {
             $answer = $this->client->seatToken($uuid, $seatRef, $this->app, self::BACKEND_BUDGET_SECONDS);
         } catch (WerkPlusApiException $e) {
-            $this->recordFailure($userId, $e->getErrorCode(), $now);
-            return;
+            return $this->recordFailure($userId, $e->getErrorCode(), $now);
         }
 
         try {
             $token = $this->verifier->verify($answer['token'], $uuid, $now, $binding);
         } catch (InvalidTokenException $e) {
-            $this->logger->warning('WorkTime: Platz-Token abgelehnt', ['reason' => $e->getMessage()]);
+            $this->logger->warning('Seat: Platz-Token abgelehnt', ['reason' => $e->getMessage()]);
             $this->store->setAttempt($userId, $now, MobileStatusResolver::TOKEN_REJECTED);
-            return;
+            return false;
         }
         $current = $this->storedToken($userId, $now, $binding);
         if ($current === null || $token->issuedAt > $current->issuedAt) {
             $this->store->setToken($userId, $answer['token']);
         }
         $this->store->setAttempt($userId, $now, null);
+        return true;
     }
 
     // Nur Antworten des Backends zum Platz werden gemerkt; Netzfehler, Bremse und Serverfehler lassen alles, wie es ist.
-    private function recordFailure(string $userId, string $code, int $now): void {
+    private function recordFailure(string $userId, string $code, int $now): bool {
         if ($code === 'SEAT_MOVED') {
             $this->store->deleteAll($userId);
-            return;
+            return true;
         }
         if (in_array($code, SeatContext::ENDED_CODES, true)) {
             $this->store->deleteToken($userId);
             $this->store->setAttempt($userId, $now, $code);
+            return true;
         }
+        return false;
+    }
+
+    private function monotonic(): float {
+        return $this->monotonic !== null ? ($this->monotonic)() : hrtime(true) / 1e9;
     }
 
     private function context(string $userId, int $now): SeatContext {
         try {
             if ($this->store->hasUnknownFormat($userId)) {
+                $this->logger->warning('Seat: Ablage in unbekanntem Format, der occ-Befehl der App setzt sie zurueck');
                 return SeatContext::unreadable();
             }
             $binding = $this->store->getBinding($userId);
@@ -143,7 +162,7 @@ class SeatService {
                 false,
             );
         } catch (SeatStoreException $e) {
-            $this->logger->warning('WorkTime: Platz-Ablage in unbekanntem Format', ['reason' => $e->getMessage()]);
+            $this->logger->warning('Seat: Platz-Ablage in unbekanntem Format', ['reason' => $e->getMessage()]);
             return SeatContext::unreadable();
         }
     }
@@ -156,7 +175,7 @@ class SeatService {
             }
             return $this->verifier->verify($jwt, ($this->instanceUuid)(), $now, $binding);
         } catch (InvalidTokenException $e) {
-            $this->logger->debug('WorkTime: gespeichertes Platz-Token ungueltig', ['reason' => $e->getMessage()]);
+            $this->logger->debug('Seat: gespeichertes Platz-Token ungueltig', ['reason' => $e->getMessage()]);
             return null;
         }
     }

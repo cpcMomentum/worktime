@@ -330,6 +330,36 @@ class LicenseControllerTest extends TestCase {
         $this->assertSame(['licensed', 'tier', 'state', 'graceUntil', 'mobile'], array_keys($response->getData()));
     }
 
+    public function testAnUnsettledRefreshNeverAnswersNoneWithAPurchase(): void {
+        $this->entitlement->method('getPublicStatus')->willReturn(['licensed' => false, 'tier' => 'free', 'state' => 'none', 'graceUntil' => null]);
+        $this->seat->method('refresh')->willReturn(false);
+        $this->seat->method('status')->willReturn(['state' => 'none', 'access' => false, 'canPurchase' => true, 'refreshDue' => false] + self::MOBILE);
+
+        $mobile = $this->controller('lea', false, false)->storeRefresh()->getData()['mobile'];
+
+        $this->assertSame('unreachable', $mobile['state']);
+        $this->assertFalse($mobile['canPurchase']);
+        $this->assertFalse($mobile['access']);
+        $this->assertTrue($mobile['refreshDue']);
+    }
+
+    public function testAnUnsettledRefreshKeepsEveryOtherAnswer(): void {
+        $this->entitlement->method('getPublicStatus')->willReturn(['licensed' => false, 'tier' => 'free', 'state' => 'none', 'graceUntil' => null]);
+        $this->seat->method('refresh')->willReturn(false);
+        $this->seat->method('status')->willReturn(self::MOBILE);
+
+        $this->assertSame(self::MOBILE, $this->controller('lea', false, false)->storeRefresh()->getData()['mobile']);
+    }
+
+    public function testASettledRefreshMayAnswerNone(): void {
+        $this->entitlement->method('getPublicStatus')->willReturn(['licensed' => false, 'tier' => 'free', 'state' => 'none', 'graceUntil' => null]);
+        $this->seat->method('refresh')->willReturn(true);
+        $none = ['state' => 'none', 'access' => false, 'canPurchase' => true] + self::MOBILE;
+        $this->seat->method('status')->willReturn($none);
+
+        $this->assertSame($none, $this->controller('lea', false, false)->storeRefresh()->getData()['mobile']);
+    }
+
     public function testStoreRefreshNeverFailsWithAServerError(): void {
         $this->entitlement->method('getPublicStatus')->willThrowException(new \RuntimeException('kaputt'));
         $this->seat->method('refresh')->willThrowException(new \RuntimeException('boom'));
@@ -347,6 +377,8 @@ class LicenseControllerTest extends TestCase {
             $names = array_map(fn (\ReflectionAttribute $a) => $a->getName(), $reflection->getAttributes());
             $this->assertContains(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class, $names, $method);
             $this->assertContains(\OCP\AppFramework\Http\Attribute\UserRateLimit::class, $names, $method);
+            $limit = $reflection->getAttributes(\OCP\AppFramework\Http\Attribute\UserRateLimit::class)[0]->newInstance();
+            $this->assertSame([10, 60], [$limit->getLimit(), $limit->getPeriod()], $method);
         }
     }
 }

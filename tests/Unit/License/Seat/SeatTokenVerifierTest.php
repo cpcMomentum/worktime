@@ -78,6 +78,26 @@ class SeatTokenVerifierTest extends TestCase {
         $this->assertFalse($token->isUsableAt(self::NOW + 86400));
     }
 
+    public function testATrialSeatNeverHasGraceEvenWhenTheTokenClaimsSome(): void {
+        $token = $this->verify($this->seatJwt(['state' => 'trial', 'exp' => self::NOW + 86400, 'seatGraceUntil' => self::NOW + 4 * 86400, 'periodEnd' => self::NOW + 14 * 86400]));
+
+        $this->assertSame($token->expiresAt, $token->graceUntil);
+        $this->assertFalse($token->isUsableAt(self::NOW + 2 * 86400));
+    }
+
+    public function testAStoreSeatKeepsItsGraceUpToThreeDays(): void {
+        $token = $this->verify($this->seatJwt(['exp' => self::NOW + 86400, 'seatGraceUntil' => self::NOW + 4 * 86400, 'periodEnd' => self::NOW + 14 * 86400]));
+
+        $this->assertSame(self::NOW + 4 * 86400, $token->graceUntil);
+    }
+
+    public function testExpiryNeverReachesPastSevenDaysAfterIssue(): void {
+        $token = $this->verify($this->seatJwt(['exp' => self::NOW + 30 * 86400, 'periodEnd' => self::NOW + 60 * 86400, 'seatGraceUntil' => self::NOW + 33 * 86400]));
+
+        $this->assertSame(self::NOW + 7 * 86400, $token->expiresAt);
+        $this->assertSame(self::NOW + 10 * 86400, $token->graceUntil);
+    }
+
     public function testExistingIsAcceptedOnlyWhereTheAppAllowsIt(): void {
         $this->assertSame('existing', $this->verify($this->seatJwt(['state' => 'existing']))->kind);
 
@@ -154,6 +174,7 @@ class SeatTokenVerifierTest extends TestCase {
             'tier claim' => [['tier' => 'werkplus'], 'Unerlaubter Anspruch: tier'],
             'graceUntil claim' => [['graceUntil' => self::NOW + 1], 'Unerlaubter Anspruch: graceUntil'],
             'soloFeatures claim' => [['soloFeatures' => ['wt_mobile']], 'Unerlaubter Anspruch: soloFeatures'],
+            'issued in the future' => [['iat' => self::NOW + 3600, 'nbf' => self::NOW], 'Token ist noch nicht gueltig'],
             'not yet valid' => [['nbf' => self::NOW + 3600], 'Token ist noch nicht gueltig'],
             'exp missing' => [['exp' => null], 'Anspruch fehlt oder ist keine Zahl: exp'],
             'iat is text' => [['iat' => 'heute'], 'Anspruch fehlt oder ist keine Zahl: iat'],
