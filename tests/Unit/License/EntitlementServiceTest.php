@@ -1103,7 +1103,7 @@ class EntitlementServiceTest extends TestCase {
 
     /** @return array<string, array{string}> */
     public static function licenceEnded(): array {
-        return ['revoked' => ['KEY_REVOKED'], 'expired' => ['KEY_EXPIRED'], 'unknown' => ['KEY_UNKNOWN']];
+        return ['revoked' => ['KEY_REVOKED'], 'expired' => ['KEY_EXPIRED'], 'unknown' => ['KEY_UNKNOWN'], 'instance limit' => ['INSTANCE_LIMIT_REACHED']];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('licenceEnded')]

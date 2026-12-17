@@ -53,7 +53,7 @@ class EntitlementService {
     /** Nach diesen Codes faellt die Instanz auf Free, das Token wird verworfen. */
     private const DROP_TOKEN = ['KEY_REVOKED', 'KEY_EXPIRED'];
     /** Antworten des Backends, nach denen die Lizenz sicher zu Ende ist. */
-    private const LICENCE_ENDED = ['KEY_REVOKED', 'KEY_EXPIRED', 'KEY_UNKNOWN'];
+    private const LICENCE_ENDED = ['KEY_REVOKED', 'KEY_EXPIRED', 'KEY_UNKNOWN', 'INSTANCE_LIMIT_REACHED'];
 
     private const K_LAST_ATTEMPT = 'werkplus_last_attempt_at';
     private const K_LAST_ERROR = 'werkplus_last_error';
