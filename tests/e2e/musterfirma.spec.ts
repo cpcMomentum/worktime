@@ -151,9 +151,9 @@ test.describe('Musterfirma', () => {
 					expect(result, 'Archivierung').toBe('created')
 					await pruefe(`/remote.php/dav/files/wt-e2e-admin/WorkTime/Archiv/${JAHR}/Musterfirma_${fall.kennung}/Arbeitszeitnachweis_${JAHR}-${String(monat).padStart(2, '0')}.pdf`,
 						`archiviertes PDF ${monat}/${JAHR}`,
-erwartet.soll[monat - 1],
-erwartet.ist[monat - 1],
-erwartet.fehltage[monat - 1])
+						erwartet.soll[monat - 1],
+						erwartet.ist[monat - 1],
+						erwartet.fehltage[monat - 1])
 				}
 			})
 		})
