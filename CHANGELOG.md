@@ -17,7 +17,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - Wartung: Ein Test vergleicht die Feiertage aller 16 Bundesländer für 2026 bis 2035 mit der unabhängigen Bibliothek Yasumi (nur Entwicklung, nicht Teil der App).
 
 ### Security
-- **CSV-Export der Projektauswertung**: Freitext wie die Tätigkeit läuft in Tabellenprogrammen nicht mehr als Formel. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein vorangestelltes Hochkomma, wie schon im Budget-Export. Reine Zahlen bleiben unverändert.
+- **CSV-Export der Projektauswertung**: Freitext wie die Tätigkeit läuft in Tabellenprogrammen nicht mehr als Formel. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein vorangestelltes Hochkomma, auch wenn Leerzeichen, Tabulator oder Zeilenumbruch davor stehen. Der Budget-Export schützt jetzt ebenfalls diese Fälle. Reine Zahlen bleiben unverändert. Danke an @Gamerhund.
 
 ## [0.29.0] - 2026-12-13
 

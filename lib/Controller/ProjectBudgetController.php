@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Controller;
 
+use OCA\WorkTime\Service\CsvCell;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\ReportFormatter;
@@ -173,12 +174,6 @@ class ProjectBudgetController extends BaseController {
 
     /** @param string[] $cells */
     private function row(array $cells): string {
-        return implode(';', array_map(static function (string $c): string {
-            // Tabellenprogramme werten Zellen mit führendem =, +, - oder @ als Formel aus.
-            if ($c !== '' && in_array($c[0], ['=', '+', '-', '@'], true) && !is_numeric(str_replace(',', '.', $c))) {
-                $c = "'" . $c;
-            }
-            return '"' . str_replace('"', '""', $c) . '"';
-        }, $cells));
+        return implode(';', array_map(CsvCell::quote(...), $cells));
     }
 }
