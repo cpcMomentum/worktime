@@ -727,6 +727,7 @@ OC.L10N.register(
     "Urlaubstage müssen zwischen 0 und 365 liegen" : "Počet dnů dovolené musí být mezi 0 a 365",
     "Für jeden Wochentag von Montag bis Sonntag muss ein Stundenwert angegeben werden" : "Pro každý den v týdnu od pondělí do neděle musí být zadán počet hodin",
     "Die Tagesstunden müssen Zahlen sein" : "Denní hodiny musí být čísla",
+    "Es wurde keine Änderung angegeben" : "Nebyla zadána žádná změna",
     "Mindestens ein Wochentag braucht Arbeitsstunden. Für Elternzeit oder Ähnliches eine Abwesenheit erfassen" : "Alespoň jeden den v týdnu musí mít pracovní hodiny. Pro rodičovskou dovolenou apod. zadejte nepřítomnost",
     "Arbeitszeit pro Tag" : "Pracovní doba za den",
     "Stunden je Wochentag laut Vertrag. Daraus berechnet WorkTime das tägliche Soll, die Wochenstunden und die Arbeitstage. Spätere Änderungen im Arbeitszeitprofil des Mitarbeiters." : "Smluvní hodiny pro každý den v týdnu. WorkTime z nich vypočítá denní fond, týdenní hodiny a pracovní dny. Pozdější změny se provádějí v pracovním profilu zaměstnance.",

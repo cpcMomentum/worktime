@@ -11,14 +11,12 @@ use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\UserTimeZone;
+use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * #962: a partial update must not silently reset the fields it does not send.
- */
 class WorkScheduleServicePartialUpdateTest extends TestCase {
 
 	private WorkScheduleService $service;
@@ -42,6 +40,7 @@ class WorkScheduleServicePartialUpdateTest extends TestCase {
 		$this->schedule = new WorkSchedule();
 		$this->schedule->setId(5);
 		$this->schedule->setEmployeeId(7);
+		$this->schedule->setValidFrom(new \DateTime('2026-01-01'));
 		$this->schedule->setMonHours('6.00');
 		$this->schedule->setTueHours('6.00');
 		$this->schedule->setWedHours('6.00');
@@ -69,7 +68,7 @@ class WorkScheduleServicePartialUpdateTest extends TestCase {
 	}
 
 	public function testUpdateWithoutAFullDayHoursArrayKeepsTheOtherDays(): void {
-		$this->service->update(5, 7, ['tue' => 4.5], null, '');
+		$this->service->update(5, 7, ['tue' => 4.5], 27, '');
 
 		$this->assertSame('6.00', $this->schedule->getMonHours());
 		$this->assertSame('4.50', $this->schedule->getTueHours());
@@ -77,7 +76,7 @@ class WorkScheduleServicePartialUpdateTest extends TestCase {
 	}
 
 	public function testUpdateWithoutVacationDaysKeepsTheStoredValue(): void {
-		$this->service->update(5, 7, [], null, '');
+		$this->service->update(5, 7, ['tue' => 4.5], null, '');
 
 		$this->assertSame(27, $this->schedule->getVacationDays());
 	}
@@ -86,5 +85,119 @@ class WorkScheduleServicePartialUpdateTest extends TestCase {
 		$this->service->update(5, 7, [], 31, '');
 
 		$this->assertSame(31, $this->schedule->getVacationDays());
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function unusableHours(): array {
+		return [
+			'null' => [null],
+			'text' => ['abc'],
+			'empty string' => [''],
+			'list' => [[1, 2]],
+			'boolean' => [true],
+		];
+	}
+
+	/** @dataProvider unusableHours */
+	public function testUnusableHoursAreRejectedAndChangeNothing(mixed $value): void {
+		$this->mapper->expects($this->never())->method('update');
+
+		try {
+			$this->service->update(5, 7, ['mon' => $value, 'tue' => 4.5], null, '');
+			$this->fail('expected a validation error');
+		} catch (ValidationException $e) {
+			$this->assertSame(['mon'], array_keys($e->getErrors()));
+		}
+
+		$this->assertSame('6.00', $this->schedule->getMonHours());
+		$this->assertSame('6.00', $this->schedule->getTueHours());
+	}
+
+	public function testNumericStringsAndZeroAreAccepted(): void {
+		$this->service->update(5, 7, ['mon' => '7.5', 'fri' => 0], null, '');
+
+		$this->assertSame('7.50', $this->schedule->getMonHours());
+		$this->assertSame('0.00', $this->schedule->getFriHours());
+	}
+
+	/** @return array<string, array{array<mixed>}> */
+	public static function requestsWithoutAKnownField(): array {
+		return [
+			'empty' => [[]],
+			'list' => [[8, 8, 8, 8, 8, 0, 0]],
+			'unknown keys' => [['monday' => 8]],
+		];
+	}
+
+	/** @dataProvider requestsWithoutAKnownField */
+	public function testARequestWithoutAnyKnownFieldIsRejected(array $dayHours): void {
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(ValidationException::class);
+
+		$this->service->update(5, 7, $dayHours, null, '');
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function unusableVacationDays(): array {
+		return [
+			'text' => ['abc'],
+			'empty string' => [''],
+			'list' => [[1]],
+			'boolean' => [true],
+			'fraction' => [30.5],
+			'negative' => [-1],
+			'too many' => [366],
+			'huge' => ['1e999'],
+		];
+	}
+
+	/** @dataProvider unusableVacationDays */
+	public function testUnusableVacationDaysAreRejectedAndChangeNothing(mixed $value): void {
+		$this->mapper->expects($this->never())->method('update');
+
+		try {
+			$this->service->update(5, 7, ['mon' => 8], $value, '');
+			$this->fail('expected a validation error');
+		} catch (ValidationException $e) {
+			$this->assertSame(['vacationDays'], array_keys($e->getErrors()));
+		}
+
+		$this->assertSame(27, $this->schedule->getVacationDays());
+		$this->assertSame('6.00', $this->schedule->getMonHours());
+	}
+
+	public function testWholeNumbersFromJsonAreAcceptedAsVacationDays(): void {
+		$this->service->update(5, 7, [], '24', '');
+		$this->assertSame(24, $this->schedule->getVacationDays());
+
+		$this->service->update(5, 7, [], 25.0, '');
+		$this->assertSame(25, $this->schedule->getVacationDays());
+
+		$this->service->update(5, 7, [], 0, '');
+		$this->assertSame(0, $this->schedule->getVacationDays());
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function hoursOutOfRange(): array {
+		return ['negative' => [-1], 'above the maximum' => [13], 'huge' => ['1e999']];
+	}
+
+	/** @dataProvider hoursOutOfRange */
+	public function testHoursOutOfRangeAreRejected(mixed $value): void {
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(ValidationException::class);
+
+		$this->service->update(5, 7, ['mon' => $value], null, '');
+	}
+
+	public function testANewProfileRejectsHoursThatAreNoNumber(): void {
+		$this->mapper->expects($this->never())->method('insert');
+
+		try {
+			$this->service->create(7, '2026-12-01', ['mon' => 'abc'], 30, '');
+			$this->fail('expected a validation error');
+		} catch (ValidationException $e) {
+			$this->assertSame(['mon'], array_keys($e->getErrors()));
+		}
 	}
 }

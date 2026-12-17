@@ -156,4 +156,21 @@ class WorkScheduleControllerTest extends TestCase {
         $this->assertSame(5, $data['id']);
         $this->assertSame([['year' => 2099, 'over' => 5.0]], $data['quotaWarnings']);
     }
+
+    public function testUpdateWithoutVacationDaysPassesNoDefaultOn(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->absenceService->method('recomputeFutureVacationDays')->willReturn(['updated' => 0, 'quotaWarnings' => []]);
+        $this->workScheduleService->expects($this->once())->method('update')
+            ->with(5, 3, ['mon' => 4], null, 'hr')
+            ->willReturn(new WorkSchedule());
+
+        $this->assertSame(200, $this->makeController('hr')->update(3, 5, ['mon' => 4])->getStatus());
+    }
+
+    /** Nextcloud casts parameters declared as int, "abc" would arrive in the service as 0. */
+    public function testVacationDaysAreNotCastBeforeTheyAreValidated(): void {
+        $parameter = new \ReflectionParameter([WorkScheduleController::class, 'update'], 'vacationDays');
+
+        $this->assertSame('mixed', (string)$parameter->getType());
+    }
 }
