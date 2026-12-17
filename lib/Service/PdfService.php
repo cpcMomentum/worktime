@@ -28,6 +28,7 @@ class PdfService {
     private const FONT_SIZE_SMALL = 8;
     private const FONT_SIZE_TITLE = 14;
     private const FONT_SIZE_HEADER = 12;
+    private const EXPORT_HEADER_HEIGHT = 7;
 
     private IL10N $l;
     private ReportFormatter $fmt;
@@ -191,23 +192,22 @@ class PdfService {
 
         // Column widths (landscape A4 content width ~267mm)
         $cols = [
-            [$this->l->t('Datum'), 24, 'L'],
-            [$this->l->t('Zeit'), 24, 'L'],
+            [$this->l->t('Datum'), 19, 'L'],
+            [$this->l->t('Zeit'), 21, 'L'],
             [$this->l->t('Projekt'), 50, 'L'],
             [$this->l->t('Kunde'), 36, 'L'],
-            [$this->l->t('Mitarbeiter'), 38, 'L'],
-            [$this->l->t('Stunden'), 20, 'R'],
-            [$this->l->t('Tätigkeit'), 75, 'L'],
+            [$this->l->t('Mitarbeiter'), 36, 'L'],
+            [$this->l->t('Stunden'), 18, 'R'],
+            [$this->l->t('Tätigkeit'), 87, 'L'],
         ];
+        $labelWidth = array_sum(array_column(array_slice($cols, 0, 5), 1));
+        $hoursWidth = $cols[5][1];
+        $descriptionWidth = $cols[6][1];
 
-        $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
-        $pdf->SetFillColor(240, 240, 240);
-        foreach ($cols as $col) {
-            $pdf->Cell($col[1], 7, $col[0], 1, 0, $col[2], true);
-        }
-        $pdf->Ln();
+        $this->renderExportHeader($pdf, $cols);
+        $margins = $pdf->getMargins();
+        $maxRowHeight = $pdf->getPageHeight() - $pdf->getBreakMargin() - $margins['top'] - self::EXPORT_HEADER_HEIGHT;
 
-        $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
         foreach ($entries as $entry) {
             $date = $this->fmt->date(new DateTime($entry['date']));
             $start = $entry['startTime'] ?? null;
@@ -222,26 +222,106 @@ class PdfService {
                 $this->minutesToHours($entry['minutes']),
                 $entry['description'] ?? '',
             ];
-            foreach ($cols as $i => $col) {
-                $pdf->Cell($col[1], 6, $this->truncate($row[$i], $col[1]), 1, 0, $col[2]);
+            $row = array_map($this->singleLine(...), $row);
+            foreach ($this->splitToHeight($pdf, $row[6], $descriptionWidth, $maxRowHeight) as $part => $description) {
+                $cells = $part === 0 ? $row : array_fill(0, 7, '');
+                $cells[6] = $description;
+                $this->renderExportRow($pdf, $cols, $cells);
             }
-            $pdf->Ln();
         }
 
         // Totals
+        $this->ensureExportSpace($pdf, $cols, $absenceMinutes > 0 ? 14 : 7);
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
-        $pdf->Cell(172, 7, $this->l->t('Gesamt'), 1, 0, 'R');
-        $pdf->Cell(20, 7, $this->minutesToHours($totals['totalMinutes']), 1, 0, 'R');
-        $pdf->Cell(75, 7, '', 1, 0, 'L');
+        $pdf->Cell($labelWidth, 7, $this->l->t('Gesamt'), 1, 0, 'R');
+        $pdf->Cell($hoursWidth, 7, $this->minutesToHours($totals['totalMinutes']), 1, 0, 'R');
+        $pdf->Cell($descriptionWidth, 7, '', 1, 0, 'L');
         $pdf->Ln();
         if ($absenceMinutes > 0) {
-            $pdf->Cell(172, 7, $this->l->t('Abwesenheit'), 1, 0, 'R');
-            $pdf->Cell(20, 7, $this->minutesToHours($absenceMinutes), 1, 0, 'R');
-            $pdf->Cell(75, 7, '', 1, 0, 'L');
+            $pdf->Cell($labelWidth, 7, $this->l->t('Abwesenheit'), 1, 0, 'R');
+            $pdf->Cell($hoursWidth, 7, $this->minutesToHours($absenceMinutes), 1, 0, 'R');
+            $pdf->Cell($descriptionWidth, 7, '', 1, 0, 'L');
             $pdf->Ln();
         }
 
         return $pdf->Output('', 'S');
+    }
+
+    /** @param list<array{0: string, 1: int, 2: string}> $cols label, width in mm, alignment */
+    private function renderExportHeader(ReportPdf $pdf, array $cols): void {
+        $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
+        $pdf->SetFillColor(240, 240, 240);
+        foreach ($cols as $col) {
+            $pdf->Cell($col[1], self::EXPORT_HEADER_HEIGHT, $col[0], 1, 0, $col[2], true);
+        }
+        $pdf->Ln();
+        $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
+    }
+
+    /** @param list<array{0: string, 1: int, 2: string}> $cols */
+    private function ensureExportSpace(ReportPdf $pdf, array $cols, float $neededMm): void {
+        $page = $pdf->getPage();
+        $this->ensureSpace($pdf, $neededMm);
+        if ($pdf->getPage() !== $page) {
+            $this->renderExportHeader($pdf, $cols);
+        }
+    }
+
+    /**
+     * Render one row of the project export; the tallest cell dictates the row height.
+     *
+     * @param list<array{0: string, 1: int, 2: string}> $cols
+     * @param list<string> $cells
+     */
+    private function renderExportRow(ReportPdf $pdf, array $cols, array $cells): void {
+        $height = 0.0;
+        foreach ($cols as $i => $col) {
+            $height = max($height, $this->exportRowHeight($pdf, $cells[$i], $col[1]));
+        }
+        $this->ensureExportSpace($pdf, $cols, $height);
+        foreach ($cols as $i => $col) {
+            if ($cells[$i] === '') {
+                $pdf->Cell($col[1], $height, '', 1, 0);
+                continue;
+            }
+            $pdf->MultiCell($col[1], $height, $cells[$i], 1, $col[2], false, 0, '', '', true, 0, false, true, $height, 'M');
+        }
+        $pdf->Ln($height);
+    }
+
+    private function exportRowHeight(ReportPdf $pdf, string $text, float $width): float {
+        $single = 6.0;
+        $height = $this->calculateRowHeight($pdf, $text, $width, $single);
+        return $height > $single ? $height + 1.0 : $height;
+    }
+
+    /**
+     * Split a text that would be taller than $maxHeight into parts that fit, at a space where possible.
+     *
+     * @return non-empty-list<string>
+     */
+    private function splitToHeight(ReportPdf $pdf, string $text, float $width, float $maxHeight): array {
+        $parts = [];
+        while ($this->exportRowHeight($pdf, $text, $width) > $maxHeight) {
+            $fits = 1;
+            $tooLong = mb_strlen($text);
+            while ($tooLong - $fits > 1) {
+                $middle = intdiv($fits + $tooLong, 2);
+                if ($this->exportRowHeight($pdf, mb_substr($text, 0, $middle), $width) <= $maxHeight) {
+                    $fits = $middle;
+                } else {
+                    $tooLong = $middle;
+                }
+            }
+            $space = mb_strrpos(mb_substr($text, 0, $fits + 1), ' ');
+            $cut = $space !== false && $space > 0 ? $space : $fits;
+            $parts[] = mb_substr($text, 0, $cut);
+            $text = ltrim(mb_substr($text, $cut));
+        }
+        if ($text !== '' || $parts === []) {
+            $parts[] = $text;
+        }
+        return $parts;
     }
 
     /**
@@ -342,10 +422,14 @@ class PdfService {
         $pdf->SetTextColor(0, 0, 0);
     }
 
+    private function singleLine(string $text): string {
+        return preg_replace('/\s*[\r\n]+\s*/u', ' ', $text) ?? $text;
+    }
+
     private function truncate(string $text, float $widthMm): string {
         // Rough character budget for the small font at the given column width.
         $max = (int)max(4, $widthMm / 1.7);
-        $text = preg_replace('/\s*[\r\n]+\s*/u', ' ', $text) ?? $text;
+        $text = $this->singleLine($text);
         if (mb_strlen($text) <= $max) {
             return $text;
         }

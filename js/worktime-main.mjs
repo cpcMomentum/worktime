@@ -32507,11 +32507,11 @@ var pL = {
 }, jR = { class: "ev-num" }, MR = { class: "ev-share" }, NR = { class: "ev-bar" }, PR = { class: "ev-muted" }, FR = { class: "ev-num" }, IR = {
 	key: 3,
 	class: "ev-card"
-}, LR = { class: "ev-table ev-entries" }, RR = { class: "ev-muted" }, zR = { class: "ev-name" }, BR = { class: "ev-muted" }, VR = { class: "ev-num" }, HR = { class: "ev-muted" }, UR = { colspan: "5" }, WR = { class: "ev-num" }, GR = {
+}, LR = { class: "ev-table ev-entries" }, RR = { class: "ev-muted" }, zR = { class: "ev-name" }, BR = { class: "ev-name__text" }, VR = { class: "ev-muted" }, HR = { class: "ev-num" }, UR = { class: "ev-muted" }, WR = { colspan: "5" }, GR = { class: "ev-num" }, KR = {
 	key: 4,
 	class: "ev-empty"
 };
-function KR(e, n, r, i, a, o) {
+function qR(e, n, r, i, a, o) {
 	let s = v("AccountMultipleIcon"), c = v("FolderOutlineIcon"), l = v("CashIcon"), u = v("YearPicker"), d = v("ChevronLeftIcon"), f = v("NcButton"), p = v("ChevronRightIcon"), m = v("ProjectBudgetOverview"), h = v("NcLoadingIcon"), g = v("ViewListOutlineIcon"), _ = v("CalendarTextOutlineIcon"), y = v("NcSelect"), b = v("NcAvatar"), x = v("TeamYearTable"), S = v("AccountGroupIcon"), C = v("NcEmptyContent"), w = v("MagnifyIcon"), T = v("ChartBarIcon"), ee = v("FormatListBulletedIcon"), te = v("NcCheckboxRadioSwitch"), E = v("WerkPlusUnlockLink"), D = v("DownloadIcon");
 	return j(), U("div", mL, [
 		I("div", hL, [I("h2", null, W(e.t("worktime", "Auswertung")), 1)]),
@@ -32961,42 +32961,42 @@ function KR(e, n, r, i, a, o) {
 					n[106] ||= F(),
 					I("td", RR, W(o.timeRange(r)), 1),
 					n[107] ||= F(),
-					I("td", zR, [
+					I("td", null, [I("div", zR, [
 						I("span", {
 							class: "ev-cdot",
 							style: vt({ background: r.color || "var(--color-border-dark)" })
 						}, null, 4),
 						n[105] ||= F(),
-						I("span", null, W(r.projectName || e.t("worktime", "Kein Projekt")), 1)
-					]),
+						I("span", BR, W(r.projectName || e.t("worktime", "Kein Projekt")), 1)
+					])]),
 					n[108] ||= F(),
-					I("td", BR, W(r.customer || "–"), 1),
+					I("td", VR, W(r.customer || "–"), 1),
 					n[109] ||= F(),
 					I("td", null, W(r.employeeName || e.t("worktime", "Unbekannt")), 1),
 					n[110] ||= F(),
-					I("td", VR, W(o.hours(r.minutes)), 1),
+					I("td", HR, W(o.hours(r.minutes)), 1),
 					n[111] ||= F(),
-					I("td", HR, W(r.description || ""), 1)
+					I("td", UR, W(r.description || ""), 1)
 				]))), 128))]),
 				n[116] ||= F(),
 				I("tfoot", null, [I("tr", null, [
-					I("td", UR, W(e.t("worktime", "Gesamt")), 1),
+					I("td", WR, W(e.t("worktime", "Gesamt")), 1),
 					n[112] ||= F(),
-					I("td", WR, W(o.hours(o.totals.totalMinutes)), 1),
+					I("td", GR, W(o.hours(o.totals.totalMinutes)), 1),
 					n[113] ||= F(),
 					n[114] ||= I("td", null, null, -1)
 				])])
-			])])) : (j(), U("div", GR, W(e.t("worktime", "Für diese Auswahl liegen keine Buchungen vor.")), 1))
+			])])) : (j(), U("div", KR, W(e.t("worktime", "Für diese Auswahl liegen keine Buchungen vor.")), 1))
 		], 512), [[Ct, a.mode === "projekte"]])
 	]);
 }
-var qR = /*#__PURE__*/ Y(pL, [["render", KR], ["__scopeId", "data-v-c5280ca8"]]), JR = () => {
+var JR = /*#__PURE__*/ Y(pL, [["render", qR], ["__scopeId", "data-v-a3ef97b1"]]), YR = () => {
 	let e = ms().permissions;
 	return e.employeeId ? "/tracking" : e.canManageSettings || e.canManageEmployees ? "/settings" : e.canApprove || e.isAdmin || e.isHrManager ? "/approvals" : "/tracking";
-}, YR = [
+}, XR = [
 	{
 		path: "/",
-		redirect: JR
+		redirect: YR
 	},
 	{
 		path: "/tracking",
@@ -33025,7 +33025,7 @@ var qR = /*#__PURE__*/ Y(pL, [["render", KR], ["__scopeId", "data-v-c5280ca8"]])
 	{
 		path: "/evaluation",
 		name: "evaluation",
-		component: qR
+		component: JR
 	},
 	{
 		path: "/my-settings",
@@ -33044,36 +33044,36 @@ var qR = /*#__PURE__*/ Y(pL, [["render", KR], ["__scopeId", "data-v-c5280ca8"]])
 	},
 	{
 		path: "/:pathMatch(.*)*",
-		redirect: JR
+		redirect: YR
 	}
-], XR = wi({
+], ZR = wi({
 	history: ti(),
-	routes: YR
+	routes: XR
 });
-XR.beforeEach((e) => {
+ZR.beforeEach((e) => {
 	let n = ms().accessProfile;
 	return Ss(e.name, n) ? !0 : "/";
-}), XR.afterEach((e) => {
+}), ZR.afterEach((e) => {
 	localStorage.setItem("worktime_last_view", e.path);
 });
 // src/utils/modalEscape.js
-function ZR(e) {
+function QR(e) {
 	if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
 	let n = e.target;
 	if (!n?.matches?.("input, textarea, select")) return;
 	let r = n.closest(".modal-mask");
 	r && (n.closest(".vs--open") || document.querySelector(".dp__menu") || r.querySelector(".modal-container__close")?.click());
 }
-function QR() {
-	document.addEventListener("keydown", ZR);
+function $R() {
+	document.addEventListener("keydown", QR);
 }
 // src/main.js
-var $R = w(Gc);
-$R.use(sr()), $R.config.globalProperties.t = P, $R.config.globalProperties.n = yt;
-var ez = ms();
-ez.initFromInitialState(Ze("worktime", "permissions", {})), ez.setApprovalRequired(Ze("worktime", "approvalRequired", !1)), ez.setRequiredFields({
+var ez = w(Gc);
+ez.use(sr()), ez.config.globalProperties.t = P, ez.config.globalProperties.n = yt;
+var tz = ms();
+tz.initFromInitialState(Ze("worktime", "permissions", {})), tz.setApprovalRequired(Ze("worktime", "approvalRequired", !1)), tz.setRequiredFields({
 	requireProject: Ze("worktime", "requireProject", !1),
 	requireDescription: Ze("worktime", "requireDescription", !1)
-}), ez.setHourlySickEnabled(Ze("worktime", "hourlySickEnabled", !1)), ez.setEmergencyWorkEnabled(Ze("worktime", "emergencyWorkEnabled", !1)), $R.use(XR);
-var tz = localStorage.getItem("worktime_last_view");
-i9(window.location.hash, tz) && XR.push(tz).catch(() => {}), $R.mount(".app-worktime"), QR();
+}), tz.setHourlySickEnabled(Ze("worktime", "hourlySickEnabled", !1)), tz.setEmergencyWorkEnabled(Ze("worktime", "emergencyWorkEnabled", !1)), ez.use(ZR);
+var nz = localStorage.getItem("worktime_last_view");
+i9(window.location.hash, nz) && ZR.push(nz).catch(() => {}), ez.mount(".app-worktime"), $R();

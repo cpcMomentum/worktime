@@ -10,6 +10,7 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\ProjectMapper;
 use OCA\WorkTime\Db\TimeEntry;
+use OCA\WorkTime\Pdf\ReportPdf;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\WorkScheduleService;
@@ -24,6 +25,8 @@ use ReflectionMethod;
  * absences shown in the day row, holidays, weekends and blank workdays.
  */
 class PdfServiceTest extends TestCase {
+
+    private const EXPORT_HEADINGS = 'DatumZeitProjektKundeMitarbeiterStundenTätigkeit';
 
     private PdfService $service;
     private ReflectionMethod $buildDayRows;
@@ -641,6 +644,126 @@ class PdfServiceTest extends TestCase {
         $text = $this->pdfText($this->service->generateProjectEvaluation('Juni 2026', $entries, ['totalMinutes' => 60, 'billableMinutes' => 0]));
 
         $this->assertStringContainsString('Zeile eins Zeile zwei', $text);
+    }
+
+    /** @return array<string, mixed> */
+    private function exportRow(int $number, string $description): array {
+        return [
+            'date' => '2026-06-10',
+            'startTime' => '08:00',
+            'endTime' => '09:00',
+            'projectName' => 'Einführung Zeiterfassung Landesverwaltung',
+            'customer' => 'Ministerium für Inneres und Sport',
+            'employeeName' => "Person $number",
+            'minutes' => 60,
+            'description' => $description,
+        ];
+    }
+
+    /** @return list<string> text per page, line breaks and spacing collapsed */
+    private function pageTexts(string $pdf): array {
+        return array_map(
+            static fn ($page): string => (string)preg_replace('/\s+/u', ' ', $page->getText()),
+            (new Parser())->parseContent($pdf)->getPages(),
+        );
+    }
+
+    public function testProjectExportShowsLongTextsInFull(): void {
+        $description = 'Abstimmung mit dem Fachbereich zur Einführung der neuen Zeiterfassung, Protokoll geschrieben und offene Punkte an das Projektteam verteilt';
+
+        $text = implode(' ', $this->pageTexts($this->service->generateProjectEvaluation(
+            'Juni 2026', [$this->exportRow(1, $description)], ['totalMinutes' => 60, 'billableMinutes' => 0]
+        )));
+
+        $this->assertStringContainsString($description, $text);
+        $this->assertStringContainsString('Einführung Zeiterfassung Landesverwaltung', $text);
+        $this->assertStringContainsString('Ministerium für Inneres und Sport', $text);
+        $this->assertStringNotContainsString('…', $text);
+    }
+
+    public function testProjectExportRepeatsTheColumnHeadingsOnEveryPage(): void {
+        $entries = array_map(fn (int $i): array => $this->exportRow($i, 'Telefonat'), range(1, 60));
+
+        $pages = $this->pageTexts($this->service->generateProjectEvaluation('Juni 2026', $entries, ['totalMinutes' => 3600, 'billableMinutes' => 0]));
+
+        $this->assertGreaterThan(2, count($pages));
+        foreach ($pages as $page) {
+            $this->assertSame(1, substr_count($page, 'Tätigkeit'));
+            $this->assertStringContainsString(self::EXPORT_HEADINGS, str_replace(' ', '', $page));
+        }
+        $this->assertSame(60, substr_count(implode(' ', $pages), 'Telefonat'));
+    }
+
+    public function testProjectExportKeepsARowTogetherOnOnePage(): void {
+        $description = implode(' ', array_fill(0, 40, 'Abstimmung'));
+        $entries = array_map(fn (int $i): array => $this->exportRow($i, "$description Ende$i."), range(1, 30));
+
+        $pages = $this->pageTexts($this->service->generateProjectEvaluation('Juni 2026', $entries, ['totalMinutes' => 1800, 'billableMinutes' => 0]));
+
+        foreach (range(1, 30) as $i) {
+            $with = array_filter($pages, static fn (string $page): bool => str_contains($page, "Person $i ") && str_contains($page, "Ende$i."));
+            $this->assertCount(1, $with, "row $i");
+        }
+    }
+
+    public function testProjectExportContinuesATextTallerThanAPage(): void {
+        $words = array_map(static fn (int $i): string => "Wort$i", range(1, 1500));
+
+        $pages = $this->pageTexts($this->service->generateProjectEvaluation(
+            'Juni 2026', [$this->exportRow(1, implode(' ', $words))], ['totalMinutes' => 60, 'billableMinutes' => 0]
+        ));
+
+        preg_match_all('/Wort\d+/', implode(' ', $pages), $found);
+        $this->assertSame($words, $found[0]);
+        $this->assertSame(1, substr_count(implode(' ', $pages), 'Person 1'));
+        foreach ($pages as $page) {
+            $this->assertStringContainsString('Tätigkeit', $page);
+        }
+    }
+
+    public function testProjectExportAddsNoEmptyRowForTrailingSpaces(): void {
+        $split = new ReflectionMethod(PdfService::class, 'splitToHeight');
+        $split->setAccessible(true);
+        $pdf = new ReportPdf('L', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf->AddPage();
+        $pdf->SetFont('freesans', '', 8);
+
+        $parts = $split->invoke($this->service, $pdf, 'Prüfung' . str_repeat(' ', 20000), 87.0, 20.0);
+
+        $this->assertNotSame('', end($parts));
+        $this->assertSame([''], $split->invoke($this->service, $pdf, '', 87.0, 20.0));
+    }
+
+    public function testProjectExportRendersRowsWithMissingValues(): void {
+        $entry = ['date' => '2026-06-10', 'projectName' => null, 'customer' => null, 'employeeName' => null, 'minutes' => 60, 'description' => null];
+
+        $pages = $this->pageTexts($this->service->generateProjectEvaluation('Juni 2026', [$entry], ['totalMinutes' => 60, 'billableMinutes' => 0]));
+
+        $this->assertStringContainsString('Kein Projekt', $pages[0]);
+    }
+
+    public function testProjectExportTotalsNeverStandOnAPageWithoutHeadings(): void {
+        foreach (range(20, 30) as $count) {
+            $entries = array_fill(0, $count, ['projectName' => 'P', 'customer' => ''] + $this->exportRow(1, 'Telefonat'));
+            $pages = $this->pageTexts($this->service->generateProjectEvaluation('Juni 2026', $entries, ['totalMinutes' => 60 * $count, 'billableMinutes' => 0], [], null, 480));
+
+            $last = str_replace(' ', '', end($pages));
+            $this->assertStringContainsString(self::EXPORT_HEADINGS, $last, "$count rows");
+            $this->assertStringContainsString('Gesamt', $last, "$count rows");
+            $this->assertStringContainsString('Abwesenheit', $last, "$count rows");
+        }
+    }
+
+    public function testProjectExportBreaksALongTextWithoutSpaces(): void {
+        $link = 'https://example.org/' . str_repeat('abcdefghij', 400) . 'ENDE';
+
+        $pages = $this->pageTexts($this->service->generateProjectEvaluation(
+            'Juni 2026', [$this->exportRow(1, $link)], ['totalMinutes' => 60, 'billableMinutes' => 0]
+        ));
+
+        $this->assertGreaterThan(1, count($pages));
+        $text = preg_replace('#\\d+/\\d+' . self::EXPORT_HEADINGS . '#u', '', str_replace(' ', '', implode('', $pages)));
+        $this->assertStringContainsString($link, $text);
     }
 
     public function testNonAsciiTextIsExtractable(): void {

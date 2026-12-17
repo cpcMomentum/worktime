@@ -311,9 +311,11 @@
                 <tr v-for="entry in detailRows" :key="entry.id">
                     <td>{{ formatDate(entry.date) }}</td>
                     <td class="ev-muted">{{ timeRange(entry) }}</td>
-                    <td class="ev-name">
-                        <span class="ev-cdot" :style="{ background: entry.color || 'var(--color-border-dark)' }" />
-                        <span>{{ entry.projectName || t('worktime', 'Kein Projekt') }}</span>
+                    <td>
+                        <div class="ev-name">
+                            <span class="ev-cdot" :style="{ background: entry.color || 'var(--color-border-dark)' }" />
+                            <span class="ev-name__text">{{ entry.projectName || t('worktime', 'Kein Projekt') }}</span>
+                        </div>
                     </td>
                     <td class="ev-muted">{{ entry.customer || '–' }}</td>
                     <td>{{ entry.employeeName || t('worktime', 'Unbekannt') }}</td>
@@ -1265,36 +1267,45 @@ export default {
     width: 100%;
 }
 
-/* Einzelbuchungen: feste Spaltenbreiten — Projekt/Kunde/Mitarbeiter großzügig,
-   Beschreibung dafür schmaler. */
+/* Einzelbuchungen: kurze Werte bekommen nur den nötigen Platz, die Beschreibung den Rest.
+   Unter der Mindestbreite scrollt .ev-card, statt die Spalten zu quetschen. */
 .ev-entries {
     table-layout: fixed;
+    min-width: 800px;
 }
 
-.ev-entries th:nth-child(1) { width: 11%; }  /* Datum */
-.ev-entries th:nth-child(2) { width: 11%; }  /* Zeit */
-.ev-entries th:nth-child(3) { width: 17%; }  /* Projekt */
-.ev-entries th:nth-child(4) { width: 11%; }  /* Kunde */
-.ev-entries th:nth-child(5) { width: 13%; }  /* Mitarbeiter */
-.ev-entries th:nth-child(6) { width: 11%; }  /* Stunden (inkl. Sortierpfeil) */
-.ev-entries th:nth-child(7) { width: 26%; }  /* Beschreibung */
+.ev-entries th {
+    white-space: normal;
+}
+
+.ev-entries th:nth-child(1) { width: 106px; }  /* Datum */
+.ev-entries th:nth-child(2) { width: 112px; }  /* Zeit */
+.ev-entries th:nth-child(3) { width: 16%; }    /* Projekt */
+.ev-entries th:nth-child(4) { width: 11%; }    /* Kunde */
+.ev-entries th:nth-child(5) { width: 13%; }    /* Mitarbeiter */
+.ev-entries th:nth-child(6) { width: 100px; }  /* Stunden (inkl. Sortierpfeil) */
+
+/* Nextcloud setzt white-space: nowrap auf jede Tabelle, ohne diese Regel bricht nichts um. */
+.ev-entries td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 
 /* Datum, Zeit und Stunden nie umbrechen (feste, kurze Werte). */
 .ev-entries td:nth-child(1),
 .ev-entries td:nth-child(2),
-.ev-entries td:nth-child(6) {
+.ev-entries tbody td:nth-child(6) {
     white-space: nowrap;
-}
-
-/* Langer Beschreibungstext bricht innerhalb der festen Spaltenbreite um,
-   statt die Tabelle in den horizontalen Scroll (.ev-card overflow-x) zu schieben. */
-.ev-entries td:nth-child(7) {
-    overflow-wrap: anywhere;
 }
 
 .ev-table td {
     padding: 8px 12px;
     border-bottom: 1px solid var(--color-border);
+}
+
+.ev-entries th,
+.ev-entries td {
+    padding-inline: 8px;
 }
 
 .ev-table tbody tr:hover {
@@ -1319,6 +1330,10 @@ export default {
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.ev-name__text {
+    min-width: 0;
 }
 
 .ev-muted {
