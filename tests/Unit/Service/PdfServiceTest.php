@@ -615,6 +615,33 @@ class PdfServiceTest extends TestCase {
         $this->assertCount(2, $added);
     }
 
+    /** @param list<float> $hours */
+    #[\PHPUnit\Framework\Attributes\DataProvider('weeklyHours')]
+    public function testHeaderShowsTheWeeklyHoursOfThePeriod(array $hours, string $expected): void {
+        $schedules = $this->createMock(WorkScheduleService::class);
+        $schedules->method('getWeeklyHoursForPeriod')->with($this->anything(), new DateTime('2026-06-01'), new DateTime('2026-06-30'))->willReturn($hours);
+        $service = new PdfService(
+            $this->createMock(CompanySettingsService::class),
+            $this->createMock(IRootFolder::class),
+            $this->createMock(ProjectMapper::class),
+            $schedules,
+            $this->l10n('de', 'de_DE'),
+        );
+
+        $text = $this->pdfText($service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats()));
+
+        $this->assertMatchesRegularExpression('/Wochenstunden:\s*' . preg_quote($expected, '/') . '/u', $text);
+    }
+
+    public static function weeklyHours(): array {
+        return [
+            'unchanged' => [[40.0], '40,0 Std.'],
+            'change within the month' => [[40.0, 32.0], '40,0 → 32,0 Std.'],
+            'quarter hours' => [[38.25], '38,25 Std.'],
+            'outside the employment' => [[], '–'],
+        ];
+    }
+
     public function testFooterShowsPlainPageNumbers(): void {
         $document = (new Parser())->parseContent(
             $this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats())

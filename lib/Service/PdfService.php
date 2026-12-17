@@ -120,7 +120,7 @@ class PdfService {
         $pdf = $this->createPdf();
 
         // Header
-        $this->addHeader($pdf, $employee, $periodLabel, $startDate);
+        $this->addHeader($pdf, $employee, $periodLabel, $startDate, $endDate);
 
         // Time entries table
         $this->addTimeEntriesTable($pdf, $timeEntries, $absences, $holidays, $startDate, $endDate, $statistics['paidAbsenceByDay'] ?? [], $statistics['workingDayValues'] ?? null);
@@ -472,7 +472,7 @@ class PdfService {
     /**
      * Add header with company name and employee info
      */
-    private function addHeader(ReportPdf $pdf, Employee $employee, string $periodLabel, DateTime $periodStart): void {
+    private function addHeader(ReportPdf $pdf, Employee $employee, string $periodLabel, DateTime $periodStart, DateTime $periodEnd): void {
         $companyName = $this->settingsService->getCompanyName();
 
         // Company name
@@ -506,11 +506,14 @@ class PdfService {
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
         $pdf->Cell(40, 6, $this->l->t('Wochenstunden:'), 0, 0);
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
-        // Wochenstunden des im Berichtszeitraum gültigen Arbeitszeitprofils anzeigen,
+        // Wochenstunden der im Berichtszeitraum gültigen Arbeitszeitprofile anzeigen,
         // nicht das aktuelle Mitarbeiter-Feld – sonst weicht der Kopf bei mehreren
         // Profilen von der zeitraumgültigen Soll-Berechnung ab (#356).
-        $weeklyHours = $this->workScheduleService->getScheduleForDate($employee->getId(), $periodStart)->getWeeklyHours();
-        $pdf->Cell(0, 6, $this->l->t('%s Std.', [$this->fmt->number((float)$weeklyHours, 1)]), 0, 1);
+        $weeklyHours = array_map(
+            fn (float $hours): string => $this->fmt->number($hours, round($hours, 1) === $hours ? 1 : 2),
+            $this->workScheduleService->getWeeklyHoursForPeriod($employee, $periodStart, $periodEnd),
+        );
+        $pdf->Cell(0, 6, $weeklyHours === [] ? '–' : $this->l->t('%s Std.', [implode(' → ', $weeklyHours)]), 0, 1);
 
         $pdf->Ln(5);
     }

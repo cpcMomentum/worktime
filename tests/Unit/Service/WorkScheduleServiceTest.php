@@ -668,4 +668,62 @@ class WorkScheduleServiceTest extends TestCase {
     public function testApplyHolidaysKeepsZeroScheduledDayAtZero(): void {
         $this->assertSame(0, WorkScheduleService::applyHolidays(0, new DateTime('2026-11-07'), [$this->holidayOn('2026-11-07', 0.5)]));
     }
+
+    /** @return list<float> */
+    private function weeklyHoursInMarch(WorkSchedule ...$schedules): array {
+        return $this->weeklyHoursInMarchFor(new Employee(), ...$schedules);
+    }
+
+    /** @return list<float> */
+    private function weeklyHoursInMarchFor(Employee $employee, WorkSchedule ...$schedules): array {
+        $employee->setId(1);
+        $this->mapper->method('findForDate')->willThrowException(new DoesNotExistException('none'));
+        $this->mapper->method('findByEmployeeAndDateRange')->willReturnCallback(
+            static fn (int $id, DateTime $start, DateTime $end): array => array_values(array_filter($schedules, static fn (WorkSchedule $s): bool => $s->getValidFrom() <= $end))
+        );
+        return $this->service->getWeeklyHoursForPeriod($employee, new DateTime('2026-03-01'), new DateTime('2026-03-31'));
+    }
+
+    public function testWeeklyHoursOfAnUnchangedProfile(): void {
+        $this->assertSame([32.0], $this->weeklyHoursInMarch($this->scheduleAt('2025-01-01', 30, 4)));
+    }
+
+    public function testWeeklyHoursShowAChangeWithinTheMonth(): void {
+        $this->assertSame([40.0, 32.0, 40.0], $this->weeklyHoursInMarch(
+            $this->scheduleAt('2025-01-01', 30, 5), $this->scheduleAt('2026-03-10', 30, 4), $this->scheduleAt('2026-03-20', 30, 5)
+        ));
+    }
+
+    public function testWeeklyHoursIgnoreAProfileThatOnlyChangesTheVacationDays(): void {
+        $this->assertSame([40.0], $this->weeklyHoursInMarch($this->scheduleAt('2025-01-01', 30, 5), $this->scheduleAt('2026-03-10', 28, 5)));
+    }
+
+    public function testWeeklyHoursOfAMidMonthStartAreNotTheFallbackProfile(): void {
+        $this->assertSame([16.0], $this->weeklyHoursInMarch($this->scheduleAt('2026-03-15', 30, 2)));
+    }
+
+    public function testNoWeeklyHoursOutsideTheEmployment(): void {
+        $later = new Employee();
+        $later->setEntryDate(new DateTime('2026-04-01'));
+        $this->assertSame([], $this->weeklyHoursInMarchFor($later, $this->scheduleAt('2026-04-01', 30, 2)));
+
+        $gone = new Employee();
+        $gone->setExitDate(new DateTime('2026-02-28'));
+        $this->assertSame([], $this->weeklyHoursInMarchFor($gone, $this->scheduleAt('2025-01-01', 30, 5)));
+    }
+
+    public function testWeeklyHoursIgnoreAProfileAfterTheExitDate(): void {
+        $employee = new Employee();
+        $employee->setExitDate(new DateTime('2026-03-10'));
+
+        $this->assertSame([40.0], $this->weeklyHoursInMarchFor($employee, $this->scheduleAt('2025-01-01', 30, 5), $this->scheduleAt('2026-03-20', 30, 4)));
+    }
+
+    public function testWeeklyHoursCarryNoFloatNoise(): void {
+        $schedule = $this->scheduleAt('2025-01-01', 30, 5);
+        foreach (['setMonHours', 'setTueHours', 'setWedHours', 'setThuHours', 'setFriHours'] as $setter) {
+            $schedule->$setter('7.70');
+        }
+        $this->assertSame([38.5], $this->weeklyHoursInMarch($schedule));
+    }
 }

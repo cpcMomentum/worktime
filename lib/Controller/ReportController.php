@@ -126,6 +126,10 @@ class ReportController extends BaseController {
             // Calculate statistics
             $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
+            $monthStart = new DateTime(sprintf('%04d-%02d-01', $year, $month));
+            $stats['weeklyHours'] = $this->workScheduleService->getWeeklyHoursForPeriod(
+                $employee, $monthStart, (clone $monthStart)->modify('last day of this month')
+            );
             unset($stats['absenceDaysById']);
 
             // Per-day labor-law warnings (#338): minimum break (§4 ArbZG) and max
