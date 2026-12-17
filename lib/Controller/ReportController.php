@@ -16,6 +16,7 @@ use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\AbsenceService;
+use OCA\WorkTime\Service\CsvCell;
 use OCA\WorkTime\Service\DateParser;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
@@ -346,7 +347,7 @@ class ReportController extends BaseController {
                 if ($absenceRows !== null) {
                     $header[] = $this->l->t('Abwesenheit');
                 }
-                $lines = [implode(';', array_map([$this, 'csvCell'], $header))];
+                $lines = [implode(';', array_map(CsvCell::quote(...), $header))];
                 foreach ($this->aggregateByEmployee($entries, $absenceRows) as $row) {
                     $cells = [
                         $row['name'],
@@ -356,17 +357,17 @@ class ReportController extends BaseController {
                     if ($absenceRows !== null) {
                         $cells[] = $this->minutesToDecimal($row['absenceMinutes']);
                     }
-                    $lines[] = implode(';', array_map([$this, 'csvCell'], $cells));
+                    $lines[] = implode(';', array_map(CsvCell::quote(...), $cells));
                 }
             } else {
                 $headers = [
                     $this->l->t('Datum'), $this->l->t('Zeit'), $this->l->t('Projekt'), $this->l->t('Projektcode'),
                     $this->l->t('Kunde'), $this->l->t('Mitarbeiter'), $this->l->t('Stunden'), $this->l->t('Tätigkeit'),
                 ];
-                $lines = [implode(';', array_map([$this, 'csvCell'], $headers))];
+                $lines = [implode(';', array_map(CsvCell::quote(...), $headers))];
                 $fmt = new ReportFormatter($this->l);
                 foreach ($this->withAbsenceEntries($entries, $absenceRows) as $entry) {
-                    $lines[] = implode(';', array_map([$this, 'csvCell'], [
+                    $lines[] = implode(';', array_map(CsvCell::quote(...), [
                         $fmt->date(new DateTime($entry['date'])),
                         $this->formatTimeRange($entry['startTime'] ?? null, $entry['endTime'] ?? null, ''),
                         $entry['projectName'] ?? $this->l->t('Kein Projekt'),
@@ -658,15 +659,6 @@ class ReportController extends BaseController {
         }
 
         return ['projects' => $projectsLabel, 'employees' => $employeesLabel];
-    }
-
-    private function csvCell(string $value): string {
-        // Tabellenprogramme werten Zellen mit führendem =, +, - oder @ als Formel aus
-        // (Freitext wie die Tätigkeit kommt von Mitarbeitern). Wie im Budget-Export.
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@'], true) && !is_numeric(str_replace(',', '.', $value))) {
-            $value = "'" . $value;
-        }
-        return '"' . str_replace('"', '""', $value) . '"';
     }
 
     private function minutesToDecimal(int $minutes): string {
