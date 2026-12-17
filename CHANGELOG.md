@@ -14,6 +14,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Tschechisch**: Die neuen Texte aus 0.29.0 sind jetzt übersetzt (Teilurlaub, Rundung, Arbeitszeit-Prüfstufen, Feiertage, Krank im Urlaub, Ruhend-Zeitraum, PDF-Abwesenheiten).
 - Wartung: Ein Test vergleicht die Feiertage aller 16 Bundesländer für 2026 bis 2035 mit der unabhängigen Bibliothek Yasumi (nur Entwicklung, nicht Teil der App).
 
+### Security
+- **CSV-Export der Projektauswertung**: Freitext wie die Tätigkeit läuft in Tabellenprogrammen nicht mehr als Formel. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein vorangestelltes Hochkomma, wie schon im Budget-Export. Reine Zahlen bleiben unverändert.
+
 ## [0.29.0] - 2026-12-13
 
 ### Added
