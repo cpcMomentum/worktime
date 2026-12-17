@@ -156,18 +156,29 @@
                         <input id="weeklyHours"
                             v-model.number="settings.default_weekly_hours"
                             type="number"
-                            min="0"
-                            max="60"
+                            min="1"
+                            max="168"
+                            step="0.25"
                             class="input-field input-small"
                             @change="saveSetting('default_weekly_hours')">
                     </div>
                     <div class="form-group">
-                        <label for="vacationDays">{{ t('worktime', 'Standard-Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Neue Mitarbeiter bekommen diesen Urlaubsanspruch voreingestellt. Der tatsächliche Anspruch wird im Mitarbeiterprofil festgelegt.') }}</InfoIcon></label>
+                        <label for="defaultWorkingDays">{{ t('worktime', 'Arbeitstage der Standardwoche') }} <InfoIcon>{{ t('worktime', 'Auf so viele Arbeitstage pro Woche beziehen sich Standard-Wochenstunden und Standard-Urlaubstage. Üblich sind 5, bei einer Sechs-Tage-Woche 6.') }}</InfoIcon></label>
+                        <input id="defaultWorkingDays"
+                            v-model.number="settings.default_working_days"
+                            type="number"
+                            min="1"
+                            max="7"
+                            class="input-field input-small"
+                            @change="saveSetting('default_working_days')">
+                    </div>
+                    <div class="form-group">
+                        <label for="vacationDays">{{ t('worktime', 'Standard-Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Urlaubsanspruch bei voller Standardwoche. Bei neuen Mitarbeitern rechnet WorkTime ihn auf deren Arbeitstage um und rundet auf: 22 Tage bei 5 Arbeitstagen ergeben 18 Tage bei 4. Der Vorschlag lässt sich im Mitarbeiterprofil ändern.') }}</InfoIcon></label>
                         <input id="vacationDays"
                             v-model.number="settings.default_vacation_days"
                             type="number"
                             min="0"
-                            max="60"
+                            max="365"
                             class="input-field input-small"
                             @change="saveSetting('default_vacation_days')">
                     </div>
@@ -1028,7 +1039,7 @@ import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
 import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
 
-const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level']
+const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
 export default {
     name: 'SettingsView',

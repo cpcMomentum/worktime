@@ -80,6 +80,19 @@ class SettingsController extends BaseController {
     }
 
     #[NoAdminRequired]
+    public function profileDefaults(): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        return $this->successResponse($this->settingsService->getProfileDefaults());
+    }
+
+    #[NoAdminRequired]
     public function show(string $key): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -387,6 +400,18 @@ class SettingsController extends BaseController {
         if (array_key_exists(CompanySetting::KEY_MAX_DAILY_HOURS, $settings)
             && !$this->isNumberInRange($settings[CompanySetting::KEY_MAX_DAILY_HOURS], 1, 24, false)) {
             return $this->badRequest($this->l10n->t('Die maximale tägliche Arbeitszeit muss zwischen 1 und 24 Stunden liegen.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_DEFAULT_VACATION_DAYS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_VACATION_DAYS], 0, 365, true)) {
+            return $this->badRequest($this->l10n->t('Die Standard-Urlaubstage müssen eine ganze Zahl zwischen 0 und 365 sein.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_DEFAULT_WORKING_DAYS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_WORKING_DAYS], 1, 7, true)) {
+            return $this->badRequest($this->l10n->t('Die Arbeitstage der Standardwoche müssen eine ganze Zahl zwischen 1 und 7 sein.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_DEFAULT_WEEKLY_HOURS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_WEEKLY_HOURS], 1, 168, false)) {
+            return $this->badRequest($this->l10n->t('Die Standard-Wochenstunden müssen zwischen 1 und 168 liegen.'));
         }
         if (array_key_exists(CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL, $settings)
             && !in_array($settings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL], ['off', 'warning', 'block'], true)) {
