@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Controller;
 
-use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -23,7 +23,7 @@ class WorkScheduleController extends BaseController {
         ?string $userId,
         private WorkScheduleService $workScheduleService,
         private PermissionService $permissionService,
-        private AbsenceService $absenceService,
+        private VacationRecountService $vacationRecount,
     ) {
         parent::__construct($request, $userId);
     }
@@ -72,21 +72,17 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
-            $schedule = $this->workScheduleService->create(
+            [$schedule, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, fn () => $this->workScheduleService->create(
                 $employeeId,
                 $validFrom,
                 $dayHours,
                 $vacationDays,
                 $this->userId
-            );
-
-            // #717: refresh future vacation deductions against the new profile.
-            // #724: surface any year the recompute pushed over quota.
-            $recompute = $this->absenceService->recomputeFutureVacationDays($employeeId);
+            ));
 
             return $this->createdResponse(array_merge(
                 $schedule->jsonSerialize(),
-                ['quotaWarnings' => $recompute['quotaWarnings']]
+                ['quotaWarnings' => $quotaWarnings]
             ));
         } catch (\Exception $e) {
             return $this->handleException($e);
@@ -98,7 +94,7 @@ class WorkScheduleController extends BaseController {
         int $employeeId,
         int $id,
         array $dayHours = [],
-        int $vacationDays = 30
+        mixed $vacationDays = null
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -109,21 +105,17 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
-            $schedule = $this->workScheduleService->update(
+            [$schedule, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, fn () => $this->workScheduleService->update(
                 $id,
                 $employeeId,
                 $dayHours,
                 $vacationDays,
                 $this->userId
-            );
-
-            // #717: refresh future vacation deductions against the changed profile.
-            // #724: surface any year the recompute pushed over quota.
-            $recompute = $this->absenceService->recomputeFutureVacationDays($employeeId);
+            ));
 
             return $this->successResponse(array_merge(
                 $schedule->jsonSerialize(),
-                ['quotaWarnings' => $recompute['quotaWarnings']]
+                ['quotaWarnings' => $quotaWarnings]
             ));
         } catch (\Exception $e) {
             return $this->handleException($e);
@@ -141,15 +133,13 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
-            $this->workScheduleService->delete($id, $employeeId, $this->userId);
-
-            // #717: a removed profile changes which schedule covers future days.
-            // #724: surface any year the recompute pushed over quota.
-            $recompute = $this->absenceService->recomputeFutureVacationDays($employeeId);
+            [, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, function () use ($id, $employeeId): void {
+                $this->workScheduleService->delete($id, $employeeId, $this->userId);
+            });
 
             return $this->successResponse([
                 'status' => 'deleted',
-                'quotaWarnings' => $recompute['quotaWarnings'],
+                'quotaWarnings' => $quotaWarnings,
             ]);
         } catch (\Exception $e) {
             return $this->handleException($e);

@@ -7,6 +7,26 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-17
+
+### Added
+- **Wochenstunden in der Zeiterfassung (#993)**: Mitarbeitende sehen in der Monatsansicht neben „Ist / Soll“ ihre Wochenstunden, ohne die Berechnung aufzuklappen. Es gilt das Arbeitszeitprofil des angezeigten Monats. Wechselt es innerhalb des Monats, stehen beide Werte da, zum Beispiel „40 → 32 Std./Woche“.
+
+### Fixed
+- **Fehlende gesetzliche Feiertage (#960)**: Der Buß- und Bettag in Sachsen, der Internationale Frauentag (08.03.) in Berlin und Mecklenburg-Vorpommern, der Weltkindertag (20.09.) in Thüringen und der einmalige Feiertag am 17.06.2028 in Berlin sind jetzt enthalten. Das Update trägt sie auch in bereits erzeugte Jahre ab 2026 nach; eigene Einträge bleiben erhalten, frühere Jahre bleiben unverändert. Urlaub über einem dieser Tage wird neu gezählt, auch vergangener und genehmigter, nachgetragene Feiertage und korrigierte Urlaube stehen im Protokoll. **Bitte prüfen, wenn Mitarbeitende in Sachsen arbeiten:** Für alle, die mittwochs arbeiten, sinkt das Soll am 18.11.2026, auch wenn der Monat schon genehmigt ist. Wer den Tag bisher mit einem Arbeitseintrag ausgeglichen hat, löscht diesen Eintrag, sonst entstehen zu viele Überstunden. Gebuchte Jahresüberträge und archivierte PDFs ändern sich nicht; ist der Übertrag nach 2027 schon gebucht, bitte prüfen.
+- **Urlaub wird neu gezählt, wenn sich seine Arbeitstage ändern (#959)**: Wird ein Feiertag angelegt, geändert, gelöscht oder neu erzeugt, oder ändert sich ein Arbeitszeitprofil oder ein Sondertag, wird der betroffene Urlaub neu gezählt, auch laufender, vergangener und genehmigter. Bisher behielt solcher Urlaub die alte Zahl. Gezählt wird nur Urlaub, dessen Arbeitstage sich durch die Änderung verschieben; das Update selbst zählt nur Urlaub über den oben genannten neuen Feiertagen neu. Jede Neuberechnung steht im Protokoll.
+- **Urlaubsvorschlag bei Teilzeit (#958)**: Der Vorschlag rechnet jetzt mit den eingestellten Standard-Urlaubstagen statt immer mit 30 und wird aufgerundet. Er erscheint auch beim Anlegen eines Mitarbeiters. Bei einem Folgeprofil mit abweichendem Anspruch wird vom bisherigen Profil umgerechnet. Neue Mitarbeiter beginnen mit den eingestellten Standard-Wochenstunden und Standard-Urlaubstagen; beide Einstellungen hatten bisher keine Wirkung. **Bitte unter Verwaltung prüfen, ob die Werte stimmen.** Neu ist dort „Arbeitstage der Standardwoche“ (5, bei einer Sechs-Tage-Woche 6). Sind Standard-Urlaubstage und Arbeitstage eingetragen, weist die Bearbeitung eines Arbeitszeitprofils darauf hin, wenn es trotz anderer Arbeitstage noch den vollen Firmenwert enthält. Urlaubstage sind immer ganze Zahlen. Gespeicherte Ansprüche ändern sich nicht.
+- **Arbeitszeitprofil über die Schnittstelle ändern (#962)**: Fehlende Werte bleiben jetzt unverändert. Bisher setzte eine unvollständige Anfrage das Profil still auf 30 Urlaubstage und Montag bis Freitag je 8 Stunden. Stunden, die keine Zahl sind, Urlaubstage außerhalb ganzer Zahlen von 0 bis 365 und Anfragen ohne Änderung werden abgelehnt, statt still als 0 gespeichert zu werden. Die Oberfläche war nicht betroffen. Danke an @Beehtrix.
+- **Auswertung, Einzelbuchungen**: Lange Texte brechen jetzt um. Am Bildschirm liefen Beschreibungen bisher rechts aus der Tabelle, lange Projekt-, Kunden- und Mitarbeiternamen überlagerten sich. Im PDF wurden sie mit „…“ abgeschnitten und stehen jetzt vollständig da; die Spaltenüberschriften wiederholen sich auf jeder Seite. Die Tätigkeit bekommt im PDF mehr Platz.
+- **Arbeitszeitnachweis (PDF)**: Die Wochenstunden im Kopf stimmen jetzt auch, wenn jemand mitten im Monat anfängt. Bisher stand dort 40, wenn das Arbeitszeitprofil erst nach dem ersten Tag des Berichtszeitraums begann. Bei einem Profilwechsel im Berichtszeitraum stehen beide Werte da. Die Berechnung war nicht betroffen.
+
+### Changed
+- **Tschechisch**: Die neuen Texte aus 0.29.0 sind jetzt übersetzt (Teilurlaub, Rundung, Arbeitszeit-Prüfstufen, Feiertage, Krank im Urlaub, Ruhend-Zeitraum, PDF-Abwesenheiten).
+- Wartung: Ein Test vergleicht die Feiertage aller 16 Bundesländer für 2026 bis 2035 mit der unabhängigen Bibliothek Yasumi (nur Entwicklung, nicht Teil der App).
+
+### Security
+- **CSV-Export der Projektauswertung**: Freitext wie die Tätigkeit läuft in Tabellenprogrammen nicht mehr als Formel. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein vorangestelltes Hochkomma, auch wenn Leerzeichen, Tabulator oder Zeilenumbruch davor stehen. Der Budget-Export schützt jetzt ebenfalls diese Fälle. Reine Zahlen bleiben unverändert. Danke an @Gamerhund.
+
 ## [0.29.0] - 2026-12-13
 
 ### Added

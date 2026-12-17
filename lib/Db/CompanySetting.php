@@ -29,6 +29,7 @@ class CompanySetting extends Entity implements JsonSerializable {
     public const KEY_DEFAULT_FEDERAL_STATE = 'default_federal_state';
     public const KEY_DEFAULT_WEEKLY_HOURS = 'default_weekly_hours';
     public const KEY_DEFAULT_VACATION_DAYS = 'default_vacation_days';
+    public const KEY_DEFAULT_WORKING_DAYS = 'default_working_days';
     public const KEY_REQUIRE_PROJECT = 'require_project';
     public const KEY_REQUIRE_DESCRIPTION = 'require_description';
     public const KEY_ALLOW_FUTURE_ENTRIES = 'allow_future_entries';
@@ -65,6 +66,7 @@ class CompanySetting extends Entity implements JsonSerializable {
         self::KEY_DEFAULT_FEDERAL_STATE => 'BY',
         self::KEY_DEFAULT_WEEKLY_HOURS => '40',
         self::KEY_DEFAULT_VACATION_DAYS => '30',
+        self::KEY_DEFAULT_WORKING_DAYS => '5',
         self::KEY_REQUIRE_PROJECT => '0',
         self::KEY_REQUIRE_DESCRIPTION => '0',
         self::KEY_ALLOW_FUTURE_ENTRIES => '0',

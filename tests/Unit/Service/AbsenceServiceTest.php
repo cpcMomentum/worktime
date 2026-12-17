@@ -2109,40 +2109,146 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(2, $this->service->recomputeFutureVacationDaysForAll());
     }
 
-    public function testRecomputeForAllContinuesAfterOneEmployeeFails(): void {
+    public function testRecomputeForAllFailsAsAWholeSoTheCallerCanRollBack(): void {
         $this->employeeMapper->method('findAllActive')->willReturn([$this->employeeWithId(1), $this->employeeWithId(2)]);
-        $this->employeeMapper->method('find')->willReturnCallback(function (int $id) {
-            if ($id === 1) {
-                throw new \RuntimeException('broken');
-            }
-            return $this->employeeWithId($id);
-        });
+        $this->employeeMapper->method('find')->willThrowException(new \RuntimeException('broken'));
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->expectExceptionMessage('broken');
+        $this->service->recomputeFutureVacationDaysForAll();
+    }
+
+    public function testRecomputeAuditsEveryRewrittenVacation(): void {
+        $this->employeeMapper->method('find')->willReturn($this->employeeForRecompute());
         $this->absenceMapper->method('findFutureVacationByEmployee')
-            ->willReturn([$this->futureVacation('2099-12-23', '2100-01-03', '5.00')]);
-        $this->carryoverService->method('getVacationCarryoverDays')->willReturn(0.0);
+            ->willReturn([$this->futureVacation('2099-06-01', '2099-06-07', '2.00'), $this->futureVacation('2099-07-06', '2099-07-12', '4.00')]);
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
-        $this->absenceMapper->method('update')->willReturnArgument(0);
+        $this->auditLogService->expects($this->once())->method('logUpdate')->with(
+            'hr', 'absence', 10,
+            $this->callback(static fn (array $old): bool => (float)$old['days'] === 2.0),
+            $this->callback(static fn (array $new): bool => (float)$new['days'] === 4.0 && $new['reason'] === 'Arbeitstage neu berechnet'),
+        );
 
-        $this->assertSame(1, $this->service->recomputeFutureVacationDaysForAll());
+        $this->assertSame(1, $this->service->recomputeFutureVacationDays(1, 'hr')['updated']);
     }
 
-    public function testApplySpecialDaySettingsRefreshesHolidaysBeforeVacation(): void {
-        $order = [];
-        $this->holidayService->expects($this->once())->method('refreshSpecialDays')
-            ->with($this->anything(), ['christmas_eve_half_day'])
-            ->willReturnCallback(function () use (&$order): void {
-                $order[] = 'holidays';
-            });
-        $this->employeeMapper->method('findAllActive')->willReturnCallback(function () use (&$order): array {
-            $order[] = 'vacation';
-            return [];
-        });
+    private function stateHoliday(string $day, string $state): Holiday {
+        $holiday = new Holiday();
+        $holiday->setDate(new \DateTime($day));
+        $holiday->setFederalState($state);
+        $holiday->setScopeValue(1.0);
+        return $holiday;
+    }
 
-        $this->service->applySpecialDaySettings(['christmas_eve_half_day']);
+    /**
+     * Saxon employee with vacation over 18 Nov 2026; the schedule counts Monday to Friday minus holidays.
+     *
+     * @param list<Absence> $absences
+     */
+    private function expectBackfill(array $absences, string $employeeState = 'SN', ?Holiday $holiday = null, bool $active = true): void {
+        $holiday ??= $this->stateHoliday('2026-11-18', 'SN');
+        $employee = $this->employeeWithId(1);
+        $employee->setFederalState($employeeState);
+        $employee->setIsActive($active);
+        $this->employeeMapper->method('findAll')->willReturn([$employee]);
+        $this->employeeMapper->method('findAllActive')->willReturn($active ? [$employee] : []);
+        $this->holidayService->method('backfillLegalHolidays')->willReturn(['added' => 1, 'holidays' => [$holiday]]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([$holiday]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn($absences);
+        $this->workScheduleService->method('countWorkingDays')->willReturnCallback(
+            function (int $id, \DateTime $start, \DateTime $end, array $holidays): float {
+                $scopes = [];
+                foreach ($holidays as $h) {
+                    $scopes[$h->getDate()->format('Y-m-d')] = $h->getScopeValue();
+                }
+                $sum = 0.0;
+                for ($d = clone $start; $d <= $end; $d->modify('+1 day')) {
+                    $sum += (int)$d->format('N') <= 5 ? 1.0 - ($scopes[$d->format('Y-m-d')] ?? 0.0) : 0.0;
+                }
+                return $sum;
+            }
+        );
+    }
 
-        $this->assertSame(['holidays', 'vacation'], $order);
+    public function testBackfillRecountsPastApprovedVacationAndAuditsIt(): void {
+        $vacation = $this->futureVacation('2026-11-16', '2026-11-20', '5.00');
+        $this->expectBackfill([$vacation]);
+        $this->absenceMapper->expects($this->once())->method('update')->willReturnArgument(0);
+        $this->auditLogService->expects($this->once())->method('logUpdate')->with(
+            'system', 'absence', 10,
+            $this->callback(static fn (array $old): bool => (float)$old['days'] === 5.0),
+            $this->callback(static fn (array $new): bool => (float)$new['days'] === 4.0 && str_contains($new['reason'], '18.11.2026')),
+        );
+        $this->db->expects($this->once())->method('commit');
+
+        $this->assertSame(['added' => 1, 'recounted' => 1], $this->service->backfillLegalHolidays());
+        $this->assertSame('4.00', $vacation->getDays());
+    }
+
+    public function testBackfillRecountsHalfDayVacation(): void {
+        $vacation = $this->futureVacation('2026-11-18', '2026-11-18', '0.50', 0.5);
+        $this->expectBackfill([$vacation]);
+
+        $this->service->backfillLegalHolidays();
+
+        $this->assertSame('0.00', $vacation->getDays());
+    }
+
+    public function testBackfillRecountsRestingEmployees(): void {
+        $vacation = $this->futureVacation('2026-11-16', '2026-11-20', '5.00');
+        $this->expectBackfill([$vacation], 'SN', null, false);
+
+        $this->assertSame(1, $this->service->backfillLegalHolidays()['recounted']);
+    }
+
+    /** @return array<string, array{string, string, string}> type, status, employee state */
+    public static function notRecountedProvider(): array {
+        return [
+            'rejected vacation' => [Absence::TYPE_VACATION, Absence::STATUS_REJECTED, 'SN'],
+            'cancelled vacation' => [Absence::TYPE_VACATION, Absence::STATUS_CANCELLED, 'SN'],
+            'sick leave' => [Absence::TYPE_SICK, Absence::STATUS_APPROVED, 'SN'],
+            'other state' => [Absence::TYPE_VACATION, Absence::STATUS_APPROVED, 'BW'],
+        ];
+    }
+
+    /** @dataProvider notRecountedProvider */
+    public function testBackfillLeavesOtherAbsencesAlone(string $type, string $status, string $state): void {
+        $absence = $this->futureVacation('2026-11-16', '2026-11-20', '5.00');
+        $absence->setType($type);
+        $absence->setStatus($status);
+        $this->expectBackfill([$absence], $state);
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['recounted']);
+    }
+
+    public function testBackfillIgnoresAHolidayOnANonWorkingDay(): void {
+        $vacation = $this->futureVacation('2026-03-02', '2026-03-13', '12.00');
+        $this->expectBackfill([$vacation], 'BE', $this->stateHoliday('2026-03-08', 'BE'));
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['recounted']);
+    }
+
+    public function testBackfillNeverRaisesTheDeductedDays(): void {
+        $vacation = $this->futureVacation('2026-11-16', '2026-11-20', '3.00');
+        $this->expectBackfill([$vacation]);
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->assertSame(0, $this->service->backfillLegalHolidays()['recounted']);
+        $this->assertSame('3.00', $vacation->getDays());
+    }
+
+    public function testBackfillRollsBackWhenTheRecountFails(): void {
+        $this->expectBackfill([$this->futureVacation('2026-11-16', '2026-11-20', '5.00')]);
+        $this->absenceMapper->method('update')->willThrowException(new \RuntimeException('db down'));
+        $this->db->expects($this->once())->method('rollBack');
+        $this->db->expects($this->never())->method('commit');
+
+        $this->expectException(\RuntimeException::class);
+        $this->service->backfillLegalHolidays();
     }
 
     public function testRecomputeLeavesPastVacationUntouched(): void {

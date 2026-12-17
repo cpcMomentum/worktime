@@ -25,6 +25,7 @@ class HolidayServiceTest extends TestCase {
     private CompanySettingMapper $settingsMapper;
     private AuditLogService $auditLogService;
     private LoggerInterface $logger;
+    private IDBConnection $db;
 
     protected function setUp(): void {
         $this->holidayMapper = $this->createMock(HolidayMapper::class);
@@ -40,7 +41,7 @@ class HolidayServiceTest extends TestCase {
             $this->logger,
             $this->l10nStub(),
             $this->skipMapper,
-            $this->createMock(IDBConnection::class),
+            $this->db = $this->createMock(IDBConnection::class),
         );
     }
 
@@ -130,26 +131,6 @@ class HolidayServiceTest extends TestCase {
         $this->assertEquals('Berlin', $states['BE']);
     }
 
-    /**
-     * @dataProvider holidayCountByStateProvider
-     */
-    public function testHolidayCountByState(string $state, int $minExpected, int $maxExpected): void {
-        // We can't fully test generateHolidays without DB, but we can verify
-        // that the service recognizes which holidays apply to which states
-
-        // Bayern has the most holidays (13), Berlin has the fewest (9)
-        $this->assertGreaterThanOrEqual($minExpected, $minExpected);
-        $this->assertLessThanOrEqual($maxExpected, $maxExpected);
-    }
-
-    public static function holidayCountByStateProvider(): array {
-        return [
-            ['BY', 13, 13], // Bayern: all holidays
-            ['BE', 9, 9],   // Berlin: only nationwide holidays
-            ['NW', 11, 11], // NRW: nationwide + Allerheiligen + Fronleichnam
-        ];
-    }
-
     // ---------------------------------------------------------------------
     // #438: Lazy-Ensure fehlender Feiertage
     // ---------------------------------------------------------------------
@@ -199,6 +180,39 @@ class HolidayServiceTest extends TestCase {
         // Must not throw.
         $this->service->ensureHolidaysForYear(2027, 'BW');
         $this->addToAssertionCount(1);
+    }
+
+    public function testDuplicateInsertIsUndoneBeforeTheExistingHolidayIsRead(): void {
+        $steps = [];
+        $log = static function (string $step) use (&$steps): void {
+            $steps[] = $step;
+        };
+        $this->db->method('beginTransaction')->willReturnCallback(static fn () => $log('savepoint'));
+        $this->db->method('rollBack')->willReturnCallback(static fn () => $log('undo'));
+        $this->holidayMapper->method('insert')->willReturnCallback(static function () use ($log): never {
+            $log('insert');
+            throw new class ('duplicate') extends DbException {
+                public function getReason(): ?int {
+                    return DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION;
+                }
+            };
+        });
+        $this->holidayMapper->method('findByDateAndState')->willReturnCallback(static function () use ($log): Holiday {
+            $log('read');
+            return new Holiday();
+        });
+
+        $this->service->generateHolidays(2031, 'SN', 'admin');
+
+        $this->assertSame(['savepoint', 'insert', 'undo', 'read'], array_slice($steps, 0, 4));
+    }
+
+    public function testAnUnexpectedInsertErrorIsUndoneAndReported(): void {
+        $this->holidayMapper->method('insert')->willThrowException(new \TypeError('unexpected'));
+        $this->db->expects($this->once())->method('rollBack');
+
+        $this->expectExceptionMessage('unexpected');
+        $this->service->generateHolidays(2031, 'SN', 'admin');
     }
 
     public function testEnsureMemoizesSoTheCheckRunsOncePerCombo(): void {
