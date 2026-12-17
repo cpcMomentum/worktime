@@ -1137,18 +1137,6 @@ class AbsenceService {
     }
 
     /**
-     * After a special-day setting changed: re-apply it to generated holidays from today on
-     * and refresh the stored days of future vacation.
-     *
-     * @param list<string> $changedKeys special-day setting keys whose value changed
-     * @return int number of absences rewritten
-     */
-    public function applySpecialDaySettings(array $changedKeys = []): int {
-        $this->holidayService->refreshSpecialDays(LocalDate::today($this->dateTimeZone->getTimeZone()), $changedKeys);
-        return $this->recomputeFutureVacationDaysForAll();
-    }
-
-    /**
      * Adds legal holidays earlier versions did not know and recounts the vacation lying over them,
      * including past vacation. All or nothing.
      *
@@ -1197,13 +1185,8 @@ class AbsenceService {
                     if ($newDays > (float)$absence->getDays() - 0.0001) {
                         continue;
                     }
-                    $oldValues = $absence->jsonSerialize();
-                    $absence->setDays(number_format($newDays, 2, '.', ''));
-                    $absence->setUpdatedAt(new DateTime());
-                    $this->absenceMapper->update($absence);
-                    $newValues = $absence->jsonSerialize();
-                    $newValues['reason'] = sprintf('Feiertag %s (%s)', $holiday->getName(), $date->format('d.m.Y'));
-                    $this->auditLogService->logUpdate(self::SYSTEM_USER, 'absence', $absence->getId(), $oldValues, $newValues);
+                    $reason = sprintf('Feiertag %s (%s)', $holiday->getName(), $date->format('d.m.Y'));
+                    $this->storeRecountedDays($absence, $newDays, self::SYSTEM_USER, $reason);
                     $recounted++;
                 }
             }
@@ -1211,16 +1194,26 @@ class AbsenceService {
         return $recounted;
     }
 
+    /** @return bool false when the stored value already matches */
+    public function storeRecountedDays(Absence $absence, float $newDays, string $userId, string $reason): bool {
+        if (abs($newDays - (float)$absence->getDays()) < 0.0001) {
+            return false;
+        }
+        $oldValues = $absence->jsonSerialize();
+        $absence->setDays(number_format($newDays, 2, '.', ''));
+        $absence->setUpdatedAt(new DateTime());
+        $this->absenceMapper->update($absence);
+        $newValues = $absence->jsonSerialize();
+        $newValues['reason'] = $reason;
+        $this->auditLogService->logUpdate($userId, 'absence', $absence->getId(), $oldValues, $newValues);
+        return true;
+    }
+
     /** @return int number of absences rewritten */
-    public function recomputeFutureVacationDaysForAll(): int {
+    public function recomputeFutureVacationDaysForAll(string $userId = self::SYSTEM_USER): int {
         $updated = 0;
         foreach ($this->employeeMapper->findAllActive() as $employee) {
-            try {
-                $result = $this->recomputeFutureVacationDays($employee->getId());
-            } catch (\Exception $e) {
-                $this->logger->error('Recomputing future vacation failed', ['employeeId' => $employee->getId(), 'exception' => $e]);
-                continue;
-            }
+            $result = $this->recomputeFutureVacationDays($employee->getId(), $userId);
             $updated += $result['updated'];
             foreach ($result['quotaWarnings'] as $warning) {
                 $this->logger->warning('Vacation quota exceeded after holiday change', [
@@ -1257,12 +1250,10 @@ class AbsenceService {
      *   entry per touched year now over quota, with `over` = days above the quota.
      *
      * Scope is deliberately narrow: vacation only (it is what consumes the
-     * quota) and only future absences, so historical/locked records stay
-     * untouched. Called by WorkScheduleController after create/update/delete —
-     * kept out of WorkScheduleService to avoid a circular dependency (this
-     * service already depends on WorkScheduleService).
+     * quota) and only future absences. Past and running vacation is recounted by
+     * VacationRecountService, and only where the change moved its working days.
      */
-    public function recomputeFutureVacationDays(int $employeeId): array {
+    public function recomputeFutureVacationDays(int $employeeId, string $userId = self::SYSTEM_USER): array {
         $today = LocalDate::today($this->dateTimeZone->getTimeZone());
         $federalState = $this->employeeMapper->find($employeeId)->getFederalState();
 
@@ -1282,13 +1273,9 @@ class AbsenceService {
                 $employeeId
             ) * $absence->getScopeValue();
 
-            if (abs($newDays - (float)$absence->getDays()) < 0.0001) {
+            if (!$this->storeRecountedDays($absence, $newDays, $userId, 'Arbeitstage neu berechnet')) {
                 continue;
             }
-
-            $absence->setDays(number_format($newDays, 2, '.', ''));
-            $absence->setUpdatedAt(new DateTime());
-            $this->absenceMapper->update($absence);
             $updated++;
 
             $startYear = (int)$absence->getStartDate()->format('Y');
@@ -1298,15 +1285,26 @@ class AbsenceService {
             }
         }
 
-        $quotaWarnings = [];
-        foreach (array_keys($touchedYears) as $year) {
+        return ['updated' => $updated, 'quotaWarnings' => $this->vacationQuotaWarnings($employeeId, array_keys($touchedYears))];
+    }
+
+    /**
+     * @param list<int> $years
+     * @return list<array{year: int, over: float}> years whose vacation exceeds the quota
+     */
+    public function vacationQuotaWarnings(int $employeeId, array $years): array {
+        if ($years === []) {
+            return [];
+        }
+        $federalState = $this->employeeMapper->find($employeeId)->getFederalState();
+        $warnings = [];
+        foreach ($years as $year) {
             $remaining = $this->remainingVacationDays($employeeId, $year, $federalState);
             if ($remaining < -0.0001) {
-                $quotaWarnings[] = ['year' => $year, 'over' => round(-$remaining, 2)];
+                $warnings[] = ['year' => $year, 'over' => round(-$remaining, 2)];
             }
         }
-
-        return ['updated' => $updated, 'quotaWarnings' => $quotaWarnings];
+        return $warnings;
     }
 
     /**

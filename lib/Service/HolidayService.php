@@ -429,13 +429,18 @@ class HolidayService {
     private function createHoliday(int $year, int $month, int $day, string $name, string $federalState, float $scope = 1.0): Holiday {
         $holiday = $this->buildHoliday($year, $month, $day, $name, $federalState, $scope);
 
+        // PostgreSQL refuses every further query after a failed insert unless it is undone first.
+        $this->db->beginTransaction();
         try {
-            return $this->holidayMapper->insert($holiday);
-        } catch (DbException $e) {
+            $created = $this->holidayMapper->insert($holiday);
+            $this->db->commit();
+            return $created;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
             // #438 review: the (date, federal_state) unique index can already be
             // taken by a manual holiday on the same date, or by a concurrent
             // first-time generation. Treat as already present instead of failing.
-            if ($e->getReason() === DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+            if ($e instanceof DbException && $e->getReason() === DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
                 try {
                     return $this->holidayMapper->findByDateAndState($holiday->getDate(), $federalState);
                 } catch (DoesNotExistException) {

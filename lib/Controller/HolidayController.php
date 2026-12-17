@@ -9,8 +9,11 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Controller;
 
+use DateTime;
+use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -18,11 +21,15 @@ use OCP\IRequest;
 
 class HolidayController extends BaseController {
 
+    private const FIRST_YEAR = 2000;
+    private const LAST_YEAR = 2100;
+
     public function __construct(
         IRequest $request,
         ?string $userId,
         private HolidayService $holidayService,
         private PermissionService $permissionService,
+        private VacationRecountService $vacationRecount,
     ) {
         parent::__construct($request, $userId);
     }
@@ -66,7 +73,18 @@ class HolidayController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        $holidays = $this->holidayService->generateHolidays($year, $federalState, $this->userId, $mode === 'reset');
+        if ($this->isYearOutOfRange($year) || !$this->areKnownStates([$federalState])) {
+            return new JSONResponse(['error' => 'Unknown federal state or year out of range'], Http::STATUS_BAD_REQUEST);
+        }
+
+        $reset = $mode === 'reset';
+        [$from, $to] = $this->generatedRange($year, $reset);
+        try {
+            $holidays = $this->recountAround([$federalState], $from, $to,
+                fn (): array => $this->holidayService->generateHolidays($year, $federalState, $this->userId, $reset));
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
 
         return $this->createdResponse([
             'count' => count($holidays),
@@ -84,12 +102,23 @@ class HolidayController extends BaseController {
             return $this->forbiddenResponse();
         }
 
-        $federalStates = $this->holidayService->getFederalStates();
-        $totalCount = 0;
+        if ($this->isYearOutOfRange($year)) {
+            return new JSONResponse(['error' => 'Year out of range'], Http::STATUS_BAD_REQUEST);
+        }
 
-        foreach (array_keys($federalStates) as $state) {
-            $holidays = $this->holidayService->generateHolidays($year, $state, $this->userId, $mode === 'reset');
-            $totalCount += count($holidays);
+        $reset = $mode === 'reset';
+        [$from, $to] = $this->generatedRange($year, $reset);
+        $federalStates = array_keys($this->holidayService->getFederalStates());
+        try {
+            $totalCount = $this->recountAround($federalStates, $from, $to, function () use ($federalStates, $year, $reset): int {
+                $count = 0;
+                foreach ($federalStates as $state) {
+                    $count += count($this->holidayService->generateHolidays($year, $state, $this->userId, $reset));
+                }
+                return $count;
+            });
+        } catch (\Exception $e) {
+            return $this->handleException($e);
         }
 
         return $this->createdResponse([
@@ -166,12 +195,18 @@ class HolidayController extends BaseController {
             return new JSONResponse(['error' => 'Missing required parameters: date, name, federalStates'], Http::STATUS_BAD_REQUEST);
         }
 
+        if (!is_string($date) || !is_string($name) || !is_array($federalStates) || !$this->areKnownStates($federalStates)) {
+            return new JSONResponse(['error' => 'Invalid date, name or federalStates'], Http::STATUS_BAD_REQUEST);
+        }
+        $federalStates = array_values(array_unique($federalStates));
+
         if ($scope < 0 || $scope > 1) {
             return new JSONResponse(['error' => 'Scope must be between 0 and 1'], Http::STATUS_BAD_REQUEST);
         }
 
         try {
-            $holidays = $this->holidayService->createManual($date, $name, $federalStates, $scope, $this->userId);
+            $holidays = $this->recountAround($federalStates, $date, $date,
+                fn (): array => $this->holidayService->createManual($date, $name, $federalStates, $scope, $this->userId));
 
             return $this->createdResponse([
                 'count' => count($holidays),
@@ -200,12 +235,19 @@ class HolidayController extends BaseController {
             return new JSONResponse(['error' => 'Missing required parameters: date, name'], Http::STATUS_BAD_REQUEST);
         }
 
+        if (!is_string($date) || !is_string($name)) {
+            return new JSONResponse(['error' => 'Invalid date or name'], Http::STATUS_BAD_REQUEST);
+        }
+
         if ($scope < 0 || $scope > 1) {
             return new JSONResponse(['error' => 'Scope must be between 0 and 1'], Http::STATUS_BAD_REQUEST);
         }
 
         try {
-            $holiday = $this->holidayService->update($id, $date, $name, $scope, $this->userId);
+            $current = $this->holidayService->find($id);
+            $dates = [$current->getDate()->format('Y-m-d'), (new DateTime($date))->format('Y-m-d')];
+            $holiday = $this->recountAround([$current->getFederalState()], min($dates), max($dates),
+                fn (): Holiday => $this->holidayService->update($id, $date, $name, $scope, $this->userId));
 
             return $this->successResponse($holiday);
         } catch (\Exception $e) {
@@ -224,11 +266,43 @@ class HolidayController extends BaseController {
         }
 
         try {
-            $this->holidayService->delete($id, $this->userId);
+            $current = $this->holidayService->find($id);
+            $day = $current->getDate()->format('Y-m-d');
+            $this->recountAround([$current->getFederalState()], $day, $day, function () use ($id): void {
+                $this->holidayService->delete($id, $this->userId);
+            });
 
             return $this->successResponse(['deleted' => true]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }
+    }
+
+    private function isYearOutOfRange(int $year): bool {
+        return $year < self::FIRST_YEAR || $year > self::LAST_YEAR;
+    }
+
+    private function areKnownStates(array $federalStates): bool {
+        $known = $this->holidayService->getFederalStates();
+        foreach ($federalStates as $state) {
+            if (!is_string($state) || !isset($known[$state])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A reset also restores holidays that had been moved to another year.
+     *
+     * @return array{string, string} from, to
+     */
+    private function generatedRange(int $year, bool $reset): array {
+        return $reset ? ['1900-01-01', '9999-12-31'] : ["$year-01-01", "$year-12-31"];
+    }
+
+    /** @param list<string> $federalStates */
+    private function recountAround(array $federalStates, string $from, string $to, callable $change): mixed {
+        return $this->vacationRecount->aroundHolidayChange($federalStates, new DateTime($from), new DateTime($to), $this->userId, $change);
     }
 }
