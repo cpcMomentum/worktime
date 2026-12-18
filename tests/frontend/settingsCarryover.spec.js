@@ -23,7 +23,11 @@ vi.mock('@nextcloud/vue/components/NcButton', async () => {
 	return { default: { emits: ['click'], render() { return h('button', { onClick: (e) => this.$emit('click', e) }, this.$slots.default?.()) } } }
 })
 vi.mock('@nextcloud/dialogs', () => ({
-	getFilePickerBuilder: vi.fn(), FilePickerClosed: class {}, DialogBuilder: class {}, showError: vi.fn(), showSuccess: vi.fn(),
+	getFilePickerBuilder: vi.fn(),
+FilePickerClosed: class {},
+DialogBuilder: class {},
+showError: vi.fn(),
+showSuccess: vi.fn(),
 }))
 vi.mock('../../src/components/EmployeeForm.vue', nullStub)
 vi.mock('../../src/components/EmployeeList.vue', nullStub)

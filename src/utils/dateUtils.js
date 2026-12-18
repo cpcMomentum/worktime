@@ -76,10 +76,18 @@ export function formatDateISO(date) {
  */
 export function getMonthName(month) {
     const months = [
-        t('worktime', 'Januar'), t('worktime', 'Februar'), t('worktime', 'März'),
-        t('worktime', 'April'), t('worktime', 'Mai'), t('worktime', 'Juni'),
-        t('worktime', 'Juli'), t('worktime', 'August'), t('worktime', 'September'),
-        t('worktime', 'Oktober'), t('worktime', 'November'), t('worktime', 'Dezember'),
+        t('worktime', 'Januar'),
+t('worktime', 'Februar'),
+t('worktime', 'März'),
+        t('worktime', 'April'),
+t('worktime', 'Mai'),
+t('worktime', 'Juni'),
+        t('worktime', 'Juli'),
+t('worktime', 'August'),
+t('worktime', 'September'),
+        t('worktime', 'Oktober'),
+t('worktime', 'November'),
+t('worktime', 'Dezember'),
     ]
     return months[month - 1] || ''
 }
@@ -91,10 +99,18 @@ export function getMonthName(month) {
  */
 export function getMonthNameShort(month) {
     const months = [
-        t('worktime', 'Jan'), t('worktime', 'Feb'), t('worktime', 'Mrz'),
-        t('worktime', 'Apr'), t('worktime', 'Mai'), t('worktime', 'Jun'),
-        t('worktime', 'Jul'), t('worktime', 'Aug'), t('worktime', 'Sep'),
-        t('worktime', 'Okt'), t('worktime', 'Nov'), t('worktime', 'Dez'),
+        t('worktime', 'Jan'),
+t('worktime', 'Feb'),
+t('worktime', 'Mrz'),
+        t('worktime', 'Apr'),
+t('worktime', 'Mai'),
+t('worktime', 'Jun'),
+        t('worktime', 'Jul'),
+t('worktime', 'Aug'),
+t('worktime', 'Sep'),
+        t('worktime', 'Okt'),
+t('worktime', 'Nov'),
+t('worktime', 'Dez'),
     ]
     return months[month - 1] || ''
 }
@@ -106,8 +122,12 @@ export function getMonthNameShort(month) {
  */
 export function getDayName(dayOfWeek) {
     const days = [
-        t('worktime', 'So'), t('worktime', 'Mo'), t('worktime', 'Di'),
-        t('worktime', 'Mi'), t('worktime', 'Do'), t('worktime', 'Fr'),
+        t('worktime', 'So'),
+t('worktime', 'Mo'),
+t('worktime', 'Di'),
+        t('worktime', 'Mi'),
+t('worktime', 'Do'),
+t('worktime', 'Fr'),
         t('worktime', 'Sa'),
     ]
     return days[dayOfWeek] || ''

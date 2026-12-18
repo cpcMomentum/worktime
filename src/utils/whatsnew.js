@@ -12,8 +12,16 @@
  * dieselbe Liste geprüft (WhatsNewServiceTest).
  */
 export const KNOWN_ICONS = [
-	'account-group', 'chart-bar', 'cog', 'counter', 'email',
-	'file-document', 'folder', 'magnify', 'star', 'translate',
+	'account-group',
+'chart-bar',
+'cog',
+'counter',
+'email',
+	'file-document',
+'folder',
+'magnify',
+'star',
+'translate',
 ]
 
 /**

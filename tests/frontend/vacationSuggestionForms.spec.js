@@ -31,7 +31,12 @@ const global = {
 	},
 }
 const company = (overrides = {}) => ({
-	vacationDays: 22, weeklyHours: 40, workingDays: 5, vacationDaysSet: true, workingDaysSet: true, ...overrides,
+	vacationDays: 22,
+weeklyHours: 40,
+workingDays: 5,
+vacationDaysSet: true,
+workingDaysSet: true,
+...overrides,
 })
 
 beforeEach(() => {
@@ -89,8 +94,19 @@ describe('EmployeeForm: vacation of a new employee', () => {
 
 describe('WorkScheduleEditor', () => {
 	const profile = (overrides = {}) => ({
-		id: 1, validFrom: '2020-01-01', monHours: 4, tueHours: 4, wedHours: 4, thuHours: 3, friHours: 0, satHours: 0, sunHours: 0,
-		weeklyHours: 15, vacationDays: 22, workingDaysPerWeek: 4, ...overrides,
+		id: 1,
+validFrom: '2020-01-01',
+monHours: 4,
+tueHours: 4,
+wedHours: 4,
+thuHours: 3,
+friHours: 0,
+satHours: 0,
+sunHours: 0,
+		weeklyHours: 15,
+vacationDays: 22,
+workingDaysPerWeek: 4,
+...overrides,
 	})
 	const vacation = wrapper => wrapper.find('.schedule-form input.input-small')
 

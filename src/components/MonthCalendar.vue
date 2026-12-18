@@ -69,8 +69,12 @@ export default {
     computed: {
         dayNames() {
             return [
-                this.t('worktime', 'Mo'), this.t('worktime', 'Di'), this.t('worktime', 'Mi'),
-                this.t('worktime', 'Do'), this.t('worktime', 'Fr'), this.t('worktime', 'Sa'),
+                this.t('worktime', 'Mo'),
+this.t('worktime', 'Di'),
+this.t('worktime', 'Mi'),
+                this.t('worktime', 'Do'),
+this.t('worktime', 'Fr'),
+this.t('worktime', 'Sa'),
                 this.t('worktime', 'So'),
             ]
         },
