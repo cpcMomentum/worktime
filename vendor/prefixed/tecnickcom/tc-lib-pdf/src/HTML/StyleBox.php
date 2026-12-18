@@ -684,17 +684,34 @@ trait StyleBox
             if (\is_array($parentNode)) {
                 $dom[$key]['border'] = $parentNode['border'];
             }
-        } elseif ($this->htmlDOMBorderStyles !== null) {
-            $color = $this->getHTMLBorderCurrentColor($dom, $key);
-            $ckey = $color . "\n" . $border;
-            $this->htmlDOMBorderStyles[$ckey] ??= $this->getCSSBorderStyle($border, $color);
-            $dom[$key]['border']['LTRB'] = $this->htmlDOMBorderStyles[$ckey];
         } else {
-            $dom[$key]['border']['LTRB'] = $this->getCSSBorderStyle($border, $this->getHTMLBorderCurrentColor(
+            $dom[$key]['border']['LTRB'] = $this->getHTMLBorderStyle($border, $this->getHTMLBorderCurrentColor(
                 $dom,
                 $key,
             ));
         }
+    }
+
+    /**
+     * Return the border style of a CSS border shorthand value, cached per DOM build.
+     *
+     * @param string $border Trimmed border shorthand value.
+     * @param string $color Current text color.
+     *
+     * @return BorderStyle
+     *
+     * @throws PdfException
+     */
+    protected function getHTMLBorderStyle(string $border, string $color): array
+    {
+        if ($this->htmlDOMBorderStyles === null) {
+            return $this->getCSSBorderStyle($border, $color);
+        }
+
+        $ckey = $color . "\n" . $border;
+        $this->htmlDOMBorderStyles[$ckey] ??= $this->getCSSBorderStyle($border, $color);
+
+        return $this->htmlDOMBorderStyles[$ckey];
     }
 
     /**
@@ -1073,7 +1090,7 @@ trait StyleBox
                 $brdr[$bsk] = $parentSideBorder;
             }
         } else {
-            $brdr[$bsk] = $this->getCSSBorderStyle($sideBorder, $this->getHTMLBorderCurrentColor($dom, $key));
+            $brdr[$bsk] = $this->getHTMLBorderStyle($sideBorder, $this->getHTMLBorderCurrentColor($dom, $key));
         }
     }
 
@@ -1871,17 +1888,53 @@ trait StyleBox
      *
      * This parser keeps semicolons and colons inside quoted strings and
      * parenthesized expressions (for example `url(data:image/...;base64,...)`).
+     * Maps are cached by list (see storeHTMLStyleDeclarationMap()).
      *
      * @return array<string, string>
      */
     protected function parseHTMLStyleDeclarationMap(string $style): array
     {
+        $cached = $this->htmlStyleDeclarationCache[$style] ?? null;
+        if ($cached !== null) {
+            return $cached;
+        }
+
         $out = [];
         foreach ($this->splitCSSDeclarations($style) as $decl) {
             $this->addHTMLStyleDeclaration($out, $decl);
         }
 
+        $this->storeHTMLStyleDeclarationMap($style, $out);
+
         return $out;
+    }
+
+    /**
+     * Store the property map of a declaration list. Lists longer than
+     * HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH are not stored; the cache is emptied before
+     * it exceeds HTML_STYLE_DECLARATION_CACHE_SIZE entries or
+     * HTML_STYLE_DECLARATION_CACHE_BYTES list bytes.
+     *
+     * @param string $style CSS declaration list.
+     * @param array<string, string> $map Property map.
+     */
+    protected function storeHTMLStyleDeclarationMap(string $style, array $map): void
+    {
+        $size = \strlen($style);
+        if ($size > self::HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH) {
+            return;
+        }
+
+        if (
+            \count($this->htmlStyleDeclarationCache) >= self::HTML_STYLE_DECLARATION_CACHE_SIZE
+            || ($this->htmlStyleDeclarationBytes + $size) > self::HTML_STYLE_DECLARATION_CACHE_BYTES
+        ) {
+            $this->htmlStyleDeclarationCache = [];
+            $this->htmlStyleDeclarationBytes = 0;
+        }
+
+        $this->htmlStyleDeclarationCache[$style] = $map;
+        $this->htmlStyleDeclarationBytes += $size;
     }
 
     /**

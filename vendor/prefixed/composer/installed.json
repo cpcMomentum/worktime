@@ -33,7 +33,6 @@
                 "ext-imagick": "Alternative PNG renderer used by getPngData() when the extension is loaded"
             },
             "time": "2026-12-12T10:57:32+00:00",
-            "published-time": "2026-12-12T10:58:27+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -165,7 +164,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T10:52:21+00:00",
-            "published-time": "2026-12-12T10:53:19+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -249,7 +247,6 @@
                 "ext-intl": "Enables Unicode NFC normalization when matching paths against the allowlist"
             },
             "time": "2026-12-12T10:49:26+00:00",
-            "published-time": "2026-12-12T10:49:32+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -294,17 +291,17 @@
         },
         {
             "name": "tecnickcom/tc-lib-pdf",
-            "version": "8.92.1",
-            "version_normalized": "8.92.1.0",
+            "version": "8.93.0",
+            "version_normalized": "8.93.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf.git",
-                "reference": "0ea2128476149086755d16ab396d53e1e86e7323"
+                "reference": "48dff6febb7e23a09a0bae5714a4722b37da4a2d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/0ea2128476149086755d16ab396d53e1e86e7323",
-                "reference": "0ea2128476149086755d16ab396d53e1e86e7323",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/48dff6febb7e23a09a0bae5714a4722b37da4a2d",
+                "reference": "48dff6febb7e23a09a0bae5714a4722b37da4a2d",
                 "shasum": ""
             },
             "require": {
@@ -322,13 +319,13 @@
                 "tecnickcom/tc-lib-color": "^3.2",
                 "tecnickcom/tc-lib-file": "^3.9",
                 "tecnickcom/tc-lib-pdf-encrypt": "^2.12",
-                "tecnickcom/tc-lib-pdf-font": "^4.12",
+                "tecnickcom/tc-lib-pdf-font": "^4.13",
                 "tecnickcom/tc-lib-pdf-graph": "^2.19",
-                "tecnickcom/tc-lib-pdf-image": "^3.15",
+                "tecnickcom/tc-lib-pdf-image": "^3.16",
                 "tecnickcom/tc-lib-pdf-page": "^4.19",
                 "tecnickcom/tc-lib-pdf-parser": "^3.16",
                 "tecnickcom/tc-lib-pdf-sign": "^2.0",
-                "tecnickcom/tc-lib-unicode": "^3.3",
+                "tecnickcom/tc-lib-unicode": "^3.4",
                 "tecnickcom/tc-lib-unicode-data": "^3.1"
             },
             "require-dev": {
@@ -341,8 +338,7 @@
                 "ext-curl": "Required to contact a Timestamp Authority (RFC 3161) when timestamping signatures",
                 "ext-intl": "Enables Unicode NFC normalization of the PDF file name"
             },
-            "time": "2026-12-12T11:09:19+00:00",
-            "published-time": "2026-12-12T11:13:12+00:00",
+            "time": "2026-12-13T16:21:54+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -410,7 +406,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T10:49:45+00:00",
-            "published-time": "2026-12-12T10:49:51+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -481,7 +476,6 @@
                 "jbig2dec": "CLI tool required for the JBIG2Decode filter"
             },
             "time": "2026-12-12T10:50:04+00:00",
-            "published-time": "2026-12-12T10:50:38+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -523,17 +517,17 @@
         },
         {
             "name": "tecnickcom/tc-lib-pdf-font",
-            "version": "4.12.1",
-            "version_normalized": "4.12.1.0",
+            "version": "4.13.0",
+            "version_normalized": "4.13.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-font.git",
-                "reference": "e63d2dc55970b475ccd4db833ff40c4f6ee9efc0"
+                "reference": "73be09b66632098f7d3e58c36a929e2d62cdc39b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-font/zipball/e63d2dc55970b475ccd4db833ff40c4f6ee9efc0",
-                "reference": "e63d2dc55970b475ccd4db833ff40c4f6ee9efc0",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-font/zipball/73be09b66632098f7d3e58c36a929e2d62cdc39b",
+                "reference": "73be09b66632098f7d3e58c36a929e2d62cdc39b",
                 "shasum": ""
             },
             "require": {
@@ -555,8 +549,7 @@
                 "ext-iconv": "Decodes legacy Macintosh (MacRoman) TrueType name strings",
                 "ext-mbstring": "Decodes UTF-16BE and Windows-1252 TrueType name strings"
             },
-            "time": "2026-12-12T11:01:29+00:00",
-            "published-time": "2026-12-12T11:01:36+00:00",
+            "time": "2026-12-13T09:20:39+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -625,7 +618,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T11:00:09+00:00",
-            "published-time": "2026-12-12T11:01:15+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -667,17 +659,17 @@
         },
         {
             "name": "tecnickcom/tc-lib-pdf-image",
-            "version": "3.15.8",
-            "version_normalized": "3.15.8.0",
+            "version": "3.16.0",
+            "version_normalized": "3.16.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf-image.git",
-                "reference": "866f0302b1645f4a116778f17ff9bc6382296a3d"
+                "reference": "d4fe8aaa748afb7b4058a290a9d640ca375299c9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-image/zipball/866f0302b1645f4a116778f17ff9bc6382296a3d",
-                "reference": "866f0302b1645f4a116778f17ff9bc6382296a3d",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf-image/zipball/d4fe8aaa748afb7b4058a290a9d640ca375299c9",
+                "reference": "d4fe8aaa748afb7b4058a290a9d640ca375299c9",
                 "shasum": ""
             },
             "require": {
@@ -693,10 +685,10 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "suggest": {
-                "ext-gd": "Required to import the images that need a conversion: resizing, alpha channel extraction, and the formats other than JPEG and PNG"
+                "ext-gd": "Required to import the images that need a conversion: resizing, interlaced PNG images, and the formats other than JPEG and PNG; also splits the alpha channel",
+                "ext-imagick": "Splits the alpha channel when gd is not loaded"
             },
-            "time": "2026-12-12T11:00:33+00:00",
-            "published-time": "2026-12-12T11:01:16+00:00",
+            "time": "2026-12-13T16:18:22+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -764,7 +756,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T10:59:52+00:00",
-            "published-time": "2026-12-12T11:01:15+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -829,7 +820,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T10:59:34+00:00",
-            "published-time": "2026-12-12T11:00:08+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -896,7 +886,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T10:55:07+00:00",
-            "published-time": "2026-12-12T10:55:12+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -942,17 +931,17 @@
         },
         {
             "name": "tecnickcom/tc-lib-unicode",
-            "version": "3.3.4",
-            "version_normalized": "3.3.4.0",
+            "version": "3.4.0",
+            "version_normalized": "3.4.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-unicode.git",
-                "reference": "93e98d3eedd3f11353b82938cd45f6e61acfe4e0"
+                "reference": "a80292a7361fb3a691c7571e86dd43abcd24da04"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode/zipball/93e98d3eedd3f11353b82938cd45f6e61acfe4e0",
-                "reference": "93e98d3eedd3f11353b82938cd45f6e61acfe4e0",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-unicode/zipball/a80292a7361fb3a691c7571e86dd43abcd24da04",
+                "reference": "a80292a7361fb3a691c7571e86dd43abcd24da04",
                 "shasum": ""
             },
             "require": {
@@ -967,8 +956,7 @@
                 "pdepend/pdepend": "^3.1",
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
-            "time": "2026-12-12T10:59:15+00:00",
-            "published-time": "2026-12-12T10:59:20+00:00",
+            "time": "2026-12-13T09:10:41+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -1032,7 +1020,6 @@
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
             "time": "2026-12-12T10:55:48+00:00",
-            "published-time": "2026-12-12T10:55:54+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -1074,23 +1061,23 @@
         },
         {
             "name": "tecnickcom/tcpdf",
-            "version": "7.0.31",
-            "version_normalized": "7.0.31.0",
+            "version": "7.0.33",
+            "version_normalized": "7.0.33.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/TCPDF.git",
-                "reference": "c632580ec7362bd0a0b5034986886700fb57de61"
+                "reference": "670a665e7a25e0bb719546ec8762c4fd16eb7b3d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/c632580ec7362bd0a0b5034986886700fb57de61",
-                "reference": "c632580ec7362bd0a0b5034986886700fb57de61",
+                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/670a665e7a25e0bb719546ec8762c4fd16eb7b3d",
+                "reference": "670a665e7a25e0bb719546ec8762c4fd16eb7b3d",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "php": ">=8.2",
-                "tecnickcom/tc-lib-pdf": "^8.92"
+                "tecnickcom/tc-lib-pdf": "^8.93"
             },
             "require-dev": {
                 "carthage-software/mago": "1.65.1",
@@ -1103,8 +1090,7 @@
                 "ext-zlib": "Recommended for compressed streams and related features.",
                 "tecnickcom/tc-lib-pdf": "Modern replacement for TCPDF for new projects."
             },
-            "time": "2026-12-12T11:13:54+00:00",
-            "published-time": "2026-12-12T11:15:03+00:00",
+            "time": "2026-12-13T20:35:22+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
