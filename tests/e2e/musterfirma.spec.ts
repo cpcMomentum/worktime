@@ -55,7 +55,11 @@ test.describe('Musterfirma', () => {
 
 	test.afterAll(async () => {
 		await stelle(admin, {
-			hourly_sick_enabled: '0', emergency_work_enabled: '0', emergency_work_requires_approval: '0', approval_required: '0', pdf_archive_user: '',
+			hourly_sick_enabled: '0',
+emergency_work_enabled: '0',
+emergency_work_requires_approval: '0',
+approval_required: '0',
+pdf_archive_user: '',
 		})
 		await admin.dispose()
 	})
@@ -79,9 +83,15 @@ test.describe('Musterfirma', () => {
 				for (const monat of MONATE) {
 					const { statistics: s } = await rufe(admin, 'get', `reports/monthly?employeeId=${id}&year=${JAHR}&month=${monat}`)
 					weich({
-						soll: s.targetMinutes, ist: s.actualMinutes, saldo: s.overtimeMinutes, fehltage: s.absenceDays,
+						soll: s.targetMinutes,
+ist: s.actualMinutes,
+saldo: s.overtimeMinutes,
+fehltage: s.absenceDays,
 					}, `Monatsbericht ${monat}/${JAHR}`).toEqual({
-						soll: min(erwartet.soll[monat - 1]), ist: min(erwartet.ist[monat - 1]), saldo: saldo[monat - 1], fehltage: erwartet.fehltage[monat - 1],
+						soll: min(erwartet.soll[monat - 1]),
+ist: min(erwartet.ist[monat - 1]),
+saldo: saldo[monat - 1],
+fehltage: erwartet.fehltage[monat - 1],
 					})
 					if (erwartet.wochenstunden?.[monat]) {
 						weich(s.weeklyHours, `Wochenstunden ${monat}/${JAHR}`).toEqual(erwartet.wochenstunden[monat])
@@ -135,7 +145,10 @@ test.describe('Musterfirma', () => {
 					expect(antwort.ok(), `${was}: HTTP ${antwort.status()}`).toBeTruthy()
 					const werte = nachweis(await pdfZeilen(await antwort.body()))
 					weich({ soll: werte.soll, ist: werte.ist, saldo: werte.saldo, fehltage: werte.fehltage }, was).toEqual({
-						soll: min(soll), ist: min(ist), saldo: min(ist) - min(soll), fehltage: Math.round(fehltage * 10) / 10,
+						soll: min(soll),
+ist: min(ist),
+saldo: min(ist) - min(soll),
+fehltage: Math.round(fehltage * 10) / 10,
 					})
 					return werte
 				}
@@ -149,11 +162,7 @@ test.describe('Musterfirma', () => {
 				for (const monat of belegt.slice(0, 1)) {
 					const { result } = await rufe(admin, 'post', 'time-entries/archive-now', { employeeId: id, year: JAHR, month: monat })
 					expect(result, 'Archivierung').toBe('created')
-					await pruefe(`/remote.php/dav/files/wt-e2e-admin/WorkTime/Archiv/${JAHR}/Musterfirma_${fall.kennung}/Arbeitszeitnachweis_${JAHR}-${String(monat).padStart(2, '0')}.pdf`,
-						`archiviertes PDF ${monat}/${JAHR}`,
-						erwartet.soll[monat - 1],
-						erwartet.ist[monat - 1],
-						erwartet.fehltage[monat - 1])
+					await pruefe(`/remote.php/dav/files/wt-e2e-admin/WorkTime/Archiv/${JAHR}/Musterfirma_${fall.kennung}/Arbeitszeitnachweis_${JAHR}-${String(monat).padStart(2, '0')}.pdf`, `archiviertes PDF ${monat}/${JAHR}`, erwartet.soll[monat - 1], erwartet.ist[monat - 1], erwartet.fehltage[monat - 1])
 				}
 			})
 		})

@@ -1948,8 +1948,7 @@ export default {
                 const realDataMap = {}
                 ;(teamYearData || []).forEach(r => {
                     const hasRealData = r.months?.some(m =>
-                        m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected'
-                    ) || false
+                        m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected') || false
                     realDataMap[r.employee.id] = hasRealData
                     // If has real data, also counts as having schedule
                     if (hasRealData && !(r.employee.id in scheduleMap)) {

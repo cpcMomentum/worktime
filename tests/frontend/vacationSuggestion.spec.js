@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { sum } from '../../src/utils/dayHours.js'
 import {
-	defaultDayHours, profileDefaults, suggestionBase, suggestVacationDays, unconvertedVacationHint,
+	defaultDayHours,
+profileDefaults,
+suggestionBase,
+suggestVacationDays,
+unconvertedVacationHint,
 } from '../../src/utils/vacationSuggestion.js'
 
 const week = (days) => Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d, i) => [d, i < days ? 8 : 0]))

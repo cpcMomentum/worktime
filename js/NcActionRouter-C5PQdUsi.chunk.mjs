@@ -7784,7 +7784,7 @@ var Jh = /* @__PURE__ */ n(((e, t) => {
 	}
 }, sg = null;
 function cg() {
-	return sg === null ? typeof window > "u" ? new Proxy({}, { get: () => () => console.error("Window not available, EventBus can not be established!") }) : (window.OC?._eventBus && window._nc_event_bus === void 0 && (console.warn("found old event bus instance at OC._eventBus. Update your version!"), window._nc_event_bus = window.OC._eventBus), sg = window?._nc_event_bus === void 0 ? window._nc_event_bus = new og() : new ag(window._nc_event_bus), sg) : sg;
+	return sg === null ? typeof window > "u" ? new Proxy({}, { get: () => () => console.error("Window not available, EventBus can not be established!") }) : (window.OC?._eventBus && window._nc_event_bus === void 0 && (console.warn("found old event bus instance at OC._eventBus. Update your version!"), window._nc_event_bus = window.OC._eventBus), sg = window?._nc_event_bus === void 0 ? window._nc_event_bus = new og() : new ag(window._nc_event_bus)) : sg;
 }
 function lg(e, t) {
 	cg().subscribe(e, t);
@@ -7795,7 +7795,7 @@ function ug(e, t) {
 function dg(e, ...t) {
 	cg().emit(e, ...t);
 }
-// node_modules/vue-router/dist/injectionSymbols-B38fr3Ur.js
+// node_modules/vue-router/dist/injectionSymbols-2bf5de2c.js
 var fg = (e) => e.startsWith("/");
 function pg(e) {
 	return typeof e == "object" || "displayName" in e || "props" in e || "__vccOpts" in e;
@@ -8554,7 +8554,7 @@ function O1() {
 		let t = arguments.length > 1 && arguments[1] !== void 0 && arguments[1], n = C ? C(e) : e.ownerDocument;
 		return le.call(n || e, e, (t ? 0 : c.SHOW_ELEMENT) | c.SHOW_COMMENT | c.SHOW_TEXT | c.SHOW_PROCESSING_INSTRUCTION | c.SHOW_CDATA_SECTION, null);
 	}, Xt = function(e) {
-		return e = C_(e, pe, " "), e = C_(e, me, " "), e = C_(e, he, " "), e;
+		return e = C_(e, pe, " "), e = C_(e, me, " "), e = C_(e, he, " ");
 	}, Zt = function(e) {
 		en(e);
 		let t = e.querySelectorAll?.call(e, "template");
@@ -19589,7 +19589,7 @@ var v0 = [
 }, X0 = function(e, t, n) {
 	if (J0(e)) return [];
 	var r = Array.prototype.slice.apply(e.querySelectorAll(W0));
-	return t && K0.call(e, W0) && r.unshift(e), r = r.filter(n), r;
+	return t && K0.call(e, W0) && r.unshift(e), r = r.filter(n);
 }, Z0 = function(e, t, n) {
 	for (var r = [], i = Array.from(e); i.length;) {
 		var a = i.shift();
@@ -20967,7 +20967,7 @@ function B2(e) {
 	return null;
 }
 function V2() {
-	return R2 ??= typeof CSS < "u" && CSS.supports && CSS.supports("-webkit-backdrop-filter", "none"), R2;
+	return R2 ??= typeof CSS < "u" && CSS.supports && CSS.supports("-webkit-backdrop-filter", "none");
 }
 function H2(e) {
 	return /^(html|body|#document)$/.test(T2(e));
@@ -21439,7 +21439,7 @@ function H4() {
 var U4 = [], W4 = null, G4 = {};
 function K4(e) {
 	let t = G4[e];
-	return t ||= G4[e] = [], t;
+	return t ||= G4[e] = [];
 }
 var q4 = function() {};
 typeof window < "u" && (q4 = window.Element);
@@ -22466,11 +22466,11 @@ function E3() {
 	let e = document?.getElementsByTagName("head")[0];
 	if (!e) return null;
 	let t = T3(e, "data-user");
-	return t === null ? (w3 = null, w3) : (w3 = {
+	return w3 = t === null ? null : {
 		uid: t,
 		displayName: T3(e, "data-user-displayname"),
 		isAdmin: !!window._oc_isadmin
-	}, w3);
+	};
 }
 // node_modules/@nextcloud/logger/dist/index.mjs
 var D3 = /* @__PURE__ */ ((e) => (e[e.Debug = 0] = "Debug", e[e.Info = 1] = "Info", e[e.Warn = 2] = "Warn", e[e.Error = 3] = "Error", e[e.Fatal = 4] = "Fatal", e))(D3 || {}), O3 = class {
@@ -24255,8 +24255,7 @@ function Nb(e) {
 }
 var Pb = kb("ArrayBuffer");
 function Fb(e) {
-	let t;
-	return t = typeof ArrayBuffer < "u" && ArrayBuffer.isView ? ArrayBuffer.isView(e) : e && e.buffer && Pb(e.buffer), t;
+	return typeof ArrayBuffer < "u" && ArrayBuffer.isView ? ArrayBuffer.isView(e) : e && e.buffer && Pb(e.buffer);
 }
 var Ib = Ab("string"), Lb = Ab("function"), Rb = Ab("number"), zb = (e) => typeof e == "object" && !!e, Bb = (e) => e === !0 || e === !1, Vb = (e) => {
 	if (!zb(e)) return !1;
@@ -24677,7 +24676,7 @@ var ox = class {
 		return this;
 	}
 	get(e, t) {
-		if (e = q8(e), e) {
+		if (e = q8(e)) {
 			let n = Q.findKey(this, e);
 			if (n) {
 				let e = this[n];
@@ -24690,7 +24689,7 @@ var ox = class {
 		}
 	}
 	has(e, t) {
-		if (e = q8(e), e) {
+		if (e = q8(e)) {
 			let n = Q.findKey(this, e);
 			return !(!n || this[n] === void 0 || t && !rx(this, this[n], n, t));
 		}
@@ -24699,7 +24698,7 @@ var ox = class {
 	delete(e, t) {
 		let n = this, r = !1;
 		function i(e) {
-			if (e = q8(e), e) {
+			if (e = q8(e)) {
 				let i = Q.findKey(n, e);
 				i && (!t || rx(n, n[i], i, t)) && (delete n[i], r = !0);
 			}
@@ -24999,7 +24998,7 @@ function Ex(e, t, n) {
 	if (!t) return e;
 	e ||= "";
 	let r = Q.isFunction(n) ? { serialize: n } : n, i = Q.getSafeProp(r, "encode") || Tx, a = Q.getSafeProp(r, "serialize"), o;
-	if (o = a ? a(t, r) : Q.isURLSearchParams(t) ? t.toString() : new Cx(t, r).toString(i), o) {
+	if (o = a ? a(t, r) : Q.isURLSearchParams(t) ? t.toString() : new Cx(t, r).toString(i)) {
 		let t = e.indexOf("#");
 		t !== -1 && (e = e.slice(0, t)), e += (e.indexOf("?") === -1 ? "?" : "&") + o;
 	}

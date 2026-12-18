@@ -136,8 +136,12 @@ export default {
 			const days = []
 			const date = new Date(this.year, this.month - 1, 1)
 			const weekdays = [
-					t('worktime', 'So'), t('worktime', 'Mo'), t('worktime', 'Di'),
-					t('worktime', 'Mi'), t('worktime', 'Do'), t('worktime', 'Fr'),
+					t('worktime', 'So'),
+t('worktime', 'Mo'),
+t('worktime', 'Di'),
+					t('worktime', 'Mi'),
+t('worktime', 'Do'),
+t('worktime', 'Fr'),
 					t('worktime', 'Sa'),
 				]
 

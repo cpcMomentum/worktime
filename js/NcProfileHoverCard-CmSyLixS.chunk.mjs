@@ -1,8 +1,8 @@
 import { n as e, r as t, t as n } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { $ as r, $n as i, Er as a, F as o, Ir as s, Jn as c, Jr as l, L as u, Or as d, Ot as f, Pn as p, Pr as m, Rr as h, S as g, Sr as _, U as v, Ut as y, V as b, Vt as x, Wt as S, Xn as C, Yn as w, _n as T, ar as E, br as D, cr as O, d as ee, dn as te, dr as k, er as A, gn as j, gr as ne, hn as re, hr as M, i as ie, ii as ae, ir as oe, kt as N, ln as se, n as ce, nr as P, nt as le, oi as ue, or as de, pr as fe, ri as F, rn as pe, rr as I, si as L, t as me, ti as R, tr as z, u as he, ut as ge, vn as B, vr as _e, wr as ve, y as ye, yt as be } from "./NcActionRouter-BHz_9m1K.chunk.mjs";
-import { a as xe, c as Se, f as Ce, l as we, o as Te, s as Ee, t as De, u as Oe } from "./NcAvatar-BnzxNcPU.chunk.mjs";
+import { $ as r, $n as i, Er as a, F as o, Ir as s, Jn as c, Jr as l, L as u, Or as d, Ot as f, Pn as p, Pr as m, Rr as h, S as g, Sr as _, U as v, Ut as y, V as b, Vt as x, Wt as S, Xn as C, Yn as w, _n as T, ar as E, br as D, cr as O, d as ee, dn as te, dr as k, er as A, gn as j, gr as ne, hn as re, hr as M, i as ie, ii as ae, ir as oe, kt as N, ln as se, n as ce, nr as P, nt as le, oi as ue, or as de, pr as fe, ri as F, rn as pe, rr as I, si as L, t as me, ti as R, tr as z, u as he, ut as ge, vn as B, vr as _e, wr as ve, y as ye, yt as be } from "./NcActionRouter-C5PQdUsi.chunk.mjs";
+import { a as xe, c as Se, f as Ce, l as we, o as Te, s as Ee, t as De, u as Oe } from "./NcAvatar-DXDgAOSb.chunk.mjs";
 import { n as ke, r as Ae, t as je } from "./lib-BXma5zmE.chunk.mjs";
-import { t as Me } from "./public-BU8xRh_k.chunk.mjs";
+import { t as Me } from "./public-sSW7YZv-.chunk.mjs";
 // node_modules/mdast-util-to-string/lib/index.js
 var Ne = {};
 function Pe(e, t) {
@@ -6318,7 +6318,7 @@ function qc(e, t, n, r) {
 	return a += i.move(n.safe(n.associationId(e), {
 		after: "]",
 		before: a
-	})), s(), o(), a += i.move("]"), a;
+	})), s(), o(), a += i.move("]");
 }
 function Jc() {
 	return {
@@ -8007,7 +8007,7 @@ var Pd = function() {
 	"tel"
 ], Id = l(null);
 async function Ld() {
-	Id.value = (await import("./rehype-highlight-h2y50O70.chunk.mjs")).default;
+	Id.value = (await import("./rehype-highlight-D3CtvY_y.chunk.mjs")).default;
 }
 var Rd = /* @__PURE__ */ B({
 	name: "NcRichText",

@@ -1,6 +1,6 @@
-import { $ as e, $n as n, $r as r, An as i, Ar as a, At as o, B as s, Bn as c, Br as l, Bt as u, Cn as d, Cr as f, Ct as p, D as m, Dn as h, Dt as g, En as _, Er as v, F as y, Fn as b, Fr as x, Gn as S, Gr as C, Hn as w, Hr as T, Ht as ee, In as te, Ir as E, Jn as D, Jr as O, K as ne, Kn as k, Kr as re, Kt as ie, L as ae, Ln as oe, Lr as se, Lt as ce, Mn as le, Mr as ue, Nn as de, Nr as fe, Nt as pe, On as me, Or as he, Ot as ge, Pn as _e, Pr as ve, Pt as ye, Qr as be, Rn as xe, Rr as A, Sn as Se, Sr as j, St as Ce, Tn as we, Tr as M, Un as Te, Ur as Ee, V as De, Vn as Oe, Vr as ke, Wr as Ae, Xn as N, Xt as je, Yn as Me, Zn as Ne, Zr as Pe, Zt as Fe, _n as Ie, _r as Le, _t as Re, ai as ze, an as P, ar as F, bn as Be, br as Ve, bt as He, cr as Ue, ct as We, d as Ge, dn as Ke, dr as qe, dt as Je, ei as Ye, en as Xe, er as I, f as Ze, fr as Qe, ft as $e, g as et, gn as tt, gr as nt, gt as rt, hr as L, ht as it, i as at, ii as R, ir as ot, it as st, jn as ct, kn as lt, kt as z, lr as ut, lt as dt, mn as ft, mr as pt, mt, ni as ht, nn as gt, nr as B, nt as _t, oi as vt, on as yt, or as V, ot as bt, pr as xt, pt as St, qn as Ct, qr as wt, qt as Tt, ri as H, rn as Et, rr as U, rt as Dt, si as W, st as Ot, ti as kt, tn as At, tr as G, u as jt, ur as Mt, ut as Nt, vn as Pt, vr as Ft, vt as It, wn as Lt, wr as K, xr as Rt, xt as zt, yn as Bt, yr as Vt, z as Ht, zn as Ut, zr as q, zt as Wt } from "./NcActionRouter-BHz_9m1K.chunk.mjs";
-import { _ as Gt, b as Kt, c as qt, d as Jt, f as Yt, g as Xt, h as Zt, l as Qt, m as $t, n as en, p as tn, s as nn, t as rn, u as an, v as on, y as sn } from "./NcTextField-DbcWY6LA.chunk.mjs";
-import { C as cn, D as ln, E as un, O as dn, S as fn, T as pn, _ as mn, b as hn, d as gn, f as _n, g as vn, h as yn, i as bn, m as xn, n as Sn, p as Cn, r as wn, t as Tn, v as En, w as Dn, x as On, y as kn } from "./NcAvatar-BnzxNcPU.chunk.mjs";
+import { $ as e, $n as n, $r as r, An as i, Ar as a, At as o, B as s, Bn as c, Br as l, Bt as u, Cn as d, Cr as f, Ct as p, D as m, Dn as h, Dt as g, En as _, Er as v, F as y, Fn as b, Fr as x, Gn as S, Gr as C, Hn as w, Hr as T, Ht as ee, In as te, Ir as E, Jn as D, Jr as O, K as ne, Kn as k, Kr as re, Kt as ie, L as ae, Ln as oe, Lr as se, Lt as ce, Mn as le, Mr as ue, Nn as de, Nr as fe, Nt as pe, On as me, Or as he, Ot as ge, Pn as _e, Pr as ve, Pt as ye, Qr as be, Rn as xe, Rr as A, Sn as Se, Sr as j, St as Ce, Tn as we, Tr as M, Un as Te, Ur as Ee, V as De, Vn as Oe, Vr as ke, Wr as Ae, Xn as N, Xt as je, Yn as Me, Zn as Ne, Zr as Pe, Zt as Fe, _n as Ie, _r as Le, _t as Re, ai as ze, an as P, ar as F, bn as Be, br as Ve, bt as He, cr as Ue, ct as We, d as Ge, dn as Ke, dr as qe, dt as Je, ei as Ye, en as Xe, er as I, f as Ze, fr as Qe, ft as $e, g as et, gn as tt, gr as nt, gt as rt, hr as L, ht as it, i as at, ii as R, ir as ot, it as st, jn as ct, kn as lt, kt as z, lr as ut, lt as dt, mn as ft, mr as pt, mt, ni as ht, nn as gt, nr as B, nt as _t, oi as vt, on as yt, or as V, ot as bt, pr as xt, pt as St, qn as Ct, qr as wt, qt as Tt, ri as H, rn as Et, rr as U, rt as Dt, si as W, st as Ot, ti as kt, tn as At, tr as G, u as jt, ur as Mt, ut as Nt, vn as Pt, vr as Ft, vt as It, wn as Lt, wr as K, xr as Rt, xt as zt, yn as Bt, yr as Vt, z as Ht, zn as Ut, zr as q, zt as Wt } from "./NcActionRouter-C5PQdUsi.chunk.mjs";
+import { _ as Gt, b as Kt, c as qt, d as Jt, f as Yt, g as Xt, h as Zt, l as Qt, m as $t, n as en, p as tn, s as nn, t as rn, u as an, v as on, y as sn } from "./NcTextField-CoRZgi-d.chunk.mjs";
+import { C as cn, D as ln, E as un, O as dn, S as fn, T as pn, _ as mn, b as hn, d as gn, f as _n, g as vn, h as yn, i as bn, m as xn, n as Sn, p as Cn, r as wn, t as Tn, v as En, w as Dn, x as On, y as kn } from "./NcAvatar-DXDgAOSb.chunk.mjs";
 import { t as An } from "./formatDistance-DJicDYcW.chunk.mjs";
 import { i as jn } from "./buildMatchPatternFn-BB3ClLLf.chunk.mjs";
 import { n as Mn, r as Nn, t as Pn } from "./match-BVhkiPqW.chunk.mjs";
@@ -143,8 +143,8 @@ function vr(e) {
 	return !!(Ee(e) && e.effect);
 }
 function yr(e, r, i, a) {
-	let { state: o, actions: s, getters: c } = r, l = i.state.value[e], u;
-	function d() {
+	let { state: o, actions: s, getters: c } = r, l = i.state.value[e];
+	function u() {
 		return l || 
 		/* istanbul ignore if */
 		(i.state.value[e] = o ? o() : {}), _r(Ye(i.state.value[e]), s, Object.keys(c || {}).reduce((r, a) => (r[a] = C(n(() => {
@@ -153,7 +153,7 @@ function yr(e, r, i, a) {
 			return c[a].call(n, n);
 		})), r), {}));
 	}
-	return u = br(e, d, r, i, a, !0), u;
+	return br(e, u, r, i, a, !0);
 }
 function br(e, n, r = {}, i, a, o) {
 	let s, c = _r({ actions: {} }, r), u = { deep: !0 }, d, f, p = /* @__PURE__ */ new Set(), m = /* @__PURE__ */ new Set(), h, g = i.state.value[e];
@@ -280,7 +280,7 @@ function Cr(e, n) {
 		return e(this.$pinia)[n[i]](...r);
 	}, r), {});
 }
-// node_modules/vue-router/dist/devtools-BbgG-2Xl.js
+// node_modules/vue-router/dist/devtools-74d8a8cd.js
 function wr(e) {
 	if (!e) {
 		if (hn) {
@@ -326,7 +326,8 @@ function Mr() {
 	} catch {}
 }
 function Nr(e, n) {
-	return (history.state ? history.state.position - n : -1) + e;
+	let r = history.state?.position ?? window.navigation?.currentEntry?.index;
+	return (r == null ? -1 : r - n) + e;
 }
 function Pr(e, n = 0) {
 	history.scrollRestoration === "manual" && (jr[Nr(e, n)] = {
@@ -345,186 +346,7 @@ function Ir(e, n = !1) {
 	}
 	Mr();
 }
-function Lr(e) {
-	let n = {};
-	if (e === "" || e === "?") return n;
-	let r = (e[0] === "?" ? e.slice(1) : e).split("&");
-	for (let e = 0; e < r.length; ++e) {
-		let i = r[e].replace(gn, " "), a = i.indexOf("="), o = yn(a < 0 ? i : i.slice(0, a)), s = a < 0 ? null : yn(i.slice(a + 1));
-		if (o in n) {
-			let e = n[o];
-			_(e) || (e = n[o] = [e]), e.push(s);
-		} else n[o] = s;
-	}
-	return n;
-}
-function Rr(e) {
-	let n = "";
-	for (let r in e) {
-		let i = e[r];
-		r = En(r), i == null ? i !== void 0 && (n += (n.length ? "&" : "") + r) : (_(i) ? i.map((e) => e && kn(e)) : [i && kn(i)]).forEach((e) => {
-			e !== void 0 && (n += (n.length ? "&" : "") + r, e != null && (n += "=" + e));
-		});
-	}
-	return n;
-}
-function zr(e) {
-	let n = {};
-	for (let r in e) {
-		let i = e[r];
-		i !== void 0 && (n[r] = _(i) ? i.map((e) => e == null ? null : "" + e) : i == null ? i : "" + i);
-	}
-	return n;
-}
-function Br() {
-	let e = [];
-	function n(n) {
-		return e.push(n), () => {
-			let r = e.indexOf(n);
-			r > -1 && e.splice(r, 1);
-		};
-	}
-	function r() {
-		e = [];
-	}
-	return {
-		add: n,
-		list: () => e.slice(),
-		reset: r
-	};
-}
-function Vr(e, n, r, i, a, o = (e) => e()) {
-	let s = i && (i.enterCallbacks[a] = i.enterCallbacks[a] || []);
-	return () => new Promise((c, l) => {
-		let u = (e) => {
-			e === !1 ? l(Lt(4, {
-				from: r,
-				to: n
-			})) : e instanceof Error ? l(e) : On(e) ? l(Lt(2, {
-				from: n,
-				to: e
-			})) : (s && i.enterCallbacks[a] === s && typeof e == "function" && s.push(e), c());
-		}, d = o(() => e.call(i ? i.instances[a] : void 0, n, r, u)), f = Promise.resolve(d);
-		e.length < 3 && (f = f.then(u)), f.catch((e) => l(e));
-	});
-}
-function Hr(e, n) {
-	return e.__vapor ? void 0 : (e.__vccOpts || e)[n];
-}
-function Ur(e, n, r, i, a = (e) => e()) {
-	let o = [];
-	for (let s of e) for (let e in s.components) {
-		let c = s.components[e];
-		if (n === "beforeRouteEnter" || s.instances[e]) {
-			if (lt(c)) {
-				let l = Hr(c, n);
-				l && o.push(Vr(l, r, i, s, e, a));
-			} else {
-				let l = c();
-				o.push(() => l.then((o) => {
-					if (!o) throw Error(`Couldn't resolve component "${e}" at "${s.path}"`);
-					let c = h(o) ? o.default : o;
-					s.mods[e] = o, s.components[e] = c;
-					let l = Hr(c, n);
-					return l && Vr(l, r, i, s, e, a)();
-				}));
-			}
-		}
-	}
-	return o;
-}
-function Wr(e, n) {
-	let r = [], i = [], a = [], o = Math.max(n.matched.length, e.matched.length);
-	for (let s = 0; s < o; s++) {
-		let o = n.matched[s];
-		o && (e.matched.find((e) => Dn(e, o)) ? i.push(o) : r.push(o));
-		let c = e.matched[s];
-		c && (n.matched.find((e) => Dn(e, c)) || a.push(c));
-	}
-	return [
-		r,
-		i,
-		a
-	];
-}
-// node_modules/vue-router/dist/RouterView-CuTPa8eW.js
-var Gr = {
-	name: {
-		type: String,
-		default: "default"
-	},
-	route: Object
-};
-function Kr(e) {
-	let r = xt(b), a = n(() => e.route || r.value), o = xt(oe, 0), s = n(() => {
-		let e = H(o), { matched: n } = a.value, r;
-		for (; (r = n[e]) && !r.components;) e++;
-		return e;
-	}), c = n(() => a.value.matched[s.value]);
-	f(oe, n(() => s.value + 1)), f(i, c), f(b, a), f(de, xn(a));
-	let l = /* @__PURE__ */ new Set();
-	f(te, l);
-	let u = Pe(), d = Cn;
-	return E(() => [
-		u.value,
-		c.value,
-		e.name
-	], ([e, n, r], [i, a, o]) => {
-		n && a && a !== n && e && e === i && (n.leaveGuards.size || (n.leaveGuards = a.leaveGuards), n.updateGuards.size || (n.updateGuards = a.updateGuards)), !e || !n || a && Dn(n, a) && i || (n.enterCallbacks[r] || []).forEach((n) => n(e));
-	}, { flush: "post" }), [
-		a,
-		c,
-		u,
-		(e) => {
-			if (d !== e && a.value === e) {
-				let n = d;
-				d = e;
-				for (let r of l) r(e, n);
-			}
-		}
-	];
-}
-var qr = /*#__PURE__*/ Ue({
-	name: "RouterView",
-	inheritAttrs: !1,
-	props: Gr,
-	compatConfig: { MODE: 3 },
-	setup(e, { attrs: n, slots: r }) {
-		let [i, a, o, s, c] = Kr(e), { app: l } = ut().appContext;
-		return () => {
-			let c = i.value, u = e.name, f = a.value, p = f && f.components[u];
-			if (!p) return Jr(r.default, {
-				Component: p,
-				route: c
-			});
-			let m = (e) => {
-				f.instances[u] = o.value, nt(() => {
-					for (; !e.el && e.component;) e = e.component.subTree;
-					e.el?.getRootNode() === l._container.getRootNode() && s(c);
-				});
-			}, h = f.props[u], g = h ? h === !0 ? c.params : typeof h == "function" ? h(c) : h : null, _ = qe(p, d({}, g, n, {
-				onVnodeUnmounted: (e) => {
-					e.component.isUnmounted && (f.instances[u] = null);
-				},
-				onVnodeMounted: m,
-				onVnodeUpdated: m,
-				ref: o
-			}));
-			return Jr(r.default, {
-				Component: _,
-				route: c
-			}) || _;
-		};
-	}
-});
-function Jr(e, n) {
-	if (!e) return null;
-	let r = e(n);
-	return r.length === 1 ? r[0] : r;
-}
-var Yr = qr;
-// node_modules/vue-router/dist/vue-router.js
-function Xr(e, n) {
+function Lr(e, n) {
 	let { pathname: r, search: i, hash: a } = n, o = e.indexOf("#");
 	if (o > -1) {
 		let n = a.includes(e.slice(o)) ? e.slice(o).length : 1, r = a.slice(n);
@@ -532,21 +354,25 @@ function Xr(e, n) {
 	}
 	return dn(r, e) + i + a;
 }
-function Zr(e, n, r, i) {
+function Rr(e, n, r, i) {
 	let a = [], o = [], s = null, c = ({ state: o }) => {
-		let c = Xr(e, location), l = r.value, u = n.value, d = 0;
+		let c = Lr(e, location), l = r.value, u = n.value, f = 0;
 		if (o) {
 			if (r.value = c, n.value = o, s && s === l) {
 				s = null;
 				return;
 			}
-			d = u ? o.position - u.position : 0;
-		} else i(c);
+			f = u ? o.position - u.position : 0;
+		} else n.value = d({}, u, {
+			back: l,
+			forward: null,
+			position: u.position + 1
+		}), i(c);
 		a.forEach((e) => {
 			e(r.value, l, {
-				delta: d,
+				delta: f,
 				type: "pop",
-				direction: d ? d > 0 ? "forward" : "back" : ""
+				direction: f ? f > 0 ? "forward" : "back" : ""
 			});
 		});
 	};
@@ -561,20 +387,20 @@ function Zr(e, n, r, i) {
 		};
 		return o.push(n), n;
 	}
-	function d() {
+	function f() {
 		Pr(r.value);
 	}
-	function f() {
+	function p() {
 		for (let e of o) e();
-		o = [], window.removeEventListener("popstate", c), window.removeEventListener("pagehide", d);
+		o = [], window.removeEventListener("popstate", c), window.removeEventListener("pagehide", f);
 	}
-	return window.addEventListener("popstate", c), window.addEventListener("pagehide", d), {
+	return window.addEventListener("popstate", c), window.addEventListener("pagehide", f), {
 		pauseListeners: l,
 		listen: u,
-		destroy: f
+		destroy: p
 	};
 }
-function Qr(e, n, r, i = !1) {
+function zr(e, n, r, i = !1) {
 	return {
 		back: e,
 		current: n,
@@ -583,8 +409,8 @@ function Qr(e, n, r, i = !1) {
 		position: window.history.length
 	};
 }
-function $r(e) {
-	let { history: n, location: r } = window, i = { value: Xr(e, r) }, a = { value: n.state };
+function Br(e) {
+	let { history: n, location: r } = window, i = { value: Lr(e, r) }, a = { value: n.state };
 	a.value || o(i.value, {
 		back: null,
 		current: i.value,
@@ -601,12 +427,12 @@ function $r(e) {
 		}
 	}
 	function s(e, r) {
-		let s = d({}, n.state, Qr(a.value.back, e, a.value.forward, !0), r, { position: a.value.position });
+		let s = d({}, n.state, zr(a.value.back, e, a.value.forward, !0), r, { position: a.value.position });
 		o(e, s, !0), Ir(s.position, !0), i.value = e;
 	}
 	function c(e, r) {
 		let s = d({}, a.value, n.state, { forward: e });
-		o(s.current, s, !0), Ir(s.position), Pr(s.current), o(e, d({}, Qr(i.value, e, null), { position: s.position + 1 }, r), !1), i.value = e;
+		o(s.current, s, !0), Ir(s.position), Pr(s.current), o(e, d({}, zr(i.value, e, null), { position: s.position + 1 }, r), !1), i.value = e;
 	}
 	return {
 		location: i,
@@ -615,9 +441,9 @@ function $r(e) {
 		replace: s
 	};
 }
-function ei(e) {
+function Vr(e) {
 	e = wr(e);
-	let n = $r(e), r = Zr(e, n.state, n.location, n.replace);
+	let n = Br(e), r = Rr(e, n.state, n.location, n.replace);
 	function i(e, n = !0) {
 		n || r.pauseListeners(), history.go(e);
 	}
@@ -635,16 +461,13 @@ function ei(e) {
 		get: () => n.state.value
 	}), a;
 }
-function ti(e) {
-	return e = location.host ? e || location.pathname + location.search : "", e.includes("#") || (e += "#"), ei(e);
-}
-var ni = {
+var Hr = {
 	type: 0,
 	value: ""
-}, ri = /[a-zA-Z0-9_]/;
-function ii(e) {
+}, Ur = /[a-zA-Z0-9_]/;
+function Wr(e) {
 	if (!e) return [[]];
-	if (e === "/") return [[ni]];
+	if (e === "/") return [[Hr]];
 	if (!we(e)) throw Error(`Invalid path "${e}"`);
 	function n(e) {
 		throw Error(`ERR (${r})/"${u}": ${e}`);
@@ -685,7 +508,7 @@ function ii(e) {
 			p(), r = i;
 			break;
 		case 1:
-			l === "(" ? r = 2 : ri.test(l) ? p() : (f(), r = 0, l !== "*" && l !== "?" && l !== "+" && c--);
+			l === "(" ? r = 2 : Ur.test(l) ? p() : (f(), r = 0, l !== "*" && l !== "?" && l !== "+" && c--);
 			break;
 		case 2:
 			l === ")" ? d[d.length - 1] == "\\" ? d = d.slice(0, -1) + l : r = 3 : d += l;
@@ -696,6 +519,188 @@ function ii(e) {
 		default: n("Unknown state");
 	}
 	return r === 2 && n(`Unfinished custom RegExp for param "${u}"`), f(), s(), a;
+}
+function Gr(e) {
+	let n = {};
+	if (e === "" || e === "?") return n;
+	let r = (e[0] === "?" ? e.slice(1) : e).split("&");
+	for (let e = 0; e < r.length; ++e) {
+		let i = r[e].replace(gn, " "), a = i.indexOf("="), o = yn(a < 0 ? i : i.slice(0, a)), s = a < 0 ? null : yn(i.slice(a + 1));
+		if (o in n) {
+			let e = n[o];
+			_(e) || (e = n[o] = [e]), e.push(s);
+		} else n[o] = s;
+	}
+	return n;
+}
+function Kr(e) {
+	let n = "";
+	for (let r in e) {
+		let i = e[r];
+		r = En(r), i == null ? i !== void 0 && (n += (n.length ? "&" : "") + r) : (_(i) ? i.map((e) => e && kn(e)) : [i && kn(i)]).forEach((e) => {
+			e !== void 0 && (n += (n.length ? "&" : "") + r, e != null && (n += "=" + e));
+		});
+	}
+	return n;
+}
+function qr(e) {
+	let n = {};
+	for (let r in e) {
+		let i = e[r];
+		i !== void 0 && (n[r] = _(i) ? i.map((e) => e == null ? null : "" + e) : i == null ? i : "" + i);
+	}
+	return n;
+}
+function Jr() {
+	let e = [];
+	function n(n) {
+		return e.push(n), () => {
+			let r = e.indexOf(n);
+			r > -1 && e.splice(r, 1);
+		};
+	}
+	function r() {
+		e = [];
+	}
+	return {
+		add: n,
+		list: () => e.slice(),
+		reset: r
+	};
+}
+function Yr(e, n, r, i, a, o = (e) => e()) {
+	let s = i && (i.enterCallbacks[a] = i.enterCallbacks[a] || []);
+	return () => new Promise((c, l) => {
+		let u = (e) => {
+			e === !1 ? l(Lt(4, {
+				from: r,
+				to: n
+			})) : e instanceof Error ? l(e) : On(e) ? l(Lt(2, {
+				from: n,
+				to: e
+			})) : (s && i.enterCallbacks[a] === s && typeof e == "function" && s.push(e), c());
+		}, d = o(() => e.call(i ? i.instances[a] : void 0, n, r, u)), f = Promise.resolve(d);
+		e.length < 3 && (f = f.then(u)), f.catch((e) => l(e));
+	});
+}
+function Xr(e, n) {
+	return e.__vapor ? void 0 : (e.__vccOpts || e)[n];
+}
+function Zr(e, n, r, i, a = (e) => e()) {
+	let o = [];
+	for (let s of e) for (let e in s.components) {
+		let c = s.components[e];
+		if (n === "beforeRouteEnter" || s.instances[e]) {
+			if (lt(c)) {
+				let l = Xr(c, n);
+				l && o.push(Yr(l, r, i, s, e, a));
+			} else {
+				let l = c();
+				o.push(() => l.then((o) => {
+					if (!o) throw Error(`Couldn't resolve component "${e}" at "${s.path}"`);
+					let c = h(o) ? o.default : o;
+					s.mods[e] = o, s.components[e] = c;
+					let l = Xr(c, n);
+					return l && Yr(l, r, i, s, e, a)();
+				}));
+			}
+		}
+	}
+	return o;
+}
+function Qr(e, n) {
+	let r = [], i = [], a = [], o = Math.max(n.matched.length, e.matched.length);
+	for (let s = 0; s < o; s++) {
+		let o = n.matched[s];
+		o && (e.matched.find((e) => Dn(e, o)) ? i.push(o) : r.push(o));
+		let c = e.matched[s];
+		c && (n.matched.find((e) => Dn(e, c)) || a.push(c));
+	}
+	return [
+		r,
+		i,
+		a
+	];
+}
+// node_modules/vue-router/dist/RouterView-454b8f9c.js
+var $r = {
+	name: {
+		type: String,
+		default: "default"
+	},
+	route: Object
+};
+function ei(e) {
+	let r = xt(b), a = n(() => e.route || r.value), o = xt(oe, 0), s = n(() => {
+		let e = H(o), { matched: n } = a.value, r;
+		for (; (r = n[e]) && !r.components;) e++;
+		return e;
+	}), c = n(() => a.value.matched[s.value]);
+	f(oe, n(() => s.value + 1)), f(i, c), f(b, a), f(de, xn(a));
+	let l = /* @__PURE__ */ new Set();
+	f(te, l);
+	let u = Pe(), d = Cn;
+	return E(() => [
+		u.value,
+		c.value,
+		e.name
+	], ([e, n, r], [i, a, o]) => {
+		n && a && a !== n && e && e === i && (n.leaveGuards.size || (n.leaveGuards = a.leaveGuards), n.updateGuards.size || (n.updateGuards = a.updateGuards)), !e || !n || a && Dn(n, a) && i || (n.enterCallbacks[r] || []).forEach((n) => n(e));
+	}, { flush: "post" }), [
+		a,
+		c,
+		u,
+		(e) => {
+			if (d !== e && a.value === e) {
+				let n = d;
+				d = e;
+				for (let r of l) r(e, n);
+			}
+		}
+	];
+}
+var ti = /*#__PURE__*/ Ue({
+	name: "RouterView",
+	inheritAttrs: !1,
+	props: $r,
+	compatConfig: { MODE: 3 },
+	setup(e, { attrs: n, slots: r }) {
+		let [i, a, o, s, c] = ei(e), { app: l } = ut().appContext;
+		return () => {
+			let c = i.value, u = e.name, f = a.value, p = f && f.components[u];
+			if (!p) return ni(r.default, {
+				Component: p,
+				route: c
+			});
+			let m = (e) => {
+				f.instances[u] = o.value, nt(() => {
+					for (; !e.el && e.component;) e = e.component.subTree;
+					e.el?.getRootNode() === l._container.getRootNode() && s(c);
+				});
+			}, h = f.props[u], g = h ? h === !0 ? c.params : typeof h == "function" ? h(c) : h : null, _ = qe(p, d({}, g, n, {
+				onVnodeUnmounted: (e) => {
+					e.component.isUnmounted && (f.instances[u] = null);
+				},
+				onVnodeMounted: m,
+				onVnodeUpdated: m,
+				ref: o
+			}));
+			return ni(r.default, {
+				Component: _,
+				route: c
+			}) || _;
+		};
+	}
+});
+function ni(e, n) {
+	if (!e) return null;
+	let r = e(n);
+	return r.length === 1 ? r[0] : r;
+}
+var ri = ti;
+// node_modules/vue-router/dist/vue-router.js
+function ii(e) {
+	return e = location.host ? e || location.pathname + location.search : "", e.includes("#") || (e += "#"), Vr(e);
 }
 var ai = "[^/]+?", oi = {
 	sensitive: !1,
@@ -807,7 +812,7 @@ var fi = {
 	sensitive: !1
 };
 function pi(e, n, r) {
-	let i = ci(ii(e.path), r), a = d(i, {
+	let i = ci(Wr(e.path), r), a = d(i, {
 		record: e,
 		parent: n,
 		children: [],
@@ -968,7 +973,7 @@ function Ci({ record: e }) {
 	return !!(e.name || e.components && Object.keys(e.components).length || e.redirect);
 }
 function wi(e) {
-	let n = e.matcher || mi(e.routes, e), r = e.parseQuery || Lr, i = e.stringifyQuery || Rr, a = e.history, o = Br(), s = Br(), c = Br(), l = Pe(Cn), u = Pe(0), f = Cn;
+	let n = e.matcher || mi(e.routes, e), r = e.parseQuery || Gr, i = e.stringifyQuery || Kr, a = e.history, o = Jr(), s = Jr(), c = Jr(), l = Pe(Cn), u = Pe(0), f = Cn;
 	hn && e.scrollBehavior && "scrollRestoration" in history && (history.scrollRestoration = "manual");
 	let p = Se.bind(null, (e) => "" + e), m = Se.bind(null, (e) => e == null ? e : mn(e)), h = Se.bind(null, yn);
 	function g(e, r) {
@@ -1014,7 +1019,7 @@ function wi(e) {
 		return d({
 			fullPath: g,
 			hash: f,
-			query: i === Rr ? zr(e.query) : e.query || {}
+			query: i === Kr ? qr(e.query) : e.query || {}
 		}, c, {
 			redirectedFrom: void 0,
 			href: _
@@ -1078,32 +1083,32 @@ function wi(e) {
 		return n && typeof n.runWithContext == "function" ? n.runWithContext(e) : e();
 	}
 	function k(e, n) {
-		let r, [i, a, c] = Wr(e, n);
-		r = Ur(i.reverse(), "beforeRouteLeave", e, n);
+		let r, [i, a, c] = Qr(e, n);
+		r = Zr(i.reverse(), "beforeRouteLeave", e, n);
 		for (let a of i) a.leaveGuards.forEach((i) => {
-			r.push(Vr(i, e, n));
+			r.push(Yr(i, e, n));
 		});
 		let l = O.bind(null, e, n);
 		return r.push(l), A(r).then(() => {
 			r = [];
-			for (let i of o.list()) r.push(Vr(i, e, n));
+			for (let i of o.list()) r.push(Yr(i, e, n));
 			return r.push(l), A(r);
 		}).then(() => {
-			r = Ur(a, "beforeRouteUpdate", e, n);
+			r = Zr(a, "beforeRouteUpdate", e, n);
 			for (let i of a) i.updateGuards.forEach((i) => {
-				r.push(Vr(i, e, n));
+				r.push(Yr(i, e, n));
 			});
 			return r.push(l), A(r);
 		}).then(() => {
 			r = [];
 			for (let i of c) if (i.beforeEnter) {
-				if (_(i.beforeEnter)) for (let a of i.beforeEnter) r.push(Vr(a, e, n));
-				else r.push(Vr(i.beforeEnter, e, n));
+				if (_(i.beforeEnter)) for (let a of i.beforeEnter) r.push(Yr(a, e, n));
+				else r.push(Yr(i.beforeEnter, e, n));
 			}
 			return r.push(l), A(r);
-		}).then(() => (e.matched.forEach((e) => e.enterCallbacks = {}), r = Ur(c, "beforeRouteEnter", e, n, ne), r.push(l), A(r))).then(() => {
+		}).then(() => (e.matched.forEach((e) => e.enterCallbacks = {}), r = Zr(c, "beforeRouteEnter", e, n, ne), r.push(l), A(r))).then(() => {
 			r = [];
-			for (let i of s.list()) r.push(Vr(i, e, n));
+			for (let i of s.list()) r.push(Yr(i, e, n));
 			return r.push(l), A(r);
 		}).catch((e) => me(e, 8) ? e : Promise.reject(e));
 	}
@@ -1137,7 +1142,7 @@ function wi(e) {
 			}).catch(le);
 		});
 	}
-	let se = Br(), ce = Br(), ue;
+	let se = Jr(), ce = Jr(), ue;
 	function fe(e, n, r) {
 		he(e);
 		let i = ce.list();
@@ -1176,7 +1181,7 @@ function wi(e) {
 		onError: ce.add,
 		isReady: pe,
 		install(e) {
-			e.vapor || (e.component("RouterLink", _n), e.component("RouterView", Yr)), e.config.globalProperties.$router = xe, Object.defineProperty(e.config.globalProperties, "$route", {
+			e.vapor || (e.component("RouterLink", _n), e.component("RouterView", ri)), e.config.globalProperties.$router = xe, Object.defineProperty(e.config.globalProperties, "$route", {
 				enumerable: !0,
 				get: () => H(l)
 			}), hn && !ye && l.value === Cn && (ye = !0, ee(a.location).catch((e) => {})), e.provide(_e, xe), e.provide(de, xn(l)), e.provide(b, l);
@@ -13783,7 +13788,7 @@ function t1(e) {
 	return [...n];
 }
 var $ = {};
-$.af = async () => (await import("./af-B3MPDtJC.chunk.mjs")).af, $["ar-DZ"] = async () => (await import("./ar-DZ-C0TTkKOE.chunk.mjs")).arDZ, $["ar-EG"] = async () => (await import("./ar-EG-CcShhFXj.chunk.mjs")).arEG, $["ar-MA"] = async () => (await import("./ar-MA-DEJfU4gv.chunk.mjs")).arMA, $["ar-SA"] = async () => (await import("./ar-SA-KYyNZUyl.chunk.mjs")).arSA, $["ar-TN"] = async () => (await import("./ar-TN-K-eapIGO.chunk.mjs")).arTN, $.ar = async () => (await import("./ar-B_TlRBff.chunk.mjs")).ar, $.az = async () => (await import("./az-DwFM_Ny9.chunk.mjs")).az, $["be-tarask"] = async () => (await import("./be-tarask-BvRk9kiK.chunk.mjs")).beTarasak, $.be = async () => (await import("./be-C92kcBQm.chunk.mjs")).be, $.bg = async () => (await import("./bg-IiFbWEYi.chunk.mjs")).bg, $.bn = async () => (await import("./bn-DVGMUTzc.chunk.mjs")).bn, $.bs = async () => (await import("./bs-ofaHkh8-.chunk.mjs")).bs, $.ca = async () => (await import("./ca-BcENUMRL.chunk.mjs")).ca, $.ckb = async () => (await import("./ckb-BrR8Iuqb.chunk.mjs")).ckb, $.cs = async () => (await import("./cs-Ci33OsuA.chunk.mjs")).cs, $.cy = async () => (await import("./cy-DrhNIHz8.chunk.mjs")).cy, $.da = async () => (await import("./da-Dym_sHmJ.chunk.mjs")).da, $["de-AT"] = async () => (await import("./de-AT-DRQvWsZv.chunk.mjs")).deAT, $.de = async () => (await import("./de-sA5f3zaq.chunk.mjs")).de, $.el = async () => (await import("./el-DJhzeTi0.chunk.mjs")).el, $["en-AU"] = async () => (await import("./en-AU-jsYxZqrw.chunk.mjs")).enAU, $["en-CA"] = async () => (await import("./en-CA-BPWCrL9o.chunk.mjs")).enCA, $["en-GB"] = async () => (await import("./en-GB-MOGhmtrv.chunk.mjs")).enGB, $["en-IE"] = async () => (await import("./en-IE-BnB5xOb1.chunk.mjs")).enIE, $["en-IN"] = async () => (await import("./en-IN-C3rr9jaR.chunk.mjs")).enIN, $["en-NZ"] = async () => (await import("./en-NZ-yDl8TyHA.chunk.mjs")).enNZ, $["en-ZA"] = async () => (await import("./en-ZA-CgEAfH9j.chunk.mjs")).enZA, $.eo = async () => (await import("./eo-CzPbj8c6.chunk.mjs")).eo, $.es = async () => (await import("./es-CfeVwWKY.chunk.mjs")).es, $.et = async () => (await import("./et-CC_njYad.chunk.mjs")).et, $.eu = async () => (await import("./eu-KH_UQSWC.chunk.mjs")).eu, $["fa-IR"] = async () => (await import("./fa-IR-mba2GgRI.chunk.mjs")).faIR, $.fi = async () => (await import("./fi-CaXIcpGL.chunk.mjs")).fi, $["fr-CA"] = async () => (await import("./fr-CA-BzYNkdkW.chunk.mjs")).frCA, $["fr-CH"] = async () => (await import("./fr-CH-C6Yw3Xj7.chunk.mjs")).frCH, $.fr = async () => (await import("./fr-CT4tKmM4.chunk.mjs")).fr, $.fy = async () => (await import("./fy-BucFFl8L.chunk.mjs")).fy, $.gd = async () => (await import("./gd-BaPiA3nc.chunk.mjs")).gd, $.gl = async () => (await import("./gl-CG5iquim.chunk.mjs")).gl, $.gu = async () => (await import("./gu-WmnD-cXT.chunk.mjs")).gu, $.he = async () => (await import("./he-DdjF7wYA.chunk.mjs")).he, $.hi = async () => (await import("./hi-WfdSIdrQ.chunk.mjs")).hi, $.hr = async () => (await import("./hr-V4PXVLSU.chunk.mjs")).hr, $.ht = async () => (await import("./ht-DNvbNLJG.chunk.mjs")).ht, $.hu = async () => (await import("./hu-BO3cBBw-.chunk.mjs")).hu, $.hy = async () => (await import("./hy-Ce0EuWeZ.chunk.mjs")).hy, $.id = async () => (await import("./id-COh-ny86.chunk.mjs")).id, $.is = async () => (await import("./is-Se_Jp712.chunk.mjs")).is, $["it-CH"] = async () => (await import("./it-CH-C9B75IwQ.chunk.mjs")).itCH, $.it = async () => (await import("./it-mcTHj3qH.chunk.mjs")).it, $["ja-Hira"] = async () => (await import("./ja-Hira-CibOS9hT.chunk.mjs")).jaHira, $.ja = async () => (await import("./ja-DXWCiaDq.chunk.mjs")).ja, $.ka = async () => (await import("./ka-w_mL0DQL.chunk.mjs")).ka, $.kk = async () => (await import("./kk-DKrOygmy.chunk.mjs")).kk, $.km = async () => (await import("./km-C-UtGOEA.chunk.mjs")).km, $.kn = async () => (await import("./kn-CB8Sm231.chunk.mjs")).kn, $.ko = async () => (await import("./ko-Du849c73.chunk.mjs")).ko, $.lb = async () => (await import("./lb-CYaJuA5N.chunk.mjs")).lb, $.lt = async () => (await import("./lt-D7LjviI5.chunk.mjs")).lt, $.lv = async () => (await import("./lv-CaQwWv5y.chunk.mjs")).lv, $.mk = async () => (await import("./mk-eoaJo0ds.chunk.mjs")).mk, $.mn = async () => (await import("./mn-Dj4ImaHe.chunk.mjs")).mn, $.ms = async () => (await import("./ms-0AnfSwf2.chunk.mjs")).ms, $.mt = async () => (await import("./mt-DHLzo9og.chunk.mjs")).mt, $.nb = async () => (await import("./nb-BWx9gpAP.chunk.mjs")).nb, $["nl-BE"] = async () => (await import("./nl-BE-BIqzG4vw.chunk.mjs")).nlBE, $.nl = async () => (await import("./nl-DDJHcZSD.chunk.mjs")).nl, $.nn = async () => (await import("./nn-Cb_-E3nK.chunk.mjs")).nn, $.oc = async () => (await import("./oc-DpuHsqqa.chunk.mjs")).oc, $.pl = async () => (await import("./pl---rgs0sE.chunk.mjs")).pl, $["pt-BR"] = async () => (await import("./pt-BR-CZdPuc9c.chunk.mjs")).ptBR, $.pt = async () => (await import("./pt-DJSWsp6o.chunk.mjs")).pt, $.ro = async () => (await import("./ro--OtnfaEt.chunk.mjs")).ro, $.ru = async () => (await import("./ru-syTQFmdf.chunk.mjs")).ru, $.se = async () => (await import("./se-DEX-k4iL.chunk.mjs")).se, $.sk = async () => (await import("./sk-lpNaJ5nu.chunk.mjs")).sk, $.sl = async () => (await import("./sl-CKqG07gy.chunk.mjs")).sl, $.sq = async () => (await import("./sq-B1tzNWqb.chunk.mjs")).sq, $["sr-Latn"] = async () => (await import("./sr-Latn-C2zRyn4p.chunk.mjs")).srLatn, $.sr = async () => (await import("./sr-DGvasI2A.chunk.mjs")).sr, $.sv = async () => (await import("./sv-BwGBW9d-.chunk.mjs")).sv, $.ta = async () => (await import("./ta-CggL-X3p.chunk.mjs")).ta, $.te = async () => (await import("./te-Br0DLOfo.chunk.mjs")).te, $.th = async () => (await import("./th-BWRUnWSm.chunk.mjs")).th, $.tr = async () => (await import("./tr-UsPBRrIX.chunk.mjs")).tr, $.ug = async () => (await import("./ug-CGxHIKVg.chunk.mjs")).ug, $.uk = async () => (await import("./uk-B-w6Gd3n.chunk.mjs")).uk, $["uz-Cyrl"] = async () => (await import("./uz-Cyrl-BDOc0YgL.chunk.mjs")).uzCyrl, $.uz = async () => (await import("./uz-BONRbPAf.chunk.mjs")).uz, $.vi = async () => (await import("./vi-Cs3AHiMy.chunk.mjs")).vi, $["zh-CN"] = async () => (await import("./zh-CN-DaE-jFSI.chunk.mjs")).zhCN, $["zh-HK"] = async () => (await import("./zh-HK-OWe0ayTZ.chunk.mjs")).zhHK, $["zh-TW"] = async () => (await import("./zh-TW-CHCm_yve.chunk.mjs")).zhTW;
+$.af = async () => (await import("./af-B3MPDtJC.chunk.mjs")).af, $["ar-DZ"] = async () => (await import("./ar-DZ-C0TTkKOE.chunk.mjs")).arDZ, $["ar-EG"] = async () => (await import("./ar-EG-CcShhFXj.chunk.mjs")).arEG, $["ar-MA"] = async () => (await import("./ar-MA-DEJfU4gv.chunk.mjs")).arMA, $["ar-SA"] = async () => (await import("./ar-SA-KYyNZUyl.chunk.mjs")).arSA, $["ar-TN"] = async () => (await import("./ar-TN-K-eapIGO.chunk.mjs")).arTN, $.ar = async () => (await import("./ar-B_TlRBff.chunk.mjs")).ar, $.az = async () => (await import("./az-DwFM_Ny9.chunk.mjs")).az, $["be-tarask"] = async () => (await import("./be-tarask-BvRk9kiK.chunk.mjs")).beTarasak, $.be = async () => (await import("./be-C92kcBQm.chunk.mjs")).be, $.bg = async () => (await import("./bg-IiFbWEYi.chunk.mjs")).bg, $.bn = async () => (await import("./bn-DVGMUTzc.chunk.mjs")).bn, $.bs = async () => (await import("./bs-ofaHkh8-.chunk.mjs")).bs, $.ca = async () => (await import("./ca-BcENUMRL.chunk.mjs")).ca, $.ckb = async () => (await import("./ckb-BrR8Iuqb.chunk.mjs")).ckb, $.cs = async () => (await import("./cs-Ci33OsuA.chunk.mjs")).cs, $.cy = async () => (await import("./cy-DrhNIHz8.chunk.mjs")).cy, $.da = async () => (await import("./da-Dym_sHmJ.chunk.mjs")).da, $["de-AT"] = async () => (await import("./de-AT-DRQvWsZv.chunk.mjs")).deAT, $.de = async () => (await import("./de-sA5f3zaq.chunk.mjs")).de, $.el = async () => (await import("./el-DJhzeTi0.chunk.mjs")).el, $["en-AU"] = async () => (await import("./en-AU-jsYxZqrw.chunk.mjs")).enAU, $["en-CA"] = async () => (await import("./en-CA-BPWCrL9o.chunk.mjs")).enCA, $["en-GB"] = async () => (await import("./en-GB-MOGhmtrv.chunk.mjs")).enGB, $["en-IE"] = async () => (await import("./en-IE-BnB5xOb1.chunk.mjs")).enIE, $["en-IN"] = async () => (await import("./en-IN-C3rr9jaR.chunk.mjs")).enIN, $["en-NZ"] = async () => (await import("./en-NZ-yDl8TyHA.chunk.mjs")).enNZ, $["en-ZA"] = async () => (await import("./en-ZA-CgEAfH9j.chunk.mjs")).enZA, $.eo = async () => (await import("./eo-CzPbj8c6.chunk.mjs")).eo, $.es = async () => (await import("./es-CfeVwWKY.chunk.mjs")).es, $.et = async () => (await import("./et-CC_njYad.chunk.mjs")).et, $.eu = async () => (await import("./eu-KH_UQSWC.chunk.mjs")).eu, $["fa-IR"] = async () => (await import("./fa-IR-mba2GgRI.chunk.mjs")).faIR, $.fi = async () => (await import("./fi-CaXIcpGL.chunk.mjs")).fi, $["fr-CA"] = async () => (await import("./fr-CA-BzYNkdkW.chunk.mjs")).frCA, $["fr-CH"] = async () => (await import("./fr-CH-C6Yw3Xj7.chunk.mjs")).frCH, $.fr = async () => (await import("./fr-CT4tKmM4.chunk.mjs")).fr, $.fy = async () => (await import("./fy-BucFFl8L.chunk.mjs")).fy, $.gd = async () => (await import("./gd-BaPiA3nc.chunk.mjs")).gd, $.gl = async () => (await import("./gl-CG5iquim.chunk.mjs")).gl, $.gu = async () => (await import("./gu-WmnD-cXT.chunk.mjs")).gu, $.he = async () => (await import("./he-DdjF7wYA.chunk.mjs")).he, $.hi = async () => (await import("./hi-WfdSIdrQ.chunk.mjs")).hi, $.hr = async () => (await import("./hr-V4PXVLSU.chunk.mjs")).hr, $.ht = async () => (await import("./ht-DNvbNLJG.chunk.mjs")).ht, $.hu = async () => (await import("./hu-BO3cBBw-.chunk.mjs")).hu, $.hy = async () => (await import("./hy-Ce0EuWeZ.chunk.mjs")).hy, $.id = async () => (await import("./id-COh-ny86.chunk.mjs")).id, $.is = async () => (await import("./is-Se_Jp712.chunk.mjs")).is, $["it-CH"] = async () => (await import("./it-CH-C9B75IwQ.chunk.mjs")).itCH, $.it = async () => (await import("./it-mcTHj3qH.chunk.mjs")).it, $["ja-Hira"] = async () => (await import("./ja-Hira-CibOS9hT.chunk.mjs")).jaHira, $.ja = async () => (await import("./ja-DXWCiaDq.chunk.mjs")).ja, $.ka = async () => (await import("./ka-QA-0Wpj0.chunk.mjs")).ka, $.kk = async () => (await import("./kk-DKrOygmy.chunk.mjs")).kk, $.km = async () => (await import("./km-C-UtGOEA.chunk.mjs")).km, $.kn = async () => (await import("./kn-CB8Sm231.chunk.mjs")).kn, $.ko = async () => (await import("./ko-Du849c73.chunk.mjs")).ko, $.lb = async () => (await import("./lb-BSoyHI78.chunk.mjs")).lb, $.lt = async () => (await import("./lt-D7LjviI5.chunk.mjs")).lt, $.lv = async () => (await import("./lv-CaQwWv5y.chunk.mjs")).lv, $.mk = async () => (await import("./mk-eoaJo0ds.chunk.mjs")).mk, $.mn = async () => (await import("./mn-Dj4ImaHe.chunk.mjs")).mn, $.ms = async () => (await import("./ms-0AnfSwf2.chunk.mjs")).ms, $.mt = async () => (await import("./mt-DHLzo9og.chunk.mjs")).mt, $.nb = async () => (await import("./nb-BWx9gpAP.chunk.mjs")).nb, $["nl-BE"] = async () => (await import("./nl-BE-BIqzG4vw.chunk.mjs")).nlBE, $.nl = async () => (await import("./nl-DDJHcZSD.chunk.mjs")).nl, $.nn = async () => (await import("./nn-Cb_-E3nK.chunk.mjs")).nn, $.oc = async () => (await import("./oc-DpuHsqqa.chunk.mjs")).oc, $.pl = async () => (await import("./pl---rgs0sE.chunk.mjs")).pl, $["pt-BR"] = async () => (await import("./pt-BR-CZdPuc9c.chunk.mjs")).ptBR, $.pt = async () => (await import("./pt-DJSWsp6o.chunk.mjs")).pt, $.ro = async () => (await import("./ro--OtnfaEt.chunk.mjs")).ro, $.ru = async () => (await import("./ru-syTQFmdf.chunk.mjs")).ru, $.se = async () => (await import("./se-DEX-k4iL.chunk.mjs")).se, $.sk = async () => (await import("./sk-lpNaJ5nu.chunk.mjs")).sk, $.sl = async () => (await import("./sl-CKqG07gy.chunk.mjs")).sl, $.sq = async () => (await import("./sq-B1tzNWqb.chunk.mjs")).sq, $["sr-Latn"] = async () => (await import("./sr-Latn-C2zRyn4p.chunk.mjs")).srLatn, $.sr = async () => (await import("./sr-DGvasI2A.chunk.mjs")).sr, $.sv = async () => (await import("./sv-BwGBW9d-.chunk.mjs")).sv, $.ta = async () => (await import("./ta-CggL-X3p.chunk.mjs")).ta, $.te = async () => (await import("./te-Br0DLOfo.chunk.mjs")).te, $.th = async () => (await import("./th-BWRUnWSm.chunk.mjs")).th, $.tr = async () => (await import("./tr-UsPBRrIX.chunk.mjs")).tr, $.ug = async () => (await import("./ug-CGxHIKVg.chunk.mjs")).ug, $.uk = async () => (await import("./uk-B-w6Gd3n.chunk.mjs")).uk, $["uz-Cyrl"] = async () => (await import("./uz-Cyrl-BDOc0YgL.chunk.mjs")).uzCyrl, $.uz = async () => (await import("./uz-BONRbPAf.chunk.mjs")).uz, $.vi = async () => (await import("./vi-Cs3AHiMy.chunk.mjs")).vi, $["zh-CN"] = async () => (await import("./zh-CN-DaE-jFSI.chunk.mjs")).zhCN, $["zh-HK"] = async () => (await import("./zh-HK-OWe0ayTZ.chunk.mjs")).zhHK, $["zh-TW"] = async () => (await import("./zh-TW-CHCm_yve.chunk.mjs")).zhTW;
 var n1 = xl, r1;
 function i1() {
 	let e = Et();
@@ -14888,7 +14893,7 @@ var t0 = ["role"], n0 = { class: "notecard__content" }, r0 = {
 		this.title = e, this.multiSelect = n, this.mimeTypeFilter = r, this.directoriesAllowed = i, this.noMenu = a, this.path = s, this.filter = c, this.canPick = l, this.buttons = o, this.container = u, this.disabledNavigation = d;
 	}
 	async pickNodes() {
-		let { default: e } = await import("./FilePicker-qWi4RBGN-C7M7Hwsy.chunk.mjs"), n = await e0(e, {
+		let { default: e } = await import("./FilePicker-qWi4RBGN-DRB252F_.chunk.mjs"), n = await e0(e, {
 			allowPickDirectory: this.directoriesAllowed,
 			noMenu: this.noMenu,
 			buttons: this.buttons,
@@ -16346,7 +16351,7 @@ function S2(e, n, r, i, a, o) {
 		])
 	]);
 }
-var C2 = /*#__PURE__*/ Y(p2, [["render", S2], ["__scopeId", "data-v-abf06c1d"]]);
+var C2 = /*#__PURE__*/ Y(p2, [["render", S2], ["__scopeId", "data-v-bdf30e58"]]);
 // src/utils/entryDate.js
 function w2(e, n, r) {
 	if (!e || e === n) return { type: "refresh" };
@@ -20489,7 +20494,7 @@ function mx(e, n, r, i, a, o) {
 		]))
 	]);
 }
-var hx = /*#__PURE__*/ Y(X8, [["render", mx], ["__scopeId", "data-v-cc2f219e"]]), gx = {
+var hx = /*#__PURE__*/ Y(X8, [["render", mx], ["__scopeId", "data-v-2453031f"]]), gx = {
 	async getByYearAndState(e, n) {
 		try {
 			return (await X.get("/holidays", { params: {
@@ -22095,7 +22100,7 @@ function M7(e, n, r, i, a, o) {
 		])) : B("", !0)
 	]);
 }
-var N7 = /*#__PURE__*/ Y(m5, [["render", M7], ["__scopeId", "data-v-903909e9"]]), P7 = {
+var N7 = /*#__PURE__*/ Y(m5, [["render", M7], ["__scopeId", "data-v-916d64c5"]]), P7 = {
 	name: "AccountSwitchOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -25394,7 +25399,7 @@ xE(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:
 function jE(e, n) {
 	NE(e) && (e = "100%");
 	var r = PE(e);
-	return e = n === 360 ? e : Math.min(n, Math.max(0, parseFloat(e))), r && (e = parseInt(String(e * n), 10) / 100), Math.abs(e - n) < 1e-6 ? 1 : (e = n === 360 ? (e < 0 ? e % n + n : e % n) / parseFloat(String(n)) : e % n / parseFloat(String(n)), e);
+	return e = n === 360 ? e : Math.min(n, Math.max(0, parseFloat(e))), r && (e = parseInt(String(e * n), 10) / 100), Math.abs(e - n) < 1e-6 ? 1 : e = n === 360 ? (e < 0 ? e % n + n : e % n) / parseFloat(String(n)) : e % n / parseFloat(String(n));
 }
 function ME(e) {
 	return Math.min(1, Math.max(0, e));
@@ -25742,52 +25747,52 @@ function nD(e) {
 		r: r[1],
 		g: r[2],
 		b: r[3]
-	} : (r = tD.rgba.exec(e), r ? {
+	} : (r = tD.rgba.exec(e)) ? {
 		r: r[1],
 		g: r[2],
 		b: r[3],
 		a: r[4]
-	} : (r = tD.hsl.exec(e), r ? {
+	} : (r = tD.hsl.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		l: r[3]
-	} : (r = tD.hsla.exec(e), r ? {
+	} : (r = tD.hsla.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		l: r[3],
 		a: r[4]
-	} : (r = tD.hsv.exec(e), r ? {
+	} : (r = tD.hsv.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		v: r[3]
-	} : (r = tD.hsva.exec(e), r ? {
+	} : (r = tD.hsva.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		v: r[3],
 		a: r[4]
-	} : (r = tD.hex8.exec(e), r ? {
+	} : (r = tD.hex8.exec(e)) ? {
 		r: JE(r[1]),
 		g: JE(r[2]),
 		b: JE(r[3]),
 		a: qE(r[4]),
 		format: n ? "name" : "hex8"
-	} : (r = tD.hex6.exec(e), r ? {
+	} : (r = tD.hex6.exec(e)) ? {
 		r: JE(r[1]),
 		g: JE(r[2]),
 		b: JE(r[3]),
 		format: n ? "name" : "hex"
-	} : (r = tD.hex4.exec(e), r ? {
+	} : (r = tD.hex4.exec(e)) ? {
 		r: JE(r[1] + r[1]),
 		g: JE(r[2] + r[2]),
 		b: JE(r[3] + r[3]),
 		a: qE(r[4] + r[4]),
 		format: n ? "name" : "hex8"
-	} : (r = tD.hex3.exec(e), r ? {
+	} : (r = tD.hex3.exec(e)) ? {
 		r: JE(r[1] + r[1]),
 		g: JE(r[2] + r[2]),
 		b: JE(r[3] + r[3]),
 		format: n ? "name" : "hex"
-	} : !1)))))))));
+	} : !1;
 }
 function rD(e) {
 	return !!tD.CSS_UNIT.exec(String(e));
@@ -30840,7 +30845,7 @@ function $N(e, n, r, i, a, o) {
 		]))
 	]);
 }
-var eP = /*#__PURE__*/ Y(WA, [["render", $N], ["__scopeId", "data-v-b3524605"]]), tP = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "" } = {}) {
+var eP = /*#__PURE__*/ Y(WA, [["render", $N], ["__scopeId", "data-v-f567dc88"]]), tP = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "" } = {}) {
 	try {
 		let c = {
 			limit: a,
@@ -32999,7 +33004,7 @@ function JR(e, n, r, i, a, o) {
 		], 512), [[Ct, a.mode === "projekte"]])
 	]);
 }
-var YR = /*#__PURE__*/ Y(mL, [["render", JR], ["__scopeId", "data-v-a3ef97b1"]]), XR = () => {
+var YR = /*#__PURE__*/ Y(mL, [["render", JR], ["__scopeId", "data-v-e2719e17"]]), XR = () => {
 	let e = ms().permissions;
 	return e.employeeId ? "/tracking" : e.canManageSettings || e.canManageEmployees ? "/settings" : e.canApprove || e.isAdmin || e.isHrManager ? "/approvals" : "/tracking";
 }, ZR = [
@@ -33056,7 +33061,7 @@ var YR = /*#__PURE__*/ Y(mL, [["render", JR], ["__scopeId", "data-v-a3ef97b1"]])
 		redirect: XR
 	}
 ], QR = wi({
-	history: ti(),
+	history: ii(),
 	routes: ZR
 });
 QR.beforeEach((e) => {

@@ -63,7 +63,11 @@ describe('buildAbsenceByDate', () => {
 			() => 'Urlaub',
 		)
 		expect(map['2026-12-07']).toEqual({
-			type: 'vacation', typeName: 'Urlaub', status: 'approved', scope: 0.5, absenceMinutes: 120,
+			type: 'vacation',
+typeName: 'Urlaub',
+status: 'approved',
+scope: 0.5,
+absenceMinutes: 120,
 		})
 	})
 

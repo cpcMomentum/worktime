@@ -220,7 +220,7 @@ var u = (e, t, n) => {
 }, f = {
 	lastWeek: (e) => {
 		let t = e.getDay(), n = "'läschte";
-		return (t === 2 || t === 4) && (n += "n"), n += "' eeee 'um' p", n;
+		return (t === 2 || t === 4) && (n += "n"), n += "' eeee 'um' p";
 	},
 	yesterday: "'gëschter um' p",
 	today: "'haut um' p",

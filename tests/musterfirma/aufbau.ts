@@ -98,12 +98,15 @@ export async function lege(admin: APIRequestContext, fall: Fall): Promise<number
 			}
 		},
 		profil: (s) => rufe(admin, 'post', `employees/${employeeId}/schedules`, {
-			validFrom: s.ab, dayHours: tagesstunden(s.tage as number[]), vacationDays: s.urlaub,
+			validFrom: s.ab,
+dayHours: tagesstunden(s.tage as number[]),
+vacationDays: s.urlaub,
 		}),
 		profilBerichtigen: async (s) => {
 			const profile = await rufe(admin, 'get', `employees/${employeeId}/schedules`)
 			await rufe(admin, 'put', `employees/${employeeId}/schedules/${profile[0].id}`, {
-				dayHours: tagesstunden(s.tage as number[]), vacationDays: s.urlaub,
+				dayHours: tagesstunden(s.tage as number[]),
+vacationDays: s.urlaub,
 			})
 		},
 		austritt: (s) => rufe(admin, 'put', `employees/${employeeId}`, { ...stammdaten, exitDate: s.datum }),
@@ -112,19 +115,31 @@ export async function lege(admin: APIRequestContext, fall: Fall): Promise<number
 			await rufe(admin, 'put', `employees/${employeeId}/resting`, { resting: false, restingUntil: s.bis })
 		},
 		betriebsferien: (s) => rufe(admin, 'post', 'absences/company-vacation', {
-			startDate: s.von, endDate: s.bis, employeeIds: [employeeId], overageHandling: s.rest,
+			startDate: s.von,
+endDate: s.bis,
+employeeIds: [employeeId],
+overageHandling: s.rest,
 		}),
 		feiertag: (s) => rufe(admin, 'post', 'holidays', {
-			date: s.datum, name: 'Betriebsfeiertag', federalStates: [fall.land], scope: s.anteil,
+			date: s.datum,
+name: 'Betriebsfeiertag',
+federalStates: [fall.land],
+scope: s.anteil,
 		}),
 		uebertrag: async (s) => {
 			const u = await rufe(admin, 'put', 'carryover', {
-				employeeId, year: s.jahr, overtimeMinutes: Number(s.stunden) * 60, vacationDays: s.urlaub,
+				employeeId,
+year: s.jahr,
+overtimeMinutes: Number(s.stunden) * 60,
+vacationDays: s.urlaub,
 			})
 			await rufe(admin, 'post', `carryover/${(u.carryover ?? u).id}/lock`)
 		},
 		auszahlung: (s) => rufe(admin, 'post', 'overtime-payouts', {
-			employeeId, payoutDate: s.datum, minutes: Number(s.stunden) * 60, note: GRUND,
+			employeeId,
+payoutDate: s.datum,
+minutes: Number(s.stunden) * 60,
+note: GRUND,
 		}),
 		genehmigen: async (s) => {
 			const [year, month] = String(s.monat).split('-').map(Number)

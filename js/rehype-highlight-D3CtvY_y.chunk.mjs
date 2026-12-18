@@ -1,5 +1,5 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { r as n } from "./NcProfileHoverCard-aK8c4EDv.chunk.mjs";
+import { r as n } from "./NcProfileHoverCard-CmSyLixS.chunk.mjs";
 // node_modules/hast-util-to-text/lib/index.js
 var r = /\n/g, i = /[\t ]+/g, a = /^[\t\n\f\r ]+$/, o = /* @__PURE__ */ new Set([
 	"caption",
@@ -6869,7 +6869,7 @@ var Ot = {
 				}
 			}
 			function g(e, t) {
-				return e.scope && typeof e.scope == "string" && M.openNode(D.classNameAliases[e.scope] || e.scope), e.beginScope && (e.beginScope._wrap ? (m(P, D.classNameAliases[e.beginScope._wrap] || e.beginScope._wrap), P = "") : e.beginScope._multi && (h(e.beginScope, t), P = "")), A = Object.create(e, { parent: { value: A } }), A;
+				return e.scope && typeof e.scope == "string" && M.openNode(D.classNameAliases[e.scope] || e.scope), e.beginScope && (e.beginScope._wrap ? (m(P, D.classNameAliases[e.beginScope._wrap] || e.beginScope._wrap), P = "") : e.beginScope._multi && (h(e.beginScope, t), P = "")), A = Object.create(e, { parent: { value: A } });
 			}
 			function _(e, t, n) {
 				let i = x(e.endRe, n);

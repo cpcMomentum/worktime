@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('../../src/services/HolidayService.js', () => ({ default: {
-	generateAll: vi.fn(), generate: vi.fn(), getAll: vi.fn(), check: vi.fn(),
+	generateAll: vi.fn(),
+generate: vi.fn(),
+getAll: vi.fn(),
+check: vi.fn(),
 } }))
 
 const { default: HolidayService } = await import('../../src/services/HolidayService.js')

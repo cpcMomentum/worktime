@@ -82,8 +82,8 @@ var i = {
 		future: "თითქმის {{count}} წელში"
 	}
 }, a = (e, t, n) => {
-	let r, a = i[e];
-	return r = typeof a == "string" ? a : n?.addSuffix && n.comparison && n.comparison > 0 ? a.future.replace("{{count}}", String(t)) : n?.addSuffix ? a.past.replace("{{count}}", String(t)) : a.present.replace("{{count}}", String(t)), r;
+	let r = i[e];
+	return typeof r == "string" ? r : n?.addSuffix && n.comparison && n.comparison > 0 ? r.future.replace("{{count}}", String(t)) : n?.addSuffix ? r.past.replace("{{count}}", String(t)) : r.present.replace("{{count}}", String(t));
 }, o = {
 	date: e({
 		formats: {
