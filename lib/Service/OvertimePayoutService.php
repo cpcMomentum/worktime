@@ -78,16 +78,7 @@ class OvertimePayoutService {
         $payout->setCreatedAt(new DateTime());
         $payout->setUpdatedAt(new DateTime());
 
-        // Server-side balance guard (#426): the frontend caps a payout at the
-        // available overtime balance, but a direct POST could bypass that and push
-        // the balance negative. The net balance for the payout's year already
-        // accounts for existing payouts, so a new payout of $minutes is only valid
-        // while it does not exceed what remains.
-        //
-        // The read-check-insert runs in a transaction that first locks the employee
-        // row FOR UPDATE (#428). This serializes concurrent payout creations for the
-        // same employee: a second request blocks on the lock until the first commits,
-        // then reads the now-updated balance and is rejected if it would overdraw.
+        // A direct POST can bypass the frontend cap, so check the balance under the employee lock.
         $this->db->beginTransaction();
         try {
             $this->lockEmployeeRow($employeeId);
@@ -117,26 +108,11 @@ class OvertimePayoutService {
         return $result;
     }
 
-    /**
-     * Take a pessimistic row lock on the employee to serialize concurrent overtime
-     * payout creations for that employee (#428). Must be called inside a transaction.
-     *
-     * Protected so unit tests can stub the lock (mocking IQueryBuilder would pull in
-     * Doctrine DBAL types that are absent from the ocp-only test environment); there
-     * is no automated integration test against a real MySQL/PostgreSQL/SQLite backend,
-     * so the actual FOR UPDATE behaviour must be verified manually against each.
-     *
-     * Known gap: SQLite has no row-level locking, so Doctrine's SQLite platform drops
-     * the FOR UPDATE clause silently (no-op). On SQLite-backed installs this method
-     * does not lock anything; serialization there depends entirely on SQLite's own
-     * whole-database write locking, not on this call.
-     *
-     * This SQLite gap is a consciously accepted trade-off (#428): the lock is fully
-     * effective on the real deployment backends (PostgreSQL/MySQL/MariaDB), and this
-     * is an admin/HR-only path where the underlying race is already implausible, so
-     * no SQLite-specific serialization is added.
-     */
     protected function lockEmployeeRow(int $employeeId): void {
+        // SQLite rejects FOR UPDATE; with one writer at a time a racing payout fails instead of overdrawing.
+        if ($this->db->getDatabaseProvider() === IDBConnection::PLATFORM_SQLITE) {
+            return;
+        }
         $qb = $this->db->getQueryBuilder();
         $qb->select('id')
             ->from('wt_employees')

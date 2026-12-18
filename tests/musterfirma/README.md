@@ -42,4 +42,4 @@ Daten: Er legt Personen an und stellt Firmeneinstellungen um.
 WT_E2E_URL=http://localhost:8093 npx playwright test musterfirma --project chromium --no-deps
 ```
 
-Mit `WT_E2E_DB=mysql` oder `pgsql` wird auch der Fall mit bekanntem SQLite-Fehler voll geprüft.
+Trägt ein Fall `bekannterFehler` und betrifft der Fehler nur SQLite, prüft `WT_E2E_DB=mysql` oder `pgsql` ihn voll.

@@ -70,7 +70,9 @@
 			"YearlyCarryover.year": ["mf14"],
 			"YearlyCarryover.overtimeMinutes": ["mf14"],
 			"YearlyCarryover.vacationDays": ["mf14"],
-			"WorkSchedule.sunHours": ["mf19"]
+			"WorkSchedule.sunHours": ["mf19"],
+			"OvertimePayout.payoutDate": ["mf18"],
+			"OvertimePayout.minutes": ["mf18"]
 		},
 		"andereTests": {
 			"tests/Unit/Service/AbsenceServiceVacationRulesTest.php": ["Employee.vacationExitLegacy"],
@@ -85,8 +87,7 @@
 			"Beträge in Euro, keine Arbeitszeit": ["TimeEntry.isOffSite", "TimeEntry.offSiteAllowanceCents"]
 		},
 		"offen": {
-			"Stornierter Übertrag darf nicht zählen, dafür gibt es noch keinen Fall": ["YearlyCarryover.cancelledAt"],
-			"Auszahlung nur auf MariaDB und PostgreSQL über mf18 geprüft, auf SQLite scheitert sie (bekannter Fehler)": ["OvertimePayout.payoutDate", "OvertimePayout.minutes"]
+			"Stornierter Übertrag darf nicht zählen, dafür gibt es noch keinen Fall": ["YearlyCarryover.cancelledAt"]
 		}
 	},
 	"ausgaben": {
