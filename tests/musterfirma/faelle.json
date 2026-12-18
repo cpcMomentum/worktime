@@ -352,7 +352,6 @@
 		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
 		"uebernommen": true,
 		"urlaubVorher": 20,
-		"bekannterFehler": {"was":"Eine Auszahlung lässt sich auf SQLite nicht speichern.","meldung":"FOR UPDATE"},
 		"schritte": [
 			{"tu":"uebertrag","jahr":2025,"stunden":200,"urlaub":2.5},
 			{"tu":"arbeit","datum":"2025-12-01","von":"08:00","bis":"18:45","pause":45},
