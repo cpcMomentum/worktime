@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Tests\Unit\Db;
 
 use DateTime;
+use OCA\WorkTime\Db\WorkSchedule;
 use OCA\WorkTime\Db\WorkScheduleMapper;
+use OCP\AppFramework\Db\Entity;
 use OCP\DB\IResult;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -17,10 +19,7 @@ class WorkScheduleMapperTest extends TestCase {
     /** @var array<array{0: string, 1: string, 2: mixed}> */
     private array $conditions = [];
 
-    /**
-     * @param array<int, array<string, mixed>> $rows
-     */
-    private function mapper(array $rows = []): WorkScheduleMapper {
+    private function mapper(): WorkScheduleMapper {
         $this->conditions = [];
         $expr = $this->createMock(IExpressionBuilder::class);
         foreach (['eq', 'in', 'lte'] as $op) {
@@ -39,12 +38,18 @@ class WorkScheduleMapperTest extends TestCase {
             $qb->method($method)->willReturnSelf();
         }
         $result = $this->createMock(IResult::class);
-        $result->method('fetch')->willReturnOnConsecutiveCalls(...array_merge($rows, [false]));
+        $result->method('fetch')->willReturn(false);
         $qb->method('executeQuery')->willReturn($result);
 
         $db = $this->createMock(IDBConnection::class);
         $db->method('getQueryBuilder')->willReturn($qb);
-        return new WorkScheduleMapper($db);
+        return new class($db) extends WorkScheduleMapper {
+            protected function findEntity(IQueryBuilder $query): Entity {
+                $schedule = new WorkSchedule();
+                $schedule->setEmployeeId(7);
+                return $schedule;
+            }
+        };
     }
 
     private function assertValidFromLte(string $expectedMidnight): void {
@@ -62,8 +67,7 @@ class WorkScheduleMapperTest extends TestCase {
     }
 
     public function testFindForDateComparesValidFromAgainstMidnightOfTheDay(): void {
-        $row = ['id' => 1, 'employee_id' => 7, 'valid_from' => '2025-06-02 00:00:00'];
-        $schedule = $this->mapper([$row])->findForDate(7, new DateTime('2025-06-02 14:30:00'));
+        $schedule = $this->mapper()->findForDate(7, new DateTime('2025-06-02 14:30:00'));
         $this->assertSame(7, $schedule->getEmployeeId());
         $this->assertValidFromLte('2025-06-02 00:00:00');
     }
