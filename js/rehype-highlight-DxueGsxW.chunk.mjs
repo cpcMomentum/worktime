@@ -1,5 +1,5 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { r as n } from "./NcProfileHoverCard-CmSyLixS.chunk.mjs";
+import { r as n } from "./NcProfileHoverCard-B13eJ0sP.chunk.mjs";
 // node_modules/hast-util-to-text/lib/index.js
 var r = /\n/g, i = /[\t ]+/g, a = /^[\t\n\f\r ]+$/, o = /* @__PURE__ */ new Set([
 	"caption",
