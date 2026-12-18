@@ -62,7 +62,7 @@ class WorkScheduleMapper extends QBMapper {
         $qb->select('*')
             ->from($this->getTableName())
             ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->lte('valid_from', $qb->createNamedParameter($date->format('Y-m-d'))))
+            ->andWhere($qb->expr()->lte('valid_from', $qb->createNamedParameter(new DateTime($date->format('Y-m-d')), IQueryBuilder::PARAM_DATE)))
             ->orderBy('valid_from', 'DESC')
             ->setMaxResults(1);
 
@@ -85,7 +85,7 @@ class WorkScheduleMapper extends QBMapper {
         $qb->select('*')
             ->from($this->getTableName())
             ->where($qb->expr()->in('employee_id', $qb->createNamedParameter($employeeIds, IQueryBuilder::PARAM_INT_ARRAY)))
-            ->andWhere($qb->expr()->lte('valid_from', $qb->createNamedParameter($date->format('Y-m-d'))))
+            ->andWhere($qb->expr()->lte('valid_from', $qb->createNamedParameter(new DateTime($date->format('Y-m-d')), IQueryBuilder::PARAM_DATE)))
             ->orderBy('valid_from', 'ASC');
 
         // ASC order: later rows have a higher valid_from, so each overwrite
@@ -109,7 +109,7 @@ class WorkScheduleMapper extends QBMapper {
         $qb->select('*')
             ->from($this->getTableName())
             ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->lte('valid_from', $qb->createNamedParameter($end->format('Y-m-d'))))
+            ->andWhere($qb->expr()->lte('valid_from', $qb->createNamedParameter(new DateTime($end->format('Y-m-d')), IQueryBuilder::PARAM_DATE)))
             ->orderBy('valid_from', 'ASC');
 
         return $this->findEntities($qb);

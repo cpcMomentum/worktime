@@ -43,7 +43,7 @@
 			"Employee.restingFrom": ["mf09"],
 			"Employee.restingUntil": ["mf09"],
 			"Employee.vacationTransferred": ["mf14"],
-			"WorkSchedule.validFrom": ["mf05"],
+			"WorkSchedule.validFrom": ["mf05", "mf20"],
 			"WorkSchedule.monHours": ["mf03"],
 			"WorkSchedule.tueHours": ["mf03"],
 			"WorkSchedule.wedHours": ["mf03"],
