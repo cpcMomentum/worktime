@@ -389,5 +389,25 @@
 			"jahressaldo": -1976,
 			"urlaub": {"anspruch":30,"genommen":2,"rest":28}
 		}
+	},
+	{
+		"kennung": "mf20",
+		"fall": "Profil ab einem Tag mit anderen Stunden: krank am ersten Tag, Wechsel am Monatsletzten",
+		"land": "NI",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"profil","ab":"2025-06-02","tage":[4,8,8,8,8,0,0],"urlaub":30},
+			{"tu":"profil","ab":"2025-09-30","tage":[6,6,6,6,6,0,0],"urlaub":30},
+			{"tu":"abwesend","art":"sick","von":"2025-06-02","bis":"2025-06-02"}
+		],
+		"rechenweg": "Bis 01.06. Mo-Fr 8 h, ab Mo 02.06. Mo 4 h und Di-Fr 8 h, ab Di 30.09. Mo-Fr 6 h. Juni: 4 Montage x 4 h (09.06. Pfingstmontag) + 16 Tage x 8 h = 144. Krank am 02.06. zählt mit den 4 h des neuen Profils. September: 5 Montage x 4 h + 16 Tage x 8 h + 30.09. mit 6 h = 154. Oktober 21 Tage x 6 h = 126 (03.10. und Reformationstag 31.10. frei), November 20 Tage x 6 h = 120, Dezember 19 Tage x 6 h + 24. und 31.12. je 3 h = 120. Alle Profile 5 Tage und 30 Urlaubstage, Anspruch 30.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,144,168,152,154,126,120,120],
+			"ist": [0,0,0,0,0,4,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,1,0,0,0,0,0,0],
+			"jahressaldo": -1804,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
 	}
 ]
