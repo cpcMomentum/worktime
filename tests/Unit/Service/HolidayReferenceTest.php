@@ -79,8 +79,8 @@ class HolidayReferenceTest extends TestCase {
      * @return list<string>
      */
     private function datesOnlyInWorkTime(string $state, int $year): array {
-        // Assumption Day: state-wide in Saarland, in Bavaria by municipality (company switch, on by default).
-        if ($state === 'SL' || $state === 'BY') {
+        // Assumption Day in Bavaria: by municipality (company switch, on by default).
+        if ($state === 'BY') {
             return ["$year-08-15"];
         }
         // Berlin, GVBl. 2024 no. 28 p. 460: one-off holiday on 17 June 2028.
