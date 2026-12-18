@@ -408,7 +408,7 @@ export default {
 }
 
 .field-hint--error {
-    color: var(--color-error, #dc2626);
+    color: var(--color-error-text);
 }
 
 .input-error,

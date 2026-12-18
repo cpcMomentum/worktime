@@ -2384,7 +2384,7 @@ export default {
 }
 
 .archive-done-check {
-    color: var(--color-success, #46ba61);
+    color: var(--color-success-text);
     font-weight: 700;
 }
 
@@ -2595,7 +2595,7 @@ export default {
 }
 
 .carryover-saved {
-    color: var(--color-success);
+    color: var(--color-success-text);
     font-weight: 600;
 }
 
@@ -2641,19 +2641,19 @@ export default {
 }
 
 .year-status--closed {
-    color: var(--color-success);
+    color: var(--color-success-text);
 }
 
 .year-status--open {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
 }
 
 .value-positive {
-    color: var(--color-success);
+    color: var(--color-success-text);
 }
 
 .value-negative {
-    color: var(--color-error);
+    color: var(--color-error-text);
 }
 
 .value-na {
@@ -2676,7 +2676,7 @@ export default {
 }
 
 .payout-error {
-    color: var(--color-error);
+    color: var(--color-error-text);
     font-size: 13px;
     margin: 0;
 }

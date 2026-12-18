@@ -971,7 +971,7 @@ export default {
 }
 
 .range-error {
-    color: var(--color-error, #dc2626);
+    color: var(--color-error-text);
     font-size: 0.9em;
     margin: 12px 0 0 0;
 }
