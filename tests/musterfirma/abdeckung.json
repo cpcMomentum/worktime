@@ -36,13 +36,13 @@
 	},
 	"felder": {
 		"geprueft": {
-			"Employee.vacationDaysUsed": ["mf14"],
+			"Employee.vacationDaysUsed": ["mf14", "mf21"],
 			"Employee.federalState": ["mf01", "mf08", "mf09"],
-			"Employee.entryDate": ["mf06", "mf14"],
+			"Employee.entryDate": ["mf06", "mf14", "mf21"],
 			"Employee.exitDate": ["mf07", "mf08"],
 			"Employee.restingFrom": ["mf09"],
 			"Employee.restingUntil": ["mf09"],
-			"Employee.vacationTransferred": ["mf14"],
+			"Employee.vacationTransferred": ["mf14", "mf21"],
 			"WorkSchedule.validFrom": ["mf05", "mf20"],
 			"WorkSchedule.monHours": ["mf03"],
 			"WorkSchedule.tueHours": ["mf03"],

@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 const calls = vi.hoisted(() => [])
-const data = vi.hoisted(() => ({ teamYear: [], carryovers: [] }))
+const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [] }))
 
 const { nullStub, slotStub } = vi.hoisted(() => ({
 	nullStub: () => ({ default: { render: () => null } }),
@@ -60,7 +60,7 @@ vi.mock('../../src/services/SettingsService.js', () => proxyService({
 	getAll: () => Promise.resolve({}),
 }))
 vi.mock('../../src/services/EmployeeService.js', () => proxyService({
-	getAll: () => Promise.resolve([{ id: 1, firstName: 'Lea', lastName: 'Test' }]),
+	getAll: () => Promise.resolve(data.employees),
 }))
 vi.mock('../../src/services/api.js', () => {
 	const respond = () => Promise.resolve({ data: [] })
@@ -98,7 +98,8 @@ describe('SettingsView carryover dialog', () => {
 		usePermissionsStore().permissions.canManageEmployees = true
 		calls.length = 0
 		data.teamYear = [row]
-		data.carryovers = [{ employeeId: 1, wasActiveInSourceYear: true }]
+		data.carryovers = []
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test' }]
 	})
 
 	it('prefills overtime and vacation with the end balance and shows year value and payout', async () => {
@@ -119,7 +120,7 @@ describe('SettingsView carryover dialog', () => {
 	})
 
 	it('keeps a saved carryover instead of prefilling', async () => {
-		data.carryovers = [{ id: 5, employeeId: 1, overtimeHours: 3, overtimeMinutes: 180, vacationDays: 4, note: '', isLocked: false, wasActiveInSourceYear: true }]
+		data.carryovers = [{ id: 5, employeeId: 1, overtimeHours: 3, overtimeMinutes: 180, vacationDays: 4, note: '', isLocked: false }]
 		const wrapper = await mountView()
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
@@ -158,9 +159,37 @@ describe('SettingsView carryover dialog', () => {
 		expect(cells[1].text()).not.toContain('–')
 	})
 
-	it('shows only the placeholder dash for an inactive employee', async () => {
-		data.carryovers = [{ employeeId: 1, wasActiveInSourceYear: false }]
-		data.teamYear = [{ ...row, months: [] }]
+	it('prefills and shows the end balance when no month was submitted', async () => {
+		data.carryovers = []
+		data.teamYear = [{ ...row, months: [{ month: 12, status: 'draft', overtimeMinutes: 960 }] }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		const emp = wrapper.vm.carryoverEmployees[0]
+		expect(emp.wasActive).toBe(true)
+		expect(emp.overtimeHours).toBe(14)
+		expect(emp.vacationDays).toBe(12.5)
+		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
+		expect(cells[1].text()).toContain('12.5')
+		expect(cells[1].text()).not.toBe('–')
+	})
+
+	it('shows only the placeholder dash for an employee without a team-year row', async () => {
+		data.carryovers = []
+		data.teamYear = []
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		const emp = wrapper.vm.carryoverEmployees[0]
+		expect(emp.wasActive).toBe(false)
+		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
+		expect(cells[0].text()).toBe('–')
+		expect(cells[1].text()).toBe('–')
+	})
+
+	it('shows only the placeholder dash for an employee who joined after the source year', async () => {
+		data.carryovers = []
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test', entryDate: `${new Date().getFullYear()}-01-01` }]
 		const wrapper = await mountView()
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()

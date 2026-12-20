@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../../src/utils/carryoverActuals.js'
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
 
 // Team-year row: 180 min previous carryover, months +960, payout 300 -> balance 840 (14 h).
 const row = {
@@ -89,5 +89,28 @@ describe('prefilledVacationDays', () => {
 	it('falls back to 0 without a balance and never prefills a negative value', () => {
 		expect(prefilledVacationDays(null, { vacationEndDays: null }, true)).toBe(0)
 		expect(prefilledVacationDays(null, { vacationEndDays: -1 }, true)).toBe(0)
+	})
+})
+
+describe('wasEmployedInYear', () => {
+	it('counts an employee who joined before the year ended and has not left', () => {
+		expect(wasEmployedInYear({ entryDate: '2026-10-01', exitDate: null }, 2026)).toBe(true)
+		expect(wasEmployedInYear({ entryDate: '2026-12-31' }, 2026)).toBe(true)
+	})
+
+	it('counts an employee without an entry date', () => {
+		expect(wasEmployedInYear({ entryDate: null, exitDate: null }, 2026)).toBe(true)
+	})
+
+	it('counts an employee who left during the year', () => {
+		expect(wasEmployedInYear({ entryDate: '2020-01-01', exitDate: '2026-01-01' }, 2026)).toBe(true)
+	})
+
+	it('does not count an employee who joined after the year', () => {
+		expect(wasEmployedInYear({ entryDate: '2027-01-01' }, 2026)).toBe(false)
+	})
+
+	it('does not count an employee who left before the year', () => {
+		expect(wasEmployedInYear({ entryDate: '2020-01-01', exitDate: '2025-12-31' }, 2026)).toBe(false)
 	})
 })

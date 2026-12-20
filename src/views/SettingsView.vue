@@ -1037,7 +1037,7 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
 const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
@@ -1939,27 +1939,11 @@ export default {
                 const carryoverMap = {}
                 ;(carryovers || []).forEach(c => { carryoverMap[c.employeeId] = c })
 
-                // wasActive: must have schedule in source year AND real time entries
-                // Schedule check comes from backend (wasActiveInSourceYear)
-                // Real data check: at least one month with submitted/approved/rejected status
-                const scheduleMap = {}
-                ;(carryovers || []).forEach(c => { scheduleMap[c.employeeId] = c.wasActiveInSourceYear || false })
-
                 const realDataMap = {}
                 ;(teamYearData || []).forEach(r => {
-                    const hasRealData = r.months?.some(m =>
+                    realDataMap[r.employee.id] = r.months?.some(m =>
                         m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected') || false
-                    realDataMap[r.employee.id] = hasRealData
-                    // If has real data, also counts as having schedule
-                    if (hasRealData && !(r.employee.id in scheduleMap)) {
-                        scheduleMap[r.employee.id] = true
-                    }
                 })
-
-                const activityMap = {}
-                for (const empId of Object.keys({ ...scheduleMap, ...realDataMap })) {
-                    activityMap[empId] = (scheduleMap[empId] || false) && (realDataMap[empId] || false)
-                }
 
                 // Build actuals from team-year report
                 const actualsMap = {}
@@ -1984,7 +1968,7 @@ export default {
 
                 this.carryoverEmployees = this.employees.map(emp => {
                     const existing = carryoverMap[emp.id]
-                    const wasActive = activityMap[emp.id] || false
+                    const wasActive = wasEmployedInYear(emp, sourceYear) && emp.id in actualsMap
                     const actuals = actualsMap[emp.id] || {}
                     const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
                     const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
