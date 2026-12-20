@@ -695,7 +695,7 @@ OC.L10N.register(
     "Abteilung erstellt" : "Department created",
     "Keine Abteilungen" : "No departments",
     "Abteilung löschen?" : "Delete department?",
-    "_%n Mitarbeitende/r wird dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt._::_%n Mitarbeitende werden dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt._" : ["%n employee will be unassigned from this department. Time tracking is unaffected.","%n employees will be unassigned from this department. Time tracking is unaffected."],
+    "_%n Mitarbeitende/r wird dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt._::_%n Mitarbeitende werden dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt._" : ["%n employee will be unassigned from this department. Time tracking is unaffected.", "%n employees will be unassigned from this department. Time tracking is unaffected."],
     "Abteilung" : "Department",
     "Ordnet den Mitarbeiter einer Organisationseinheit zu. Rein organisatorisch – unabhängig vom Vorgesetzten und ohne Einfluss auf Berechtigungen." : "Assigns the employee to an organisational unit. Purely organisational — independent of the supervisor and with no effect on permissions.",
     "Keine Abteilung" : "No department",
@@ -742,7 +742,7 @@ OC.L10N.register(
     "Hinweis: Der Antrag umfasst {requested} Urlaubstage, der Resturlaub beträgt {available}." : "Note: this request covers {requested} vacation days, the remaining vacation is {available}.",
     "Der Zeitraum ist für eine Vorschau zu lang" : "The period is too long for a preview",
     "{hours} Std. krank" : "{hours} hrs sick",
-    "_{days} Tag_::_{days} Tage_" : ["{days} day","{days} days"],
+    "_{days} Tag_::_{days} Tage_" : ["{days} day", "{days} days"],
     "Tätigkeit" : "Activity",
     "Projektauswertung" : "Project report",
     "Arbeitszeitnachweis" : "Timesheet",
@@ -1016,7 +1016,7 @@ OC.L10N.register(
     "Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel." : "Buying gives you your own key. Enter it here, it replaces the trial key.",
     "WerkPlus – Testzeitraum" : "WerkPlus – trial",
     "Der Testzeitraum ist beendet. WorkTime arbeitet im freien Umfang weiter, deine Daten bleiben erhalten." : "The trial has ended. WorkTime continues with the free features, your data is kept.",
-    "_noch %n Tag_::_noch %n Tage_" : ["%n day left","%n days left"],
+    "_noch %n Tag_::_noch %n Tage_" : ["%n day left", "%n days left"],
     "Mit WerkPlus freischalten" : "Unlock with WerkPlus",
     "Der WerkPlus-Testzeitraum ist beendet." : "The WerkPlus trial has ended.",
     "WorkTime läuft im freien Umfang weiter, deine Daten bleiben erhalten." : "WorkTime continues with the free features, your data is kept.",
@@ -1101,6 +1101,9 @@ OC.L10N.register(
     "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert." : "These absences fall within the resting period. They are not counted, but vacation days still count as taken until they are cancelled. Nothing is cancelled automatically.",
     "Abwesenheiten im Ruhend-Zeitraum" : "Absences during the resting period",
     "OK" : "OK",
-    "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden." : "A rate applies from its date until a newer rate starts. For a pay raise, add another row with the new date. Bookings before a person's first rate only count in hours."
+    "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden." : "A rate applies from its date until a newer rate starts. For a pay raise, add another row with the new date. Bookings before a person's first rate only count in hours.",
+    "Zentral eingetragen" : "Entered centrally",
+    "Arbeitszeitprofil" : "Work schedule",
+    "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern." : "Company holidays entered centrally can only be changed by HR or an admin."
 },
 "nplurals=2; plural=(n != 1);");

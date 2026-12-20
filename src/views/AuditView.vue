@@ -130,6 +130,7 @@ import AuditService from '../services/AuditService.js'
 import AuditDetailModal from '../components/AuditDetailModal.vue'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
 import { auditActionLabel, auditActionOptions } from '../utils/auditActions.js'
+import { auditEntityTypeLabel, auditEntityTypeOptions } from '../utils/auditEntityTypes.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
 
@@ -167,13 +168,7 @@ export default {
             return auditActionOptions(this.t)
         },
         entityTypeOptions() {
-            return [
-                { id: 'time_entry', label: this.t('worktime', 'Zeiteintrag') },
-                { id: 'absence', label: this.t('worktime', 'Abwesenheit') },
-                { id: 'employee', label: this.t('worktime', 'Mitarbeiter') },
-                { id: 'project', label: this.t('worktime', 'Projekt') },
-                { id: 'setting', label: this.t('worktime', 'Einstellung') },
-            ]
+            return auditEntityTypeOptions(this.t)
         },
     },
     created() {
@@ -200,14 +195,7 @@ export default {
             return auditActionLabel(action, this.t)
         },
         translateEntityType(type) {
-            const map = {
-                time_entry: this.t('worktime', 'Zeiteintrag'),
-                absence: this.t('worktime', 'Abwesenheit'),
-                employee: this.t('worktime', 'Mitarbeiter'),
-                project: this.t('worktime', 'Projekt'),
-                setting: this.t('worktime', 'Einstellung'),
-            }
-            return map[type] || type
+            return auditEntityTypeLabel(type, this.t)
         },
         formatDateTime(iso) {
             if (!iso) return '-'

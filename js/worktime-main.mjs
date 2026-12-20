@@ -19213,6 +19213,10 @@ var X6 = 300, Z6 = {
 		};
 	},
 	computed: {
+		...Sr(ds, ["canManageEmployees"]),
+		centralLocked() {
+			return !!this.absence?.isCentral && this.absence.status !== "cancelled" && !this.canManageEmployees;
+		},
 		rowClasses() {
 			return {
 				editing: this.mode !== "view",
@@ -19286,10 +19290,10 @@ var X6 = 300, Z6 = {
 			return !this.form.type || !this.form.startDate || !this.form.endDate ? !1 : b0(this.form.startDate) <= b0(this.form.endDate);
 		},
 		canEdit() {
-			return this.absence && this.absence.status !== "cancelled";
+			return this.absence && this.absence.status !== "cancelled" && !this.centralLocked;
 		},
 		canRemove() {
-			return this.absence && this.absence.status !== "cancelled";
+			return this.absence && this.absence.status !== "cancelled" && !this.centralLocked;
 		},
 		removeLabel() {
 			return this.absence ? this.absence.status === "approved" && this.absence.type !== "sick" && this.absence.type !== "child_sick" ? this.t("worktime", "Stornieren") : this.t("worktime", "Löschen") : this.t("worktime", "Entfernen");
@@ -19383,25 +19387,28 @@ var X6 = 300, Z6 = {
 	class: "actions"
 }, nb = {
 	key: 0,
-	class: "actions-buttons"
+	class: "central-hint"
 }, rb = {
+	key: 1,
+	class: "actions-buttons"
+}, ib = {
 	key: 1,
 	colspan: "6",
 	class: "edit-cell"
-}, ib = { class: "edit-form" }, ab = { class: "edit-fields" }, ob = { class: "field date-cells" }, sb = { class: "date-row" }, cb = { class: "field" }, lb = { class: "field days-cell" }, ub = { class: "scope-row" }, db = ["placeholder", "title"], fb = { class: "days-value" }, pb = {
+}, ab = { class: "edit-form" }, ob = { class: "edit-fields" }, sb = { class: "field date-cells" }, cb = { class: "date-row" }, lb = { class: "field" }, ub = { class: "field days-cell" }, db = { class: "scope-row" }, fb = ["placeholder", "title"], pb = { class: "days-value" }, mb = {
 	key: 1,
 	class: "days-value"
-}, mb = { class: "days-value" }, hb = { class: "field note-field" }, gb = ["placeholder"], _b = { class: "field actions" }, vb = { class: "actions-buttons" }, yb = {
+}, hb = { class: "days-value" }, gb = { class: "field note-field" }, _b = ["placeholder"], vb = { class: "field actions" }, yb = { class: "actions-buttons" }, bb = {
 	key: 0,
 	class: "edit-hint"
-}, bb = {
+}, xb = {
 	key: 1,
 	class: "quota-hint"
-}, xb = {
+}, Sb = {
 	key: 2,
 	class: "edit-hint"
 };
-function Sb(e, n, r, i, a, o) {
+function Cb(e, n, r, i, a, o) {
 	let s = v("PencilIcon"), c = v("NcButton"), l = v("CloseIcon"), u = v("NcDateTimePicker"), d = v("NcSelect"), f = v("ContentSaveIcon");
 	return j(), U("tr", { class: R(o.rowClasses) }, [r.mode === "view" ? (j(), U(N, { key: 0 }, [
 		I("td", null, W(o.formatDateRange), 1),
@@ -19414,7 +19421,7 @@ function Sb(e, n, r, i, a, o) {
 		n[14] ||= F(),
 		I("td", null, [I("span", { class: R(["status-badge", r.absence.status]) }, W(o.getStatusLabel(r.absence.status)), 3)]),
 		n[15] ||= F(),
-		r.readonly ? B("", !0) : (j(), U("td", tb, [o.canEdit || o.canRemove ? (j(), U("div", nb, [
+		r.readonly ? B("", !0) : (j(), U("td", tb, [o.centralLocked ? (j(), U("span", nb, W(e.t("worktime", "Zentral eingetragen")), 1)) : o.canEdit || o.canRemove ? (j(), U("div", rb, [
 			o.canEdit ? (j(), G(c, {
 				key: 0,
 				variant: "tertiary",
@@ -19435,9 +19442,9 @@ function Sb(e, n, r, i, a, o) {
 				_: 1
 			}, 8, ["aria-label"])) : B("", !0)
 		])) : B("", !0)]))
-	], 64)) : (j(), U("td", rb, [I("div", ib, [
-		I("div", ab, [
-			I("div", ob, [I("div", sb, [
+	], 64)) : (j(), U("td", ib, [I("div", ab, [
+		I("div", ob, [
+			I("div", sb, [I("div", cb, [
 				V(u, {
 					modelValue: a.form.startDate,
 					"onUpdate:modelValue": [n[2] ||= (e) => a.form.startDate = e, o.onStartDateChange],
@@ -19470,7 +19477,7 @@ function Sb(e, n, r, i, a, o) {
 				])
 			])]),
 			n[22] ||= F(),
-			I("div", cb, [V(d, {
+			I("div", lb, [V(d, {
 				"label-outside": "",
 				modelValue: o.selectedType,
 				"onUpdate:modelValue": n[4] ||= (e) => o.selectedType = e,
@@ -19484,7 +19491,7 @@ function Sb(e, n, r, i, a, o) {
 				"options"
 			])]),
 			n[23] ||= F(),
-			I("div", lb, [I("div", ub, [o.showHourlySick ? (j(), U(N, { key: 0 }, [
+			I("div", ub, [I("div", db, [o.showHourlySick ? (j(), U(N, { key: 0 }, [
 				q(I("input", {
 					"onUpdate:modelValue": n[5] ||= (e) => a.form.absenceHours = e,
 					type: "number",
@@ -19494,15 +19501,15 @@ function Sb(e, n, r, i, a, o) {
 					class: "inline-input hours-input",
 					placeholder: e.t("worktime", "Std."),
 					title: e.t("worktime", "Krank-Stunden für diesen Tag (leer = ganzer Tag)")
-				}, null, 8, db), [[
+				}, null, 8, fb), [[
 					k,
 					a.form.absenceHours,
 					void 0,
 					{ number: !0 }
 				]]),
 				n[19] ||= F(),
-				I("span", fb, W(e.t("worktime", "Std. krank")), 1)
-			], 64)) : o.keepsStoredSickHours ? (j(), U("span", pb, W(e.t("worktime", "{hours} Std. krank", { hours: o.storedSickHours })), 1)) : (j(), U(N, { key: 2 }, [
+				I("span", pb, W(e.t("worktime", "Std. krank")), 1)
+			], 64)) : o.keepsStoredSickHours ? (j(), U("span", mb, W(e.t("worktime", "{hours} Std. krank", { hours: o.storedSickHours })), 1)) : (j(), U(N, { key: 2 }, [
 				V(d, {
 					"label-outside": "",
 					modelValue: o.selectedScope,
@@ -19517,18 +19524,18 @@ function Sb(e, n, r, i, a, o) {
 					"options"
 				]),
 				n[20] ||= F(),
-				I("span", mb, W(o.calculatedDays), 1)
+				I("span", hb, W(o.calculatedDays), 1)
 			], 64))])]),
 			n[24] ||= F(),
-			I("div", hb, [q(I("input", {
+			I("div", gb, [q(I("input", {
 				"onUpdate:modelValue": n[7] ||= (e) => a.form.note = e,
 				type: "text",
 				class: "inline-input note-input",
 				placeholder: e.t("worktime", "Bemerkung"),
 				onKeydown: n[8] ||= (...e) => o.onKeydown && o.onKeydown(...e)
-			}, null, 40, gb), [[k, a.form.note]])]),
+			}, null, 40, _b), [[k, a.form.note]])]),
 			n[25] ||= F(),
-			I("div", _b, [I("div", vb, [
+			I("div", vb, [I("div", yb, [
 				V(c, {
 					variant: "primary",
 					disabled: !o.isValid,
@@ -19554,16 +19561,16 @@ function Sb(e, n, r, i, a, o) {
 			])])
 		]),
 		n[26] ||= F(),
-		o.showCertificateHint ? (j(), U("p", yb, W(e.t("worktime", "Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt.")), 1)) : B("", !0),
+		o.showCertificateHint ? (j(), U("p", bb, W(e.t("worktime", "Gilt nur mit ärztlichem Attest. Der Urlaub in diesem Zeitraum wird gekürzt oder storniert und nicht automatisch wiederhergestellt.")), 1)) : B("", !0),
 		n[27] ||= F(),
-		o.showQuotaHint ? (j(), U("p", bb, W(e.t("worktime", "Hinweis: Der Antrag umfasst {requested} Urlaubstage, der Resturlaub beträgt {available}.", {
+		o.showQuotaHint ? (j(), U("p", xb, W(e.t("worktime", "Hinweis: Der Antrag umfasst {requested} Urlaubstage, der Resturlaub beträgt {available}.", {
 			available: o.formatDays(o.quotaAvailable),
 			requested: o.formatDays(a.previewDays)
-		})), 1)) : r.absence && r.absence.status === "approved" && r.absence.type !== "sick" && r.absence.type !== "child_sick" ? (j(), U("p", xb, W(e.t("worktime", "Erneute Genehmigung erforderlich")), 1)) : B("", !0)
+		})), 1)) : r.absence && r.absence.status === "approved" && r.absence.type !== "sick" && r.absence.type !== "child_sick" ? (j(), U("p", Sb, W(e.t("worktime", "Erneute Genehmigung erforderlich")), 1)) : B("", !0)
 	])]))], 2);
 }
 // src/views/AbsenceView.vue
-var Cb = {
+var wb = {
 	name: "AbsenceView",
 	components: {
 		NcButton: Ie,
@@ -19572,7 +19579,7 @@ var Cb = {
 		NcCheckboxRadioSwitch: at,
 		PlusIcon: E2,
 		CalendarIcon: Qa,
-		AbsenceRow: /* @__PURE__ */ Y(Z6, [["render", Sb], ["__scopeId", "data-v-2c9eca6a"]]),
+		AbsenceRow: /* @__PURE__ */ Y(Z6, [["render", Cb], ["__scopeId", "data-v-9fa9d181"]]),
 		CorrectionReasonModal: f4,
 		YearPicker: xv,
 		InfoIcon: M1
@@ -19761,34 +19768,34 @@ var Cb = {
 			}
 		}
 	}
-}, wb = { class: "absence-view" }, Tb = { class: "view-header" }, Eb = { class: "view-toolbar" }, Db = { class: "view-header__nav" }, Ob = { class: "konto-stats" }, kb = {
+}, Tb = { class: "absence-view" }, Eb = { class: "view-header" }, Db = { class: "view-toolbar" }, Ob = { class: "view-header__nav" }, kb = { class: "konto-stats" }, Ab = {
 	key: 0,
 	class: "konto-box"
-}, Ab = {
+}, jb = {
 	key: 0,
 	class: "konto-barlab"
-}, jb = ["aria-valuenow", "aria-valuemax"], Mb = { class: "konto-barlab" }, Nb = { class: "konto-substats" }, Pb = { class: "substat" }, Fb = { class: "substat__l" }, Ib = { class: "substat__v" }, Lb = { class: "substat" }, Rb = { class: "substat__l" }, zb = { class: "substat__v" }, Bb = { key: 0 }, Vb = { class: "substat" }, Hb = { class: "substat__l" }, Ub = { class: "substat__v" }, Wb = {
+}, Mb = ["aria-valuenow", "aria-valuemax"], Nb = { class: "konto-barlab" }, Pb = { class: "konto-substats" }, Fb = { class: "substat" }, Ib = { class: "substat__l" }, Lb = { class: "substat__v" }, Rb = { class: "substat" }, zb = { class: "substat__l" }, Bb = { class: "substat__v" }, Vb = { key: 0 }, Hb = { class: "substat" }, Ub = { class: "substat__l" }, Wb = { class: "substat__v" }, Gb = {
 	key: 0,
 	class: "substat"
-}, Gb = { class: "substat__l" }, Kb = { class: "substat__v" }, qb = {
+}, Kb = { class: "substat__l" }, qb = { class: "substat__v" }, Jb = {
 	key: 1,
 	class: "konto-box"
-}, Jb = { class: "konto-barlab" }, Yb = { class: "konto-substats" }, Xb = { class: "substat" }, Zb = { class: "substat__l" }, Qb = { class: "substat__v" }, $b = { key: 0 }, e8 = {
+}, Yb = { class: "konto-barlab" }, Xb = { class: "konto-substats" }, Zb = { class: "substat" }, Qb = { class: "substat__l" }, $b = { class: "substat__v" }, e8 = { key: 0 }, t8 = {
 	key: 0,
 	class: "substat"
-}, t8 = { class: "substat__l" }, n8 = { class: "substat__v" }, r8 = { class: "substat" }, i8 = { class: "substat__l" }, a8 = { class: "substat__v" }, o8 = { class: "absence-card" }, s8 = { class: "list-head" }, c8 = { class: "list-title" }, l8 = {
+}, n8 = { class: "substat__l" }, r8 = { class: "substat__v" }, i8 = { class: "substat" }, a8 = { class: "substat__l" }, o8 = { class: "substat__v" }, s8 = { class: "absence-card" }, c8 = { class: "list-head" }, l8 = { class: "list-title" }, u8 = {
 	key: 0,
 	class: "list-filter"
-}, u8 = {
+}, d8 = {
 	key: 2,
 	class: "absence-table"
-}, d8 = { class: "absence-legend" }, f8 = { class: "legend-grid" }, p8 = { class: "legend-item" }, m8 = { class: "legend-text" }, h8 = { class: "legend-item" }, g8 = { class: "legend-text" }, _8 = { class: "legend-item" }, v8 = { class: "legend-text" }, y8 = { class: "legend-item" }, b8 = { class: "legend-text" }, x8 = { class: "legend-item" }, S8 = { class: "legend-text" }, C8 = { class: "legend-item" }, w8 = { class: "legend-text" }, T8 = { class: "legend-item" }, E8 = { class: "legend-text" }, D8 = { class: "legend-item" }, O8 = { class: "legend-text" };
-function k8(e, n, r, i, a, o) {
+}, f8 = { class: "absence-legend" }, p8 = { class: "legend-grid" }, m8 = { class: "legend-item" }, h8 = { class: "legend-text" }, g8 = { class: "legend-item" }, _8 = { class: "legend-text" }, v8 = { class: "legend-item" }, y8 = { class: "legend-text" }, b8 = { class: "legend-item" }, x8 = { class: "legend-text" }, S8 = { class: "legend-item" }, C8 = { class: "legend-text" }, w8 = { class: "legend-item" }, T8 = { class: "legend-text" }, E8 = { class: "legend-item" }, D8 = { class: "legend-text" }, O8 = { class: "legend-item" }, k8 = { class: "legend-text" };
+function A8(e, n, r, i, a, o) {
 	let s = v("YearPicker"), c = v("InfoIcon"), l = v("PlusIcon"), u = v("NcButton"), d = v("NcCheckboxRadioSwitch"), f = v("NcLoadingIcon"), p = v("AbsenceRow"), m = v("CalendarIcon"), h = v("NcEmptyContent"), g = v("CorrectionReasonModal");
-	return j(), U("div", wb, [
-		I("div", Tb, [I("h2", null, W(e.t("worktime", "Abwesenheit")), 1)]),
+	return j(), U("div", Tb, [
+		I("div", Eb, [I("h2", null, W(e.t("worktime", "Abwesenheit")), 1)]),
 		n[70] ||= F(),
-		I("div", Eb, [I("div", Db, [V(s, {
+		I("div", Db, [I("div", Ob, [V(s, {
 			year: a.currentYear,
 			max: o.maxYear,
 			onUpdate: o.onYearChange
@@ -19799,13 +19806,13 @@ function k8(e, n, r, i, a, o) {
 		])])]),
 		n[71] ||= F(),
 		I("div", null, [
-			I("div", Ob, [
-				e.vacationStats ? (j(), U("section", kb, [
+			I("div", kb, [
+				e.vacationStats ? (j(), U("section", Ab, [
 					I("h3", null, W(e.t("worktime", "Urlaub")), 1),
 					n[10] ||= F(),
 					I("div", { class: R(["konto-hero", o.vacationAvailable >= 0 ? "konto-hero--pos" : "konto-hero--neg"]) }, [F(W(o.vacationAvailable) + " ", 1), I("small", null, "/ " + W(e.vacationStats.total) + " " + W(e.t("worktime", "Tage übrig")), 1)], 2),
 					n[11] ||= F(),
-					e.vacationStats.exitNoRefund ? (j(), U("p", Ab, W(e.t("worktime", "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert.")), 1)) : B("", !0),
+					e.vacationStats.exitNoRefund ? (j(), U("p", jb, W(e.t("worktime", "Beim Austritt wird zu viel genommener Urlaub nicht zurückgefordert.")), 1)) : B("", !0),
 					n[12] ||= F(),
 					I("div", {
 						class: "vac-progress",
@@ -19816,41 +19823,41 @@ function k8(e, n, r, i, a, o) {
 					}, [I("div", {
 						class: "vac-progress__fill",
 						style: vt({ width: o.vacationUsedPercent + "%" })
-					}, null, 4)], 8, jb),
+					}, null, 4)], 8, Mb),
 					n[13] ||= F(),
-					I("div", Mb, W(e.t("worktime", "{used} von {total} Tagen genommen", {
+					I("div", Nb, W(e.t("worktime", "{used} von {total} Tagen genommen", {
 						used: e.vacationStats.used,
 						total: e.vacationStats.total
 					})), 1),
 					n[14] ||= F(),
-					I("div", Nb, [
-						I("div", Pb, [
-							I("span", Fb, W(e.t("worktime", "Anspruch")), 1),
+					I("div", Pb, [
+						I("div", Fb, [
+							I("span", Ib, W(e.t("worktime", "Anspruch")), 1),
 							n[3] ||= F(),
-							I("span", Ib, W(o.vacationBase), 1)
+							I("span", Lb, W(o.vacationBase), 1)
 						]),
 						n[7] ||= F(),
-						I("div", Lb, [
-							I("span", Rb, W(e.t("worktime", "Genommen")), 1),
+						I("div", Rb, [
+							I("span", zb, W(e.t("worktime", "Genommen")), 1),
 							n[4] ||= F(),
-							I("span", zb, [F(W(e.vacationStats.used) + " ", 1), e.vacationStats.pending > 0 ? (j(), U("small", Bb, W(e.t("worktime", "+ {days} beantragt", { days: e.vacationStats.pending })), 1)) : B("", !0)])
+							I("span", Bb, [F(W(e.vacationStats.used) + " ", 1), e.vacationStats.pending > 0 ? (j(), U("small", Vb, W(e.t("worktime", "+ {days} beantragt", { days: e.vacationStats.pending })), 1)) : B("", !0)])
 						]),
 						n[8] ||= F(),
-						I("div", Vb, [
-							I("span", Hb, W(e.t("worktime", "Übertrag Vorjahr")), 1),
+						I("div", Hb, [
+							I("span", Ub, W(e.t("worktime", "Übertrag Vorjahr")), 1),
 							n[5] ||= F(),
-							I("span", Ub, W(o.vacationCarryover === 0 ? "–" : o.vacationCarryover), 1)
+							I("span", Wb, W(o.vacationCarryover === 0 ? "–" : o.vacationCarryover), 1)
 						]),
 						n[9] ||= F(),
-						o.vacationUsedBeforeEntry > 0 ? (j(), U("div", Wb, [
-							I("span", Gb, W(e.t("worktime", "Vor Eintritt verbraucht")), 1),
+						o.vacationUsedBeforeEntry > 0 ? (j(), U("div", Gb, [
+							I("span", Kb, W(e.t("worktime", "Vor Eintritt verbraucht")), 1),
 							n[6] ||= F(),
-							I("span", Kb, "−" + W(o.vacationUsedBeforeEntry), 1)
+							I("span", qb, "−" + W(o.vacationUsedBeforeEntry), 1)
 						])) : B("", !0)
 					])
 				])) : B("", !0),
 				n[23] ||= F(),
-				a.overtime ? (j(), U("section", qb, [
+				a.overtime ? (j(), U("section", Jb, [
 					I("h3", null, [F(W(e.t("worktime", "Überstunden")) + " ", 1), V(c, null, {
 						default: A(() => [F(W(e.t("worktime", "Freizeitausgleich reduziert die Überstunden automatisch.")), 1)]),
 						_: 1
@@ -19858,33 +19865,33 @@ function k8(e, n, r, i, a, o) {
 					n[20] ||= F(),
 					I("div", { class: R(["konto-hero", o.overtimeSaldoMin >= 0 ? "konto-hero--pos" : "konto-hero--neg"]) }, W(o.signedHours(o.overtimeSaldoMin)), 3),
 					n[21] ||= F(),
-					I("div", Jb, W(e.t("worktime", "Stand heute")), 1),
+					I("div", Yb, W(e.t("worktime", "Stand heute")), 1),
 					n[22] ||= F(),
-					I("div", Yb, [
-						I("div", Xb, [
-							I("span", Zb, W(e.t("worktime", "Freizeitausgleich")), 1),
+					I("div", Xb, [
+						I("div", Zb, [
+							I("span", Qb, W(e.t("worktime", "Freizeitausgleich")), 1),
 							n[15] ||= F(),
-							I("span", Qb, [F(W(o.formatDaysLabel(o.compensatoryDays)) + " ", 1), o.compensatoryDays > 0 ? (j(), U("small", $b, "(≈" + W(o.compensatoryHoursLabel) + ")", 1)) : B("", !0)])
+							I("span", $b, [F(W(o.formatDaysLabel(o.compensatoryDays)) + " ", 1), o.compensatoryDays > 0 ? (j(), U("small", e8, "(≈" + W(o.compensatoryHoursLabel) + ")", 1)) : B("", !0)])
 						]),
 						n[18] ||= F(),
-						o.overtimePaidOutMin > 0 ? (j(), U("div", e8, [
-							I("span", t8, W(e.t("worktime", "Ausgezahlt {year}", { year: a.currentYear })), 1),
+						o.overtimePaidOutMin > 0 ? (j(), U("div", t8, [
+							I("span", n8, W(e.t("worktime", "Ausgezahlt {year}", { year: a.currentYear })), 1),
 							n[16] ||= F(),
-							I("span", n8, W(o.signedHours(-o.overtimePaidOutMin)), 1)
+							I("span", r8, W(o.signedHours(-o.overtimePaidOutMin)), 1)
 						])) : B("", !0),
 						n[19] ||= F(),
-						I("div", r8, [
-							I("span", i8, W(e.t("worktime", "Übertrag Vorjahr")), 1),
+						I("div", i8, [
+							I("span", a8, W(e.t("worktime", "Übertrag Vorjahr")), 1),
 							n[17] ||= F(),
-							I("span", a8, W(o.overtimeCarryMin === 0 ? "–" : o.signedHours(o.overtimeCarryMin)), 1)
+							I("span", o8, W(o.overtimeCarryMin === 0 ? "–" : o.signedHours(o.overtimeCarryMin)), 1)
 						])
 					])
 				])) : B("", !0)
 			]),
 			n[68] ||= F(),
-			I("div", o8, [
-				I("div", s8, [
-					I("h3", c8, W(e.t("worktime", "Meine Abwesenheiten")), 1),
+			I("div", s8, [
+				I("div", c8, [
+					I("h3", l8, W(e.t("worktime", "Meine Abwesenheiten")), 1),
 					n[24] ||= F(),
 					o.isResting ? B("", !0) : (j(), G(u, {
 						key: 0,
@@ -19897,7 +19904,7 @@ function k8(e, n, r, i, a, o) {
 					}, 8, ["onClick"]))
 				]),
 				n[34] ||= F(),
-				e.absences.length > 0 ? (j(), U("div", l8, [
+				e.absences.length > 0 ? (j(), U("div", u8, [
 					V(d, {
 						modelValue: a.hideCancelledRejected,
 						"onUpdate:modelValue": n[0] ||= (e) => a.hideCancelledRejected = e,
@@ -19917,7 +19924,7 @@ function k8(e, n, r, i, a, o) {
 				e.loading ? (j(), G(f, {
 					key: 1,
 					size: 44
-				})) : e.absences.length > 0 || a.isCreating ? (j(), U("table", u8, [
+				})) : e.absences.length > 0 || a.isCreating ? (j(), U("table", d8, [
 					I("thead", null, [I("tr", null, [
 						I("th", null, W(e.t("worktime", "Zeitraum")), 1),
 						n[26] ||= F(),
@@ -19991,84 +19998,84 @@ function k8(e, n, r, i, a, o) {
 				}, 8, ["name"]))
 			]),
 			n[69] ||= F(),
-			I("div", d8, [
+			I("div", f8, [
 				I("h3", null, W(e.t("worktime", "Abwesenheitstypen")), 1),
 				n[67] ||= F(),
-				I("div", f8, [
-					I("div", p8, [
+				I("div", p8, [
+					I("div", m8, [
 						n[37] ||= I("span", { class: "legend-color type-vacation" }, null, -1),
 						n[38] ||= F(),
-						I("div", m8, [
+						I("div", h8, [
 							I("strong", null, W(e.t("worktime", "Urlaub")), 1),
 							n[36] ||= F(),
 							I("span", null, W(e.t("worktime", "Bezahlter Erholungsurlaub. Wird vom Urlaubskonto abgezogen.")), 1)
 						])
 					]),
 					n[60] ||= F(),
-					I("div", h8, [
+					I("div", g8, [
 						n[40] ||= I("span", { class: "legend-color type-sick" }, null, -1),
 						n[41] ||= F(),
-						I("div", g8, [
+						I("div", _8, [
 							I("strong", null, W(e.t("worktime", "Krankheit")), 1),
 							n[39] ||= F(),
 							I("span", null, W(e.t("worktime", "Krankmeldung. Arbeitszeit gilt als geleistet, keine Urlaubstage.")), 1)
 						])
 					]),
 					n[61] ||= F(),
-					I("div", _8, [
+					I("div", v8, [
 						n[43] ||= I("span", { class: "legend-color type-child_sick" }, null, -1),
 						n[44] ||= F(),
-						I("div", v8, [
+						I("div", y8, [
 							I("strong", null, W(e.t("worktime", "Kind krank")), 1),
 							n[42] ||= F(),
 							I("span", null, W(e.t("worktime", "Dein Kind ist krank. Wie Krankheit, keine Urlaubstage.")), 1)
 						])
 					]),
 					n[62] ||= F(),
-					I("div", y8, [
+					I("div", b8, [
 						n[46] ||= I("span", { class: "legend-color type-special" }, null, -1),
 						n[47] ||= F(),
-						I("div", b8, [
+						I("div", x8, [
 							I("strong", null, W(e.t("worktime", "Sonderurlaub")), 1),
 							n[45] ||= F(),
 							I("span", null, W(e.t("worktime", "Bezahlte Freistellung, z.B. Hochzeit, Umzug oder Trauerfall.")), 1)
 						])
 					]),
 					n[63] ||= F(),
-					I("div", x8, [
+					I("div", S8, [
 						n[49] ||= I("span", { class: "legend-color type-training" }, null, -1),
 						n[50] ||= F(),
-						I("div", S8, [
+						I("div", C8, [
 							I("strong", null, W(e.t("worktime", "Fortbildung")), 1),
 							n[48] ||= F(),
 							I("span", null, W(e.t("worktime", "Schulung, Seminar oder Konferenz. Zählt als Arbeitszeit.")), 1)
 						])
 					]),
 					n[64] ||= F(),
-					I("div", C8, [
+					I("div", w8, [
 						n[52] ||= I("span", { class: "legend-color type-unpaid" }, null, -1),
 						n[53] ||= F(),
-						I("div", w8, [
+						I("div", T8, [
 							I("strong", null, W(e.t("worktime", "Unbezahlter Urlaub")), 1),
 							n[51] ||= F(),
 							I("span", null, W(e.t("worktime", "Freistellung ohne Gehalt. Reduziert die Soll-Stunden.")), 1)
 						])
 					]),
 					n[65] ||= F(),
-					I("div", T8, [
+					I("div", E8, [
 						n[55] ||= I("span", { class: "legend-color type-compensatory" }, null, -1),
 						n[56] ||= F(),
-						I("div", E8, [
+						I("div", D8, [
 							I("strong", null, W(e.t("worktime", "Freizeitausgleich")), 1),
 							n[54] ||= F(),
 							I("span", null, W(e.t("worktime", "Überstunden als Freizeit nehmen. Reduziert die Überstunden.")), 1)
 						])
 					]),
 					n[66] ||= F(),
-					I("div", D8, [
+					I("div", O8, [
 						n[58] ||= I("span", { class: "legend-color type-company_closure" }, null, -1),
 						n[59] ||= F(),
-						I("div", O8, [
+						I("div", k8, [
 							I("strong", null, W(e.t("worktime", "Betriebsschließung")), 1),
 							n[57] ||= F(),
 							I("span", null, W(e.t("worktime", "Bezahlte Freistellung bei Betriebsferien. Kein Urlaubs- oder Überstundenabzug.")), 1)
@@ -20085,7 +20092,7 @@ function k8(e, n, r, i, a, o) {
 		}, null, 8, ["onConfirm"])) : B("", !0)
 	]);
 }
-var A8 = /*#__PURE__*/ Y(Cb, [["render", k8], ["__scopeId", "data-v-5bc730e0"]]), j8 = {
+var j8 = /*#__PURE__*/ Y(wb, [["render", A8], ["__scopeId", "data-v-5bc730e0"]]), M8 = {
 	name: "FlagOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -20099,12 +20106,12 @@ var A8 = /*#__PURE__*/ Y(Cb, [["render", k8], ["__scopeId", "data-v-5bc730e0"]])
 			default: 24
 		}
 	}
-}, M8 = ["aria-hidden", "aria-label"], N8 = [
+}, N8 = ["aria-hidden", "aria-label"], P8 = [
 	"fill",
 	"width",
 	"height"
-], P8 = { key: 0 };
-function F8(e, n, r, i, a, o) {
+], F8 = { key: 0 };
+function I8(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -20118,12 +20125,12 @@ function F8(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", P8, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", F8, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12.36,6L12.76,8H18V14H14.64L14.24,12H7V6H12.36M14,4H5V21H7V14H12.6L13,16H20V6H14.4" }, null, -1)
-	], 8, N8))], 16, M8);
+	], 8, P8))], 16, N8);
 }
-var I8 = /*#__PURE__*/ Y(j8, [["render", F8]]), L8 = {
+var L8 = /*#__PURE__*/ Y(M8, [["render", I8]]), R8 = {
 	name: "TagOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -20137,12 +20144,12 @@ var I8 = /*#__PURE__*/ Y(j8, [["render", F8]]), L8 = {
 			default: 24
 		}
 	}
-}, R8 = ["aria-hidden", "aria-label"], z8 = [
+}, z8 = ["aria-hidden", "aria-label"], B8 = [
 	"fill",
 	"width",
 	"height"
-], B8 = { key: 0 };
-function V8(e, n, r, i, a, o) {
+], V8 = { key: 0 };
+function H8(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -20156,12 +20163,12 @@ function V8(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", B8, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", V8, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z" }, null, -1)
-	], 8, z8))], 16, R8);
+	], 8, B8))], 16, z8);
 }
-var H8 = /*#__PURE__*/ Y(L8, [["render", V8]]), U8 = {
+var U8 = /*#__PURE__*/ Y(R8, [["render", H8]]), W8 = {
 	async getActive() {
 		try {
 			return (await X.get("/departments")).data;
@@ -20211,7 +20218,7 @@ var H8 = /*#__PURE__*/ Y(L8, [["render", V8]]), U8 = {
 			Z(e);
 		}
 	}
-}, W8 = xr("departments", () => {
+}, G8 = xr("departments", () => {
 	let e = O([]), r = O(!1), i = O(null);
 	function a(n) {
 		return e.value.find((e) => e.id === n);
@@ -20219,7 +20226,7 @@ var H8 = /*#__PURE__*/ Y(L8, [["render", V8]]), U8 = {
 	async function o(n = !1) {
 		r.value = !0, i.value = null;
 		try {
-			e.value = n ? await U8.getAll() : await U8.getActive();
+			e.value = n ? await W8.getAll() : await W8.getActive();
 		} catch (e) {
 			i.value = fs(e);
 		} finally {
@@ -20227,15 +20234,15 @@ var H8 = /*#__PURE__*/ Y(L8, [["render", V8]]), U8 = {
 		}
 	}
 	async function s(n) {
-		let r = await U8.create(n);
+		let r = await W8.create(n);
 		return e.value.push(r), r;
 	}
 	async function c({ id: n, data: r }) {
-		let i = await U8.update(n, r);
+		let i = await W8.update(n, r);
 		return ps(e.value, i), i;
 	}
 	async function l(n) {
-		await U8.delete(n), e.value = e.value.filter((e) => e.id !== n);
+		await W8.delete(n), e.value = e.value.filter((e) => e.id !== n);
 	}
 	return {
 		departments: e,
@@ -20248,7 +20255,7 @@ var H8 = /*#__PURE__*/ Y(L8, [["render", V8]]), U8 = {
 		updateDepartment: c,
 		deleteDepartment: l
 	};
-}), G8 = {
+}), K8 = {
 	name: "AbsenceTimeline",
 	props: {
 		employees: {
@@ -20403,22 +20410,22 @@ var H8 = /*#__PURE__*/ Y(L8, [["render", V8]]), U8 = {
 			return `${n[2]}.${n[1]}.${n[0]}`;
 		}
 	}
-}, K8 = { class: "absence-timeline" }, q8 = { class: "timeline-header" }, J8 = { class: "timeline-name-col" }, Y8 = { class: "timeline-days" }, X8 = ["title"], Z8 = { class: "day-weekday" }, Q8 = { class: "day-number" }, $8 = {
+}, q8 = { class: "absence-timeline" }, J8 = { class: "timeline-header" }, Y8 = { class: "timeline-name-col" }, X8 = { class: "timeline-days" }, Z8 = ["title"], Q8 = { class: "day-weekday" }, $8 = { class: "day-number" }, ex = {
 	key: 0,
 	class: "timeline-empty"
-}, ex = ["title"], tx = { class: "timeline-days" }, nx = ["title"], rx = {
+}, tx = ["title"], nx = { class: "timeline-days" }, rx = ["title"], ix = {
 	key: 1,
 	class: "absence-legend"
-}, ix = { class: "legend-grid" }, ax = { class: "legend-text" }, ox = {
+}, ax = { class: "legend-grid" }, ox = { class: "legend-text" }, sx = {
 	key: 2,
 	class: "absence-legend"
-}, sx = { class: "legend-grid" }, cx = { class: "legend-text" };
-function lx(e, n, r, i, a, o) {
-	return j(), U("div", K8, [
-		I("div", q8, [
-			I("div", J8, W(e.t("worktime", "Mitarbeiter")), 1),
+}, cx = { class: "legend-grid" }, lx = { class: "legend-text" };
+function ux(e, n, r, i, a, o) {
+	return j(), U("div", q8, [
+		I("div", J8, [
+			I("div", Y8, W(e.t("worktime", "Mitarbeiter")), 1),
 			n[1] ||= F(),
-			I("div", Y8, [(j(!0), U(N, null, K(o.daysInMonth, (e) => (j(), U("div", {
+			I("div", X8, [(j(!0), U(N, null, K(o.daysInMonth, (e) => (j(), U("div", {
 				key: e.date,
 				class: R(["timeline-day-header", {
 					weekend: e.isWeekend,
@@ -20426,13 +20433,13 @@ function lx(e, n, r, i, a, o) {
 				}]),
 				title: e.isHoliday ? e.holidayName : ""
 			}, [
-				I("span", Z8, W(e.weekdayShort), 1),
+				I("span", Q8, W(e.weekdayShort), 1),
 				n[0] ||= F(),
-				I("span", Q8, W(e.dayNumber), 1)
-			], 10, X8))), 128))])
+				I("span", $8, W(e.dayNumber), 1)
+			], 10, Z8))), 128))])
 		]),
 		n[9] ||= F(),
-		r.employees.length === 0 ? (j(), U("div", $8, W(e.t("worktime", "Keine Mitarbeiter sichtbar")), 1)) : B("", !0),
+		r.employees.length === 0 ? (j(), U("div", ex, W(e.t("worktime", "Keine Mitarbeiter sichtbar")), 1)) : B("", !0),
 		n[10] ||= F(),
 		(j(!0), U(N, null, K(r.employees, (e) => (j(), U("div", {
 			key: e.employeeId,
@@ -20441,9 +20448,9 @@ function lx(e, n, r, i, a, o) {
 			I("div", {
 				class: "timeline-name-col",
 				title: e.employeeName
-			}, W(e.employeeName), 9, ex),
+			}, W(e.employeeName), 9, tx),
 			n[2] ||= F(),
-			I("div", tx, [(j(!0), U(N, null, K(o.daysInMonth, (n) => (j(), U("div", {
+			I("div", nx, [(j(!0), U(N, null, K(o.daysInMonth, (n) => (j(), U("div", {
 				key: n.date,
 				class: R(["timeline-cell", {
 					weekend: n.isWeekend,
@@ -20453,34 +20460,34 @@ function lx(e, n, r, i, a, o) {
 				key: 0,
 				class: R(["absence-bar", o.barClass(o.getAbsenceForDay(e, n.date))]),
 				title: o.getAbsenceTooltip(o.getAbsenceForDay(e, n.date))
-			}, null, 10, nx)) : B("", !0)], 2))), 128))])
+			}, null, 10, rx)) : B("", !0)], 2))), 128))])
 		]))), 128)),
 		n[11] ||= F(),
-		r.colorBy === "status" ? (j(), U("div", rx, [
+		r.colorBy === "status" ? (j(), U("div", ix, [
 			I("h3", null, W(e.t("worktime", "Status")), 1),
 			n[5] ||= F(),
-			I("div", ix, [(j(!0), U(N, null, K(o.statusLegendItems, (e) => (j(), U("div", {
+			I("div", ax, [(j(!0), U(N, null, K(o.statusLegendItems, (e) => (j(), U("div", {
 				key: e.status,
 				class: "legend-item"
 			}, [
 				I("span", { class: R(["legend-color", "status-" + e.status]) }, null, 2),
 				n[4] ||= F(),
-				I("div", ax, [
+				I("div", ox, [
 					I("strong", null, W(e.label), 1),
 					n[3] ||= F(),
 					I("span", null, W(e.description), 1)
 				])
 			]))), 128))])
-		])) : (j(), U("div", ox, [
+		])) : (j(), U("div", sx, [
 			I("h3", null, W(e.t("worktime", "Abwesenheitstypen")), 1),
 			n[8] ||= F(),
-			I("div", sx, [(j(!0), U(N, null, K(o.activeLegendItems, (e) => (j(), U("div", {
+			I("div", cx, [(j(!0), U(N, null, K(o.activeLegendItems, (e) => (j(), U("div", {
 				key: e.type,
 				class: "legend-item"
 			}, [
 				I("span", { class: R(["legend-color", "type-" + e.type]) }, null, 2),
 				n[7] ||= F(),
-				I("div", cx, [
+				I("div", lx, [
 					I("strong", null, W(e.label), 1),
 					n[6] ||= F(),
 					I("span", null, W(e.description), 1)
@@ -20489,7 +20496,7 @@ function lx(e, n, r, i, a, o) {
 		]))
 	]);
 }
-var ux = /*#__PURE__*/ Y(G8, [["render", lx], ["__scopeId", "data-v-2453031f"]]), dx = {
+var dx = /*#__PURE__*/ Y(K8, [["render", ux], ["__scopeId", "data-v-2453031f"]]), fx = {
 	async getByYearAndState(e, n) {
 		try {
 			return (await X.get("/holidays", { params: {
@@ -20573,7 +20580,7 @@ var ux = /*#__PURE__*/ Y(G8, [["render", lx], ["__scopeId", "data-v-2453031f"]])
 		}
 	}
 };
-function fx(e, n, r, i) {
+function px(e, n, r, i) {
 	let a = /* @__PURE__ */ new Set(), o = !1;
 	for (let r of e) {
 		let e = n(r);
@@ -20588,21 +20595,21 @@ function fx(e, n, r, i) {
 		label: i
 	}), s;
 }
-function px(e, n) {
+function mx(e, n) {
 	return n === null ? !0 : n === 0 ? e == null : e === n;
 }
 // src/views/TeamView.vue
-var mx = {
+var hx = {
 	name: "TeamView",
 	components: {
 		NcLoadingIcon: y,
 		NcEmptyContent: on,
 		NcSelect: Zt,
 		AccountGroupIcon: io,
-		FlagOutline: I8,
-		TagOutline: H8,
+		FlagOutline: L8,
+		TagOutline: U8,
 		MonthPicker: gv,
-		AbsenceTimeline: ux
+		AbsenceTimeline: dx
 	},
 	data() {
 		return {
@@ -20623,7 +20630,7 @@ var mx = {
 			"isHrManager",
 			"canApprove"
 		]),
-		...Sr(W8, ["departments"]),
+		...Sr(G8, ["departments"]),
 		isPrivileged() {
 			return this.isAdmin || this.isHrManager || this.canApprove;
 		},
@@ -20633,7 +20640,7 @@ var mx = {
 			return (n) => e[n] || this.t("worktime", "Abteilung");
 		},
 		departmentOptions() {
-			return fx(this.overview, (e) => e.departmentId ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
+			return px(this.overview, (e) => e.departmentId ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
 		},
 		selectedDepartment: {
 			get() {
@@ -20644,11 +20651,11 @@ var mx = {
 			}
 		},
 		filteredOverview() {
-			return this.overview.filter((e) => px(e.departmentId ?? null, this.filterDepartmentId));
+			return this.overview.filter((e) => mx(e.departmentId ?? null, this.filterDepartmentId));
 		}
 	},
 	created() {
-		W8().fetchDepartments(), this.load();
+		G8().fetchDepartments(), this.load();
 	},
 	methods: {
 		onMonthChange({ year: e, month: n }) {
@@ -20660,7 +20667,7 @@ var mx = {
 		async load() {
 			this.loading = !0;
 			try {
-				let [e, n] = await Promise.all([ls.getOverview(this.month.year, this.month.month), dx.getByYear(this.month.year)]);
+				let [e, n] = await Promise.all([ls.getOverview(this.month.year, this.month.month), fx.getByYear(this.month.year)]);
 				this.overview = Array.isArray(e) ? e : e?.data || [];
 				let r = Array.isArray(n) ? n : n?.data || [];
 				this.holidays = r.map((e) => ({
@@ -20674,16 +20681,16 @@ var mx = {
 			}
 		}
 	}
-}, hx = { class: "team-view" }, gx = { class: "view-header" }, _x = { class: "view-toolbar" }, vx = ["aria-label"], yx = {
+}, gx = { class: "team-view" }, _x = { class: "view-header" }, vx = { class: "view-toolbar" }, yx = ["aria-label"], bx = {
 	key: 0,
 	class: "dept-filter"
-}, bx = { for: "teamDeptFilter" }, xx = { class: "view-header__nav" };
-function Sx(e, n, r, i, a, o) {
+}, xx = { for: "teamDeptFilter" }, Sx = { class: "view-header__nav" };
+function Cx(e, n, r, i, a, o) {
 	let s = v("FlagOutline"), c = v("TagOutline"), l = v("NcSelect"), u = v("MonthPicker"), d = v("NcLoadingIcon"), f = v("AbsenceTimeline"), p = v("AccountGroupIcon"), m = v("NcEmptyContent");
-	return j(), U("div", hx, [
-		I("div", gx, [I("h2", null, W(e.t("worktime", "Team")), 1)]),
+	return j(), U("div", gx, [
+		I("div", _x, [I("h2", null, W(e.t("worktime", "Team")), 1)]),
 		n[8] ||= F(),
-		I("div", _x, [
+		I("div", vx, [
 			I("div", {
 				class: "seg",
 				role: "group",
@@ -20698,10 +20705,10 @@ function Sx(e, n, r, i, a, o) {
 					class: R(["seg-btn", { active: a.colorBy === "type" }]),
 					onClick: n[1] ||= (e) => a.colorBy = "type"
 				}, [V(c, { size: 18 }), F(" " + W(e.t("worktime", "Nach Art")), 1)], 2)
-			], 8, vx),
+			], 8, yx),
 			n[5] ||= F(),
-			o.departmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", yx, [
-				I("label", bx, W(e.t("worktime", "Abteilung")), 1),
+			o.departmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", bx, [
+				I("label", xx, W(e.t("worktime", "Abteilung")), 1),
 				n[4] ||= F(),
 				V(l, {
 					"label-outside": "",
@@ -20719,7 +20726,7 @@ function Sx(e, n, r, i, a, o) {
 				])
 			])) : B("", !0),
 			n[6] ||= F(),
-			I("div", xx, [V(u, {
+			I("div", Sx, [V(u, {
 				year: a.month.year,
 				month: a.month.month,
 				onUpdate: o.onMonthChange
@@ -20758,7 +20765,7 @@ function Sx(e, n, r, i, a, o) {
 		}, 8, ["name"]))
 	]);
 }
-var Cx = /*#__PURE__*/ Y(mx, [["render", Sx], ["__scopeId", "data-v-8bdc854f"]]), wx = {
+var wx = /*#__PURE__*/ Y(hx, [["render", Cx], ["__scopeId", "data-v-8bdc854f"]]), Tx = {
 	name: "CheckIcon",
 	emits: ["click"],
 	props: {
@@ -20772,12 +20779,12 @@ var Cx = /*#__PURE__*/ Y(mx, [["render", Sx], ["__scopeId", "data-v-8bdc854f"]])
 			default: 24
 		}
 	}
-}, Tx = ["aria-hidden", "aria-label"], Ex = [
+}, Ex = ["aria-hidden", "aria-label"], Dx = [
 	"fill",
 	"width",
 	"height"
-], Dx = { key: 0 };
-function Ox(e, n, r, i, a, o) {
+], Ox = { key: 0 };
+function kx(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -20791,12 +20798,12 @@ function Ox(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", Dx, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", Ox, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z" }, null, -1)
-	], 8, Ex))], 16, Tx);
+	], 8, Dx))], 16, Ex);
 }
-var kx = /*#__PURE__*/ Y(wx, [["render", Ox]]), Ax = {
+var Ax = /*#__PURE__*/ Y(Tx, [["render", kx]]), jx = {
 	name: "ClockOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -20810,12 +20817,12 @@ var kx = /*#__PURE__*/ Y(wx, [["render", Ox]]), Ax = {
 			default: 24
 		}
 	}
-}, jx = ["aria-hidden", "aria-label"], Mx = [
+}, Mx = ["aria-hidden", "aria-label"], Nx = [
 	"fill",
 	"width",
 	"height"
-], Nx = { key: 0 };
-function Px(e, n, r, i, a, o) {
+], Px = { key: 0 };
+function Fx(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -20829,12 +20836,12 @@ function Px(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", Nx, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", Px, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z" }, null, -1)
-	], 8, Mx))], 16, jx);
+	], 8, Nx))], 16, Mx);
 }
-var Fx = /*#__PURE__*/ Y(Ax, [["render", Px]]), Ix = {
+var Ix = /*#__PURE__*/ Y(jx, [["render", Fx]]), Lx = {
 	name: "AlertOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -20848,12 +20855,12 @@ var Fx = /*#__PURE__*/ Y(Ax, [["render", Px]]), Ix = {
 			default: 24
 		}
 	}
-}, Lx = ["aria-hidden", "aria-label"], Rx = [
+}, Rx = ["aria-hidden", "aria-label"], zx = [
 	"fill",
 	"width",
 	"height"
-], zx = { key: 0 };
-function Bx(e, n, r, i, a, o) {
+], Bx = { key: 0 };
+function Vx(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -20867,19 +20874,19 @@ function Bx(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", zx, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", Bx, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16" }, null, -1)
-	], 8, Rx))], 16, Lx);
+	], 8, zx))], 16, Rx);
 }
-var Vx = /*#__PURE__*/ Y(Ix, [["render", Bx]]), Hx = {
+var Hx = /*#__PURE__*/ Y(Lx, [["render", Vx]]), Ux = {
 	name: "MonthApprovalModal",
 	components: {
 		NcModal: Gt,
 		NcButton: Ie,
 		NcLoadingIcon: y,
 		NcCheckboxRadioSwitch: at,
-		CheckIcon: kx,
+		CheckIcon: Ax,
 		RestoreIcon: u1,
 		FilePdfBoxIcon: R1
 	},
@@ -20938,42 +20945,42 @@ var Vx = /*#__PURE__*/ Y(Ix, [["render", Bx]]), Hx = {
 			return `${V0(e || 0)} h`;
 		}
 	}
-}, Ux = { class: "month-detail" }, Wx = { id: "wt-month-approval-title" }, Gx = { class: "month-detail__summary" }, Kx = { class: "month-detail__total" }, qx = {
+}, Wx = { class: "month-detail" }, Gx = { id: "wt-month-approval-title" }, Kx = { class: "month-detail__summary" }, qx = { class: "month-detail__total" }, Jx = {
 	key: 1,
 	class: "month-detail__empty"
-}, Jx = {
+}, Yx = {
 	key: 2,
 	class: "month-detail__card"
-}, Yx = { class: "month-table" }, Xx = { class: "num" }, Zx = { class: "num" }, Qx = { class: "nowrap" }, $x = { class: "nowrap" }, e5 = { class: "num" }, t5 = { class: "num" }, n5 = { class: "desc" }, r5 = { class: "month-detail__actions" };
-function i5(e, n, r, i, a, o) {
+}, Xx = { class: "month-table" }, Zx = { class: "num" }, Qx = { class: "num" }, $x = { class: "nowrap" }, e5 = { class: "nowrap" }, t5 = { class: "num" }, n5 = { class: "num" }, r5 = { class: "desc" }, i5 = { class: "month-detail__actions" };
+function a5(e, n, r, i, a, o) {
 	let s = v("NcLoadingIcon"), c = v("NcCheckboxRadioSwitch"), l = v("FilePdfBoxIcon"), u = v("NcButton"), d = v("RestoreIcon"), f = v("CheckIcon"), p = v("NcModal");
 	return j(), G(p, {
 		size: "large",
 		"label-id": "wt-month-approval-title",
 		onClose: n[3] ||= (n) => e.$emit("close")
 	}, {
-		default: A(() => [I("div", Ux, [
-			I("h3", Wx, W(r.item.employeeName) + " · " + W(o.monthLabel), 1),
+		default: A(() => [I("div", Wx, [
+			I("h3", Gx, W(r.item.employeeName) + " · " + W(o.monthLabel), 1),
 			n[19] ||= F(),
-			I("div", Gx, [
+			I("div", Kx, [
 				I("span", null, W(a.entries.length) + " " + W(e.t("worktime", "Einträge")), 1),
 				n[4] ||= F(),
-				I("span", Kx, W(o.totalLabel), 1)
+				I("span", qx, W(o.totalLabel), 1)
 			]),
 			n[20] ||= F(),
 			a.loading ? (j(), G(s, {
 				key: 0,
 				size: 44,
 				class: "month-detail__loading"
-			})) : a.entries.length ? (j(), U("div", Jx, [I("table", Yx, [
+			})) : a.entries.length ? (j(), U("div", Yx, [I("table", Xx, [
 				I("thead", null, [I("tr", null, [
 					I("th", null, W(e.t("worktime", "Datum")), 1),
 					n[5] ||= F(),
 					I("th", null, W(e.t("worktime", "Zeiten")), 1),
 					n[6] ||= F(),
-					I("th", Xx, W(e.t("worktime", "Pause")), 1),
+					I("th", Zx, W(e.t("worktime", "Pause")), 1),
 					n[7] ||= F(),
-					I("th", Zx, W(e.t("worktime", "Stunden")), 1),
+					I("th", Qx, W(e.t("worktime", "Stunden")), 1),
 					n[8] ||= F(),
 					I("th", null, W(e.t("worktime", "Projekt")), 1),
 					n[9] ||= F(),
@@ -20981,21 +20988,21 @@ function i5(e, n, r, i, a, o) {
 				])]),
 				n[15] ||= F(),
 				I("tbody", null, [(j(!0), U(N, null, K(o.sortedEntries, (r) => (j(), U("tr", { key: r.id }, [
-					I("td", Qx, W(o.formatDate(r.date)), 1),
+					I("td", $x, W(o.formatDate(r.date)), 1),
 					n[10] ||= F(),
-					I("td", $x, W(r.startTime) + " – " + W(r.endTime), 1),
+					I("td", e5, W(r.startTime) + " – " + W(r.endTime), 1),
 					n[11] ||= F(),
-					I("td", e5, W(r.breakMinutes) + " " + W(e.t("worktime", "Min")), 1),
+					I("td", t5, W(r.breakMinutes) + " " + W(e.t("worktime", "Min")), 1),
 					n[12] ||= F(),
-					I("td", t5, W(o.hoursLabel(r.workMinutes)), 1),
+					I("td", n5, W(o.hoursLabel(r.workMinutes)), 1),
 					n[13] ||= F(),
 					I("td", null, W(r.projectName || "–"), 1),
 					n[14] ||= F(),
-					I("td", n5, W(r.description || ""), 1)
+					I("td", r5, W(r.description || ""), 1)
 				]))), 128))])
-			])])) : (j(), U("p", qx, W(e.t("worktime", "Keine Einträge in diesem Monat.")), 1)),
+			])])) : (j(), U("p", Jx, W(e.t("worktime", "Keine Einträge in diesem Monat.")), 1)),
 			n[21] ||= F(),
-			I("div", r5, [
+			I("div", i5, [
 				r.archiveConfigured ? (j(), G(c, {
 					key: 0,
 					modelValue: a.archiveAfterApprove,
@@ -21038,7 +21045,7 @@ function i5(e, n, r, i, a, o) {
 	});
 }
 // src/utils/approvedItems.js
-function a5(e, n, r) {
+function o5(e, n, r) {
 	let i = e.map((e) => ({
 		key: `m-${e.employeeId}-${e.year}-${e.month}`,
 		kind: "month",
@@ -21066,35 +21073,35 @@ function a5(e, n, r) {
 	})), o = (e) => e.approvedAt && Date.parse(e.approvedAt) || 0;
 	return [...i, ...a].sort((e, n) => o(n) - o(e));
 }
-function o5(e, n, r, i) {
-	return e.filter((e) => (n !== "absence" && n !== "month" || e.kind === n) && px(i(e), r));
+function s5(e, n, r, i) {
+	return e.filter((e) => (n !== "absence" && n !== "month" || e.kind === n) && mx(i(e), r));
 }
 // src/views/ApprovalOverviewView.vue
-function s5() {
+function c5() {
 	let e = /* @__PURE__ */ new Date();
 	return e.setDate(1), e.setMonth(e.getMonth() - 1), {
 		year: e.getFullYear(),
 		month: e.getMonth() + 1
 	};
 }
-var c5 = {
+var l5 = {
 	name: "ApprovalOverviewView",
 	components: {
 		InfoIcon: M1,
 		MonthPicker: gv,
-		MonthApprovalModal: /* @__PURE__ */ Y(Hx, [["render", i5], ["__scopeId", "data-v-0ae5edc3"]]),
+		MonthApprovalModal: /* @__PURE__ */ Y(Ux, [["render", a5], ["__scopeId", "data-v-0ae5edc3"]]),
 		NcSelect: Zt,
 		NcLoadingIcon: y,
 		NcEmptyContent: on,
 		NcAvatar: Tn,
 		NcButton: Ie,
 		NcModal: Gt,
-		CheckIcon: kx,
+		CheckIcon: Ax,
 		CloseIcon: V6,
 		FormatListBulletedIcon: W1,
 		CalendarIcon: Qa,
-		ClockOutlineIcon: Fx,
-		AlertOutlineIcon: Vx,
+		ClockOutlineIcon: Ix,
+		AlertOutlineIcon: Hx,
 		RestoreIcon: u1
 	},
 	data() {
@@ -21126,7 +21133,7 @@ var c5 = {
 			reopenTarget: null,
 			reopenReason: "",
 			reopeningKey: null,
-			closeMonth: s5(),
+			closeMonth: c5(),
 			closeRows: [],
 			closeCanReopen: !1,
 			closeLoading: !1,
@@ -21136,7 +21143,7 @@ var c5 = {
 		};
 	},
 	computed: {
-		...Sr(W8, ["departments"]),
+		...Sr(G8, ["departments"]),
 		...Sr(_s, ["employees"]),
 		...Sr(ds, [
 			"canManageSettings",
@@ -21165,7 +21172,7 @@ var c5 = {
 			return (e) => e.employeeId == null ? e.employeeUserId == null ? null : this.employeeDeptByUserId[e.employeeUserId] ?? null : this.employeeDeptById[e.employeeId] ?? null;
 		},
 		departmentOptions() {
-			return fx(this.inboxItems, (e) => this.itemDepartmentId(e), (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
+			return px(this.inboxItems, (e) => this.itemDepartmentId(e), (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
 		},
 		selectedDepartment: {
 			get() {
@@ -21231,16 +21238,16 @@ var c5 = {
 			return this.monthItems.length;
 		},
 		filteredItems() {
-			return this.inboxItems.filter((e) => (this.kindFilter === "all" || e.kind === this.kindFilter) && px(this.itemDepartmentId(e), this.filterDepartmentId));
+			return this.inboxItems.filter((e) => (this.kindFilter === "all" || e.kind === this.kindFilter) && mx(this.itemDepartmentId(e), this.filterDepartmentId));
 		},
 		closeDepartmentOptions() {
-			return fx(this.closeRows, (e) => e.departmentId ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
+			return px(this.closeRows, (e) => e.departmentId ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
 		},
 		visibleCloseRows() {
-			return this.closeRows.filter((e) => px(e.departmentId ?? null, this.filterDepartmentId));
+			return this.closeRows.filter((e) => mx(e.departmentId ?? null, this.filterDepartmentId));
 		},
 		approvedItems() {
-			return a5(this.approvedMonths, this.approvedAbsences, {
+			return o5(this.approvedMonths, this.approvedAbsences, {
 				monthLabel: () => this.t("worktime", "Monat"),
 				monthDetail: (e) => `${this.approvedMonthLabel(e)} · ${this.hoursLabel(e.actualMinutes)}`,
 				absenceLabel: (e) => X0(e.type),
@@ -21251,10 +21258,10 @@ var c5 = {
 			return this.kindFilter === "emergency" ? "all" : this.kindFilter;
 		},
 		approvedDepartmentOptions() {
-			return fx(this.approvedItems, (e) => this.itemDepartmentId(e), (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
+			return px(this.approvedItems, (e) => this.itemDepartmentId(e), (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
 		},
 		filteredApprovedItems() {
-			return o5(this.approvedItems, this.approvedKindFilter, this.filterDepartmentId, this.itemDepartmentId);
+			return s5(this.approvedItems, this.approvedKindFilter, this.filterDepartmentId, this.itemDepartmentId);
 		},
 		visibleApprovedItems() {
 			return this.filteredApprovedItems.slice(0, this.approvedVisible);
@@ -21273,7 +21280,7 @@ var c5 = {
 		}
 	},
 	created() {
-		this.loadData(), W8().fetchDepartments(), _s().fetchEmployees();
+		this.loadData(), G8().fetchDepartments(), _s().fetchEmployees();
 	},
 	beforeUnmount() {
 		this._approvedObserver && this._approvedObserver.disconnect();
@@ -21500,60 +21507,60 @@ var c5 = {
 			}
 		}
 	}
-}, l5 = { class: "approval-view" }, u5 = { class: "view-header" }, d5 = { class: "view-toolbar status-toolbar" }, f5 = ["aria-label"], p5 = {
+}, u5 = { class: "approval-view" }, d5 = { class: "view-header" }, f5 = { class: "view-toolbar status-toolbar" }, p5 = ["aria-label"], m5 = {
 	key: 0,
 	class: "inbox"
-}, m5 = { class: "view-toolbar" }, h5 = ["aria-label"], g5 = {
+}, h5 = { class: "view-toolbar" }, g5 = ["aria-label"], _5 = {
 	key: 0,
 	class: "dept-filter"
-}, _5 = { for: "approvalDeptFilter" }, v5 = { class: "approval-card" }, y5 = { class: "approval-table" }, b5 = { class: "actions-col" }, x5 = ["onClick"], S5 = { class: "who" }, C5 = { class: "employee-name" }, w5 = { class: "detail" }, T5 = {
+}, v5 = { for: "approvalDeptFilter" }, y5 = { class: "approval-card" }, b5 = { class: "approval-table" }, x5 = { class: "actions-col" }, S5 = ["onClick"], C5 = { class: "who" }, w5 = { class: "employee-name" }, T5 = { class: "detail" }, E5 = {
 	key: 0,
 	class: "note-line"
-}, E5 = { class: "note-label" }, D5 = { class: "actions-col" }, O5 = {
+}, D5 = { class: "note-label" }, O5 = { class: "actions-col" }, k5 = {
 	key: 1,
 	class: "info-section"
-}, k5 = { class: "approval-card" }, A5 = { class: "approval-table" }, j5 = { class: "who" }, M5 = { class: "employee-name" }, N5 = { class: "kind sick" }, P5 = { class: "detail" }, F5 = { class: "view-toolbar" }, I5 = {
+}, A5 = { class: "approval-card" }, j5 = { class: "approval-table" }, M5 = { class: "who" }, N5 = { class: "employee-name" }, P5 = { class: "kind sick" }, F5 = { class: "detail" }, I5 = { class: "view-toolbar" }, L5 = {
 	key: 0,
 	class: "dept-filter"
-}, L5 = { for: "closeDeptFilter" }, R5 = {
+}, R5 = { for: "closeDeptFilter" }, z5 = {
 	key: 1,
 	class: "approval-card"
-}, z5 = { class: "approval-table" }, B5 = {
+}, B5 = { class: "approval-table" }, V5 = {
 	key: 0,
 	class: "actions-col"
-}, V5 = { class: "who" }, H5 = { class: "employee-name" }, U5 = { class: "detail" }, W5 = {
+}, H5 = { class: "who" }, U5 = { class: "employee-name" }, W5 = { class: "detail" }, G5 = {
 	key: 0,
 	class: "actions-col"
-}, G5 = {
+}, K5 = {
 	key: 0,
 	class: "actions"
-}, K5 = { class: "view-toolbar" }, q5 = ["aria-label"], J5 = {
+}, q5 = { class: "view-toolbar" }, J5 = ["aria-label"], Y5 = {
 	key: 0,
 	class: "dept-filter"
-}, Y5 = { for: "approvedDeptFilter" }, X5 = {
+}, X5 = { for: "approvedDeptFilter" }, Z5 = {
 	key: 0,
 	class: "approval-card"
-}, Z5 = { class: "approval-table" }, Q5 = { class: "actions-col" }, $5 = { class: "who" }, e7 = { class: "employee-name" }, t7 = { class: "detail" }, n7 = {
+}, Q5 = { class: "approval-table" }, $5 = { class: "actions-col" }, e7 = { class: "who" }, t7 = { class: "employee-name" }, n7 = { class: "detail" }, r7 = {
 	key: 0,
 	class: "note-line"
-}, r7 = { class: "note-label" }, i7 = { class: "detail" }, a7 = {
+}, i7 = { class: "note-label" }, a7 = { class: "detail" }, o7 = {
 	key: 0,
 	class: "note-line"
-}, o7 = { class: "actions-col" }, s7 = { class: "actions" }, c7 = {
+}, s7 = { class: "actions-col" }, c7 = { class: "actions" }, l7 = {
 	ref: "approvedSentinel",
 	class: "approved-sentinel"
-}, l7 = { class: "reject-modal" }, u7 = { id: "wt-reject-month-title" }, d7 = { for: "reject-reason" }, f7 = ["placeholder"], p7 = { class: "form-actions" }, m7 = { class: "reject-modal" }, h7 = { id: "wt-reopen-month-title" }, g7 = { class: "reopen-hint" }, _7 = { for: "reopen-reason" }, v7 = ["placeholder"], y7 = { class: "form-actions" }, b7 = { class: "reject-modal" }, x7 = { id: "wt-close-reopen-title" }, S7 = { class: "reopen-hint" }, C7 = { for: "close-reopen-reason" }, w7 = ["placeholder"], T7 = { class: "form-actions" };
-function E7(e, n, r, i, a, o) {
+}, u7 = { class: "reject-modal" }, d7 = { id: "wt-reject-month-title" }, f7 = { for: "reject-reason" }, p7 = ["placeholder"], m7 = { class: "form-actions" }, h7 = { class: "reject-modal" }, g7 = { id: "wt-reopen-month-title" }, _7 = { class: "reopen-hint" }, v7 = { for: "reopen-reason" }, y7 = ["placeholder"], b7 = { class: "form-actions" }, x7 = { class: "reject-modal" }, S7 = { id: "wt-close-reopen-title" }, C7 = { class: "reopen-hint" }, w7 = { for: "close-reopen-reason" }, T7 = ["placeholder"], E7 = { class: "form-actions" };
+function D7(e, n, r, i, a, o) {
 	let s = v("NcLoadingIcon"), c = v("FormatListBulletedIcon"), l = v("CalendarIcon"), u = v("ClockOutlineIcon"), d = v("AlertOutlineIcon"), f = v("NcSelect"), p = v("NcAvatar"), m = v("CheckIcon"), h = v("NcButton"), g = v("CloseIcon"), _ = v("InfoIcon"), y = v("NcEmptyContent"), b = v("MonthPicker"), x = v("RestoreIcon"), S = v("NcModal"), C = v("MonthApprovalModal");
-	return j(), U("div", l5, [
-		I("div", u5, [I("h2", null, W(e.t("worktime", "Genehmigungen")), 1)]),
+	return j(), U("div", u5, [
+		I("div", d5, [I("h2", null, W(e.t("worktime", "Genehmigungen")), 1)]),
 		n[94] ||= F(),
 		a.loading ? (j(), G(s, {
 			key: 0,
 			size: 44,
 			class: "loading"
 		})) : (j(), U(N, { key: 1 }, [
-			I("div", d5, [I("div", {
+			I("div", f5, [I("div", {
 				class: "layout-seg",
 				role: "group",
 				"aria-label": e.t("worktime", "Status")
@@ -21573,11 +21580,11 @@ function E7(e, n, r, i, a, o) {
 					class: R(["seg-btn", { active: a.statusView === "close" }]),
 					onClick: n[2] ||= (e) => o.showMonthClose()
 				}, W(e.t("worktime", "Monatsabschluss")), 3)) : B("", !0)
-			], 8, f5)]),
+			], 8, p5)]),
 			n[76] ||= F(),
 			a.statusView === "open" ? (j(), U(N, { key: 0 }, [
-				o.inboxItems.length > 0 ? (j(), U("section", p5, [
-					I("div", m5, [
+				o.inboxItems.length > 0 ? (j(), U("section", m5, [
+					I("div", h5, [
 						I("div", {
 							class: "layout-seg",
 							role: "group",
@@ -21603,10 +21610,10 @@ function E7(e, n, r, i, a, o) {
 								class: R(["seg-btn", { active: a.kindFilter === "emergency" }]),
 								onClick: n[6] ||= (e) => a.kindFilter = "emergency"
 							}, [V(d, { size: 18 }), F(" " + W(e.t("worktime", "Notarbeit")), 1)], 2)) : B("", !0)
-						], 8, h5),
+						], 8, g5),
 						n[24] ||= F(),
-						o.departmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", g5, [
-							I("label", _5, W(e.t("worktime", "Abteilung")), 1),
+						o.departmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", _5, [
+							I("label", v5, W(e.t("worktime", "Abteilung")), 1),
 							n[23] ||= F(),
 							V(f, {
 								"label-outside": "",
@@ -21625,7 +21632,7 @@ function E7(e, n, r, i, a, o) {
 						])) : B("", !0)
 					]),
 					n[37] ||= F(),
-					I("div", v5, [I("table", y5, [
+					I("div", y5, [I("table", b5, [
 						I("thead", null, [I("tr", null, [
 							I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 							n[25] ||= F(),
@@ -21633,7 +21640,7 @@ function E7(e, n, r, i, a, o) {
 							n[26] ||= F(),
 							I("th", null, W(e.t("worktime", "Details")), 1),
 							n[27] ||= F(),
-							I("th", b5, W(e.t("worktime", "Aktion")), 1)
+							I("th", x5, W(e.t("worktime", "Aktion")), 1)
 						])]),
 						n[36] ||= F(),
 						I("tbody", null, [(j(!0), U(N, null, K(o.filteredItems, (r) => (j(), U("tr", {
@@ -21641,25 +21648,25 @@ function E7(e, n, r, i, a, o) {
 							class: R({ "row-clickable": r.kind === "month" }),
 							onClick: (e) => r.kind === "month" && o.openMonthDetail(r)
 						}, [
-							I("td", null, [I("div", S5, [
+							I("td", null, [I("div", C5, [
 								V(p, {
 									user: r.employeeUserId,
 									"display-name": r.employeeName,
 									size: 30
 								}, null, 8, ["user", "display-name"]),
 								n[28] ||= F(),
-								I("span", C5, W(r.employeeName), 1)
+								I("span", w5, W(r.employeeName), 1)
 							])]),
 							n[33] ||= F(),
 							I("td", null, [I("span", { class: R(["kind", r.kind]) }, [n[29] ||= I("span", { class: "kind-dot" }, null, -1), F(" " + W(r.kind === "month" ? e.t("worktime", "Monat") : r.typeLabel), 1)], 2)]),
 							n[34] ||= F(),
-							I("td", w5, [
+							I("td", T5, [
 								I("div", null, W(r.detail), 1),
 								n[30] ||= F(),
-								r.note ? (j(), U("div", T5, [I("span", E5, W(e.t("worktime", "Bemerkung")) + ":", 1), F(" " + W(r.note), 1)])) : B("", !0)
+								r.note ? (j(), U("div", E5, [I("span", D5, W(e.t("worktime", "Bemerkung")) + ":", 1), F(" " + W(r.note), 1)])) : B("", !0)
 							]),
 							n[35] ||= F(),
-							I("td", D5, [I("div", {
+							I("td", O5, [I("div", {
 								class: "actions",
 								onClick: n[8] ||= Me(() => {}, ["stop"])
 							}, [r.kind === "absence" ? (j(), U(N, { key: 0 }, [
@@ -21712,11 +21719,11 @@ function E7(e, n, r, i, a, o) {
 									_: 1
 								}, 8, ["disabled", "onClick"])
 							], 64))])])
-						], 10, x5))), 128))])
+						], 10, S5))), 128))])
 					])])
 				])) : B("", !0),
 				n[46] ||= F(),
-				a.informationalAbsences.length > 0 ? (j(), U("section", O5, [
+				a.informationalAbsences.length > 0 ? (j(), U("section", k5, [
 					I("h3", null, [
 						F(W(e.t("worktime", "Zur Kenntnisnahme")) + " ", 1),
 						V(_, null, {
@@ -21726,20 +21733,20 @@ function E7(e, n, r, i, a, o) {
 						F("\n                    (" + W(a.informationalAbsences.length) + ")\n                ", 1)
 					]),
 					n[44] ||= F(),
-					I("div", k5, [I("table", A5, [I("tbody", null, [(j(!0), U(N, null, K(a.informationalAbsences, (e) => (j(), U("tr", { key: "info-" + e.id }, [
-						I("td", null, [I("div", j5, [
+					I("div", A5, [I("table", j5, [I("tbody", null, [(j(!0), U(N, null, K(a.informationalAbsences, (e) => (j(), U("tr", { key: "info-" + e.id }, [
+						I("td", null, [I("div", M5, [
 							V(p, {
 								user: e.employeeUserId,
 								"display-name": e.employeeName,
 								size: 30
 							}, null, 8, ["user", "display-name"]),
 							n[38] ||= F(),
-							I("span", M5, W(e.employeeName), 1)
+							I("span", N5, W(e.employeeName), 1)
 						])]),
 						n[40] ||= F(),
-						I("td", null, [I("span", N5, [n[39] ||= I("span", { class: "kind-dot" }, null, -1), F(W(o.getAbsenceTypeLabel(e.type)), 1)])]),
+						I("td", null, [I("span", P5, [n[39] ||= I("span", { class: "kind-dot" }, null, -1), F(W(o.getAbsenceTypeLabel(e.type)), 1)])]),
 						n[41] ||= F(),
-						I("td", P5, W(o.formatDate(e.startDate)) + " – " + W(o.formatDate(e.endDate)) + " · " + W(o.formatDaysLabel(e.days)), 1),
+						I("td", F5, W(o.formatDate(e.startDate)) + " – " + W(o.formatDate(e.endDate)) + " · " + W(o.formatDaysLabel(e.days)), 1),
 						n[42] ||= F(),
 						n[43] ||= I("td", { class: "actions-col" }, null, -1)
 					]))), 128))])])])
@@ -21754,7 +21761,7 @@ function E7(e, n, r, i, a, o) {
 					_: 1
 				}, 8, ["name"])) : B("", !0)
 			], 64)) : a.statusView === "close" ? (j(), U(N, { key: 1 }, [
-				I("div", F5, [
+				I("div", I5, [
 					V(b, {
 						year: a.closeMonth.year,
 						month: a.closeMonth.month,
@@ -21765,8 +21772,8 @@ function E7(e, n, r, i, a, o) {
 						"onUpdate"
 					]),
 					n[49] ||= F(),
-					o.closeDepartmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", I5, [
-						I("label", L5, W(e.t("worktime", "Abteilung")), 1),
+					o.closeDepartmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", L5, [
+						I("label", R5, W(e.t("worktime", "Abteilung")), 1),
 						n[48] ||= F(),
 						V(f, {
 							"label-outside": "",
@@ -21789,29 +21796,29 @@ function E7(e, n, r, i, a, o) {
 					key: 0,
 					size: 44,
 					class: "loading"
-				})) : o.visibleCloseRows.length ? (j(), U("div", R5, [I("table", z5, [
+				})) : o.visibleCloseRows.length ? (j(), U("div", z5, [I("table", B5, [
 					I("thead", null, [I("tr", null, [
 						I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 						n[50] ||= F(),
 						I("th", null, W(e.t("worktime", "Status")), 1),
 						n[51] ||= F(),
-						a.closeCanReopen ? (j(), U("th", B5, W(e.t("worktime", "Aktion")), 1)) : B("", !0)
+						a.closeCanReopen ? (j(), U("th", V5, W(e.t("worktime", "Aktion")), 1)) : B("", !0)
 					])]),
 					n[55] ||= F(),
 					I("tbody", null, [(j(!0), U(N, null, K(o.visibleCloseRows, (r) => (j(), U("tr", { key: "c-" + r.employeeId }, [
-						I("td", null, [I("div", V5, [
+						I("td", null, [I("div", H5, [
 							V(p, {
 								user: r.employeeUserId,
 								"display-name": r.employeeName,
 								size: 30
 							}, null, 8, ["user", "display-name"]),
 							n[52] ||= F(),
-							I("span", H5, W(r.employeeName), 1)
+							I("span", U5, W(r.employeeName), 1)
 						])]),
 						n[53] ||= F(),
-						I("td", U5, W(o.closeStatusLabel(r)), 1),
+						I("td", W5, W(o.closeStatusLabel(r)), 1),
 						n[54] ||= F(),
-						a.closeCanReopen ? (j(), U("td", W5, [r.closed ? (j(), U("div", G5, [V(h, {
+						a.closeCanReopen ? (j(), U("td", G5, [r.closed ? (j(), U("div", K5, [V(h, {
 							variant: "tertiary",
 							onClick: (e) => o.openCloseReopen(r)
 						}, {
@@ -21832,7 +21839,7 @@ function E7(e, n, r, i, a, o) {
 				size: 44,
 				class: "loading"
 			})) : o.approvedItems.length ? (j(), U(N, { key: 1 }, [
-				I("div", K5, [
+				I("div", q5, [
 					I("div", {
 						class: "layout-seg",
 						role: "group",
@@ -21852,10 +21859,10 @@ function E7(e, n, r, i, a, o) {
 							class: R(["seg-btn", { active: o.approvedKindFilter === "month" }]),
 							onClick: n[12] ||= (e) => a.kindFilter = "month"
 						}, [V(u, { size: 18 }), F(" " + W(e.t("worktime", "Zeiten")), 1)], 2)
-					], 8, q5),
+					], 8, J5),
 					n[60] ||= F(),
-					o.approvedDepartmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", J5, [
-						I("label", Y5, W(e.t("worktime", "Abteilung")), 1),
+					o.approvedDepartmentOptions.length > 1 || a.filterDepartmentId !== null ? (j(), U("div", Y5, [
+						I("label", X5, W(e.t("worktime", "Abteilung")), 1),
 						n[59] ||= F(),
 						V(f, {
 							"label-outside": "",
@@ -21874,8 +21881,8 @@ function E7(e, n, r, i, a, o) {
 					])) : B("", !0)
 				]),
 				n[75] ||= F(),
-				o.filteredApprovedItems.length ? (j(), U("div", X5, [
-					I("table", Z5, [
+				o.filteredApprovedItems.length ? (j(), U("div", Z5, [
+					I("table", Q5, [
 						I("thead", null, [I("tr", null, [
 							I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 							n[61] ||= F(),
@@ -21885,35 +21892,35 @@ function E7(e, n, r, i, a, o) {
 							n[63] ||= F(),
 							I("th", null, W(e.t("worktime", "Genehmigt am")), 1),
 							n[64] ||= F(),
-							I("th", Q5, W(e.t("worktime", "Aktion")), 1)
+							I("th", $5, W(e.t("worktime", "Aktion")), 1)
 						])]),
 						n[73] ||= F(),
 						I("tbody", null, [(j(!0), U(N, null, K(o.visibleApprovedItems, (r) => (j(), U("tr", { key: r.key }, [
-							I("td", null, [I("div", $5, [
+							I("td", null, [I("div", e7, [
 								V(p, {
 									user: r.employeeUserId,
 									"display-name": r.employeeName,
 									size: 30
 								}, null, 8, ["user", "display-name"]),
 								n[65] ||= F(),
-								I("span", e7, W(r.employeeName), 1)
+								I("span", t7, W(r.employeeName), 1)
 							])]),
 							n[69] ||= F(),
 							I("td", null, [I("span", { class: R(["kind", r.kind]) }, [n[66] ||= I("span", { class: "kind-dot" }, null, -1), F(" " + W(r.typeLabel), 1)], 2)]),
 							n[70] ||= F(),
-							I("td", t7, [
+							I("td", n7, [
 								I("div", null, W(r.detail), 1),
 								n[67] ||= F(),
-								r.note ? (j(), U("div", n7, [I("span", r7, W(e.t("worktime", "Bemerkung")) + ":", 1), F(" " + W(r.note), 1)])) : B("", !0)
+								r.note ? (j(), U("div", r7, [I("span", i7, W(e.t("worktime", "Bemerkung")) + ":", 1), F(" " + W(r.note), 1)])) : B("", !0)
 							]),
 							n[71] ||= F(),
-							I("td", i7, [
+							I("td", a7, [
 								I("div", null, W(r.approvedAt ? o.formatDate(r.approvedAt) : "–"), 1),
 								n[68] ||= F(),
-								r.approvedByName ? (j(), U("div", a7, W(e.t("worktime", "von {name}", { name: r.approvedByName })), 1)) : B("", !0)
+								r.approvedByName ? (j(), U("div", o7, W(e.t("worktime", "von {name}", { name: r.approvedByName })), 1)) : B("", !0)
 							]),
 							n[72] ||= F(),
-							I("td", o7, [I("div", s7, [r.kind === "month" ? (j(), G(h, {
+							I("td", s7, [I("div", c7, [r.kind === "month" ? (j(), G(h, {
 								key: 0,
 								variant: "tertiary",
 								disabled: a.reopeningKey === o.approvedKey(r.month),
@@ -21935,7 +21942,7 @@ function E7(e, n, r, i, a, o) {
 						]))), 128))])
 					]),
 					n[74] ||= F(),
-					I("div", c7, null, 512)
+					I("div", l7, null, 512)
 				])) : (j(), G(y, {
 					key: 1,
 					name: e.t("worktime", "Keine Einträge für diesen Filter")
@@ -21957,21 +21964,21 @@ function E7(e, n, r, i, a, o) {
 			"label-id": "wt-reject-month-title",
 			onClose: o.closeRejectModal
 		}, {
-			default: A(() => [I("div", l7, [
-				I("h3", u7, W(e.t("worktime", "Monat zurückweisen")), 1),
+			default: A(() => [I("div", u7, [
+				I("h3", d7, W(e.t("worktime", "Monat zurückweisen")), 1),
 				n[78] ||= F(),
 				I("p", null, W(a.rejectTarget ? o.getMonthName(a.rejectTarget.month) + " " + a.rejectTarget.year + " – " + a.rejectTarget.employeeName : ""), 1),
 				n[79] ||= F(),
-				I("label", d7, W(e.t("worktime", "Begründung")), 1),
+				I("label", f7, W(e.t("worktime", "Begründung")), 1),
 				n[80] ||= F(),
 				q(I("textarea", {
 					id: "reject-reason",
 					"onUpdate:modelValue": n[14] ||= (e) => a.rejectReason = e,
 					rows: "3",
 					placeholder: e.t("worktime", "Warum wird der Monat zurückgewiesen?")
-				}, null, 8, f7), [[k, a.rejectReason]]),
+				}, null, 8, p7), [[k, a.rejectReason]]),
 				n[81] ||= F(),
-				I("div", p7, [
+				I("div", m7, [
 					V(h, {
 						variant: "tertiary",
 						onClick: o.closeRejectModal
@@ -21998,23 +22005,23 @@ function E7(e, n, r, i, a, o) {
 			"label-id": "wt-reopen-month-title",
 			onClose: o.closeReopenModal
 		}, {
-			default: A(() => [I("div", m7, [
-				I("h3", h7, W(e.t("worktime", "Genehmigung zurücknehmen")), 1),
+			default: A(() => [I("div", h7, [
+				I("h3", g7, W(e.t("worktime", "Genehmigung zurücknehmen")), 1),
 				n[83] ||= F(),
 				I("p", null, W(a.reopenTarget ? o.getMonthName(a.reopenTarget.month) + " " + a.reopenTarget.year + " – " + a.reopenTarget.employeeName : ""), 1),
 				n[84] ||= F(),
-				I("p", g7, W(e.t("worktime", "Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen.")), 1),
+				I("p", _7, W(e.t("worktime", "Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen.")), 1),
 				n[85] ||= F(),
-				I("label", _7, W(e.t("worktime", "Begründung")), 1),
+				I("label", v7, W(e.t("worktime", "Begründung")), 1),
 				n[86] ||= F(),
 				q(I("textarea", {
 					id: "reopen-reason",
 					"onUpdate:modelValue": n[15] ||= (e) => a.reopenReason = e,
 					rows: "3",
 					placeholder: e.t("worktime", "Warum wird die Genehmigung zurückgenommen?")
-				}, null, 8, v7), [[k, a.reopenReason]]),
+				}, null, 8, y7), [[k, a.reopenReason]]),
 				n[87] ||= F(),
-				I("div", y7, [
+				I("div", b7, [
 					V(h, {
 						variant: "tertiary",
 						onClick: o.closeReopenModal
@@ -22041,23 +22048,23 @@ function E7(e, n, r, i, a, o) {
 			"label-id": "wt-close-reopen-title",
 			onClose: o.closeCloseReopen
 		}, {
-			default: A(() => [I("div", b7, [
-				I("h3", x7, W(e.t("worktime", "Monat wieder öffnen")), 1),
+			default: A(() => [I("div", x7, [
+				I("h3", S7, W(e.t("worktime", "Monat wieder öffnen")), 1),
 				n[89] ||= F(),
 				I("p", null, W(o.getMonthName(a.closeMonth.month) + " " + a.closeMonth.year + " – " + a.closeReopenTarget.employeeName), 1),
 				n[90] ||= F(),
-				I("p", S7, W(e.t("worktime", "Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.")), 1),
+				I("p", C7, W(e.t("worktime", "Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.")), 1),
 				n[91] ||= F(),
-				I("label", C7, W(e.t("worktime", "Begründung")), 1),
+				I("label", w7, W(e.t("worktime", "Begründung")), 1),
 				n[92] ||= F(),
 				q(I("textarea", {
 					id: "close-reopen-reason",
 					"onUpdate:modelValue": n[16] ||= (e) => a.closeReopenReason = e,
 					rows: "3",
 					placeholder: e.t("worktime", "Warum wird der Monat wieder geöffnet?")
-				}, null, 8, w7), [[k, a.closeReopenReason]]),
+				}, null, 8, T7), [[k, a.closeReopenReason]]),
 				n[93] ||= F(),
-				I("div", T7, [
+				I("div", E7, [
 					V(h, {
 						variant: "tertiary",
 						onClick: o.closeCloseReopen
@@ -22094,7 +22101,7 @@ function E7(e, n, r, i, a, o) {
 		])) : B("", !0)
 	]);
 }
-var D7 = /*#__PURE__*/ Y(c5, [["render", E7], ["__scopeId", "data-v-916d64c5"]]), O7 = {
+var O7 = /*#__PURE__*/ Y(l5, [["render", D7], ["__scopeId", "data-v-916d64c5"]]), k7 = {
 	name: "AccountSwitchOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -22108,12 +22115,12 @@ var D7 = /*#__PURE__*/ Y(c5, [["render", E7], ["__scopeId", "data-v-916d64c5"]])
 			default: 24
 		}
 	}
-}, k7 = ["aria-hidden", "aria-label"], A7 = [
+}, A7 = ["aria-hidden", "aria-label"], j7 = [
 	"fill",
 	"width",
 	"height"
-], j7 = { key: 0 };
-function M7(e, n, r, i, a, o) {
+], M7 = { key: 0 };
+function N7(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22127,12 +22134,12 @@ function M7(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", j7, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", M7, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M16 9C22 9 22 13 22 13V15H16V13C16 13 16 11.31 14.85 9.8C14.68 9.57 14.47 9.35 14.25 9.14C14.77 9.06 15.34 9 16 9M8 11C11.5 11 11.94 12.56 12 13H4C4.06 12.56 4.5 11 8 11M8 9C2 9 2 13 2 13V15H14V13C14 13 14 9 8 9M9 17V19H15V17L18 20L15 23V21H9V23L6 20L9 17M8 3C8.55 3 9 3.45 9 4S8.55 5 8 5 7 4.55 7 4 7.45 3 8 3M8 1C6.34 1 5 2.34 5 4S6.34 7 8 7 11 5.66 11 4 9.66 1 8 1M16 1C14.34 1 13 2.34 13 4S14.34 7 16 7 19 5.66 19 4 17.66 1 16 1Z" }, null, -1)
-	], 8, A7))], 16, k7);
+	], 8, j7))], 16, A7);
 }
-var N7 = /*#__PURE__*/ Y(O7, [["render", M7]]), P7 = {
+var P7 = /*#__PURE__*/ Y(k7, [["render", N7]]), F7 = {
 	name: "EyeOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -22146,12 +22153,12 @@ var N7 = /*#__PURE__*/ Y(O7, [["render", M7]]), P7 = {
 			default: 24
 		}
 	}
-}, F7 = ["aria-hidden", "aria-label"], I7 = [
+}, I7 = ["aria-hidden", "aria-label"], L7 = [
 	"fill",
 	"width",
 	"height"
-], L7 = { key: 0 };
-function R7(e, n, r, i, a, o) {
+], R7 = { key: 0 };
+function z7(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22165,12 +22172,12 @@ function R7(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", L7, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", R7, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z" }, null, -1)
-	], 8, I7))], 16, F7);
+	], 8, L7))], 16, I7);
 }
-var z7 = /*#__PURE__*/ Y(P7, [["render", R7]]), B7 = {
+var B7 = /*#__PURE__*/ Y(F7, [["render", z7]]), V7 = {
 	name: "SettingsCard",
 	props: {
 		name: {
@@ -22182,20 +22189,20 @@ var z7 = /*#__PURE__*/ Y(P7, [["render", R7]]), B7 = {
 			default: ""
 		}
 	}
-}, V7 = { class: "wt-settings-card" }, H7 = { class: "wt-settings-card__title" }, U7 = {
+}, H7 = { class: "wt-settings-card" }, U7 = { class: "wt-settings-card__title" }, W7 = {
 	key: 0,
 	class: "wt-settings-card__description"
 };
-function W7(e, n, r, i, a, o) {
-	return j(), U("section", V7, [
-		I("h3", H7, W(r.name), 1),
+function G7(e, n, r, i, a, o) {
+	return j(), U("section", H7, [
+		I("h3", U7, W(r.name), 1),
 		n[0] ||= F(),
-		r.description ? (j(), U("p", U7, W(r.description), 1)) : B("", !0),
+		r.description ? (j(), U("p", W7, W(r.description), 1)) : B("", !0),
 		n[1] ||= F(),
 		M(e.$slots, "default", {}, void 0, !0)
 	]);
 }
-var G7 = /*#__PURE__*/ Y(B7, [["render", W7], ["__scopeId", "data-v-861c3562"]]), K7 = {
+var K7 = /*#__PURE__*/ Y(V7, [["render", G7], ["__scopeId", "data-v-861c3562"]]), q7 = {
 	name: "SettingsNav",
 	emits: ["select"],
 	props: {
@@ -22210,16 +22217,16 @@ var G7 = /*#__PURE__*/ Y(B7, [["render", W7], ["__scopeId", "data-v-861c3562"]])
 		}
 	},
 	methods: { t: P }
-}, q7 = ["aria-label"], J7 = {
+}, J7 = ["aria-label"], Y7 = {
 	key: 0,
 	class: "settings-nav-group"
-}, Y7 = ["aria-current", "onClick"];
-function X7(e, n, r, i, a, o) {
+}, X7 = ["aria-current", "onClick"];
+function Z7(e, n, r, i, a, o) {
 	return j(), U("nav", {
 		class: "settings-nav",
 		"aria-label": o.t("worktime", "Einstellungs-Navigation")
 	}, [(j(!0), U(N, null, K(r.groups, (i) => (j(), U(N, { key: i.label }, [
-		i.items.length ? (j(), U("div", J7, W(i.label), 1)) : B("", !0),
+		i.items.length ? (j(), U("div", Y7, W(i.label), 1)) : B("", !0),
 		n[0] ||= F(),
 		(j(!0), U(N, null, K(i.items, (n) => (j(), U("button", {
 			key: n.id,
@@ -22227,20 +22234,20 @@ function X7(e, n, r, i, a, o) {
 			class: R(["settings-nav-item", { active: r.active === n.id }]),
 			"aria-current": r.active === n.id ? "page" : null,
 			onClick: (r) => e.$emit("select", n.id)
-		}, [(j(), G(he(n.icon), { size: 18 })), F(" " + W(n.label), 1)], 10, Y7))), 128))
-	], 64))), 128))], 8, q7);
+		}, [(j(), G(he(n.icon), { size: 18 })), F(" " + W(n.label), 1)], 10, X7))), 128))
+	], 64))), 128))], 8, J7);
 }
-var Z7 = /*#__PURE__*/ Y(K7, [["render", X7], ["__scopeId", "data-v-d3f01167"]]);
+var Q7 = /*#__PURE__*/ Y(q7, [["render", Z7], ["__scopeId", "data-v-d3f01167"]]);
 // src/utils/settingsSection.js
-function Q7(e) {
+function $7(e) {
 	return (e || "").replace(/^#/, "").split("?")[0];
 }
-function $7(e, n) {
+function e9(e, n) {
 	if (!n || n === "/") return !1;
-	let r = Q7(e);
+	let r = $7(e);
 	return r === "" || r === "/";
 }
-function e9(e) {
+function t9(e) {
 	let n = (e || "").match(/[?&]sec=([^&]+)/);
 	if (!n) return null;
 	try {
@@ -22249,25 +22256,25 @@ function e9(e) {
 		return null;
 	}
 }
-function t9(e, n, r = null) {
+function n9(e, n, r = null) {
 	return e && n.includes(e) ? e : r && n.includes(r) ? r : n[0] || null;
 }
-function n9(e, n) {
+function r9(e, n) {
 	return "#" + e + "?sec=" + encodeURIComponent(n);
 }
-function r9(e, n) {
-	let r = n9(e, n);
+function i9(e, n) {
+	let r = r9(e, n);
 	typeof window < "u" && window.history?.replaceState && window.location.hash !== r && window.history.replaceState(window.history.state, "", r);
 }
 // src/views/MySettingsView.vue
-var i9 = {
+var a9 = {
 	name: "MySettingsView",
 	components: {
 		InfoIcon: M1,
 		NcLoadingIcon: y,
 		NcSelect: Zt,
-		SettingsCard: G7,
-		SettingsNav: Z7
+		SettingsCard: K7,
+		SettingsNav: Q7
 	},
 	data() {
 		return {
@@ -22309,17 +22316,17 @@ var i9 = {
 			return [e(this.t("worktime", "Zeiterfassung"), [{
 				id: "sec-arbeitszeiten",
 				label: this.t("worktime", "Standard-Arbeitszeiten"),
-				icon: Fx,
+				icon: Ix,
 				visible: !0
 			}]), e(this.t("worktime", "Abwesenheiten"), [{
 				id: "sec-datenschutz",
 				label: this.t("worktime", "Datenschutz"),
-				icon: z7,
+				icon: B7,
 				visible: !0
 			}, {
 				id: "sec-vertretung",
 				label: this.t("worktime", "Vertretung"),
-				icon: N7,
+				icon: P7,
 				visible: this.isSupervisor
 			}])];
 		},
@@ -22391,16 +22398,16 @@ var i9 = {
 			}
 		},
 		availableSectionIds(e) {
-			this.activeSection = t9(e9(window.location.hash), e, this.activeSection);
+			this.activeSection = n9(t9(window.location.hash), e, this.activeSection);
 		}
 	},
 	async created() {
-		this.activeSection = t9(e9(window.location.hash), this.availableSectionIds), this.colleagues = await gs.getSelectableEmployees() || [];
+		this.activeSection = n9(t9(window.location.hash), this.availableSectionIds), this.colleagues = await gs.getSelectableEmployees() || [];
 	},
 	methods: {
 		...Cr(_s, ["updateMyDefaults", "updateMyDeputy"]),
 		setActiveSection(e) {
-			this.activeSection = e, r9("/my-settings", e);
+			this.activeSection = e, i9("/my-settings", e);
 		},
 		loadFromEmployee(e) {
 			this.form.defaultStartTime = e.defaultStartTime || "08:00", this.form.defaultEndTime = e.defaultEndTime || "17:00", this.form.defaultBreakMinutes = e.defaultBreakMinutes ? String(e.defaultBreakMinutes) : "", this.form.absenceVisibility = e.absenceVisibility || "none", this.form.absenceDetail = e.absenceDetail || "hidden", this.form.deputyId = e.deputyId ?? null, this.originalValues.defaultStartTime = this.form.defaultStartTime, this.originalValues.defaultEndTime = this.form.defaultEndTime, this.originalValues.defaultBreakMinutes = this.form.defaultBreakMinutes, this.originalValues.absenceVisibility = this.form.absenceVisibility, this.originalValues.absenceDetail = this.form.absenceDetail;
@@ -22458,28 +22465,28 @@ var i9 = {
 			}
 		}
 	}
-}, a9 = { class: "my-settings-view" }, o9 = { class: "view-header" }, s9 = { class: "settings-layout" }, c9 = { class: "settings-content" }, l9 = { class: "settings-form" }, u9 = { class: "form-row" }, d9 = { class: "form-group" }, f9 = { for: "defaultStartTime" }, p9 = ["placeholder"], m9 = { class: "form-group" }, h9 = { for: "defaultEndTime" }, g9 = ["placeholder"], _9 = { class: "form-group" }, v9 = { for: "defaultBreakMinutes" }, y9 = ["placeholder"], b9 = { class: "save-indicator" }, x9 = {
+}, o9 = { class: "my-settings-view" }, s9 = { class: "view-header" }, c9 = { class: "settings-layout" }, l9 = { class: "settings-content" }, u9 = { class: "settings-form" }, d9 = { class: "form-row" }, f9 = { class: "form-group" }, p9 = { for: "defaultStartTime" }, m9 = ["placeholder"], h9 = { class: "form-group" }, g9 = { for: "defaultEndTime" }, _9 = ["placeholder"], v9 = { class: "form-group" }, y9 = { for: "defaultBreakMinutes" }, b9 = ["placeholder"], x9 = { class: "save-indicator" }, S9 = {
 	key: 1,
 	class: "saved-hint"
-}, S9 = { class: "hint" }, C9 = { class: "hint" }, w9 = { class: "settings-form" }, T9 = { class: "form-group" }, E9 = { for: "absenceVisibility" }, D9 = { class: "visibility-row" }, O9 = {
+}, C9 = { class: "hint" }, w9 = { class: "hint" }, T9 = { class: "settings-form" }, E9 = { class: "form-group" }, D9 = { for: "absenceVisibility" }, O9 = { class: "visibility-row" }, k9 = {
 	key: 1,
 	class: "saved-hint"
-}, k9 = {
+}, A9 = {
 	key: 0,
 	class: "form-group"
-}, A9 = { for: "absenceDetail" }, j9 = { class: "visibility-row" }, M9 = {
+}, j9 = { for: "absenceDetail" }, M9 = { class: "visibility-row" }, N9 = {
 	key: 1,
 	class: "saved-hint"
-}, N9 = { class: "settings-form" }, P9 = { class: "form-group" }, F9 = { for: "deputy" }, I9 = { class: "visibility-row" }, L9 = {
+}, P9 = { class: "settings-form" }, F9 = { class: "form-group" }, I9 = { for: "deputy" }, L9 = { class: "visibility-row" }, R9 = {
 	key: 1,
 	class: "saved-hint"
 };
-function R9(e, n, r, i, a, o) {
+function z9(e, n, r, i, a, o) {
 	let s = v("SettingsNav"), c = v("NcLoadingIcon"), l = v("SettingsCard"), u = v("NcSelect"), d = v("InfoIcon");
-	return j(), U("div", a9, [
-		I("div", o9, [I("h2", null, W(e.t("worktime", "Einstellungen")), 1)]),
+	return j(), U("div", o9, [
+		I("div", s9, [I("h2", null, W(e.t("worktime", "Einstellungen")), 1)]),
 		n[31] ||= F(),
-		I("div", s9, [
+		I("div", c9, [
 			V(s, {
 				groups: o.navGroups,
 				active: a.activeSection,
@@ -22490,16 +22497,16 @@ function R9(e, n, r, i, a, o) {
 				"onSelect"
 			]),
 			n[30] ||= F(),
-			I("div", c9, [
+			I("div", l9, [
 				q(V(l, {
 					id: "sec-arbeitszeiten",
 					name: e.t("worktime", "Standard-Arbeitszeiten"),
 					description: e.t("worktime", "Diese Zeiten werden beim Anlegen neuer Zeiteinträge vorausgefüllt.")
 				}, {
-					default: A(() => [I("div", l9, [
-						I("div", u9, [
-							I("div", d9, [
-								I("label", f9, W(e.t("worktime", "Arbeitsbeginn")), 1),
+					default: A(() => [I("div", u9, [
+						I("div", d9, [
+							I("div", f9, [
+								I("label", p9, W(e.t("worktime", "Arbeitsbeginn")), 1),
 								n[9] ||= F(),
 								q(I("input", {
 									id: "defaultStartTime",
@@ -22508,11 +22515,11 @@ function R9(e, n, r, i, a, o) {
 									class: "time-input",
 									placeholder: e.t("worktime", "z.B. 08:00"),
 									onChange: n[1] ||= (...e) => o.saveWorkTimes && o.saveWorkTimes(...e)
-								}, null, 40, p9), [[k, a.form.defaultStartTime]])
+								}, null, 40, m9), [[k, a.form.defaultStartTime]])
 							]),
 							n[13] ||= F(),
-							I("div", m9, [
-								I("label", h9, W(e.t("worktime", "Arbeitsende")), 1),
+							I("div", h9, [
+								I("label", g9, W(e.t("worktime", "Arbeitsende")), 1),
 								n[10] ||= F(),
 								q(I("input", {
 									id: "defaultEndTime",
@@ -22521,11 +22528,11 @@ function R9(e, n, r, i, a, o) {
 									class: "time-input",
 									placeholder: e.t("worktime", "z.B. 17:00"),
 									onChange: n[3] ||= (...e) => o.saveWorkTimes && o.saveWorkTimes(...e)
-								}, null, 40, g9), [[k, a.form.defaultEndTime]])
+								}, null, 40, _9), [[k, a.form.defaultEndTime]])
 							]),
 							n[14] ||= F(),
-							I("div", _9, [
-								I("label", v9, W(e.t("worktime", "Pause (Minuten)")), 1),
+							I("div", v9, [
+								I("label", y9, W(e.t("worktime", "Pause (Minuten)")), 1),
 								n[11] ||= F(),
 								q(I("input", {
 									id: "defaultBreakMinutes",
@@ -22537,22 +22544,22 @@ function R9(e, n, r, i, a, o) {
 									class: "break-input",
 									placeholder: e.t("worktime", "z.B. 45"),
 									onChange: n[5] ||= (...e) => o.saveWorkTimes && o.saveWorkTimes(...e)
-								}, null, 40, y9), [[k, a.form.defaultBreakMinutes]])
+								}, null, 40, b9), [[k, a.form.defaultBreakMinutes]])
 							]),
 							n[15] ||= F(),
-							I("div", b9, [
+							I("div", x9, [
 								a.savingWorkTimes ? (j(), G(c, {
 									key: 0,
 									size: 20
 								})) : B("", !0),
 								n[12] ||= F(),
-								a.workTimesSaved ? (j(), U("span", x9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
+								a.workTimesSaved ? (j(), U("span", S9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
 							])
 						]),
 						n[16] ||= F(),
-						I("p", S9, W(e.t("worktime", "Leer lassen für Standardwerte (08:00 - 17:00).")), 1),
+						I("p", C9, W(e.t("worktime", "Leer lassen für Standardwerte (08:00 - 17:00).")), 1),
 						n[17] ||= F(),
-						I("p", C9, W(e.t("worktime", "Deine gewohnte Pause wird bei neuen Einträgen vorausgefüllt. Sie kann die gesetzliche Mindestpause (§4 ArbZG) nie unterschreiten — bei Bedarf wird automatisch der gesetzliche Wert verwendet. Leer lassen für die gesetzliche Mindestpause.")), 1)
+						I("p", w9, W(e.t("worktime", "Deine gewohnte Pause wird bei neuen Einträgen vorausgefüllt. Sie kann die gesetzliche Mindestpause (§4 ArbZG) nie unterschreiten — bei Bedarf wird automatisch der gesetzliche Wert verwendet. Leer lassen für die gesetzliche Mindestpause.")), 1)
 					])]),
 					_: 1
 				}, 8, ["name", "description"]), [[Ct, a.activeSection === "sec-arbeitszeiten"]]),
@@ -22562,11 +22569,11 @@ function R9(e, n, r, i, a, o) {
 					name: e.t("worktime", "Datenschutz"),
 					description: e.t("worktime", "Lege fest, wer deine Abwesenheiten in der Abwesenheitsübersicht sehen kann. Vorgesetzte und HR sehen deine Abwesenheiten immer.")
 				}, {
-					default: A(() => [I("div", w9, [
-						I("div", T9, [
-							I("label", E9, W(e.t("worktime", "Abwesenheiten sichtbar für")), 1),
+					default: A(() => [I("div", T9, [
+						I("div", E9, [
+							I("label", D9, W(e.t("worktime", "Abwesenheiten sichtbar für")), 1),
 							n[20] ||= F(),
-							I("div", D9, [
+							I("div", O9, [
 								V(u, {
 									"label-outside": "",
 									"input-id": "absenceVisibility",
@@ -22588,17 +22595,17 @@ function R9(e, n, r, i, a, o) {
 									size: 20
 								})) : B("", !0),
 								n[19] ||= F(),
-								a.visibilitySaved ? (j(), U("span", O9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
+								a.visibilitySaved ? (j(), U("span", k9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
 							])
 						]),
 						n[24] ||= F(),
-						a.form.absenceVisibility === "none" ? B("", !0) : (j(), U("div", k9, [
-							I("label", A9, [F(W(e.t("worktime", "Detailgrad")) + " ", 1), V(d, null, {
+						a.form.absenceVisibility === "none" ? B("", !0) : (j(), U("div", A9, [
+							I("label", j9, [F(W(e.t("worktime", "Detailgrad")) + " ", 1), V(d, null, {
 								default: A(() => [F(W(e.t("worktime", "Legt fest, ob Kollegen in der Abwesenheitsübersicht deinen Abwesenheitsgrund sehen (z.B. Urlaub) oder nur Abwesend. Vorgesetzte und HR sehen immer den Grund.")), 1)]),
 								_: 1
 							})]),
 							n[23] ||= F(),
-							I("div", j9, [
+							I("div", M9, [
 								V(u, {
 									"label-outside": "",
 									"input-id": "absenceDetail",
@@ -22620,7 +22627,7 @@ function R9(e, n, r, i, a, o) {
 									size: 20
 								})) : B("", !0),
 								n[22] ||= F(),
-								a.detailSaved ? (j(), U("span", M9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
+								a.detailSaved ? (j(), U("span", N9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
 							])
 						]))
 					])]),
@@ -22633,10 +22640,10 @@ function R9(e, n, r, i, a, o) {
 					name: e.t("worktime", "Vertretung"),
 					description: e.t("worktime", "Wähle eine Person, die deine Genehmigungen für dein Team übernimmt, während du abwesend bist. Die Vertretung wird automatisch aktiv, sobald für dich eine Abwesenheit genehmigt ist (z. B. Urlaub oder Krankheit) — ohne genehmigte Abwesenheit greift sie nicht. Einmal festgelegt, gilt sie für alle deine Abwesenheiten, bis du sie änderst.")
 				}, {
-					default: A(() => [I("div", N9, [I("div", P9, [
-						I("label", F9, W(e.t("worktime", "Meine Vertretung bei Genehmigungen")), 1),
+					default: A(() => [I("div", P9, [I("div", F9, [
+						I("label", I9, W(e.t("worktime", "Meine Vertretung bei Genehmigungen")), 1),
 						n[27] ||= F(),
-						I("div", I9, [
+						I("div", L9, [
 							V(u, {
 								"label-outside": "",
 								"input-id": "deputy",
@@ -22660,7 +22667,7 @@ function R9(e, n, r, i, a, o) {
 								size: 20
 							})) : B("", !0),
 							n[26] ||= F(),
-							a.deputySaved ? (j(), U("span", L9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
+							a.deputySaved ? (j(), U("span", R9, W(e.t("worktime", "Gespeichert")), 1)) : B("", !0)
 						])
 					])])]),
 					_: 1
@@ -22669,7 +22676,7 @@ function R9(e, n, r, i, a, o) {
 		])
 	]);
 }
-var z9 = /*#__PURE__*/ Y(i9, [["render", R9], ["__scopeId", "data-v-3fccc214"]]), B9 = {
+var B9 = /*#__PURE__*/ Y(a9, [["render", z9], ["__scopeId", "data-v-3fccc214"]]), V9 = {
 	name: "AccountIcon",
 	emits: ["click"],
 	props: {
@@ -22683,12 +22690,12 @@ var z9 = /*#__PURE__*/ Y(i9, [["render", R9], ["__scopeId", "data-v-3fccc214"]])
 			default: 24
 		}
 	}
-}, V9 = ["aria-hidden", "aria-label"], H9 = [
+}, H9 = ["aria-hidden", "aria-label"], U9 = [
 	"fill",
 	"width",
 	"height"
-], U9 = { key: 0 };
-function W9(e, n, r, i, a, o) {
+], W9 = { key: 0 };
+function G9(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22702,12 +22709,12 @@ function W9(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", U9, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", W9, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" }, null, -1)
-	], 8, H9))], 16, V9);
+	], 8, U9))], 16, H9);
 }
-var G9 = /*#__PURE__*/ Y(B9, [["render", W9]]), K9 = {
+var K9 = /*#__PURE__*/ Y(V9, [["render", G9]]), q9 = {
 	name: "CalendarBlankIcon",
 	emits: ["click"],
 	props: {
@@ -22721,12 +22728,12 @@ var G9 = /*#__PURE__*/ Y(B9, [["render", W9]]), K9 = {
 			default: 24
 		}
 	}
-}, q9 = ["aria-hidden", "aria-label"], J9 = [
+}, J9 = ["aria-hidden", "aria-label"], Y9 = [
 	"fill",
 	"width",
 	"height"
-], Y9 = { key: 0 };
-function X9(e, n, r, i, a, o) {
+], X9 = { key: 0 };
+function Z9(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22740,12 +22747,12 @@ function X9(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", Y9, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", X9, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1" }, null, -1)
-	], 8, J9))], 16, q9);
+	], 8, Y9))], 16, J9);
 }
-var Z9 = /*#__PURE__*/ Y(K9, [["render", X9]]), Q9 = {
+var Q9 = /*#__PURE__*/ Y(q9, [["render", Z9]]), $9 = {
 	name: "KeyVariantIcon",
 	emits: ["click"],
 	props: {
@@ -22759,12 +22766,12 @@ var Z9 = /*#__PURE__*/ Y(K9, [["render", X9]]), Q9 = {
 			default: 24
 		}
 	}
-}, $9 = ["aria-hidden", "aria-label"], eS = [
+}, eS = ["aria-hidden", "aria-label"], tS = [
 	"fill",
 	"width",
 	"height"
-], tS = { key: 0 };
-function nS(e, n, r, i, a, o) {
+], nS = { key: 0 };
+function rS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22778,12 +22785,12 @@ function nS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", tS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", nS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M22,18V22H18V19H15V16H12L9.74,13.74C9.19,13.91 8.61,14 8,14A6,6 0 0,1 2,8A6,6 0 0,1 8,2A6,6 0 0,1 14,8C14,8.61 13.91,9.19 13.74,9.74L22,18M7,5A2,2 0 0,0 5,7A2,2 0 0,0 7,9A2,2 0 0,0 9,7A2,2 0 0,0 7,5Z" }, null, -1)
-	], 8, eS))], 16, $9);
+	], 8, tS))], 16, eS);
 }
-var rS = /*#__PURE__*/ Y(Q9, [["render", nS]]), iS = {
+var iS = /*#__PURE__*/ Y($9, [["render", rS]]), aS = {
 	name: "KeyOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -22797,12 +22804,12 @@ var rS = /*#__PURE__*/ Y(Q9, [["render", nS]]), iS = {
 			default: 24
 		}
 	}
-}, aS = ["aria-hidden", "aria-label"], oS = [
+}, oS = ["aria-hidden", "aria-label"], sS = [
 	"fill",
 	"width",
 	"height"
-], sS = { key: 0 };
-function cS(e, n, r, i, a, o) {
+], cS = { key: 0 };
+function lS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22816,12 +22823,12 @@ function cS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", sS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", cS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M21 18H15V15H13.3C12.2 17.4 9.7 19 7 19C3.1 19 0 15.9 0 12S3.1 5 7 5C9.7 5 12.2 6.6 13.3 9H24V15H21V18M17 16H19V13H22V11H11.9L11.7 10.3C11 8.3 9.1 7 7 7C4.2 7 2 9.2 2 12S4.2 17 7 17C9.1 17 11 15.7 11.7 13.7L11.9 13H17V16M7 15C5.3 15 4 13.7 4 12S5.3 9 7 9 10 10.3 10 12 8.7 15 7 15M7 11C6.4 11 6 11.4 6 12S6.4 13 7 13 8 12.6 8 12 7.6 11 7 11Z" }, null, -1)
-	], 8, oS))], 16, aS);
+	], 8, sS))], 16, oS);
 }
-var lS = /*#__PURE__*/ Y(iS, [["render", cS]]), uS = {
+var uS = /*#__PURE__*/ Y(aS, [["render", lS]]), dS = {
 	name: "OfficeBuildingIcon",
 	emits: ["click"],
 	props: {
@@ -22835,12 +22842,12 @@ var lS = /*#__PURE__*/ Y(iS, [["render", cS]]), uS = {
 			default: 24
 		}
 	}
-}, dS = ["aria-hidden", "aria-label"], fS = [
+}, fS = ["aria-hidden", "aria-label"], pS = [
 	"fill",
 	"width",
 	"height"
-], pS = { key: 0 };
-function mS(e, n, r, i, a, o) {
+], mS = { key: 0 };
+function hS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22854,12 +22861,12 @@ function mS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", pS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", mS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M5,3V21H11V17.5H13V21H19V3H5M7,5H9V7H7V5M11,5H13V7H11V5M15,5H17V7H15V5M7,9H9V11H7V9M11,9H13V11H11V9M15,9H17V11H15V9M7,13H9V15H7V13M11,13H13V15H11V13M15,13H17V15H15V13M7,17H9V19H7V17M15,17H17V19H15V17Z" }, null, -1)
-	], 8, fS))], 16, dS);
+	], 8, pS))], 16, fS);
 }
-var hS = /*#__PURE__*/ Y(uS, [["render", mS]]), gS = {
+var gS = /*#__PURE__*/ Y(dS, [["render", hS]]), _S = {
 	name: "ClockCheckOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -22873,12 +22880,12 @@ var hS = /*#__PURE__*/ Y(uS, [["render", mS]]), gS = {
 			default: 24
 		}
 	}
-}, _S = ["aria-hidden", "aria-label"], vS = [
+}, vS = ["aria-hidden", "aria-label"], yS = [
 	"fill",
 	"width",
 	"height"
-], yS = { key: 0 };
-function bS(e, n, r, i, a, o) {
+], bS = { key: 0 };
+function xS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22892,12 +22899,12 @@ function bS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", yS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", bS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M23.5 17L18.5 22L15 18.5L16.5 17L18.5 19L22 15.5L23.5 17M13.1 19.9C12.7 20 12.4 20 12 20C7.6 20 4 16.4 4 12S7.6 4 12 4 20 7.6 20 12C20 12.4 20 12.7 19.9 13.1C20.6 13.2 21.2 13.4 21.8 13.7C21.9 13.1 22 12.6 22 12C22 6.5 17.5 2 12 2S2 6.5 2 12C2 17.5 6.5 22 12 22C12.6 22 13.2 21.9 13.7 21.8C13.4 21.3 13.2 20.6 13.1 19.9M15.6 14.1L12.5 12.3V7H11V13L14.5 15.1C14.8 14.7 15.2 14.4 15.6 14.1Z" }, null, -1)
-	], 8, vS))], 16, _S);
+	], 8, yS))], 16, vS);
 }
-var xS = /*#__PURE__*/ Y(gS, [["render", bS]]), SS = {
+var SS = /*#__PURE__*/ Y(_S, [["render", xS]]), CS = {
 	name: "CoffeeOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -22911,12 +22918,12 @@ var xS = /*#__PURE__*/ Y(gS, [["render", bS]]), SS = {
 			default: 24
 		}
 	}
-}, CS = ["aria-hidden", "aria-label"], wS = [
+}, wS = ["aria-hidden", "aria-label"], TS = [
 	"fill",
 	"width",
 	"height"
-], TS = { key: 0 };
-function ES(e, n, r, i, a, o) {
+], ES = { key: 0 };
+function DS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22930,12 +22937,12 @@ function ES(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", TS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", ES, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z" }, null, -1)
-	], 8, wS))], 16, CS);
+	], 8, TS))], 16, wS);
 }
-var DS = /*#__PURE__*/ Y(SS, [["render", ES]]), OS = {
+var OS = /*#__PURE__*/ Y(CS, [["render", DS]]), kS = {
 	name: "BeachIcon",
 	emits: ["click"],
 	props: {
@@ -22949,12 +22956,12 @@ var DS = /*#__PURE__*/ Y(SS, [["render", ES]]), OS = {
 			default: 24
 		}
 	}
-}, kS = ["aria-hidden", "aria-label"], AS = [
+}, AS = ["aria-hidden", "aria-label"], jS = [
 	"fill",
 	"width",
 	"height"
-], jS = { key: 0 };
-function MS(e, n, r, i, a, o) {
+], MS = { key: 0 };
+function NS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -22968,12 +22975,12 @@ function MS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", jS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", MS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M15,18.54C17.13,18.21 19.5,18 22,18V22H5C5,21.35 8.2,19.86 13,18.9V12.4C12.16,12.65 11.45,13.21 11,13.95C10.39,12.93 9.27,12.25 8,12.25C6.73,12.25 5.61,12.93 5,13.95C5.03,10.37 8.5,7.43 13,7.04V7A1,1 0 0,1 14,6A1,1 0 0,1 15,7V7.04C19.5,7.43 22.96,10.37 23,13.95C22.39,12.93 21.27,12.25 20,12.25C18.73,12.25 17.61,12.93 17,13.95C16.55,13.21 15.84,12.65 15,12.39V18.54M7,2A5,5 0 0,1 2,7V2H7Z" }, null, -1)
-	], 8, AS))], 16, kS);
+	], 8, jS))], 16, AS);
 }
-var NS = /*#__PURE__*/ Y(OS, [["render", MS]]), PS = {
+var PS = /*#__PURE__*/ Y(kS, [["render", NS]]), FS = {
 	name: "SwapHorizontalBoldIcon",
 	emits: ["click"],
 	props: {
@@ -22987,12 +22994,12 @@ var NS = /*#__PURE__*/ Y(OS, [["render", MS]]), PS = {
 			default: 24
 		}
 	}
-}, FS = ["aria-hidden", "aria-label"], IS = [
+}, IS = ["aria-hidden", "aria-label"], LS = [
 	"fill",
 	"width",
 	"height"
-], LS = { key: 0 };
-function RS(e, n, r, i, a, o) {
+], RS = { key: 0 };
+function zS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -23006,12 +23013,12 @@ function RS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", LS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", RS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M8,10V13H14V18H8V21L2,15.5L8,10M22,8.5L16,3V6H10V11H16V14L22,8.5Z" }, null, -1)
-	], 8, IS))], 16, FS);
+	], 8, LS))], 16, IS);
 }
-var zS = /*#__PURE__*/ Y(PS, [["render", RS]]), BS = {
+var BS = /*#__PURE__*/ Y(FS, [["render", zS]]), VS = {
 	name: "CashMultipleIcon",
 	emits: ["click"],
 	props: {
@@ -23025,12 +23032,12 @@ var zS = /*#__PURE__*/ Y(PS, [["render", RS]]), BS = {
 			default: 24
 		}
 	}
-}, VS = ["aria-hidden", "aria-label"], HS = [
+}, HS = ["aria-hidden", "aria-label"], US = [
 	"fill",
 	"width",
 	"height"
-], US = { key: 0 };
-function WS(e, n, r, i, a, o) {
+], WS = { key: 0 };
+function GS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -23044,12 +23051,12 @@ function WS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", US, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", WS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M5,6H23V18H5V6M14,9A3,3 0 0,1 17,12A3,3 0 0,1 14,15A3,3 0 0,1 11,12A3,3 0 0,1 14,9M9,8A2,2 0 0,1 7,10V14A2,2 0 0,1 9,16H19A2,2 0 0,1 21,14V10A2,2 0 0,1 19,8H9M1,10H3V20H19V22H1V10Z" }, null, -1)
-	], 8, HS))], 16, VS);
+	], 8, US))], 16, HS);
 }
-var GS = /*#__PURE__*/ Y(BS, [["render", WS]]), KS = {
+var KS = /*#__PURE__*/ Y(VS, [["render", GS]]), qS = {
 	name: "MedicalBagIcon",
 	emits: ["click"],
 	props: {
@@ -23063,12 +23070,12 @@ var GS = /*#__PURE__*/ Y(BS, [["render", WS]]), KS = {
 			default: 24
 		}
 	}
-}, qS = ["aria-hidden", "aria-label"], JS = [
+}, JS = ["aria-hidden", "aria-label"], YS = [
 	"fill",
 	"width",
 	"height"
-], YS = { key: 0 };
-function XS(e, n, r, i, a, o) {
+], XS = { key: 0 };
+function ZS(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -23082,12 +23089,12 @@ function XS(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", YS, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", XS, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M10,3L8,5V7H5C3.85,7 3.12,8 3,9L2,19C1.88,20 2.54,21 4,21H20C21.46,21 22.12,20 22,19L21,9C20.88,8 20.06,7 19,7H16V5L14,3H10M10,5H14V7H10V5M11,10H13V13H16V15H13V18H11V15H8V13H11V10Z" }, null, -1)
-	], 8, JS))], 16, qS);
+	], 8, YS))], 16, JS);
 }
-var ZS = /*#__PURE__*/ Y(KS, [["render", XS]]), QS = xr("holidays", () => {
+var QS = /*#__PURE__*/ Y(qS, [["render", ZS]]), $S = xr("holidays", () => {
 	let e = O([]), r = O({}), i = O(!1), a = O(null);
 	function o(n) {
 		return e.value.some((e) => e.date === n);
@@ -23095,7 +23102,7 @@ var ZS = /*#__PURE__*/ Y(KS, [["render", XS]]), QS = xr("holidays", () => {
 	async function s({ year: n, federalState: r }) {
 		i.value = !0, a.value = null;
 		try {
-			e.value = await dx.getByYearAndState(n, r);
+			e.value = await fx.getByYearAndState(n, r);
 		} catch (e) {
 			a.value = fs(e);
 		} finally {
@@ -23104,7 +23111,7 @@ var ZS = /*#__PURE__*/ Y(KS, [["render", XS]]), QS = xr("holidays", () => {
 	}
 	async function c() {
 		try {
-			r.value = await dx.getFederalStates();
+			r.value = await fx.getFederalStates();
 		} catch (e) {
 			console.error("Failed to fetch federal states:", e);
 		}
@@ -23112,7 +23119,7 @@ var ZS = /*#__PURE__*/ Y(KS, [["render", XS]]), QS = xr("holidays", () => {
 	async function l({ year: e, federalState: n }) {
 		i.value = !0;
 		try {
-			await dx.generate(e, n), await s({
+			await fx.generate(e, n), await s({
 				year: e,
 				federalState: n
 			});
@@ -23123,13 +23130,13 @@ var ZS = /*#__PURE__*/ Y(KS, [["render", XS]]), QS = xr("holidays", () => {
 	async function u(e, n = "keep") {
 		i.value = !0;
 		try {
-			return await dx.generateAll(e, n);
+			return await fx.generateAll(e, n);
 		} finally {
 			i.value = !1;
 		}
 	}
 	async function d({ year: e, federalState: n }) {
-		return await dx.check(e, n);
+		return await fx.check(e, n);
 	}
 	return {
 		holidays: e,
@@ -23149,18 +23156,18 @@ var ZS = /*#__PURE__*/ Y(KS, [["render", XS]]), QS = xr("holidays", () => {
 		generateAllHolidays: u,
 		checkHolidaysExist: d
 	};
-}), $S = {
+}), eC = {
 	min_break_minutes_6h: 30,
 	min_break_minutes_9h: 45,
 	max_daily_hours: 10
 };
-function eC(e, n) {
+function tC(e, n) {
 	if (n === "" || n == null) return !1;
 	let r = Number(n);
-	return Number.isNaN(r) ? !1 : e === "max_daily_hours" ? r > $S.max_daily_hours : e in $S && r < $S[e];
+	return Number.isNaN(r) ? !1 : e === "max_daily_hours" ? r > eC.max_daily_hours : e in eC && r < eC[e];
 }
 // src/utils/dayHours.js
-var tC = [
+var nC = [
 	"mon",
 	"tue",
 	"wed",
@@ -23169,21 +23176,21 @@ var tC = [
 	"sat",
 	"sun"
 ];
-function nC(e) {
+function rC(e) {
 	return Math.sign(e) * Number(Math.round(Number(Math.abs(e) + "e2")) + "e-2");
 }
-function rC(e) {
+function iC(e) {
 	let n = Number(e);
 	return Number.isFinite(n) ? n : 0;
 }
-function iC(e) {
-	return nC(tC.reduce((n, r) => n + nC(rC(e[r])), 0));
-}
 function aC(e) {
-	return tC.filter((n) => nC(rC(e[n])) > 0).length;
+	return rC(nC.reduce((n, r) => n + rC(iC(e[r])), 0));
+}
+function oC(e) {
+	return nC.filter((n) => rC(iC(e[n])) > 0).length;
 }
 // src/components/DayHoursInput.vue
-var oC = 0, sC = {
+var sC = 0, cC = {
 	name: "DayHoursInput",
 	emits: ["update:modelValue"],
 	props: {
@@ -23197,8 +23204,8 @@ var oC = 0, sC = {
 		}
 	},
 	data() {
-		return oC++, {
-			uid: oC,
+		return sC++, {
+			uid: sC,
 			raw: this.toRaw(this.modelValue),
 			weekdays: [
 				{
@@ -23233,46 +23240,46 @@ var oC = 0, sC = {
 		};
 	},
 	computed: { weeklyTotal() {
-		return iC(this.modelValue).toLocaleString(_0(), { maximumFractionDigits: 2 });
+		return aC(this.modelValue).toLocaleString(_0(), { maximumFractionDigits: 2 });
 	} },
 	watch: { modelValue: {
 		deep: !0,
 		handler(e) {
-			tC.forEach((n) => {
-				rC(this.raw[n]) !== rC(e[n]) && (this.raw[n] = e[n]);
+			nC.forEach((n) => {
+				iC(this.raw[n]) !== iC(e[n]) && (this.raw[n] = e[n]);
 			});
 		}
 	} },
 	methods: {
 		toRaw(e) {
-			return Object.fromEntries(tC.map((n) => [n, e[n]]));
+			return Object.fromEntries(nC.map((n) => [n, e[n]]));
 		},
 		inputId(e) {
 			return `day-hours-${this.uid}-${e}`;
 		},
 		isAboveMax(e) {
-			return rC(this.raw[e]) > this.maxDailyHours;
+			return iC(this.raw[e]) > this.maxDailyHours;
 		},
 		emitDay(e) {
 			this.$emit("update:modelValue", {
 				...this.modelValue,
-				[e]: rC(this.raw[e])
+				[e]: iC(this.raw[e])
 			});
 		}
 	}
-}, cC = { class: "day-hours-input" }, lC = { class: "day-hours-row" }, uC = ["for"], dC = [
+}, lC = { class: "day-hours-input" }, uC = { class: "day-hours-row" }, dC = ["for"], fC = [
 	"id",
 	"onUpdate:modelValue",
 	"max",
 	"onInput"
-], fC = { class: "hint" }, pC = { class: "form-group" }, mC = ["for"], hC = ["id", "value"];
-function gC(e, n, r, i, a, o) {
-	return j(), U("div", cC, [
-		I("div", lC, [(j(!0), U(N, null, K(a.weekdays, (e) => (j(), U("div", {
+], pC = { class: "hint" }, mC = { class: "form-group" }, hC = ["for"], gC = ["id", "value"];
+function _C(e, n, r, i, a, o) {
+	return j(), U("div", lC, [
+		I("div", uC, [(j(!0), U(N, null, K(a.weekdays, (e) => (j(), U("div", {
 			key: e.key,
 			class: "day-input"
 		}, [
-			I("label", { for: o.inputId(e.key) }, W(e.label), 9, uC),
+			I("label", { for: o.inputId(e.key) }, W(e.label), 9, dC),
 			n[0] ||= F(),
 			q(I("input", {
 				id: o.inputId(e.key),
@@ -23287,13 +23294,13 @@ function gC(e, n, r, i, a, o) {
 					{ "input-error": o.isAboveMax(e.key) }
 				]),
 				onInput: (n) => o.emitDay(e.key)
-			}, null, 42, dC), [[k, a.raw[e.key]]])
+			}, null, 42, fC), [[k, a.raw[e.key]]])
 		]))), 128))]),
 		n[2] ||= F(),
-		I("p", fC, W(e.t("worktime", "Max. {hours} Std./Tag", { hours: r.maxDailyHours })), 1),
+		I("p", pC, W(e.t("worktime", "Max. {hours} Std./Tag", { hours: r.maxDailyHours })), 1),
 		n[3] ||= F(),
-		I("div", pC, [
-			I("label", { for: o.inputId("total") }, W(e.t("worktime", "Wochenstunden (berechnet)")), 9, mC),
+		I("div", mC, [
+			I("label", { for: o.inputId("total") }, W(e.t("worktime", "Wochenstunden (berechnet)")), 9, hC),
 			n[1] ||= F(),
 			I("input", {
 				id: o.inputId("total"),
@@ -23301,11 +23308,11 @@ function gC(e, n, r, i, a, o) {
 				type: "text",
 				class: "input-field input-total",
 				disabled: ""
-			}, null, 8, hC)
+			}, null, 8, gC)
 		])
 	]);
 }
-var _C = /*#__PURE__*/ Y(sC, [["render", gC], ["__scopeId", "data-v-fb548fb9"]]), vC = {
+var vC = /*#__PURE__*/ Y(cC, [["render", _C], ["__scopeId", "data-v-fb548fb9"]]), yC = {
 	async getAll(e) {
 		try {
 			return (await X.get(`/employees/${e}/schedules`)).data;
@@ -23334,12 +23341,12 @@ var _C = /*#__PURE__*/ Y(sC, [["render", gC], ["__scopeId", "data-v-fb548fb9"]])
 			Z(e);
 		}
 	}
-}, yC = xr("workSchedules", () => {
+}, bC = xr("workSchedules", () => {
 	let e = O([]), n = O(!1), r = O(null);
 	async function i(i) {
 		n.value = !0, r.value = null;
 		try {
-			e.value = await vC.getAll(i);
+			e.value = await yC.getAll(i);
 		} catch (e) {
 			r.value = fs(e);
 		} finally {
@@ -23347,21 +23354,21 @@ var _C = /*#__PURE__*/ Y(sC, [["render", gC], ["__scopeId", "data-v-fb548fb9"]])
 		}
 	}
 	async function a({ employeeId: n, data: r }) {
-		let { quotaWarnings: i = [], ...a } = await vC.create(n, r);
+		let { quotaWarnings: i = [], ...a } = await yC.create(n, r);
 		return e.value.push(a), e.value.sort((e, n) => n.validFrom.localeCompare(e.validFrom)), {
 			schedule: a,
 			quotaWarnings: i
 		};
 	}
 	async function o({ employeeId: n, id: r, data: i }) {
-		let { quotaWarnings: a = [], ...o } = await vC.update(n, r, i);
+		let { quotaWarnings: a = [], ...o } = await yC.update(n, r, i);
 		return ps(e.value, o), {
 			schedule: o,
 			quotaWarnings: a
 		};
 	}
 	async function s({ employeeId: n, id: r }) {
-		let { quotaWarnings: i = [] } = await vC.delete(n, r) || {};
+		let { quotaWarnings: i = [] } = await yC.delete(n, r) || {};
 		return e.value = e.value.filter((e) => e.id !== r), { quotaWarnings: i };
 	}
 	return {
@@ -23373,33 +23380,33 @@ var _C = /*#__PURE__*/ Y(sC, [["render", gC], ["__scopeId", "data-v-fb548fb9"]])
 		updateSchedule: o,
 		deleteSchedule: s
 	};
-}), bC = {
+}), xC = {
 	vacationDays: 30,
 	weeklyHours: 40,
 	workingDays: 5,
 	vacationDaysSet: !1,
 	workingDaysSet: !1
 };
-function xC(e) {
+function SC(e) {
 	let n = (e, n, r, i) => Number.isFinite(e) && e >= n && e <= r ? e : i;
 	return {
-		vacationDays: n(e?.vacationDays, 0, 365, bC.vacationDays),
-		weeklyHours: n(e?.weeklyHours, .01, 168, bC.weeklyHours),
-		workingDays: n(e?.workingDays, 1, 7, bC.workingDays),
+		vacationDays: n(e?.vacationDays, 0, 365, xC.vacationDays),
+		weeklyHours: n(e?.weeklyHours, .01, 168, xC.weeklyHours),
+		workingDays: n(e?.workingDays, 1, 7, xC.workingDays),
 		vacationDaysSet: e?.vacationDaysSet === !0,
 		workingDaysSet: e?.workingDaysSet === !0
 	};
 }
-function SC(e, n, r) {
+function CC(e, n, r) {
 	return Math.ceil(e * n / r);
 }
-function CC({ weeklyHours: e, workingDays: n }) {
+function wC({ weeklyHours: e, workingDays: n }) {
 	let r = Math.round(e / n * 100) / 100, i = Math.round((e - r * (n - 1)) * 100) / 100;
-	return Object.fromEntries(tC.map((e, a) => a >= n ? [e, 0] : [e, a === n - 1 ? i : r]));
+	return Object.fromEntries(nC.map((e, a) => a >= n ? [e, 0] : [e, a === n - 1 ? i : r]));
 }
-function wC(e, n, { vacationDays: r, workingDays: i }) {
+function TC(e, n, { vacationDays: r, workingDays: i }) {
 	let a = e.filter((e) => e.validFrom < n).sort((e, n) => e.validFrom < n.validFrom ? 1 : -1)[0];
-	return a?.workingDaysPerWeek > 0 && a.vacationDays !== SC(r, a.workingDaysPerWeek, i) ? {
+	return a?.workingDaysPerWeek > 0 && a.vacationDays !== CC(r, a.workingDaysPerWeek, i) ? {
 		vacationDays: a.vacationDays,
 		workingDays: a.workingDaysPerWeek
 	} : {
@@ -23407,12 +23414,12 @@ function wC(e, n, { vacationDays: r, workingDays: i }) {
 		workingDays: i
 	};
 }
-function TC({ vacationDays: e, dayHours: n }, r) {
-	let i = aC(n);
-	return !r.vacationDaysSet || !r.workingDaysSet || e !== r.vacationDays || i === 0 || i === r.workingDays ? null : SC(r.vacationDays, i, r.workingDays);
+function EC({ vacationDays: e, dayHours: n }, r) {
+	let i = oC(n);
+	return !r.vacationDaysSet || !r.workingDaysSet || e !== r.vacationDays || i === 0 || i === r.workingDays ? null : CC(r.vacationDays, i, r.workingDays);
 }
 // src/components/WorkScheduleEditor.vue
-var EC = {
+var DC = {
 	name: "WorkScheduleEditor",
 	emits: ["updated"],
 	components: {
@@ -23424,7 +23431,7 @@ var EC = {
 		Close: V6,
 		Plus: E2,
 		InfoIcon: M1,
-		DayHoursInput: _C
+		DayHoursInput: vC
 	},
 	props: {
 		employeeId: {
@@ -23443,26 +23450,26 @@ var EC = {
 			showDeleteDialog: !1,
 			scheduleToDelete: null,
 			maxDailyHours: 10,
-			defaults: xC(),
+			defaults: SC(),
 			vacationTouched: !1,
 			dayHoursTouched: !1,
 			form: this.getEmptyForm()
 		};
 	},
 	computed: {
-		...Sr(yC, ["schedules", "loading"]),
+		...Sr(bC, ["schedules", "loading"]),
 		workingDaysInForm() {
-			return aC(this.form.dayHours);
+			return oC(this.form.dayHours);
 		},
 		base() {
 			let e = this.form.validFrom ? b0(this.form.validFrom) : b0(/* @__PURE__ */ new Date());
-			return wC(this.schedules, e, this.defaults);
+			return TC(this.schedules, e, this.defaults);
 		},
 		suggestedVacationDays() {
-			return SC(this.base.vacationDays, this.workingDaysInForm, this.base.workingDays);
+			return CC(this.base.vacationDays, this.workingDaysInForm, this.base.workingDays);
 		},
 		vacationHint() {
-			return this.editingSchedule ? TC(this.form, this.defaults) : null;
+			return this.editingSchedule ? EC(this.form, this.defaults) : null;
 		},
 		minValidFrom() {
 			if (!this.entryDate) return null;
@@ -23471,7 +23478,7 @@ var EC = {
 		},
 		isFormValid() {
 			let e = this.form.dayHours, n = Object.values(e).every((e) => e >= 0 && e <= this.maxDailyHours);
-			return iC(e) >= 0 && n && Number.isInteger(this.form.vacationDays) && this.form.vacationDays >= 0 && this.form.vacationDays <= 365 && (this.editingSchedule || this.form.validFrom);
+			return aC(e) >= 0 && n && Number.isInteger(this.form.vacationDays) && this.form.vacationDays >= 0 && this.form.vacationDays <= 365 && (this.editingSchedule || this.form.validFrom);
 		}
 	},
 	watch: {
@@ -23485,9 +23492,9 @@ var EC = {
 						e && (this.maxDailyHours = parseFloat(e));
 					} catch {}
 					try {
-						this.defaults = xC(await us.getProfileDefaults());
+						this.defaults = SC(await us.getProfileDefaults());
 					} catch {}
-					this.showForm && !this.editingSchedule && !this.dayHoursTouched && (this.form.dayHours = CC(this.defaults));
+					this.showForm && !this.editingSchedule && !this.dayHoursTouched && (this.form.dayHours = wC(this.defaults));
 				}
 			}
 		},
@@ -23496,7 +23503,7 @@ var EC = {
 		}
 	},
 	methods: {
-		...Cr(yC, [
+		...Cr(bC, [
 			"fetchSchedules",
 			"createSchedule",
 			"updateSchedule",
@@ -23521,7 +23528,7 @@ var EC = {
 			return e ? (/* @__PURE__ */ new Date(e + "T00:00:00")).toLocaleDateString(_0()) : "-";
 		},
 		startCreate() {
-			this.editingSchedule = null, this.vacationTouched = !1, this.dayHoursTouched = !1, this.form = this.getEmptyForm(), this.form.dayHours = CC(this.defaults), this.form.vacationDays = this.suggestedVacationDays, this.showForm = !0;
+			this.editingSchedule = null, this.vacationTouched = !1, this.dayHoursTouched = !1, this.form = this.getEmptyForm(), this.form.dayHours = wC(this.defaults), this.form.vacationDays = this.suggestedVacationDays, this.showForm = !0;
 		},
 		startEdit(e) {
 			this.editingSchedule = e, this.vacationTouched = !0, this.form = {
@@ -23586,81 +23593,81 @@ var EC = {
 			});
 		}
 	}
-}, DC = { class: "work-schedule-editor" }, OC = { key: 1 }, kC = {
+}, OC = { class: "work-schedule-editor" }, kC = { key: 1 }, AC = {
 	key: 0,
 	class: "schedules-table"
-}, AC = { class: "text-right" }, jC = { class: "text-right" }, MC = { class: "text-right" }, NC = { class: "text-right" }, PC = { class: "text-right" }, FC = { class: "text-right" }, IC = { class: "text-right" }, LC = { class: "text-right" }, RC = { class: "text-right" }, zC = { class: "actions-col" }, BC = { class: "text-right" }, VC = { class: "text-right" }, HC = { class: "text-right" }, UC = { class: "text-right" }, WC = { class: "text-right" }, GC = { class: "text-right" }, KC = { class: "text-right" }, qC = { class: "text-right" }, JC = { class: "text-right" }, YC = { class: "actions-col" }, XC = {
+}, jC = { class: "text-right" }, MC = { class: "text-right" }, NC = { class: "text-right" }, PC = { class: "text-right" }, FC = { class: "text-right" }, IC = { class: "text-right" }, LC = { class: "text-right" }, RC = { class: "text-right" }, zC = { class: "text-right" }, BC = { class: "actions-col" }, VC = { class: "text-right" }, HC = { class: "text-right" }, UC = { class: "text-right" }, WC = { class: "text-right" }, GC = { class: "text-right" }, KC = { class: "text-right" }, qC = { class: "text-right" }, JC = { class: "text-right" }, YC = { class: "text-right" }, XC = { class: "actions-col" }, ZC = {
 	key: 1,
 	class: "add-button"
-}, ZC = {
+}, QC = {
 	key: 2,
 	class: "schedule-form"
-}, QC = {
+}, $C = {
 	key: 0,
 	class: "form-group"
-}, $C = { class: "form-row" }, ew = { class: "form-group" }, tw = {
+}, ew = { class: "form-row" }, tw = { class: "form-group" }, nw = {
 	key: 0,
 	class: "hint"
-}, nw = {
+}, rw = {
 	key: 1,
 	class: "hint hint--check"
-}, rw = { class: "form-actions" };
-function iw(e, n, r, i, a, o) {
+}, iw = { class: "form-actions" };
+function aw(e, n, r, i, a, o) {
 	let s = v("NcLoadingIcon"), c = v("Pencil"), l = v("NcButton"), u = v("Close"), d = v("Plus"), f = v("NcDateTimePicker"), p = v("DayHoursInput"), m = v("InfoIcon"), h = v("NcDialog");
-	return j(), U("div", DC, [
+	return j(), U("div", OC, [
 		I("h4", null, W(e.t("worktime", "Arbeitszeitprofile")), 1),
 		n[43] ||= F(),
 		e.loading ? (j(), G(s, {
 			key: 0,
 			size: 28
-		})) : (j(), U("div", OC, [
-			e.schedules.length > 0 ? (j(), U("table", kC, [
+		})) : (j(), U("div", kC, [
+			e.schedules.length > 0 ? (j(), U("table", AC, [
 				I("thead", null, [I("tr", null, [
 					I("th", null, W(e.t("worktime", "Gültig ab")), 1),
 					n[7] ||= F(),
-					I("th", AC, W(e.t("worktime", "Mo")), 1),
+					I("th", jC, W(e.t("worktime", "Mo")), 1),
 					n[8] ||= F(),
-					I("th", jC, W(e.t("worktime", "Di")), 1),
+					I("th", MC, W(e.t("worktime", "Di")), 1),
 					n[9] ||= F(),
-					I("th", MC, W(e.t("worktime", "Mi")), 1),
+					I("th", NC, W(e.t("worktime", "Mi")), 1),
 					n[10] ||= F(),
-					I("th", NC, W(e.t("worktime", "Do")), 1),
+					I("th", PC, W(e.t("worktime", "Do")), 1),
 					n[11] ||= F(),
-					I("th", PC, W(e.t("worktime", "Fr")), 1),
+					I("th", FC, W(e.t("worktime", "Fr")), 1),
 					n[12] ||= F(),
-					I("th", FC, W(e.t("worktime", "Sa")), 1),
+					I("th", IC, W(e.t("worktime", "Sa")), 1),
 					n[13] ||= F(),
-					I("th", IC, W(e.t("worktime", "So")), 1),
+					I("th", LC, W(e.t("worktime", "So")), 1),
 					n[14] ||= F(),
-					I("th", LC, W(e.t("worktime", "Woche")), 1),
+					I("th", RC, W(e.t("worktime", "Woche")), 1),
 					n[15] ||= F(),
-					I("th", RC, W(e.t("worktime", "Urlaub")), 1),
+					I("th", zC, W(e.t("worktime", "Urlaub")), 1),
 					n[16] ||= F(),
-					I("th", zC, W(e.t("worktime", "Aktionen")), 1)
+					I("th", BC, W(e.t("worktime", "Aktionen")), 1)
 				])]),
 				n[28] ||= F(),
 				I("tbody", null, [(j(!0), U(N, null, K(e.schedules, (r) => (j(), U("tr", { key: r.id }, [
 					I("td", null, W(o.formatDate(r.validFrom)), 1),
 					n[18] ||= F(),
-					I("td", BC, W(r.monHours), 1),
+					I("td", VC, W(r.monHours), 1),
 					n[19] ||= F(),
-					I("td", VC, W(r.tueHours), 1),
+					I("td", HC, W(r.tueHours), 1),
 					n[20] ||= F(),
-					I("td", HC, W(r.wedHours), 1),
+					I("td", UC, W(r.wedHours), 1),
 					n[21] ||= F(),
-					I("td", UC, W(r.thuHours), 1),
+					I("td", WC, W(r.thuHours), 1),
 					n[22] ||= F(),
-					I("td", WC, W(r.friHours), 1),
+					I("td", GC, W(r.friHours), 1),
 					n[23] ||= F(),
-					I("td", GC, W(r.satHours), 1),
+					I("td", KC, W(r.satHours), 1),
 					n[24] ||= F(),
-					I("td", KC, W(r.sunHours), 1),
+					I("td", qC, W(r.sunHours), 1),
 					n[25] ||= F(),
-					I("td", qC, [I("strong", null, W(r.weeklyHours), 1)]),
+					I("td", JC, [I("strong", null, W(r.weeklyHours), 1)]),
 					n[26] ||= F(),
-					I("td", JC, W(r.vacationDays), 1),
+					I("td", YC, W(r.vacationDays), 1),
 					n[27] ||= F(),
-					I("td", YC, [
+					I("td", XC, [
 						V(l, {
 							variant: "tertiary",
 							"aria-label": e.t("worktime", "Bearbeiten"),
@@ -23683,7 +23690,7 @@ function iw(e, n, r, i, a, o) {
 				]))), 128))])
 			])) : B("", !0),
 			n[39] ||= F(),
-			a.showForm ? B("", !0) : (j(), U("div", XC, [V(l, {
+			a.showForm ? B("", !0) : (j(), U("div", ZC, [V(l, {
 				variant: "secondary",
 				onClick: o.startCreate
 			}, {
@@ -23692,10 +23699,10 @@ function iw(e, n, r, i, a, o) {
 				_: 1
 			}, 8, ["onClick"])])),
 			n[40] ||= F(),
-			a.showForm ? (j(), U("div", ZC, [
+			a.showForm ? (j(), U("div", QC, [
 				I("h5", null, W(a.editingSchedule ? e.t("worktime", "Profil bearbeiten") : e.t("worktime", "Neues Profil anlegen")), 1),
 				n[35] ||= F(),
-				a.editingSchedule ? B("", !0) : (j(), U("div", QC, [
+				a.editingSchedule ? B("", !0) : (j(), U("div", $C, [
 					I("label", null, W(e.t("worktime", "Gültig ab")) + " *", 1),
 					n[29] ||= F(),
 					V(f, {
@@ -23719,7 +23726,7 @@ function iw(e, n, r, i, a, o) {
 					"max-daily-hours": a.maxDailyHours
 				}, null, 8, ["modelValue", "max-daily-hours"]),
 				n[37] ||= F(),
-				I("div", $C, [I("div", ew, [
+				I("div", ew, [I("div", tw, [
 					I("label", null, [
 						F(W(e.t("worktime", "Urlaubstage")) + " ", 1),
 						V(m, null, {
@@ -23743,21 +23750,21 @@ function iw(e, n, r, i, a, o) {
 						{ number: !0 }
 					]]),
 					n[32] ||= F(),
-					!a.editingSchedule && !a.vacationTouched ? (j(), U("p", tw, W(e.t("worktime", "Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.", {
+					!a.editingSchedule && !a.vacationTouched ? (j(), U("p", nw, W(e.t("worktime", "Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.", {
 						days: o.suggestedVacationDays,
 						base: o.base.vacationDays,
 						count: o.workingDaysInForm,
 						standard: o.base.workingDays
 					})), 1)) : B("", !0),
 					n[33] ||= F(),
-					o.vacationHint === null ? B("", !0) : (j(), U("p", nw, W(e.t("worktime", "Bei {count} Arbeitstagen ergibt der Firmenstandard {days} Tage, eingetragen sind {current}. Bitte prüfen.", {
+					o.vacationHint === null ? B("", !0) : (j(), U("p", rw, W(e.t("worktime", "Bei {count} Arbeitstagen ergibt der Firmenstandard {days} Tage, eingetragen sind {current}. Bitte prüfen.", {
 						count: o.workingDaysInForm,
 						days: o.vacationHint,
 						current: a.form.vacationDays
 					})), 1))
 				])]),
 				n[38] ||= F(),
-				I("div", rw, [
+				I("div", iw, [
 					V(l, {
 						variant: "tertiary",
 						onClick: o.cancelForm
@@ -23806,7 +23813,7 @@ function iw(e, n, r, i, a, o) {
 	]);
 }
 // src/components/EmployeeForm.vue
-var aw = {
+var ow = {
 	name: "EmployeeForm",
 	emits: [
 		"cancel",
@@ -23819,8 +23826,8 @@ var aw = {
 		NcSelect: Zt,
 		NcDateTimePicker: i1,
 		NcCheckboxRadioSwitch: at,
-		WorkScheduleEditor: /* @__PURE__ */ Y(EC, [["render", iw], ["__scopeId", "data-v-fa66bfbf"]]),
-		DayHoursInput: _C
+		WorkScheduleEditor: /* @__PURE__ */ Y(DC, [["render", aw], ["__scopeId", "data-v-fa66bfbf"]]),
+		DayHoursInput: vC
 	},
 	props: {
 		employee: {
@@ -23837,7 +23844,7 @@ var aw = {
 			form: this.emptyForm(),
 			maxDailyHours: 10,
 			saving: !1,
-			defaults: xC(),
+			defaults: SC(),
 			vacationTouched: !1,
 			dayHoursTouched: !1
 		};
@@ -23848,7 +23855,7 @@ var aw = {
 			"federalStates",
 			"availableUsers"
 		]),
-		...Sr(W8, ["departments"]),
+		...Sr(G8, ["departments"]),
 		isEdit() {
 			return !!this.employee;
 		},
@@ -23924,13 +23931,13 @@ var aw = {
 			}
 		},
 		workingDaysInForm() {
-			return this.isEdit ? 0 : aC(this.form.dayHours);
+			return this.isEdit ? 0 : oC(this.form.dayHours);
 		},
 		suggestedVacationDays() {
-			return SC(this.defaults.vacationDays, this.workingDaysInForm, this.defaults.workingDays);
+			return CC(this.defaults.vacationDays, this.workingDaysInForm, this.defaults.workingDays);
 		},
 		hasWorkingHours() {
-			return iC(this.form.dayHours) > 0;
+			return aC(this.form.dayHours) > 0;
 		},
 		isValid() {
 			let e = (this.isEdit || this.form.userId) && this.form.firstName.trim() && this.form.lastName.trim() && this.form.federalState;
@@ -23967,7 +23974,7 @@ var aw = {
 		}
 	},
 	created() {
-		_s().fetchFederalStates(), _s().fetchEmployees(), W8().fetchDepartments(!0), this.isEdit || (_s().fetchAvailableUsers(), this.loadMaxDailyHours(), this.loadProfileDefaults());
+		_s().fetchFederalStates(), _s().fetchEmployees(), G8().fetchDepartments(!0), this.isEdit || (_s().fetchAvailableUsers(), this.loadMaxDailyHours(), this.loadProfileDefaults());
 	},
 	methods: {
 		...Cr(_s, ["createEmployee", "updateEmployee"]),
@@ -24010,11 +24017,11 @@ var aw = {
 		},
 		async loadProfileDefaults() {
 			try {
-				this.defaults = xC(await us.getProfileDefaults());
+				this.defaults = SC(await us.getProfileDefaults());
 			} catch {
 				return;
 			}
-			this.dayHoursTouched || (this.form.dayHours = CC(this.defaults));
+			this.dayHoursTouched || (this.form.dayHours = wC(this.defaults));
 		},
 		cancel() {
 			this.$emit("cancel");
@@ -24052,44 +24059,44 @@ var aw = {
 			}
 		}
 	}
-}, ow = { class: "employee-form" }, sw = { id: "wt-employee-form-title" }, cw = { class: "form-group" }, lw = { for: "ncUser" }, uw = { class: "form-row" }, dw = { class: "form-group" }, fw = { for: "firstName" }, pw = { class: "form-group" }, mw = { for: "lastName" }, hw = { class: "form-row" }, gw = { class: "form-group" }, _w = { for: "email" }, vw = { class: "form-group" }, yw = { for: "personnelNumber" }, bw = {
+}, sw = { class: "employee-form" }, cw = { id: "wt-employee-form-title" }, lw = { class: "form-group" }, uw = { for: "ncUser" }, dw = { class: "form-row" }, fw = { class: "form-group" }, pw = { for: "firstName" }, mw = { class: "form-group" }, hw = { for: "lastName" }, gw = { class: "form-row" }, _w = { class: "form-group" }, vw = { for: "email" }, yw = { class: "form-group" }, bw = { for: "personnelNumber" }, xw = {
 	key: 0,
 	class: "form-group"
-}, xw = {
+}, Sw = {
 	key: 0,
 	class: "field-hint field-hint--error"
-}, Sw = {
+}, Cw = {
 	key: 1,
 	class: "form-row"
-}, Cw = { class: "form-group" }, ww = { for: "vacationDays" }, Tw = {
+}, ww = { class: "form-group" }, Tw = { for: "vacationDays" }, Ew = {
 	key: 0,
 	class: "field-hint field-hint--below"
-}, Ew = {
+}, Dw = {
 	key: 2,
 	class: "form-row"
-}, Dw = { class: "form-group" }, Ow = ["value"], kw = { class: "form-group" }, Aw = ["value"], jw = {
+}, Ow = { class: "form-group" }, kw = ["value"], Aw = { class: "form-group" }, jw = ["value"], Mw = {
 	key: 3,
 	class: "field-hint"
-}, Mw = {
+}, Nw = {
 	key: 4,
 	class: "form-row"
-}, Nw = { class: "form-group" }, Pw = ["value"], Fw = { class: "form-group" }, Iw = { for: "federalState" }, Lw = { class: "form-row" }, Rw = { class: "form-group" }, zw = { for: "supervisor" }, Bw = { class: "form-group" }, Vw = { for: "department" }, Hw = { class: "form-row" }, Uw = { class: "form-group" }, Ww = { for: "entryDate" }, Gw = {
+}, Pw = { class: "form-group" }, Fw = ["value"], Iw = { class: "form-group" }, Lw = { for: "federalState" }, Rw = { class: "form-row" }, zw = { class: "form-group" }, Bw = { for: "supervisor" }, Vw = { class: "form-group" }, Hw = { for: "department" }, Uw = { class: "form-row" }, Ww = { class: "form-group" }, Gw = { for: "entryDate" }, Kw = {
 	key: 0,
 	class: "form-group"
-}, Kw = { for: "exitDate" }, qw = {
+}, qw = { for: "exitDate" }, Jw = {
 	key: 5,
 	class: "form-row"
-}, Jw = { class: "form-group" }, Yw = { class: "field-hint" }, Xw = {
+}, Yw = { class: "form-group" }, Xw = { class: "field-hint" }, Zw = {
 	key: 6,
 	class: "form-row"
-}, Zw = { class: "form-group" }, Qw = { for: "vacationDaysUsed" }, $w = { class: "form-actions" };
-function eT(e, n, r, i, a, o) {
+}, Qw = { class: "form-group" }, $w = { for: "vacationDaysUsed" }, eT = { class: "form-actions" };
+function tT(e, n, r, i, a, o) {
 	let s = v("NcSelect"), c = v("InfoIcon"), l = v("DayHoursInput"), u = v("NcDateTimePicker"), d = v("NcCheckboxRadioSwitch"), f = v("WorkScheduleEditor"), p = v("NcButton");
-	return j(), U("div", ow, [
-		I("h3", sw, W(o.isEdit ? e.t("worktime", "Mitarbeiter bearbeiten") : e.t("worktime", "Neuer Mitarbeiter")), 1),
+	return j(), U("div", sw, [
+		I("h3", cw, W(o.isEdit ? e.t("worktime", "Mitarbeiter bearbeiten") : e.t("worktime", "Neuer Mitarbeiter")), 1),
 		n[45] ||= F(),
-		I("div", cw, [
-			I("label", lw, W(e.t("worktime", "Nextcloud-Benutzer")), 1),
+		I("div", lw, [
+			I("label", uw, W(e.t("worktime", "Nextcloud-Benutzer")), 1),
 			n[17] ||= F(),
 			V(s, {
 				"label-outside": "",
@@ -24109,9 +24116,9 @@ function eT(e, n, r, i, a, o) {
 			])
 		]),
 		n[46] ||= F(),
-		I("div", uw, [
-			I("div", dw, [
-				I("label", fw, W(e.t("worktime", "Vorname")) + " *", 1),
+		I("div", dw, [
+			I("div", fw, [
+				I("label", pw, W(e.t("worktime", "Vorname")) + " *", 1),
 				n[18] ||= F(),
 				q(I("input", {
 					id: "firstName",
@@ -24122,8 +24129,8 @@ function eT(e, n, r, i, a, o) {
 				}, null, 512), [[k, a.form.firstName]])
 			]),
 			n[20] ||= F(),
-			I("div", pw, [
-				I("label", mw, W(e.t("worktime", "Nachname")) + " *", 1),
+			I("div", mw, [
+				I("label", hw, W(e.t("worktime", "Nachname")) + " *", 1),
 				n[19] ||= F(),
 				q(I("input", {
 					id: "lastName",
@@ -24135,9 +24142,9 @@ function eT(e, n, r, i, a, o) {
 			])
 		]),
 		n[47] ||= F(),
-		I("div", hw, [
-			I("div", gw, [
-				I("label", _w, W(e.t("worktime", "E-Mail")), 1),
+		I("div", gw, [
+			I("div", _w, [
+				I("label", vw, W(e.t("worktime", "E-Mail")), 1),
 				n[21] ||= F(),
 				q(I("input", {
 					id: "email",
@@ -24147,8 +24154,8 @@ function eT(e, n, r, i, a, o) {
 				}, null, 512), [[k, a.form.email]])
 			]),
 			n[23] ||= F(),
-			I("div", vw, [
-				I("label", yw, W(e.t("worktime", "Personalnummer")), 1),
+			I("div", yw, [
+				I("label", bw, W(e.t("worktime", "Personalnummer")), 1),
 				n[22] ||= F(),
 				q(I("input", {
 					id: "personnelNumber",
@@ -24159,7 +24166,7 @@ function eT(e, n, r, i, a, o) {
 			])
 		]),
 		n[48] ||= F(),
-		o.isEdit ? B("", !0) : (j(), U("div", bw, [
+		o.isEdit ? B("", !0) : (j(), U("div", xw, [
 			I("label", null, [
 				F(W(e.t("worktime", "Arbeitszeit pro Tag")) + " ", 1),
 				V(c, null, {
@@ -24175,11 +24182,11 @@ function eT(e, n, r, i, a, o) {
 				"max-daily-hours": a.maxDailyHours
 			}, null, 8, ["modelValue", "max-daily-hours"]),
 			n[26] ||= F(),
-			o.hasWorkingHours ? B("", !0) : (j(), U("p", xw, W(e.t("worktime", "Mindestens ein Wochentag braucht Arbeitsstunden. Für eine vorübergehende Auszeit (z. B. Elternzeit) eine Abwesenheit erfassen statt 0 Stunden.")), 1))
+			o.hasWorkingHours ? B("", !0) : (j(), U("p", Sw, W(e.t("worktime", "Mindestens ein Wochentag braucht Arbeitsstunden. Für eine vorübergehende Auszeit (z. B. Elternzeit) eine Abwesenheit erfassen statt 0 Stunden.")), 1))
 		])),
 		n[49] ||= F(),
-		o.isEdit ? B("", !0) : (j(), U("div", Sw, [I("div", Cw, [
-			I("label", ww, [
+		o.isEdit ? B("", !0) : (j(), U("div", Cw, [I("div", ww, [
+			I("label", Tw, [
 				F(W(e.t("worktime", "Urlaubstage")) + " ", 1),
 				V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Voller Jahresanspruch bei diesem Arbeitsmuster. Nicht anteilig eintragen, WorkTime rechnet das Eintrittsjahr bei Eintritt nach dem 1. Juli selbst anteilig (§ 5 BUrlG).")), 1)]),
@@ -24204,7 +24211,7 @@ function eT(e, n, r, i, a, o) {
 				{ number: !0 }
 			]]),
 			n[29] ||= F(),
-			a.vacationTouched ? B("", !0) : (j(), U("p", Tw, W(e.t("worktime", "Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.", {
+			a.vacationTouched ? B("", !0) : (j(), U("p", Ew, W(e.t("worktime", "Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.", {
 				days: o.suggestedVacationDays,
 				base: a.defaults.vacationDays,
 				count: o.workingDaysInForm,
@@ -24212,8 +24219,8 @@ function eT(e, n, r, i, a, o) {
 			})), 1))
 		])])),
 		n[50] ||= F(),
-		o.isEdit ? (j(), U("div", Ew, [
-			I("div", Dw, [
+		o.isEdit ? (j(), U("div", Dw, [
+			I("div", Ow, [
 				I("label", null, [F(W(e.t("worktime", "Wochenstunden")) + " ", 1), V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Aktuell gültiger Wert aus dem Arbeitszeitprofil. Zum Ändern unten das Profil bearbeiten oder ein neues anlegen.")), 1)]),
 					_: 1
@@ -24224,10 +24231,10 @@ function eT(e, n, r, i, a, o) {
 					type: "text",
 					class: "input-field input-small",
 					disabled: ""
-				}, null, 8, Ow)
+				}, null, 8, kw)
 			]),
 			n[32] ||= F(),
-			I("div", kw, [
+			I("div", Aw, [
 				I("label", null, [F(W(e.t("worktime", "Urlaubstage")) + " ", 1), V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Aktuell gültiger Wert aus dem Arbeitszeitprofil. Zum Ändern unten das Profil bearbeiten oder ein neues anlegen.")), 1)]),
 					_: 1
@@ -24238,13 +24245,13 @@ function eT(e, n, r, i, a, o) {
 					type: "text",
 					class: "input-field input-small",
 					disabled: ""
-				}, null, 8, Aw)
+				}, null, 8, jw)
 			])
 		])) : B("", !0),
 		n[51] ||= F(),
-		o.isEdit ? (j(), U("p", jw, W(e.t("worktime", "Wochenstunden und Urlaubstage ergeben sich aus dem Arbeitszeitprofil unten und werden dort gepflegt.")), 1)) : B("", !0),
+		o.isEdit ? (j(), U("p", Mw, W(e.t("worktime", "Wochenstunden und Urlaubstage ergeben sich aus dem Arbeitszeitprofil unten und werden dort gepflegt.")), 1)) : B("", !0),
 		n[52] ||= F(),
-		o.isEdit ? (j(), U("div", Mw, [I("div", Nw, [
+		o.isEdit ? (j(), U("div", Nw, [I("div", Pw, [
 			I("label", null, [F(W(e.t("worktime", "Arbeitstage pro Woche")) + " ", 1), V(c, null, {
 				default: A(() => [F(W(e.t("worktime", "Aktuell gültiger Wert aus dem Arbeitszeitprofil. Zum Ändern unten das Profil bearbeiten oder ein neues anlegen.")), 1)]),
 				_: 1
@@ -24255,11 +24262,11 @@ function eT(e, n, r, i, a, o) {
 				type: "text",
 				class: "input-field input-small",
 				disabled: ""
-			}, null, 8, Pw)
+			}, null, 8, Fw)
 		])])) : B("", !0),
 		n[53] ||= F(),
-		I("div", Fw, [
-			I("label", Iw, [
+		I("div", Iw, [
+			I("label", Lw, [
 				F(W(e.t("worktime", "Bundesland")) + " ", 1),
 				V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Legt fest, welche gesetzlichen Feiertage für diesen Mitarbeiter gelten. Bayern hat z.B. mehr Feiertage als Hamburg.")), 1)]),
@@ -24279,9 +24286,9 @@ function eT(e, n, r, i, a, o) {
 			}, null, 8, ["modelValue", "options"])
 		]),
 		n[54] ||= F(),
-		I("div", Lw, [
-			I("div", Rw, [
-				I("label", zw, [F(W(e.t("worktime", "Vorgesetzter")) + " ", 1), V(c, null, {
+		I("div", Rw, [
+			I("div", zw, [
+				I("label", Bw, [F(W(e.t("worktime", "Vorgesetzter")) + " ", 1), V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Diese Person kann die Zeiteinträge und Abwesenheitsanträge dieses Mitarbeiters einsehen und genehmigen.")), 1)]),
 					_: 1
 				})]),
@@ -24301,8 +24308,8 @@ function eT(e, n, r, i, a, o) {
 				])
 			]),
 			n[38] ||= F(),
-			I("div", Bw, [
-				I("label", Vw, [F(W(e.t("worktime", "Abteilung")) + " ", 1), V(c, null, {
+			I("div", Vw, [
+				I("label", Hw, [F(W(e.t("worktime", "Abteilung")) + " ", 1), V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Ordnet den Mitarbeiter einer Organisationseinheit zu. Rein organisatorisch – unabhängig vom Vorgesetzten und ohne Einfluss auf Berechtigungen.")), 1)]),
 					_: 1
 				})]),
@@ -24323,9 +24330,9 @@ function eT(e, n, r, i, a, o) {
 			])
 		]),
 		n[55] ||= F(),
-		I("div", Hw, [
-			I("div", Uw, [
-				I("label", Ww, [F(W(e.t("worktime", "Eintrittsdatum")) + " ", 1), V(c, null, {
+		I("div", Uw, [
+			I("div", Ww, [
+				I("label", Gw, [F(W(e.t("worktime", "Eintrittsdatum")) + " ", 1), V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Ab diesem Datum erscheint der Mitarbeiter in der Zeiterfassung. Für Monate davor werden keine Sollstunden berechnet.")), 1)]),
 					_: 1
 				})]),
@@ -24341,8 +24348,8 @@ function eT(e, n, r, i, a, o) {
 				}, null, 8, ["aria-label", "modelValue"])
 			]),
 			n[41] ||= F(),
-			o.isEdit ? (j(), U("div", Gw, [
-				I("label", Kw, [F(W(e.t("worktime", "Austrittsdatum")) + " ", 1), V(c, null, {
+			o.isEdit ? (j(), U("div", Kw, [
+				I("label", qw, [F(W(e.t("worktime", "Austrittsdatum")) + " ", 1), V(c, null, {
 					default: A(() => [F(W(e.t("worktime", "Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten.")), 1)]),
 					_: 1
 				})]),
@@ -24359,7 +24366,7 @@ function eT(e, n, r, i, a, o) {
 			])) : B("", !0)
 		]),
 		n[56] ||= F(),
-		o.entryYear ? (j(), U("div", qw, [I("div", Jw, [
+		o.entryYear ? (j(), U("div", Jw, [I("div", Yw, [
 			V(d, {
 				modelValue: a.form.vacationTransferred,
 				"onUpdate:modelValue": n[14] ||= (e) => a.form.vacationTransferred = e
@@ -24368,11 +24375,11 @@ function eT(e, n, r, i, a, o) {
 				_: 1
 			}, 8, ["modelValue"]),
 			n[42] ||= F(),
-			I("p", Yw, W(e.t("worktime", "An: der volle Jahresanspruch gilt, abzüglich der bereits genommenen Tage (interner Wechsel, Umstieg auf diese App). Aus: echte Neueinstellung. Bei Eintritt bis zum 1. Juli gilt der volle Jahresanspruch, bei späterem Eintritt nur anteilig für die Monate ab Eintritt (Teilurlaub). Anderswo gewährte Tage werden angerechnet.")), 1)
+			I("p", Xw, W(e.t("worktime", "An: der volle Jahresanspruch gilt, abzüglich der bereits genommenen Tage (interner Wechsel, Umstieg auf diese App). Aus: echte Neueinstellung. Bei Eintritt bis zum 1. Juli gilt der volle Jahresanspruch, bei späterem Eintritt nur anteilig für die Monate ab Eintritt (Teilurlaub). Anderswo gewährte Tage werden angerechnet.")), 1)
 		])])) : B("", !0),
 		n[57] ||= F(),
-		o.entryYear ? (j(), U("div", Xw, [I("div", Zw, [
-			I("label", Qw, [F(W(e.t("worktime", "Davon {year} anderswo bereits gewährt/genommen", { year: o.entryYear })) + " ", 1), V(c, null, {
+		o.entryYear ? (j(), U("div", Zw, [I("div", Qw, [
+			I("label", $w, [F(W(e.t("worktime", "Davon {year} anderswo bereits gewährt/genommen", { year: o.entryYear })) + " ", 1), V(c, null, {
 				default: A(() => [F(W(e.t("worktime", "Urlaubstage, die im Eintrittsjahr bereits genommen oder ausbezahlt wurden, beim vorherigen Arbeitgeber oder vor der Umstellung auf diese App. Sie werden vom Anspruch abgezogen, bei Teilurlaub begrenzen sie den anteiligen Anspruch (§ 6 BUrlG). Ab dem Folgejahr gilt wieder der volle Jahresanspruch. Halbe Tage sind möglich.")), 1)]),
 				_: 1
 			})]),
@@ -24394,7 +24401,7 @@ function eT(e, n, r, i, a, o) {
 			onUpdated: n[16] ||= (n) => e.$emit("schedule-updated")
 		}, null, 8, ["employee-id", "entry-date"])) : B("", !0),
 		n[59] ||= F(),
-		I("div", $w, [
+		I("div", eT, [
 			V(p, {
 				variant: "tertiary",
 				onClick: o.cancel
@@ -24414,7 +24421,7 @@ function eT(e, n, r, i, a, o) {
 		])
 	]);
 }
-var tT = /*#__PURE__*/ Y(aw, [["render", eT], ["__scopeId", "data-v-04becafe"]]), nT = {
+var nT = /*#__PURE__*/ Y(ow, [["render", tT], ["__scopeId", "data-v-04becafe"]]), rT = {
 	name: "SleepOffIcon",
 	emits: ["click"],
 	props: {
@@ -24428,12 +24435,12 @@ var tT = /*#__PURE__*/ Y(aw, [["render", eT], ["__scopeId", "data-v-04becafe"]])
 			default: 24
 		}
 	}
-}, rT = ["aria-hidden", "aria-label"], iT = [
+}, iT = ["aria-hidden", "aria-label"], aT = [
 	"fill",
 	"width",
 	"height"
-], aT = { key: 0 };
-function oT(e, n, r, i, a, o) {
+], oT = { key: 0 };
+function sT(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -24447,13 +24454,13 @@ function oT(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", aT, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", oT, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M2,5.27L3.28,4L20,20.72L18.73,22L12.73,16H9V14L9.79,13.06L2,5.27M23,12H17V10L20.39,6H17V4H23V6L19.62,10H23V12M9.82,8H15V10L13.54,11.72L9.82,8M7,20H1V18L4.39,14H1V12H7V14L3.62,18H7V20Z" }, null, -1)
-	], 8, iT))], 16, rT);
+	], 8, aT))], 16, iT);
 }
 // src/components/EmployeeList.vue
-var sT = {
+var cT = {
 	name: "EmployeeList",
 	emits: [
 		"correct",
@@ -24475,7 +24482,7 @@ var sT = {
 		AccountGroup: io,
 		Wrench: $o,
 		SleepIcon: as,
-		SleepOffIcon: /* @__PURE__ */ Y(nT, [["render", oT]])
+		SleepOffIcon: /* @__PURE__ */ Y(rT, [["render", sT]])
 	},
 	props: { employees: {
 		type: Array,
@@ -24497,7 +24504,7 @@ var sT = {
 		};
 	},
 	computed: {
-		...Sr(W8, ["departments"]),
+		...Sr(G8, ["departments"]),
 		hasDepartments() {
 			return this.departments.length > 0;
 		},
@@ -24545,7 +24552,7 @@ var sT = {
 		}
 	},
 	created() {
-		this.departments.length || W8().fetchDepartments(!0);
+		this.departments.length || G8().fetchDepartments(!0);
 	},
 	methods: {
 		departmentName(e) {
@@ -24590,48 +24597,48 @@ var sT = {
 			this.$emit("delete", this.employeeToDelete), this.closeDeleteDialog();
 		}
 	}
-}, cT = { class: "employee-list" }, lT = {
+}, lT = { class: "employee-list" }, uT = {
 	key: 0,
 	class: "list-filter"
-}, uT = { for: "employeeDeptFilter" }, dT = {
+}, dT = { for: "employeeDeptFilter" }, fT = {
 	key: 1,
 	class: "employees-table"
-}, fT = { class: "text-right" }, pT = { class: "text-right" }, mT = { key: 0 }, hT = { class: "actions-col" }, gT = {
+}, pT = { class: "text-right" }, mT = { class: "text-right" }, hT = { key: 0 }, gT = { class: "actions-col" }, _T = {
 	key: 0,
 	class: "employee-email"
-}, _T = { class: "text-right" }, vT = { class: "text-right" }, yT = { key: 0 }, bT = {
+}, vT = { class: "text-right" }, yT = { class: "text-right" }, bT = { key: 0 }, xT = {
 	key: 0,
 	class: "locked-reason"
-}, xT = { class: "actions-col" }, ST = {
+}, ST = { class: "actions-col" }, CT = {
 	key: 2,
 	class: "no-filter-match"
-}, CT = { class: "resting-from" }, wT = { for: "resting-from" }, TT = { class: "resting-from__hint" }, ET = {
+}, wT = { class: "resting-from" }, TT = { for: "resting-from" }, ET = { class: "resting-from__hint" }, DT = {
 	key: 0,
 	class: "impact-loading"
-}, DT = {
+}, OT = {
 	key: 1,
 	class: "impact-block"
-}, OT = {
+}, kT = {
 	key: 2,
 	class: "impact-block impact-warning"
-}, kT = {
+}, AT = {
 	key: 0,
 	class: "impact-loading"
-}, AT = {
+}, jT = {
 	key: 1,
 	class: "impact-block"
-}, jT = { class: "deletion-counts" }, MT = { class: "deletion-count" }, NT = { key: 2 }, PT = {
+}, MT = { class: "deletion-counts" }, NT = { class: "deletion-count" }, PT = { key: 2 }, FT = {
 	key: 3,
 	class: "impact-block impact-warning"
-}, FT = {
+}, IT = {
 	key: 4,
 	class: "impact-block"
 };
-function IT(e, n, r, i, a, o) {
+function LT(e, n, r, i, a, o) {
 	let s = v("NcSelect"), c = v("Wrench"), l = v("NcButton"), u = v("SleepIcon"), d = v("SleepOffIcon"), f = v("Pencil"), p = v("Close"), m = v("AccountGroup"), h = v("NcEmptyContent"), g = v("InfoIcon"), _ = v("NcTextField"), y = v("NcDialog"), b = v("NcNoteCard");
-	return j(), U("div", cT, [
-		o.hasDepartments && r.employees.length > 0 ? (j(), U("div", lT, [
-			I("label", uT, W(e.t("worktime", "Abteilung")), 1),
+	return j(), U("div", lT, [
+		o.hasDepartments && r.employees.length > 0 ? (j(), U("div", uT, [
+			I("label", dT, W(e.t("worktime", "Abteilung")), 1),
 			n[3] ||= F(),
 			V(s, {
 				"label-outside": "",
@@ -24649,49 +24656,49 @@ function IT(e, n, r, i, a, o) {
 			])
 		])) : B("", !0),
 		n[49] ||= F(),
-		r.employees.length > 0 ? (j(), U("table", dT, [
+		r.employees.length > 0 ? (j(), U("table", fT, [
 			I("thead", null, [I("tr", null, [
 				I("th", null, W(e.t("worktime", "Name")), 1),
 				n[4] ||= F(),
 				I("th", null, W(e.t("worktime", "Personalnr.")), 1),
 				n[5] ||= F(),
-				I("th", fT, W(e.t("worktime", "Wochenstd.")), 1),
+				I("th", pT, W(e.t("worktime", "Wochenstd.")), 1),
 				n[6] ||= F(),
-				I("th", pT, W(e.t("worktime", "Urlaubstage")), 1),
+				I("th", mT, W(e.t("worktime", "Urlaubstage")), 1),
 				n[7] ||= F(),
 				I("th", null, W(e.t("worktime", "Bundesland")), 1),
 				n[8] ||= F(),
-				o.hasDepartments ? (j(), U("th", mT, W(e.t("worktime", "Abteilung")), 1)) : B("", !0),
+				o.hasDepartments ? (j(), U("th", hT, W(e.t("worktime", "Abteilung")), 1)) : B("", !0),
 				n[9] ||= F(),
 				I("th", null, W(e.t("worktime", "Status")), 1),
 				n[10] ||= F(),
-				I("th", hT, W(e.t("worktime", "Aktionen")), 1)
+				I("th", gT, W(e.t("worktime", "Aktionen")), 1)
 			])]),
 			n[23] ||= F(),
 			I("tbody", null, [(j(!0), U(N, null, K(o.filteredEmployees, (r) => (j(), U("tr", { key: r.id }, [
 				I("td", null, [
 					I("strong", null, W(r.fullName), 1),
 					n[11] ||= F(),
-					r.email ? (j(), U("div", gT, W(r.email), 1)) : B("", !0)
+					r.email ? (j(), U("div", _T, W(r.email), 1)) : B("", !0)
 				]),
 				n[16] ||= F(),
 				I("td", null, W(r.personnelNumber || "-"), 1),
 				n[17] ||= F(),
-				I("td", _T, W(r.weeklyHours), 1),
+				I("td", vT, W(r.weeklyHours), 1),
 				n[18] ||= F(),
-				I("td", vT, W(r.vacationDays), 1),
+				I("td", yT, W(r.vacationDays), 1),
 				n[19] ||= F(),
 				I("td", null, W(r.federalStateName), 1),
 				n[20] ||= F(),
-				o.hasDepartments ? (j(), U("td", yT, W(o.departmentName(r.departmentId)), 1)) : B("", !0),
+				o.hasDepartments ? (j(), U("td", bT, W(o.departmentName(r.departmentId)), 1)) : B("", !0),
 				n[21] ||= F(),
 				I("td", null, [
 					I("span", { class: R(["status-badge", r.isActive ? "active" : "inactive"]) }, W(r.isActive ? e.t("worktime", "Aktiv") : e.t("worktime", "Ruhend")), 3),
 					n[12] ||= F(),
-					!r.isActive && r.lockedReason ? (j(), U("div", bT, W(r.lockedReason), 1)) : B("", !0)
+					!r.isActive && r.lockedReason ? (j(), U("div", xT, W(r.lockedReason), 1)) : B("", !0)
 				]),
 				n[22] ||= F(),
-				I("td", xT, [
+				I("td", ST, [
 					V(l, {
 						variant: "tertiary",
 						"aria-label": e.t("worktime", "Korrigieren"),
@@ -24747,7 +24754,7 @@ function IT(e, n, r, i, a, o) {
 			]))), 128))])
 		])) : B("", !0),
 		n[50] ||= F(),
-		r.employees.length > 0 && o.filteredEmployees.length === 0 ? (j(), U("p", ST, W(e.t("worktime", "Keine Mitarbeitenden in dieser Abteilung.")), 1)) : B("", !0),
+		r.employees.length > 0 && o.filteredEmployees.length === 0 ? (j(), U("p", CT, W(e.t("worktime", "Keine Mitarbeitenden in dieser Abteilung.")), 1)) : B("", !0),
 		n[51] ||= F(),
 		r.employees.length === 0 ? (j(), G(h, {
 			key: 3,
@@ -24798,8 +24805,8 @@ function IT(e, n, r, i, a, o) {
 					"placeholder"
 				]),
 				n[31] ||= F(),
-				I("div", CT, [
-					I("label", wT, W(e.t("worktime", "Ruhend ab")), 1),
+				I("div", wT, [
+					I("label", TT, W(e.t("worktime", "Ruhend ab")), 1),
 					n[24] ||= F(),
 					q(I("input", {
 						id: "resting-from",
@@ -24808,18 +24815,18 @@ function IT(e, n, r, i, a, o) {
 						class: "resting-from__input"
 					}, null, 512), [[k, a.restingFrom]]),
 					n[25] ||= F(),
-					I("p", TT, W(e.t("worktime", "Ab diesem Tag fällt kein Sollstunden-Zuwachs mehr an. Standard: heute.")), 1)
+					I("p", ET, W(e.t("worktime", "Ab diesem Tag fällt kein Sollstunden-Zuwachs mehr an. Standard: heute.")), 1)
 				]),
 				n[32] ||= F(),
-				a.impactLoading ? (j(), U("p", ET, W(e.t("worktime", "Auswirkungen werden geprüft …")), 1)) : B("", !0),
+				a.impactLoading ? (j(), U("p", DT, W(e.t("worktime", "Auswirkungen werden geprüft …")), 1)) : B("", !0),
 				n[33] ||= F(),
-				a.impact && a.impact.deputyFor.length > 0 ? (j(), U("div", DT, [
+				a.impact && a.impact.deputyFor.length > 0 ? (j(), U("div", OT, [
 					I("strong", null, W(e.t("worktime", "Vertretung wird gestrichen bei:")), 1),
 					n[26] ||= F(),
 					I("ul", null, [(j(!0), U(N, null, K(a.impact.deputyFor, (e) => (j(), U("li", { key: "d" + e.id }, W(e.fullName), 1))), 128))])
 				])) : B("", !0),
 				n[34] ||= F(),
-				a.impact && a.impact.supervisorOf.length > 0 ? (j(), U("div", OT, [
+				a.impact && a.impact.supervisorOf.length > 0 ? (j(), U("div", kT, [
 					I("strong", null, W(e.t("worktime", "Diese Mitarbeiter haben dann keinen Vorgesetzten mehr:")), 1),
 					n[27] ||= F(),
 					I("ul", null, [(j(!0), U(N, null, K(a.impact.supervisorOf, (e) => (j(), U("li", { key: "s" + e.id }, W(e.fullName), 1))), 128))]),
@@ -24856,19 +24863,19 @@ function IT(e, n, r, i, a, o) {
 			default: A(() => [
 				I("p", null, W(e.t("worktime", "Möchtest du den Mitarbeiter \"{name}\" wirklich löschen?", { name: a.employeeToDelete?.fullName })), 1),
 				n[42] ||= F(),
-				a.deleteImpactLoading ? (j(), U("p", kT, W(e.t("worktime", "Umfang wird ermittelt …")), 1)) : B("", !0),
+				a.deleteImpactLoading ? (j(), U("p", AT, W(e.t("worktime", "Umfang wird ermittelt …")), 1)) : B("", !0),
 				n[43] ||= F(),
-				o.deletionRows.length > 0 ? (j(), U("div", AT, [
+				o.deletionRows.length > 0 ? (j(), U("div", jT, [
 					I("strong", null, W(e.t("worktime", "Mitgelöscht werden:")), 1),
 					n[37] ||= F(),
-					I("ul", jT, [(j(!0), U(N, null, K(o.deletionRows, (e) => (j(), U("li", { key: e.key }, [
+					I("ul", MT, [(j(!0), U(N, null, K(o.deletionRows, (e) => (j(), U("li", { key: e.key }, [
 						I("span", null, W(e.label), 1),
 						n[36] ||= F(),
-						I("span", MT, W(e.count), 1)
+						I("span", NT, W(e.count), 1)
 					]))), 128))])
-				])) : a.deleteImpact && !a.deleteImpactLoading ? (j(), U("p", NT, W(e.t("worktime", "Zu diesem Mitarbeiter sind keine weiteren Daten erfasst.")), 1)) : B("", !0),
+				])) : a.deleteImpact && !a.deleteImpactLoading ? (j(), U("p", PT, W(e.t("worktime", "Zu diesem Mitarbeiter sind keine weiteren Daten erfasst.")), 1)) : B("", !0),
 				n[44] ||= F(),
-				a.deleteImpact && a.deleteImpact.supervisorOf.length > 0 ? (j(), U("div", PT, [
+				a.deleteImpact && a.deleteImpact.supervisorOf.length > 0 ? (j(), U("div", FT, [
 					I("strong", null, W(e.t("worktime", "Diese Mitarbeiter haben dann keinen Vorgesetzten mehr:")), 1),
 					n[38] ||= F(),
 					I("ul", null, [(j(!0), U(N, null, K(a.deleteImpact.supervisorOf, (e) => (j(), U("li", { key: "ds" + e.id }, W(e.fullName), 1))), 128))]),
@@ -24876,7 +24883,7 @@ function IT(e, n, r, i, a, o) {
 					I("p", null, W(e.t("worktime", "Genehmigungen für diese Mitarbeiter laufen dann nur noch über Admin oder Personalverwaltung.")), 1)
 				])) : B("", !0),
 				n[45] ||= F(),
-				a.deleteImpact && a.deleteImpact.deputyFor.length > 0 ? (j(), U("div", FT, [
+				a.deleteImpact && a.deleteImpact.deputyFor.length > 0 ? (j(), U("div", IT, [
 					I("strong", null, W(e.t("worktime", "Vertretung wird gestrichen bei:")), 1),
 					n[40] ||= F(),
 					I("ul", null, [(j(!0), U(N, null, K(a.deleteImpact.deputyFor, (e) => (j(), U("li", { key: "dd" + e.id }, W(e.fullName), 1))), 128))])
@@ -24897,7 +24904,7 @@ function IT(e, n, r, i, a, o) {
 		}, 8, ["name", "onUpdate:open"])) : B("", !0)
 	]);
 }
-var LT = /*#__PURE__*/ Y(sT, [["render", IT], ["__scopeId", "data-v-5dee23c2"]]), RT = {
+var RT = /*#__PURE__*/ Y(cT, [["render", LT], ["__scopeId", "data-v-5dee23c2"]]), zT = {
 	name: "BetriebsferienSettings",
 	components: {
 		NcButton: Ie,
@@ -25039,28 +25046,28 @@ var LT = /*#__PURE__*/ Y(sT, [["render", IT], ["__scopeId", "data-v-5dee23c2"]])
 			}
 		}
 	}
-}, zT = { class: "betriebsferien" }, BT = { class: "bf-form" }, VT = { class: "form-row" }, HT = { class: "form-group" }, UT = { class: "form-group" }, WT = { class: "form-group" }, GT = {
+}, BT = { class: "betriebsferien" }, VT = { class: "bf-form" }, HT = { class: "form-row" }, UT = { class: "form-group" }, WT = { class: "form-group" }, GT = { class: "form-group" }, KT = {
 	key: 0,
 	class: "bf-select"
-}, KT = ["placeholder"], qT = { class: "bf-selected-count" }, JT = { class: "bf-employees" }, YT = {
+}, qT = ["placeholder"], JT = { class: "bf-selected-count" }, YT = { class: "bf-employees" }, XT = {
 	key: 0,
 	class: "help-text"
-}, XT = { class: "form-group" }, ZT = { class: "form-group" }, QT = { for: "bf-note" }, $T = ["placeholder"], eE = { class: "help-text" }, tE = {
+}, ZT = { class: "form-group" }, QT = { class: "form-group" }, $T = { for: "bf-note" }, eE = ["placeholder"], tE = { class: "help-text" }, nE = {
 	key: 0,
 	class: "bf-result"
-}, nE = { class: "bf-skipped" }, rE = { class: "bf-skipped" }, iE = { class: "bf-skipped" }, aE = { class: "bf-existing" }, oE = {
+}, rE = { class: "bf-skipped" }, iE = { class: "bf-skipped" }, aE = { class: "bf-skipped" }, oE = { class: "bf-existing" }, sE = {
 	key: 0,
 	class: "help-text"
-}, sE = {
+}, cE = {
 	key: 1,
 	class: "bf-table"
-}, cE = { class: "bf-actions" };
-function lE(e, n, r, i, a, o) {
+}, lE = { class: "bf-actions" };
+function uE(e, n, r, i, a, o) {
 	let s = v("NcDateTimePicker"), c = v("NcCheckboxRadioSwitch"), l = v("NcButton"), u = v("NcNoteCard");
-	return j(), U("div", zT, [
-		I("div", BT, [
-			I("div", VT, [
-				I("div", HT, [
+	return j(), U("div", BT, [
+		I("div", VT, [
+			I("div", HT, [
+				I("div", UT, [
 					I("label", null, W(e.t("worktime", "Von")), 1),
 					n[8] ||= F(),
 					V(s, {
@@ -25073,7 +25080,7 @@ function lE(e, n, r, i, a, o) {
 					}, null, 8, ["modelValue", "aria-label"])
 				]),
 				n[10] ||= F(),
-				I("div", UT, [
+				I("div", WT, [
 					I("label", null, W(e.t("worktime", "Bis")), 1),
 					n[9] ||= F(),
 					V(s, {
@@ -25087,7 +25094,7 @@ function lE(e, n, r, i, a, o) {
 				])
 			]),
 			n[18] ||= F(),
-			I("div", WT, [
+			I("div", GT, [
 				I("label", null, W(e.t("worktime", "Für wen")), 1),
 				n[11] ||= F(),
 				V(c, {
@@ -25113,17 +25120,17 @@ function lE(e, n, r, i, a, o) {
 				}, 8, ["modelValue"])
 			]),
 			n[19] ||= F(),
-			a.form.target === "selected" ? (j(), U("div", GT, [
+			a.form.target === "selected" ? (j(), U("div", KT, [
 				q(I("input", {
 					"onUpdate:modelValue": n[4] ||= (e) => a.employeeFilter = e,
 					type: "text",
 					class: "input-field bf-filter",
 					placeholder: e.t("worktime", "Mitarbeiter suchen …")
-				}, null, 8, KT), [[k, a.employeeFilter]]),
+				}, null, 8, qT), [[k, a.employeeFilter]]),
 				n[14] ||= F(),
-				I("p", qT, W(e.t("worktime", "{count} ausgewählt", { count: a.selectedEmployeeIds.length })), 1),
+				I("p", JT, W(e.t("worktime", "{count} ausgewählt", { count: a.selectedEmployeeIds.length })), 1),
 				n[15] ||= F(),
-				I("div", JT, [
+				I("div", YT, [
 					(j(!0), U(N, null, K(o.filteredEmployees, (e) => (j(), G(c, {
 						key: e.id,
 						modelValue: a.selectedEmployeeIds,
@@ -25135,11 +25142,11 @@ function lE(e, n, r, i, a, o) {
 						_: 2
 					}, 1032, ["modelValue", "value"]))), 128)),
 					n[13] ||= F(),
-					o.filteredEmployees.length ? B("", !0) : (j(), U("p", YT, W(e.t("worktime", "Kein Mitarbeiter gefunden.")), 1))
+					o.filteredEmployees.length ? B("", !0) : (j(), U("p", XT, W(e.t("worktime", "Kein Mitarbeiter gefunden.")), 1))
 				])
 			])) : B("", !0),
 			n[20] ||= F(),
-			I("div", XT, [
+			I("div", ZT, [
 				I("label", null, W(e.t("worktime", "Wenn der Resturlaub nicht reicht")), 1),
 				n[16] ||= F(),
 				(j(!0), U(N, null, K(o.overageOptions, (e) => (j(), G(c, {
@@ -25155,8 +25162,8 @@ function lE(e, n, r, i, a, o) {
 				}, 1032, ["modelValue", "value"]))), 128))
 			]),
 			n[21] ||= F(),
-			I("div", ZT, [
-				I("label", QT, W(e.t("worktime", "Bemerkung")), 1),
+			I("div", QT, [
+				I("label", $T, W(e.t("worktime", "Bemerkung")), 1),
 				n[17] ||= F(),
 				q(I("input", {
 					id: "bf-note",
@@ -25164,10 +25171,10 @@ function lE(e, n, r, i, a, o) {
 					type: "text",
 					class: "input-field",
 					placeholder: e.t("worktime", "z. B. Betriebsferien Weihnachten")
-				}, null, 8, $T), [[k, a.form.note]])
+				}, null, 8, eE), [[k, a.form.note]])
 			]),
 			n[22] ||= F(),
-			I("p", eE, W(e.t("worktime", "Mitarbeiter mit bereits erfassten Zeiten im Zeitraum werden nicht gebucht, sondern dir aufgelistet.")), 1),
+			I("p", tE, W(e.t("worktime", "Mitarbeiter mit bereits erfassten Zeiten im Zeitraum werden nicht gebucht, sondern dir aufgelistet.")), 1),
 			n[23] ||= F(),
 			V(l, {
 				variant: "primary",
@@ -25179,7 +25186,7 @@ function lE(e, n, r, i, a, o) {
 			}, 8, ["disabled", "onClick"])
 		]),
 		n[39] ||= F(),
-		a.result ? (j(), U("div", tE, [
+		a.result ? (j(), U("div", nE, [
 			V(u, { type: "success" }, {
 				default: A(() => [F(W(e.t("worktime", "{count} Mitarbeiter eingetragen.", { count: a.result.booked.length })), 1)]),
 				_: 1
@@ -25192,7 +25199,7 @@ function lE(e, n, r, i, a, o) {
 				default: A(() => [
 					I("strong", null, W(e.t("worktime", "Resturlaub reichte nicht – aufgeteilt gebucht:")), 1),
 					n[24] ||= F(),
-					I("ul", nE, [(j(!0), U(N, null, K(o.bookedWithOverage, (e) => (j(), U("li", { key: e.employeeId }, W(o.overageSplitLabel(e)), 1))), 128))])
+					I("ul", rE, [(j(!0), U(N, null, K(o.bookedWithOverage, (e) => (j(), U("li", { key: e.employeeId }, W(o.overageSplitLabel(e)), 1))), 128))])
 				]),
 				_: 1
 			})) : B("", !0),
@@ -25204,7 +25211,7 @@ function lE(e, n, r, i, a, o) {
 				default: A(() => [
 					I("strong", null, W(e.t("worktime", "Teilweise gebucht – bereits eigene Abwesenheit im Zeitraum:")), 1),
 					n[25] ||= F(),
-					I("ul", rE, [(j(!0), U(N, null, K(o.bookedWithSkippedDays, (e) => (j(), U("li", { key: e.employeeId }, W(o.skippedDaysLabel(e)), 1))), 128))])
+					I("ul", iE, [(j(!0), U(N, null, K(o.bookedWithSkippedDays, (e) => (j(), U("li", { key: e.employeeId }, W(o.skippedDaysLabel(e)), 1))), 128))])
 				]),
 				_: 1
 			})) : B("", !0),
@@ -25216,16 +25223,16 @@ function lE(e, n, r, i, a, o) {
 				default: A(() => [
 					I("strong", null, W(e.t("worktime", "Nicht gebucht – bitte einzeln klären:")), 1),
 					n[26] ||= F(),
-					I("ul", iE, [(j(!0), U(N, null, K(a.result.skipped, (e) => (j(), U("li", { key: e.employeeId }, W(e.name) + " – " + W(o.reasonLabel(e.reason)), 1))), 128))])
+					I("ul", aE, [(j(!0), U(N, null, K(a.result.skipped, (e) => (j(), U("li", { key: e.employeeId }, W(e.name) + " – " + W(o.reasonLabel(e.reason)), 1))), 128))])
 				]),
 				_: 1
 			})) : B("", !0)
 		])) : B("", !0),
 		n[40] ||= F(),
-		I("div", aE, [
+		I("div", oE, [
 			I("h4", null, W(e.t("worktime", "Eingetragene Betriebsferien")), 1),
 			n[38] ||= F(),
-			o.groups.length ? (j(), U("table", sE, [
+			o.groups.length ? (j(), U("table", cE, [
 				I("thead", null, [I("tr", null, [
 					I("th", null, W(e.t("worktime", "Zeitraum")), 1),
 					n[30] ||= F(),
@@ -25243,7 +25250,7 @@ function lE(e, n, r, i, a, o) {
 					n[35] ||= F(),
 					I("td", null, W(r.count), 1),
 					n[36] ||= F(),
-					I("td", cE, [V(l, {
+					I("td", lE, [V(l, {
 						variant: "tertiary",
 						onClick: (e) => o.remove(r)
 					}, {
@@ -25251,28 +25258,28 @@ function lE(e, n, r, i, a, o) {
 						_: 1
 					}, 8, ["onClick"])])
 				]))), 128))])
-			])) : (j(), U("p", oE, W(e.t("worktime", "Noch keine Betriebsferien eingetragen.")), 1))
+			])) : (j(), U("p", sE, W(e.t("worktime", "Noch keine Betriebsferien eingetragen.")), 1))
 		])
 	]);
 }
-var uE = /*#__PURE__*/ Y(RT, [["render", lE], ["__scopeId", "data-v-0a890578"]]), dE = {
+var dE = /*#__PURE__*/ Y(zT, [["render", uE], ["__scopeId", "data-v-0a890578"]]), fE = {
 	name: "WerkPlusUnlockLink",
 	data() {
 		return { href: mc("buy") };
 	}
-}, fE = ["href"];
-function pE(e, n, r, i, a, o) {
+}, pE = ["href"];
+function mE(e, n, r, i, a, o) {
 	return a.href ? (j(), U("a", {
 		key: 0,
 		class: "werkplus-unlock",
 		href: a.href,
 		target: "_blank",
 		rel: "noopener noreferrer"
-	}, W(e.t("worktime", "Mit WerkPlus freischalten")), 9, fE)) : B("", !0);
+	}, W(e.t("worktime", "Mit WerkPlus freischalten")), 9, pE)) : B("", !0);
 }
-var mE = /*#__PURE__*/ Y(dE, [["render", pE], ["__scopeId", "data-v-4478ee82"]]);
+var hE = /*#__PURE__*/ Y(fE, [["render", mE], ["__scopeId", "data-v-4478ee82"]]);
 // node_modules/@ckpack/vue-color/libs/style-inject.es-746bb8ed.js
-function hE(e, n) {
+function gE(e, n) {
 	n === void 0 && (n = {});
 	var r = n.insertAt;
 	if (e && typeof document < "u") {
@@ -25281,10 +25288,10 @@ function hE(e, n) {
 	}
 }
 // node_modules/@ckpack/vue-color/libs/utils/compoent.js
-var gE = function(e, n) {
+var _E = function(e, n) {
 	let { componentPrefix: r = "" } = n || {};
 	e.component(`${r}${this.name}`, this);
-}, _E = {}, vE = {
+}, vE = {}, yE = {
 	name: "Checkboard",
 	props: {
 		size: {
@@ -25301,32 +25308,32 @@ var gE = function(e, n) {
 		}
 	},
 	computed: { bgStyle() {
-		return { "background-image": `url(${bE(this.white, this.grey, this.size)})` };
+		return { "background-image": `url(${xE(this.white, this.grey, this.size)})` };
 	} }
 };
-function yE(e, n, r) {
+function bE(e, n, r) {
 	if (typeof document > "u") return null;
 	let i = document.createElement("canvas");
 	i.width = i.height = r * 2;
 	let a = i.getContext("2d");
 	return a ? (a.fillStyle = e, a.fillRect(0, 0, i.width, i.height), a.fillStyle = n, a.fillRect(0, 0, r, r), a.translate(r, r), a.fillRect(0, 0, r, r), i.toDataURL()) : null;
 }
-function bE(e, n, r) {
+function xE(e, n, r) {
 	let i = `${e},${n},${r}`;
-	if (_E[i]) return _E[i];
-	let a = yE(e, n, r);
-	return _E[i] = a, a;
+	if (vE[i]) return vE[i];
+	let a = bE(e, n, r);
+	return vE[i] = a, a;
 }
-hE(".vc-checkerboard{background-size:contain;bottom:0;left:0;position:absolute;right:0;top:0}"), vE.render = function(e, n, r, i, a, o) {
+gE(".vc-checkerboard{background-size:contain;bottom:0;left:0;position:absolute;right:0;top:0}"), yE.render = function(e, n, r, i, a, o) {
 	return j(), U("div", {
 		class: "vc-checkerboard",
 		style: vt(o.bgStyle)
 	}, null, 4);
-}, vE.__file = "src/components/checkboard/checkboard.vue", vE.install = gE;
+}, yE.__file = "src/components/checkboard/checkboard.vue", yE.install = _E;
 // node_modules/@ckpack/vue-color/libs/components/alpha/index.js
-var xE = {
+var SE = {
 	name: "Alpha",
-	components: { Checkboard: vE },
+	components: { Checkboard: yE },
 	props: {
 		value: Object,
 		onChange: Function
@@ -25368,11 +25375,11 @@ var xE = {
 			window.removeEventListener("mousemove", this.handleChange), window.removeEventListener("mouseup", this.handleMouseUp);
 		}
 	}
-}, SE = { class: "vc-alpha" }, CE = { class: "vc-alpha-checkboard-wrap" }, wE = [/* @__PURE__ */ I("div", { class: "vc-alpha-picker" }, null, -1)];
-hE(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-checkboard-wrap{overflow:hidden}.vc-alpha-gradient{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-container{cursor:pointer;height:100%;margin:0 3px;position:relative;z-index:2}.vc-alpha-pointer{position:absolute;z-index:2}.vc-alpha-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), xE.render = function(e, n, r, i, a, o) {
+}, CE = { class: "vc-alpha" }, wE = { class: "vc-alpha-checkboard-wrap" }, TE = [/* @__PURE__ */ I("div", { class: "vc-alpha-picker" }, null, -1)];
+gE(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-checkboard-wrap{overflow:hidden}.vc-alpha-gradient{bottom:0;left:0;position:absolute;right:0;top:0}.vc-alpha-container{cursor:pointer;height:100%;margin:0 3px;position:relative;z-index:2}.vc-alpha-pointer{position:absolute;z-index:2}.vc-alpha-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), SE.render = function(e, n, r, i, a, o) {
 	let s = v("Checkboard");
-	return j(), U("div", SE, [
-		I("div", CE, [V(s)]),
+	return j(), U("div", CE, [
+		I("div", wE, [V(s)]),
 		I("div", {
 			class: "vc-alpha-gradient",
 			style: vt({ background: o.gradientColor })
@@ -25386,43 +25393,43 @@ hE(".vc-alpha,.vc-alpha-checkboard-wrap{bottom:0;left:0;position:absolute;right:
 		}, [I("div", {
 			class: "vc-alpha-pointer",
 			style: vt({ left: `${o.colors.a * 100}%` })
-		}, wE, 4)], 544)
+		}, TE, 4)], 544)
 	]);
-}, xE.__file = "src/components/alpha/alpha.vue", xE.install = gE;
+}, SE.__file = "src/components/alpha/alpha.vue", SE.install = _E;
 // node_modules/@ctrl/tinycolor/dist/module/util.js
-function TE(e, n) {
-	DE(e) && (e = "100%");
-	var r = OE(e);
+function EE(e, n) {
+	OE(e) && (e = "100%");
+	var r = kE(e);
 	return e = n === 360 ? e : Math.min(n, Math.max(0, parseFloat(e))), r && (e = parseInt(String(e * n), 10) / 100), Math.abs(e - n) < 1e-6 ? 1 : e = n === 360 ? (e < 0 ? e % n + n : e % n) / parseFloat(String(n)) : e % n / parseFloat(String(n));
 }
-function EE(e) {
+function DE(e) {
 	return Math.min(1, Math.max(0, e));
 }
-function DE(e) {
+function OE(e) {
 	return typeof e == "string" && e.indexOf(".") !== -1 && parseFloat(e) === 1;
 }
-function OE(e) {
+function kE(e) {
 	return typeof e == "string" && e.indexOf("%") !== -1;
 }
-function kE(e) {
+function AE(e) {
 	return e = parseFloat(e), (isNaN(e) || e < 0 || e > 1) && (e = 1), e;
 }
-function AE(e) {
+function jE(e) {
 	return e <= 1 ? `${Number(e) * 100}%` : e;
 }
-function jE(e) {
+function ME(e) {
 	return e.length === 1 ? "0" + e : String(e);
 }
 // node_modules/@ctrl/tinycolor/dist/module/conversion.js
-function ME(e, n, r) {
+function NE(e, n, r) {
 	return {
-		r: TE(e, 255) * 255,
-		g: TE(n, 255) * 255,
-		b: TE(r, 255) * 255
+		r: EE(e, 255) * 255,
+		g: EE(n, 255) * 255,
+		b: EE(r, 255) * 255
 	};
 }
-function NE(e, n, r) {
-	e = TE(e, 255), n = TE(n, 255), r = TE(r, 255);
+function PE(e, n, r) {
+	e = EE(e, 255), n = EE(n, 255), r = EE(r, 255);
 	var i = Math.max(e, n, r), a = Math.min(e, n, r), o = 0, s = 0, c = (i + a) / 2;
 	if (i === a) s = 0, o = 0;
 	else {
@@ -25444,15 +25451,15 @@ function NE(e, n, r) {
 		l: c
 	};
 }
-function PE(e, n, r) {
+function FE(e, n, r) {
 	return r < 0 && (r += 1), r > 1 && --r, r < 1 / 6 ? e + (n - e) * (6 * r) : r < .5 ? n : r < 2 / 3 ? e + (n - e) * (2 / 3 - r) * 6 : e;
 }
-function FE(e, n, r) {
+function IE(e, n, r) {
 	var i, a, o;
-	if (e = TE(e, 360), n = TE(n, 100), r = TE(r, 100), n === 0) a = r, o = r, i = r;
+	if (e = EE(e, 360), n = EE(n, 100), r = EE(r, 100), n === 0) a = r, o = r, i = r;
 	else {
 		var s = r < .5 ? r * (1 + n) : r + n - r * n, c = 2 * r - s;
-		i = PE(c, s, e + 1 / 3), a = PE(c, s, e), o = PE(c, s, e - 1 / 3);
+		i = FE(c, s, e + 1 / 3), a = FE(c, s, e), o = FE(c, s, e - 1 / 3);
 	}
 	return {
 		r: i * 255,
@@ -25460,8 +25467,8 @@ function FE(e, n, r) {
 		b: o * 255
 	};
 }
-function IE(e, n, r) {
-	e = TE(e, 255), n = TE(n, 255), r = TE(r, 255);
+function LE(e, n, r) {
+	e = EE(e, 255), n = EE(n, 255), r = EE(r, 255);
 	var i = Math.max(e, n, r), a = Math.min(e, n, r), o = 0, s = i, c = i - a, l = i === 0 ? 0 : c / i;
 	if (i === a) o = 0;
 	else {
@@ -25482,8 +25489,8 @@ function IE(e, n, r) {
 		v: s
 	};
 }
-function LE(e, n, r) {
-	e = TE(e, 360) * 6, n = TE(n, 100), r = TE(r, 100);
+function RE(e, n, r) {
+	e = EE(e, 360) * 6, n = EE(n, 100), r = EE(r, 100);
 	var i = Math.floor(e), a = e - i, o = r * (1 - n), s = r * (1 - a * n), c = r * (1 - (1 - a) * n), l = i % 6, u = [
 		r,
 		s,
@@ -25512,33 +25519,33 @@ function LE(e, n, r) {
 		b: f * 255
 	};
 }
-function RE(e, n, r, i) {
+function zE(e, n, r, i) {
 	var a = [
-		jE(Math.round(e).toString(16)),
-		jE(Math.round(n).toString(16)),
-		jE(Math.round(r).toString(16))
+		ME(Math.round(e).toString(16)),
+		ME(Math.round(n).toString(16)),
+		ME(Math.round(r).toString(16))
 	];
 	return i && a[0].startsWith(a[0].charAt(1)) && a[1].startsWith(a[1].charAt(1)) && a[2].startsWith(a[2].charAt(1)) ? a[0].charAt(0) + a[1].charAt(0) + a[2].charAt(0) : a.join("");
 }
-function zE(e, n, r, i, a) {
+function BE(e, n, r, i, a) {
 	var o = [
-		jE(Math.round(e).toString(16)),
-		jE(Math.round(n).toString(16)),
-		jE(Math.round(r).toString(16)),
-		jE(BE(i))
+		ME(Math.round(e).toString(16)),
+		ME(Math.round(n).toString(16)),
+		ME(Math.round(r).toString(16)),
+		ME(VE(i))
 	];
 	return a && o[0].startsWith(o[0].charAt(1)) && o[1].startsWith(o[1].charAt(1)) && o[2].startsWith(o[2].charAt(1)) && o[3].startsWith(o[3].charAt(1)) ? o[0].charAt(0) + o[1].charAt(0) + o[2].charAt(0) + o[3].charAt(0) : o.join("");
 }
-function BE(e) {
+function VE(e) {
 	return Math.round(parseFloat(e) * 255).toString(16);
 }
-function VE(e) {
-	return HE(e) / 255;
-}
 function HE(e) {
-	return parseInt(e, 16);
+	return UE(e) / 255;
 }
 function UE(e) {
+	return parseInt(e, 16);
+}
+function WE(e) {
 	return {
 		r: e >> 16,
 		g: (e & 65280) >> 8,
@@ -25546,7 +25553,7 @@ function UE(e) {
 	};
 }
 // node_modules/@ctrl/tinycolor/dist/module/css-color-names.js
-var WE = {
+var GE = {
 	aliceblue: "#f0f8ff",
 	antiquewhite: "#faebd7",
 	aqua: "#00ffff",
@@ -25697,13 +25704,13 @@ var WE = {
 	yellowgreen: "#9acd32"
 };
 // node_modules/@ctrl/tinycolor/dist/module/format-input.js
-function GE(e) {
+function KE(e) {
 	var n = {
 		r: 0,
 		g: 0,
 		b: 0
 	}, r = 1, i = null, a = null, o = null, s = !1, c = !1;
-	return typeof e == "string" && (e = XE(e)), typeof e == "object" && (ZE(e.r) && ZE(e.g) && ZE(e.b) ? (n = ME(e.r, e.g, e.b), s = !0, c = String(e.r).substr(-1) === "%" ? "prgb" : "rgb") : ZE(e.h) && ZE(e.s) && ZE(e.v) ? (i = AE(e.s), a = AE(e.v), n = LE(e.h, i, a), s = !0, c = "hsv") : ZE(e.h) && ZE(e.s) && ZE(e.l) && (i = AE(e.s), o = AE(e.l), n = FE(e.h, i, o), s = !0, c = "hsl"), Object.prototype.hasOwnProperty.call(e, "a") && (r = e.a)), r = kE(r), {
+	return typeof e == "string" && (e = ZE(e)), typeof e == "object" && (QE(e.r) && QE(e.g) && QE(e.b) ? (n = NE(e.r, e.g, e.b), s = !0, c = String(e.r).substr(-1) === "%" ? "prgb" : "rgb") : QE(e.h) && QE(e.s) && QE(e.v) ? (i = jE(e.s), a = jE(e.v), n = RE(e.h, i, a), s = !0, c = "hsv") : QE(e.h) && QE(e.s) && QE(e.l) && (i = jE(e.s), o = jE(e.l), n = IE(e.h, i, o), s = !0, c = "hsl"), Object.prototype.hasOwnProperty.call(e, "a") && (r = e.a)), r = AE(r), {
 		ok: s,
 		format: e.format || c,
 		r: Math.min(255, Math.max(n.r, 0)),
@@ -25712,23 +25719,23 @@ function GE(e) {
 		a: r
 	};
 }
-var KE = "(?:[-\\+]?\\d*\\.\\d+%?)|(?:[-\\+]?\\d+%?)", qE = `[\\s|\\(]+(${KE})[,|\\s]+(${KE})[,|\\s]+(${KE})\\s*\\)?`, JE = `[\\s|\\(]+(${KE})[,|\\s]+(${KE})[,|\\s]+(${KE})[,|\\s]+(${KE})\\s*\\)?`, YE = {
-	CSS_UNIT: new RegExp(KE),
-	rgb: RegExp("rgb" + qE),
-	rgba: RegExp("rgba" + JE),
-	hsl: RegExp("hsl" + qE),
-	hsla: RegExp("hsla" + JE),
-	hsv: RegExp("hsv" + qE),
-	hsva: RegExp("hsva" + JE),
+var qE = "(?:[-\\+]?\\d*\\.\\d+%?)|(?:[-\\+]?\\d+%?)", JE = `[\\s|\\(]+(${qE})[,|\\s]+(${qE})[,|\\s]+(${qE})\\s*\\)?`, YE = `[\\s|\\(]+(${qE})[,|\\s]+(${qE})[,|\\s]+(${qE})[,|\\s]+(${qE})\\s*\\)?`, XE = {
+	CSS_UNIT: new RegExp(qE),
+	rgb: RegExp("rgb" + JE),
+	rgba: RegExp("rgba" + YE),
+	hsl: RegExp("hsl" + JE),
+	hsla: RegExp("hsla" + YE),
+	hsv: RegExp("hsv" + JE),
+	hsva: RegExp("hsva" + YE),
 	hex3: /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/,
 	hex6: /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/,
 	hex4: /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/,
 	hex8: /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/
 };
-function XE(e) {
+function ZE(e) {
 	if (e = e.trim().toLowerCase(), e.length === 0) return !1;
 	var n = !1;
-	if (WE[e]) e = WE[e], n = !0;
+	if (GE[e]) e = GE[e], n = !0;
 	else if (e === "transparent") return {
 		r: 0,
 		g: 0,
@@ -25736,67 +25743,67 @@ function XE(e) {
 		a: 0,
 		format: "name"
 	};
-	var r = YE.rgb.exec(e);
+	var r = XE.rgb.exec(e);
 	return r ? {
 		r: r[1],
 		g: r[2],
 		b: r[3]
-	} : (r = YE.rgba.exec(e)) ? {
+	} : (r = XE.rgba.exec(e)) ? {
 		r: r[1],
 		g: r[2],
 		b: r[3],
 		a: r[4]
-	} : (r = YE.hsl.exec(e)) ? {
+	} : (r = XE.hsl.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		l: r[3]
-	} : (r = YE.hsla.exec(e)) ? {
+	} : (r = XE.hsla.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		l: r[3],
 		a: r[4]
-	} : (r = YE.hsv.exec(e)) ? {
+	} : (r = XE.hsv.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		v: r[3]
-	} : (r = YE.hsva.exec(e)) ? {
+	} : (r = XE.hsva.exec(e)) ? {
 		h: r[1],
 		s: r[2],
 		v: r[3],
 		a: r[4]
-	} : (r = YE.hex8.exec(e)) ? {
-		r: HE(r[1]),
-		g: HE(r[2]),
-		b: HE(r[3]),
-		a: VE(r[4]),
+	} : (r = XE.hex8.exec(e)) ? {
+		r: UE(r[1]),
+		g: UE(r[2]),
+		b: UE(r[3]),
+		a: HE(r[4]),
 		format: n ? "name" : "hex8"
-	} : (r = YE.hex6.exec(e)) ? {
-		r: HE(r[1]),
-		g: HE(r[2]),
-		b: HE(r[3]),
+	} : (r = XE.hex6.exec(e)) ? {
+		r: UE(r[1]),
+		g: UE(r[2]),
+		b: UE(r[3]),
 		format: n ? "name" : "hex"
-	} : (r = YE.hex4.exec(e)) ? {
-		r: HE(r[1] + r[1]),
-		g: HE(r[2] + r[2]),
-		b: HE(r[3] + r[3]),
-		a: VE(r[4] + r[4]),
+	} : (r = XE.hex4.exec(e)) ? {
+		r: UE(r[1] + r[1]),
+		g: UE(r[2] + r[2]),
+		b: UE(r[3] + r[3]),
+		a: HE(r[4] + r[4]),
 		format: n ? "name" : "hex8"
-	} : (r = YE.hex3.exec(e)) ? {
-		r: HE(r[1] + r[1]),
-		g: HE(r[2] + r[2]),
-		b: HE(r[3] + r[3]),
+	} : (r = XE.hex3.exec(e)) ? {
+		r: UE(r[1] + r[1]),
+		g: UE(r[2] + r[2]),
+		b: UE(r[3] + r[3]),
 		format: n ? "name" : "hex"
 	} : !1;
 }
-function ZE(e) {
-	return !!YE.CSS_UNIT.exec(String(e));
+function QE(e) {
+	return !!XE.CSS_UNIT.exec(String(e));
 }
 // node_modules/@ctrl/tinycolor/dist/module/index.js
-var QE = function() {
+var $E = function() {
 	function e(n, r) {
 		if (n === void 0 && (n = ""), r === void 0 && (r = {}), n instanceof e) return n;
-		typeof n == "number" && (n = UE(n)), this.originalInput = n;
-		var i = GE(n);
+		typeof n == "number" && (n = WE(n)), this.originalInput = n;
+		var i = KE(n);
 		this.originalInput = n, this.r = i.r, this.g = i.g, this.b = i.b, this.a = i.a, this.roundA = Math.round(100 * this.a) / 100, this.format = r.format ?? i.format, this.gradientType = r.gradientType, this.r < 1 && (this.r = Math.round(this.r)), this.g < 1 && (this.g = Math.round(this.g)), this.b < 1 && (this.b = Math.round(this.b)), this.isValid = i.ok;
 	}
 	return e.prototype.isDark = function() {
@@ -25812,11 +25819,11 @@ var QE = function() {
 	}, e.prototype.getAlpha = function() {
 		return this.a;
 	}, e.prototype.setAlpha = function(e) {
-		return this.a = kE(e), this.roundA = Math.round(100 * this.a) / 100, this;
+		return this.a = AE(e), this.roundA = Math.round(100 * this.a) / 100, this;
 	}, e.prototype.isMonochrome = function() {
 		return this.toHsl().s === 0;
 	}, e.prototype.toHsv = function() {
-		var e = IE(this.r, this.g, this.b);
+		var e = LE(this.r, this.g, this.b);
 		return {
 			h: e.h * 360,
 			s: e.s,
@@ -25824,10 +25831,10 @@ var QE = function() {
 			a: this.a
 		};
 	}, e.prototype.toHsvString = function() {
-		var e = IE(this.r, this.g, this.b), n = Math.round(e.h * 360), r = Math.round(e.s * 100), i = Math.round(e.v * 100);
+		var e = LE(this.r, this.g, this.b), n = Math.round(e.h * 360), r = Math.round(e.s * 100), i = Math.round(e.v * 100);
 		return this.a === 1 ? `hsv(${n}, ${r}%, ${i}%)` : `hsva(${n}, ${r}%, ${i}%, ${this.roundA})`;
 	}, e.prototype.toHsl = function() {
-		var e = NE(this.r, this.g, this.b);
+		var e = PE(this.r, this.g, this.b);
 		return {
 			h: e.h * 360,
 			s: e.s,
@@ -25835,14 +25842,14 @@ var QE = function() {
 			a: this.a
 		};
 	}, e.prototype.toHslString = function() {
-		var e = NE(this.r, this.g, this.b), n = Math.round(e.h * 360), r = Math.round(e.s * 100), i = Math.round(e.l * 100);
+		var e = PE(this.r, this.g, this.b), n = Math.round(e.h * 360), r = Math.round(e.s * 100), i = Math.round(e.l * 100);
 		return this.a === 1 ? `hsl(${n}, ${r}%, ${i}%)` : `hsla(${n}, ${r}%, ${i}%, ${this.roundA})`;
 	}, e.prototype.toHex = function(e) {
-		return e === void 0 && (e = !1), RE(this.r, this.g, this.b, e);
+		return e === void 0 && (e = !1), zE(this.r, this.g, this.b, e);
 	}, e.prototype.toHexString = function(e) {
 		return e === void 0 && (e = !1), "#" + this.toHex(e);
 	}, e.prototype.toHex8 = function(e) {
-		return e === void 0 && (e = !1), zE(this.r, this.g, this.b, this.a, e);
+		return e === void 0 && (e = !1), BE(this.r, this.g, this.b, this.a, e);
 	}, e.prototype.toHex8String = function(e) {
 		return e === void 0 && (e = !1), "#" + this.toHex8(e);
 	}, e.prototype.toHexShortString = function(e) {
@@ -25859,7 +25866,7 @@ var QE = function() {
 		return this.a === 1 ? `rgb(${e}, ${n}, ${r})` : `rgba(${e}, ${n}, ${r}, ${this.roundA})`;
 	}, e.prototype.toPercentageRgb = function() {
 		var e = function(e) {
-			return `${Math.round(TE(e, 255) * 100)}%`;
+			return `${Math.round(EE(e, 255) * 100)}%`;
 		};
 		return {
 			r: e(this.r),
@@ -25869,13 +25876,13 @@ var QE = function() {
 		};
 	}, e.prototype.toPercentageRgbString = function() {
 		var e = function(e) {
-			return Math.round(TE(e, 255) * 100);
+			return Math.round(EE(e, 255) * 100);
 		};
 		return this.a === 1 ? `rgb(${e(this.r)}%, ${e(this.g)}%, ${e(this.b)}%)` : `rgba(${e(this.r)}%, ${e(this.g)}%, ${e(this.b)}%, ${this.roundA})`;
 	}, e.prototype.toName = function() {
 		if (this.a === 0) return "transparent";
 		if (this.a < 1) return !1;
-		for (var e = "#" + RE(this.r, this.g, this.b, !1), n = 0, r = Object.entries(WE); n < r.length; n++) {
+		for (var e = "#" + zE(this.r, this.g, this.b, !1), n = 0, r = Object.entries(GE); n < r.length; n++) {
 			var i = r[n], a = i[0];
 			if (e === i[1]) return a;
 		}
@@ -25892,7 +25899,7 @@ var QE = function() {
 	}, e.prototype.lighten = function(n) {
 		n === void 0 && (n = 10);
 		var r = this.toHsl();
-		return r.l += n / 100, r.l = EE(r.l), new e(r);
+		return r.l += n / 100, r.l = DE(r.l), new e(r);
 	}, e.prototype.brighten = function(n) {
 		n === void 0 && (n = 10);
 		var r = this.toRgb();
@@ -25900,7 +25907,7 @@ var QE = function() {
 	}, e.prototype.darken = function(n) {
 		n === void 0 && (n = 10);
 		var r = this.toHsl();
-		return r.l -= n / 100, r.l = EE(r.l), new e(r);
+		return r.l -= n / 100, r.l = DE(r.l), new e(r);
 	}, e.prototype.tint = function(e) {
 		return e === void 0 && (e = 10), this.mix("white", e);
 	}, e.prototype.shade = function(e) {
@@ -25908,11 +25915,11 @@ var QE = function() {
 	}, e.prototype.desaturate = function(n) {
 		n === void 0 && (n = 10);
 		var r = this.toHsl();
-		return r.s -= n / 100, r.s = EE(r.s), new e(r);
+		return r.s -= n / 100, r.s = DE(r.s), new e(r);
 	}, e.prototype.saturate = function(n) {
 		n === void 0 && (n = 10);
 		var r = this.toHsl();
-		return r.s += n / 100, r.s = EE(r.s), new e(r);
+		return r.s += n / 100, r.s = DE(r.s), new e(r);
 	}, e.prototype.greyscale = function() {
 		return this.desaturate(100);
 	}, e.prototype.spin = function(n) {
@@ -25982,12 +25989,12 @@ var QE = function() {
 	}, e;
 }();
 // node_modules/@ckpack/vue-color/libs/mixin/color.js
-function $E(...e) {
-	return new QE(...e);
+function eD(...e) {
+	return new $E(...e);
 }
-function eD(e, n) {
+function tD(e, n) {
 	let r = e && e.a, i;
-	i = e && e.hsl ? $E(e.hsl) : e && e.hex && e.hex.length > 0 ? $E(e.hex) : e && e.hsv ? $E(e.hsv) : e && e.rgba ? $E(e.rgba) : e && e.rgb ? $E(e.rgb) : $E(e), i && (i._a === void 0 || i._a === null) && i.setAlpha(r || i.getAlpha());
+	i = e && e.hsl ? eD(e.hsl) : e && e.hex && e.hex.length > 0 ? eD(e.hex) : e && e.hsv ? eD(e.hsv) : e && e.rgba ? eD(e.rgba) : e && e.rgb ? eD(e.rgb) : eD(e), i && (i._a === void 0 || i._a === null) && i.setAlpha(r || i.getAlpha());
 	let a = i.toHsl(), o = i.toHsv();
 	return a.s === 0 && (o.h = a.h = e.h || e.hsl && e.hsl.h || n || 0), o.v < .0164 && (o.h = e.h || e.hsv && e.hsv.h || 0, o.s = e.s || e.hsv && e.hsv.s || 0), a.l < .01 && (a.h = e.h || e.hsl && e.hsl.h || 0, a.s = e.s || e.hsl && e.hsl.s || 0), {
 		hsl: a,
@@ -26000,14 +26007,14 @@ function eD(e, n) {
 		a: i.getAlpha()
 	};
 }
-var tD = {
+var nD = {
 	model: {
 		prop: "modelValue",
 		event: "update:modelValue"
 	},
 	props: ["modelValue"],
 	data() {
-		return { val: eD(this.modelValue) };
+		return { val: tD(this.modelValue) };
 	},
 	computed: { colors: {
 		get() {
@@ -26018,14 +26025,14 @@ var tD = {
 		}
 	} },
 	watch: { modelValue(e) {
-		this.val = eD(e);
+		this.val = tD(e);
 	} },
 	methods: {
 		colorChange(e, n) {
-			this.oldHue = this.colors.hsl.h, this.colors = eD(e, n || this.oldHue);
+			this.oldHue = this.colors.hsl.h, this.colors = tD(e, n || this.oldHue);
 		},
 		isValidHex(e) {
-			return $E(e).isValid;
+			return eD(e).isValid;
 		},
 		simpleCheckForValidColor(e) {
 			let n = [
@@ -26048,10 +26055,10 @@ var tD = {
 			return e.map((e) => e.toUpperCase());
 		},
 		isTransparent(e) {
-			return $E(e).getAlpha() === 0;
+			return eD(e).getAlpha() === 0;
 		}
 	}
-}, nD = {
+}, rD = {
 	name: "EditableInput",
 	props: {
 		label: String,
@@ -26098,9 +26105,9 @@ var tD = {
 			}
 		}
 	}
-}, rD = { class: "vc-editable-input" }, iD = ["aria-labelledby"], aD = ["id", "for"], oD = { class: "vc-input__desc" };
-hE(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;padding:0}.vc-input__label{text-transform:capitalize}"), nD.render = function(e, n, r, i, a, o) {
-	return j(), U("div", rD, [
+}, iD = { class: "vc-editable-input" }, aD = ["aria-labelledby"], oD = ["id", "for"], sD = { class: "vc-input__desc" };
+gE(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;padding:0}.vc-input__label{text-transform:capitalize}"), rD.render = function(e, n, r, i, a, o) {
+	return j(), U("div", iD, [
 		q(I("input", {
 			ref: "input",
 			"onUpdate:modelValue": n[0] ||= (e) => o.val = e,
@@ -26108,21 +26115,21 @@ hE(".vc-editable-input{position:relative}.vc-input__input{border:0;outline:none;
 			class: "vc-input__input",
 			onKeydown: n[1] ||= (...e) => o.handleKeyDown && o.handleKeyDown(...e),
 			onInput: n[2] ||= (...e) => o.update && o.update(...e)
-		}, null, 40, iD), [[k, o.val]]),
+		}, null, 40, aD), [[k, o.val]]),
 		I("span", {
 			id: o.labelId,
 			for: r.label,
 			class: "vc-input__label"
-		}, W(o.labelSpanText), 9, aD),
-		I("span", oD, W(r.desc), 1)
+		}, W(o.labelSpanText), 9, oD),
+		I("span", sD, W(r.desc), 1)
 	]);
-}, nD.__file = "src/components/editable-input/editable-input.vue", nD.install = gE;
+}, rD.__file = "src/components/editable-input/editable-input.vue", rD.install = _E;
 // node_modules/@ckpack/vue-color/libs/utils/utils.js
-function sD(e, n, r) {
+function cD(e, n, r) {
 	return n < r ? e < n ? n : e > r ? r : e : e < r ? r : e > n ? n : e;
 }
 // node_modules/@ckpack/vue-color/libs/components/saturation/index.js
-var cD = {
+var lD = {
 	name: "Saturation",
 	props: { value: Object },
 	computed: {
@@ -26144,7 +26151,7 @@ var cD = {
 			!n && e.preventDefault();
 			let { container: r } = this.$refs;
 			if (!r) return;
-			let i = r.clientWidth, a = r.clientHeight, o = r.getBoundingClientRect().left + window.pageXOffset, s = r.getBoundingClientRect().top + window.pageYOffset, c = e.pageX || (e.touches ? e.touches[0].pageX : 0), l = e.pageY || (e.touches ? e.touches[0].pageY : 0), u = sD(c - o, 0, i), d = sD(l - s, 0, a), f = u / i, p = sD(-(d / a) + 1, 0, 1);
+			let i = r.clientWidth, a = r.clientHeight, o = r.getBoundingClientRect().left + window.pageXOffset, s = r.getBoundingClientRect().top + window.pageYOffset, c = e.pageX || (e.touches ? e.touches[0].pageX : 0), l = e.pageY || (e.touches ? e.touches[0].pageY : 0), u = cD(c - o, 0, i), d = cD(l - s, 0, a), f = u / i, p = cD(-(d / a) + 1, 0, 1);
 			this.onChange({
 				h: this.colors.hsv.h,
 				s: f,
@@ -26166,8 +26173,8 @@ var cD = {
 			window.removeEventListener("mousemove", this.handleChange), window.removeEventListener("mouseup", this.handleChange), window.removeEventListener("mouseup", this.handleMouseUp);
 		}
 	}
-}, lD = /*#__PURE__*/ I("div", { class: "vc-saturation--white" }, null, -1), uD = /*#__PURE__*/ I("div", { class: "vc-saturation--black" }, null, -1), dD = [/* @__PURE__ */ I("div", { class: "vc-saturation-circle" }, null, -1)];
-hE(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:pointer;left:0;position:absolute;right:0;top:0}.vc-saturation--white{background:linear-gradient(90deg,#fff,hsla(0,0%,100%,0))}.vc-saturation--black{background:linear-gradient(0deg,#000,transparent)}.vc-saturation-pointer{cursor:pointer;position:absolute}.vc-saturation-circle{border-radius:50%;box-shadow:0 0 0 1.5px #fff,inset 0 0 1px 1px rgba(0,0,0,.3),0 0 1px 2px rgba(0,0,0,.4);cursor:head;height:4px;transform:translate(-2px,-2px);width:4px}"), cD.render = function(e, n, r, i, a, o) {
+}, uD = /*#__PURE__*/ I("div", { class: "vc-saturation--white" }, null, -1), dD = /*#__PURE__*/ I("div", { class: "vc-saturation--black" }, null, -1), fD = [/* @__PURE__ */ I("div", { class: "vc-saturation-circle" }, null, -1)];
+gE(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:pointer;left:0;position:absolute;right:0;top:0}.vc-saturation--white{background:linear-gradient(90deg,#fff,hsla(0,0%,100%,0))}.vc-saturation--black{background:linear-gradient(0deg,#000,transparent)}.vc-saturation-pointer{cursor:pointer;position:absolute}.vc-saturation-circle{border-radius:50%;box-shadow:0 0 0 1.5px #fff,inset 0 0 1px 1px rgba(0,0,0,.3),0 0 1px 2px rgba(0,0,0,.4);cursor:head;height:4px;transform:translate(-2px,-2px);width:4px}"), lD.render = function(e, n, r, i, a, o) {
 	return j(), U("div", {
 		ref: "container",
 		class: "vc-saturation",
@@ -26176,19 +26183,19 @@ hE(".vc-saturation,.vc-saturation--black,.vc-saturation--white{bottom:0;cursor:p
 		onTouchmove: n[1] ||= (...e) => o.handleChange && o.handleChange(...e),
 		onTouchstart: n[2] ||= (...e) => o.handleChange && o.handleChange(...e)
 	}, [
-		lD,
 		uD,
+		dD,
 		I("div", {
 			class: "vc-saturation-pointer",
 			style: vt({
 				top: o.pointerTop,
 				left: o.pointerLeft
 			})
-		}, dD, 4)
+		}, fD, 4)
 	], 36);
-}, cD.__file = "src/components/saturation/saturation.vue", cD.install = gE;
+}, lD.__file = "src/components/saturation/saturation.vue", lD.install = _E;
 // node_modules/@ckpack/vue-color/libs/components/hue/index.js
-var fD = {
+var pD = {
 	name: "Hue",
 	props: {
 		value: Object,
@@ -26258,8 +26265,8 @@ var fD = {
 			window.removeEventListener("mousemove", this.handleChange), window.removeEventListener("mouseup", this.handleChange), window.removeEventListener("mouseup", this.handleMouseUp);
 		}
 	}
-}, pD = ["aria-valuenow"], mD = [/* @__PURE__ */ I("div", { class: "vc-hue-picker" }, null, -1)];
-hE(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.vc-hue--horizontal{background:linear-gradient(90deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue--vertical{background:linear-gradient(0deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue-container{cursor:pointer;height:100%;margin:0 2px;position:relative}.vc-hue-pointer{position:absolute;z-index:2}.vc-hue-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), fD.render = function(e, n, r, i, a, o) {
+}, mD = ["aria-valuenow"], hD = [/* @__PURE__ */ I("div", { class: "vc-hue-picker" }, null, -1)];
+gE(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.vc-hue--horizontal{background:linear-gradient(90deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue--vertical{background:linear-gradient(0deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.vc-hue-container{cursor:pointer;height:100%;margin:0 2px;position:relative}.vc-hue-pointer{position:absolute;z-index:2}.vc-hue-picker{background:#fff;border-radius:1px;box-shadow:0 0 2px rgba(0,0,0,.6);cursor:pointer;height:8px;margin-top:1px;transform:translateX(-2px);width:4px}"), pD.render = function(e, n, r, i, a, o) {
 	return j(), U("div", { class: R(["vc-hue", [o.directionClass]]) }, [I("div", {
 		ref: "container",
 		class: "vc-hue-container",
@@ -26277,19 +26284,19 @@ hE(".vc-hue{border-radius:2px;bottom:0;left:0;position:absolute;right:0;top:0}.v
 			left: o.pointerLeft
 		}),
 		role: "presentation"
-	}, mD, 4)], 40, pD)], 2);
-}, fD.__file = "src/components/hue/hue.vue", fD.install = gE;
+	}, hD, 4)], 40, mD)], 2);
+}, pD.__file = "src/components/hue/hue.vue", pD.install = _E;
 // node_modules/@ckpack/vue-color/libs/components/chrome/index.js
-var hD = {
+var gD = {
 	name: "Chrome",
 	components: {
-		Saturation: cD,
-		Hue: fD,
-		Alpha: xE,
-		EdIn: nD,
-		Checkboard: vE
+		Saturation: lD,
+		Hue: pD,
+		Alpha: SE,
+		EdIn: rD,
+		Checkboard: yE
 	},
-	mixins: [tD],
+	mixins: [nD],
 	props: {
 		disableAlpha: {
 			type: Boolean,
@@ -26386,44 +26393,44 @@ var hD = {
 			this.highlight = !1;
 		}
 	}
-}, gD = { class: "vc-chrome-saturation-wrap" }, _D = { class: "vc-chrome-body" }, vD = { class: "vc-chrome-controls" }, yD = { class: "vc-chrome-color-wrap" }, bD = ["aria-label"], xD = { class: "vc-chrome-sliders" }, SD = { class: "vc-chrome-hue-wrap" }, CD = {
+}, _D = { class: "vc-chrome-saturation-wrap" }, vD = { class: "vc-chrome-body" }, yD = { class: "vc-chrome-controls" }, bD = { class: "vc-chrome-color-wrap" }, xD = ["aria-label"], SD = { class: "vc-chrome-sliders" }, CD = { class: "vc-chrome-hue-wrap" }, wD = {
 	key: 0,
 	class: "vc-chrome-alpha-wrap"
-}, wD = {
+}, TD = {
 	key: 0,
 	class: "vc-chrome-fields-wrap"
-}, TD = { class: "vc-chrome-fields" }, ED = { class: "vc-chrome-field" }, DD = { class: "vc-chrome-fields" }, OD = { class: "vc-chrome-field" }, kD = { class: "vc-chrome-field" }, AD = { class: "vc-chrome-field" }, jD = {
+}, ED = { class: "vc-chrome-fields" }, DD = { class: "vc-chrome-field" }, OD = { class: "vc-chrome-fields" }, kD = { class: "vc-chrome-field" }, AD = { class: "vc-chrome-field" }, jD = { class: "vc-chrome-field" }, MD = {
 	key: 0,
 	class: "vc-chrome-field"
-}, MD = { class: "vc-chrome-fields" }, ND = { class: "vc-chrome-field" }, PD = { class: "vc-chrome-field" }, FD = { class: "vc-chrome-field" }, ID = {
+}, ND = { class: "vc-chrome-fields" }, PD = { class: "vc-chrome-field" }, FD = { class: "vc-chrome-field" }, ID = { class: "vc-chrome-field" }, LD = {
 	key: 0,
 	class: "vc-chrome-field"
-}, LD = { class: "vc-chrome-toggle-icon" }, RD = [/* @__PURE__ */ I("path", {
+}, RD = { class: "vc-chrome-toggle-icon" }, zD = [/* @__PURE__ */ I("path", {
 	fill: "#333",
 	d: "M12,18.17L8.83,15L7.42,16.41L12,21L16.59,16.41L15.17,15M12,5.83L15.17,9L16.58,7.59L12,3L7.41,7.59L8.83,9L12,5.83Z"
-}, null, -1)], zD = { class: "vc-chrome-toggle-icon-highlight" };
+}, null, -1)], BD = { class: "vc-chrome-toggle-icon-highlight" };
 // node_modules/@nextcloud/vue/dist/chunks/NcColorPicker.mjs
-hE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shadow:0 0 2px rgba(0,0,0,.3),0 4px 8px rgba(0,0,0,.3);box-sizing:initial;font-family:Menlo;width:225px}.vc-chrome-controls{display:flex}.vc-chrome-color-wrap{position:relative;width:36px}.vc-chrome-active-color{border-radius:15px;height:30px;overflow:hidden;position:relative;width:30px;z-index:1}.vc-chrome-color-wrap .vc-checkerboard{background-size:auto;border-radius:15px;height:30px;width:30px}.vc-chrome-sliders{flex:1}.vc-chrome-fields-wrap{display:flex;padding-top:16px}.vc-chrome-fields{display:flex;flex:1;margin-left:-6px}.vc-chrome-field{padding-left:6px;width:100%}.vc-chrome-toggle-btn{position:relative;text-align:right;width:32px}.vc-chrome-toggle-icon{cursor:pointer;margin-right:-4px;margin-top:12px;position:relative;z-index:2}.vc-chrome-toggle-icon-highlight{background:#eee;border-radius:4px;height:28px;left:12px;position:absolute;top:10px;width:24px}.vc-chrome-hue-wrap{margin-bottom:8px}.vc-chrome-alpha-wrap,.vc-chrome-hue-wrap{height:10px;position:relative}.vc-chrome-alpha-wrap .vc-alpha-gradient,.vc-chrome-hue-wrap .vc-hue{border-radius:2px}.vc-chrome-alpha-wrap .vc-alpha-picker,.vc-chrome-hue-wrap .vc-hue-picker{background-color:#f8f8f8;border-radius:6px;box-shadow:0 1px 4px 0 rgba(0,0,0,.37);height:12px;transform:translate(-6px,-2px);width:12px}.vc-chrome-body{background-color:#fff;padding:16px 16px 12px}.vc-chrome-saturation-wrap{border-radius:2px 2px 0 0;overflow:hidden;padding-bottom:55%;position:relative;width:100%}.vc-chrome-saturation-wrap .vc-saturation-circle{height:12px;width:12px}.vc-chrome-fields .vc-input__input{border:none;border-radius:2px;box-shadow:inset 0 0 0 1px #dadada;color:#333;font-size:11px;height:21px;text-align:center;width:100%}.vc-chrome-fields .vc-input__label{color:#969696;display:block;font-size:11px;line-height:11px;margin-top:12px;text-align:center;text-transform:uppercase}.vc-chrome__disable-alpha .vc-chrome-active-color{height:18px;width:18px}.vc-chrome__disable-alpha .vc-chrome-color-wrap{width:30px}.vc-chrome__disable-alpha .vc-chrome-hue-wrap{margin-bottom:4px;margin-top:4px}"), hD.render = function(e, n, r, i, a, o) {
+gE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shadow:0 0 2px rgba(0,0,0,.3),0 4px 8px rgba(0,0,0,.3);box-sizing:initial;font-family:Menlo;width:225px}.vc-chrome-controls{display:flex}.vc-chrome-color-wrap{position:relative;width:36px}.vc-chrome-active-color{border-radius:15px;height:30px;overflow:hidden;position:relative;width:30px;z-index:1}.vc-chrome-color-wrap .vc-checkerboard{background-size:auto;border-radius:15px;height:30px;width:30px}.vc-chrome-sliders{flex:1}.vc-chrome-fields-wrap{display:flex;padding-top:16px}.vc-chrome-fields{display:flex;flex:1;margin-left:-6px}.vc-chrome-field{padding-left:6px;width:100%}.vc-chrome-toggle-btn{position:relative;text-align:right;width:32px}.vc-chrome-toggle-icon{cursor:pointer;margin-right:-4px;margin-top:12px;position:relative;z-index:2}.vc-chrome-toggle-icon-highlight{background:#eee;border-radius:4px;height:28px;left:12px;position:absolute;top:10px;width:24px}.vc-chrome-hue-wrap{margin-bottom:8px}.vc-chrome-alpha-wrap,.vc-chrome-hue-wrap{height:10px;position:relative}.vc-chrome-alpha-wrap .vc-alpha-gradient,.vc-chrome-hue-wrap .vc-hue{border-radius:2px}.vc-chrome-alpha-wrap .vc-alpha-picker,.vc-chrome-hue-wrap .vc-hue-picker{background-color:#f8f8f8;border-radius:6px;box-shadow:0 1px 4px 0 rgba(0,0,0,.37);height:12px;transform:translate(-6px,-2px);width:12px}.vc-chrome-body{background-color:#fff;padding:16px 16px 12px}.vc-chrome-saturation-wrap{border-radius:2px 2px 0 0;overflow:hidden;padding-bottom:55%;position:relative;width:100%}.vc-chrome-saturation-wrap .vc-saturation-circle{height:12px;width:12px}.vc-chrome-fields .vc-input__input{border:none;border-radius:2px;box-shadow:inset 0 0 0 1px #dadada;color:#333;font-size:11px;height:21px;text-align:center;width:100%}.vc-chrome-fields .vc-input__label{color:#969696;display:block;font-size:11px;line-height:11px;margin-top:12px;text-align:center;text-transform:uppercase}.vc-chrome__disable-alpha .vc-chrome-active-color{height:18px;width:18px}.vc-chrome__disable-alpha .vc-chrome-color-wrap{width:30px}.vc-chrome__disable-alpha .vc-chrome-hue-wrap{margin-bottom:4px;margin-top:4px}"), gD.render = function(e, n, r, i, a, o) {
 	let s = v("Saturation"), c = v("Checkboard"), l = v("Hue"), u = v("Alpha"), d = v("EdIn");
 	return j(), U("div", {
 		role: "application",
 		"aria-label": "Chrome color picker",
 		class: R(["vc-chrome", [r.disableAlpha ? "vc-chrome__disable-alpha" : ""]])
-	}, [I("div", gD, [V(s, {
+	}, [I("div", _D, [V(s, {
 		value: e.colors,
 		onChange: o.childChange
-	}, null, 8, ["value", "onChange"])]), I("div", _D, [I("div", vD, [I("div", yD, [I("div", {
+	}, null, 8, ["value", "onChange"])]), I("div", vD, [I("div", yD, [I("div", bD, [I("div", {
 		"aria-label": `current color is ${e.colors.hex}`,
 		class: "vc-chrome-active-color",
 		style: vt({ background: o.activeColor })
-	}, null, 12, bD), r.disableAlpha ? B("v-if", !0) : (j(), G(c, { key: 0 }))]), I("div", xD, [I("div", SD, [V(l, {
+	}, null, 12, xD), r.disableAlpha ? B("v-if", !0) : (j(), G(c, { key: 0 }))]), I("div", SD, [I("div", CD, [V(l, {
 		value: e.colors,
 		onChange: o.childChange
-	}, null, 8, ["value", "onChange"])]), r.disableAlpha ? B("v-if", !0) : (j(), U("div", CD, [V(u, {
+	}, null, 8, ["value", "onChange"])]), r.disableAlpha ? B("v-if", !0) : (j(), U("div", wD, [V(u, {
 		value: e.colors,
 		onChange: o.childChange
-	}, null, 8, ["value", "onChange"])]))])]), r.disableFields ? B("v-if", !0) : (j(), U("div", wD, [
-		q(I("div", TD, [B(" hex "), I("div", ED, [o.hasAlpha ? B("v-if", !0) : (j(), G(d, {
+	}, null, 8, ["value", "onChange"])]))])]), r.disableFields ? B("v-if", !0) : (j(), U("div", TD, [
+		q(I("div", ED, [B(" hex "), I("div", DD, [o.hasAlpha ? B("v-if", !0) : (j(), G(d, {
 			key: 0,
 			label: "hex",
 			value: e.colors.hex,
@@ -26434,24 +26441,24 @@ hE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 			value: e.colors.hex8,
 			onChange: o.inputChange
 		}, null, 8, ["value", "onChange"])) : B("v-if", !0)])], 512), [[Ct, a.fieldsIndex === "hex"]]),
-		q(I("div", DD, [
+		q(I("div", OD, [
 			B(" rgba "),
-			I("div", OD, [V(d, {
+			I("div", kD, [V(d, {
 				label: "r",
 				value: e.colors.rgba.r,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			I("div", kD, [V(d, {
+			I("div", AD, [V(d, {
 				label: "g",
 				value: e.colors.rgba.g,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			I("div", AD, [V(d, {
+			I("div", jD, [V(d, {
 				label: "b",
 				value: e.colors.rgba.b,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			r.disableAlpha ? B("v-if", !0) : (j(), U("div", jD, [V(d, {
+			r.disableAlpha ? B("v-if", !0) : (j(), U("div", MD, [V(d, {
 				label: "a",
 				value: e.colors.a,
 				"arrow-offset": .01,
@@ -26463,24 +26470,24 @@ hE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 				"onChange"
 			])]))
 		], 512), [[Ct, ["rgb", "rgba"].includes(a.fieldsIndex)]]),
-		q(I("div", MD, [
+		q(I("div", ND, [
 			B(" hsla "),
-			I("div", ND, [V(d, {
+			I("div", PD, [V(d, {
 				label: "h",
 				value: o.hsl.h,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			I("div", PD, [V(d, {
+			I("div", FD, [V(d, {
 				label: "s",
 				value: o.hsl.s,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			I("div", FD, [V(d, {
+			I("div", ID, [V(d, {
 				label: "l",
 				value: o.hsl.l,
 				onChange: o.inputChange
 			}, null, 8, ["value", "onChange"])]),
-			r.disableAlpha ? B("v-if", !0) : (j(), U("div", ID, [V(d, {
+			r.disableAlpha ? B("v-if", !0) : (j(), U("div", LD, [V(d, {
 				label: "a",
 				value: e.colors.a,
 				"arrow-offset": .01,
@@ -26498,7 +26505,7 @@ hE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 			role: "button",
 			"aria-label": "Change another color definition",
 			onClick: n[3] ||= (...e) => o.toggleViews && o.toggleViews(...e)
-		}, [I("div", LD, [(j(), U("svg", {
+		}, [I("div", RD, [(j(), U("svg", {
 			style: {
 				width: "24px",
 				height: "24px"
@@ -26507,26 +26514,26 @@ hE(".vc-chrome{background:#fff;background-color:#fff;border-radius:2px;box-shado
 			onMouseover: n[0] ||= (...e) => o.showHighlight && o.showHighlight(...e),
 			onMouseenter: n[1] ||= (...e) => o.showHighlight && o.showHighlight(...e),
 			onMouseout: n[2] ||= (...e) => o.hideHighlight && o.hideHighlight(...e)
-		}, RD, 32))]), q(I("div", zD, null, 512), [[Ct, a.highlight]])]),
+		}, zD, 32))]), q(I("div", BD, null, 512), [[Ct, a.highlight]])]),
 		B(" btn ")
 	]))])], 2);
-}, hD.__file = "src/components/chrome/chrome.vue", hD.install = gE, ge(o);
-var BD = ["aria-label"], VD = {
+}, gD.__file = "src/components/chrome/chrome.vue", gD.install = _E, ge(o);
+var VD = ["aria-label"], HD = {
 	key: 0,
 	class: "color-picker__simple"
-}, HD = [
+}, UD = [
 	"aria-label",
 	"name",
 	"checked",
 	"onClick"
-], UD = ["title"], WD = [
+], WD = ["title"], GD = [
 	"aria-label",
 	"name",
 	"checked"
-], GD = {
+], KD = {
 	key: 0,
 	class: "color-picker__navigation"
-}, KD = /* @__PURE__ */ Pt(/* @__PURE__ */ Ue({
+}, qD = /* @__PURE__ */ Pt(/* @__PURE__ */ Ue({
 	__name: "NcColorPicker",
 	props: /* @__PURE__ */ pt({
 		advancedFields: { type: Boolean },
@@ -26605,14 +26612,14 @@ var BD = ["aria-label"], VD = {
 				name: "slide",
 				mode: "out-in"
 			}, {
-				default: A(() => [u.value ? (j(), G(H(hD), {
+				default: A(() => [u.value ? (j(), G(H(gD), {
 					key: 1,
 					class: "color-picker__advanced",
 					disableAlpha: "",
 					disableFields: !e.advancedFields,
 					modelValue: i.value ?? "#000000",
 					"onUpdate:modelValue": m
-				}, null, 8, ["disableFields", "modelValue"])) : (j(), U("div", VD, [(j(!0), U(N, null, K(d.value, ({ color: e, name: n }, r) => (j(), U("label", {
+				}, null, 8, ["disableFields", "modelValue"])) : (j(), U("div", HD, [(j(!0), U(N, null, K(d.value, ({ color: e, name: n }, r) => (j(), U("label", {
 					key: r,
 					class: R(["color-picker__simple-color-circle", { "color-picker__simple-color-circle--active": e === i.value }]),
 					style: vt({
@@ -26629,7 +26636,7 @@ var BD = ["aria-label"], VD = {
 					name: `color-picker-${H(l)}`,
 					checked: e === i.value,
 					onClick: (n) => p(e)
-				}, null, 8, HD)], 6))), 128)), e.clearable ? (j(), U("label", {
+				}, null, 8, UD)], 6))), 128)), e.clearable ? (j(), U("label", {
 					key: 0,
 					class: "color-picker__clear",
 					title: H(z)("No color")
@@ -26643,9 +26650,9 @@ var BD = ["aria-label"], VD = {
 					name: `color-picker-${H(l)}`,
 					checked: !i.value,
 					onClick: r[0] ||= (e) => i.value = void 0
-				}, null, 8, WD)], 8, UD)) : B("", !0)]))]),
+				}, null, 8, GD)], 8, WD)) : B("", !0)]))]),
 				_: 1
-			}), e.paletteOnly ? B("", !0) : (j(), U("div", GD, [u.value ? (j(), G(H(Ie), {
+			}), e.paletteOnly ? B("", !0) : (j(), U("div", KD, [u.value ? (j(), G(H(Ie), {
 				key: 0,
 				"aria-label": H(z)("Back"),
 				title: H(z)("Back"),
@@ -26672,11 +26679,11 @@ var BD = ["aria-label"], VD = {
 			}, {
 				default: A(() => [F(W(H(z)("Choose")), 1)]),
 				_: 1
-			}, 8, ["onClick"])]))], 10, BD)]),
+			}, 8, ["onClick"])]))], 10, VD)]),
 			_: 3
 		}, 8, ["shown", "container"]));
 	}
-}), [["__scopeId", "data-v-fab7cffe"]]), qD = {
+}), [["__scopeId", "data-v-fab7cffe"]]), JD = {
 	async getOverview() {
 		try {
 			return (await X.get("/project-budgets")).data;
@@ -26710,7 +26717,7 @@ var BD = ["aria-label"], VD = {
 	}
 };
 // src/utils/projectBudget.js
-function JD() {
+function YD() {
 	return {
 		poNumber: "",
 		budgetHours: null,
@@ -26720,26 +26727,26 @@ function JD() {
 		surchargePercent: null
 	};
 }
-var YD = (e) => e == null || e === "" ? null : Number(e);
-function XD(e) {
+var XD = (e) => e == null || e === "" ? null : Number(e);
+function ZD(e) {
 	return {
 		poNumber: e.poNumber?.trim() || null,
-		budgetHours: YD(e.budgetHours),
-		budgetAmount: YD(e.budgetAmount),
+		budgetHours: XD(e.budgetHours),
+		budgetAmount: XD(e.budgetAmount),
 		leadIds: [...e.leadIds],
 		rates: e.rates.map((e) => ({
 			employeeId: e.employeeId,
-			hourlyRate: YD(e.hourlyRate),
+			hourlyRate: XD(e.hourlyRate),
 			validFrom: e.validFrom ? b0(e.validFrom) : null
 		})),
-		surchargePercent: YD(e.surchargePercent) ?? 0
+		surchargePercent: XD(e.surchargePercent) ?? 0
 	};
 }
-function ZD(e, n, r = /* @__PURE__ */ new Date()) {
+function QD(e, n, r = /* @__PURE__ */ new Date()) {
 	let i = e?.[n];
 	return i ? A0(i) : r;
 }
-function QD(e, n = /* @__PURE__ */ new Date()) {
+function $D(e, n = /* @__PURE__ */ new Date()) {
 	return {
 		key: e,
 		employeeId: null,
@@ -26748,12 +26755,12 @@ function QD(e, n = /* @__PURE__ */ new Date()) {
 		dateEdited: !1
 	};
 }
-function $D(e, n, r, i = /* @__PURE__ */ new Date(), a = []) {
+function eO(e, n, r, i = /* @__PURE__ */ new Date(), a = []) {
 	if (e.employeeId = n, n === null || e.dateEdited) return;
-	let o = ZD(r, n, i);
+	let o = QD(r, n, i);
 	e.validFrom = a.some((r) => r !== e && r.employeeId === n && r.validFrom && b0(r.validFrom) === b0(o)) ? i : o;
 }
-function eO(e, n) {
+function tO(e, n) {
 	return e.map((e) => ({
 		...e,
 		key: n(),
@@ -26761,21 +26768,21 @@ function eO(e, n) {
 		dateEdited: !0
 	}));
 }
-function tO(e, n) {
+function nO(e, n) {
 	e.validFrom = n, e.dateEdited = !0;
 }
-function nO({ licensed: e, loaded: n }) {
+function rO({ licensed: e, loaded: n }) {
 	return e && n;
 }
-function rO(e) {
+function iO(e) {
 	let n = [e.percentHours, e.percentAmount].filter((e) => e != null);
 	return n.length ? Math.max(...n) : null;
 }
-function iO(e) {
+function aO(e) {
 	return e === null ? "none" : e >= 100 ? "over" : e >= 80 ? "warn" : "ok";
 }
 // src/utils/colorUtils.js
-var aO = [
+var oO = [
 	"#b6469d",
 	"#bf678b",
 	"#c98879",
@@ -26789,7 +26796,7 @@ var aO = [
 	"#5b64b3",
 	"#8855a8"
 ];
-function oO(e) {
+function sO(e) {
 	if (typeof e != "string") return null;
 	let n = e.trim().replace(/^#/, "");
 	if (n.length === 3 && (n = n.split("").map((e) => e + e).join("")), !/^[0-9a-fA-F]{6}$/.test(n)) return null;
@@ -26799,27 +26806,27 @@ function oO(e) {
 	}, i = parseInt(n, 16);
 	return .2126 * r(i >> 16 & 255) + .7152 * r(i >> 8 & 255) + .0722 * r(i & 255);
 }
-function sO(e, n) {
+function cO(e, n) {
 	let [r, i] = e > n ? [e, n] : [n, e];
 	return (r + .05) / (i + .05);
 }
-function cO(e) {
-	let n = oO(e);
-	return n === null ? "#000000" : sO(n, 1) >= sO(n, 0) ? "#ffffff" : "#000000";
-}
 function lO(e) {
+	let n = sO(e);
+	return n === null ? "#000000" : cO(n, 1) >= cO(n, 0) ? "#ffffff" : "#000000";
+}
+function uO(e) {
 	let n = new Set((e || []).map((e) => e && typeof e.color == "string" ? e.color.toLowerCase() : null).filter(Boolean));
-	return aO.find((e) => !n.has(e.toLowerCase())) || aO[n.size % aO.length];
+	return oO.find((e) => !n.has(e.toLowerCase())) || oO[n.size % oO.length];
 }
 // src/components/ProjectForm.vue
-var uO = 0, dO = () => ++uO, fO = {
+var dO = 0, fO = () => ++dO, pO = {
 	name: "ProjectForm",
 	emits: ["cancel", "saved"],
 	components: {
-		WerkPlusUnlockLink: mE,
+		WerkPlusUnlockLink: hE,
 		NcButton: Ie,
 		NcCheckboxRadioSwitch: at,
-		NcColorPicker: KD,
+		NcColorPicker: qD,
 		NcSelect: Zt,
 		NcDateTimePicker: i1,
 		DeleteIcon: R2,
@@ -26843,7 +26850,7 @@ var uO = 0, dO = () => ++uO, fO = {
 				memberIds: [],
 				termEnd: null
 			},
-			budget: JD(),
+			budget: YD(),
 			firstBookings: {},
 			budgetLoaded: !0,
 			budgetLoadFailed: !1
@@ -26872,7 +26879,7 @@ var uO = 0, dO = () => ++uO, fO = {
 			return this.form.color ? {
 				background: this.form.color,
 				borderColor: this.form.color,
-				color: cO(this.form.color)
+				color: lO(this.form.color)
 			} : {};
 		},
 		isValid() {
@@ -26915,7 +26922,7 @@ var uO = 0, dO = () => ++uO, fO = {
 				allEmployees: e.allEmployees ?? !0,
 				memberIds: Array.isArray(e.memberIds) ? [...e.memberIds] : [],
 				termEnd: e.termEnd ? A0(e.termEnd) : null
-			}, this.loadBudget(e.id)) : (this.resetForm(), this.budget = JD(), this.firstBookings = {}, this.budgetLoaded = !0, this.budgetLoadFailed = !1);
+			}, this.loadBudget(e.id)) : (this.resetForm(), this.budget = YD(), this.firstBookings = {}, this.budgetLoaded = !0, this.budgetLoadFailed = !1);
 		}
 	} },
 	created() {
@@ -26929,7 +26936,7 @@ var uO = 0, dO = () => ++uO, fO = {
 				code: null,
 				description: null,
 				customer: null,
-				color: lO(this.projects),
+				color: uO(this.projects),
 				isActive: !0,
 				isBillable: !0,
 				allEmployees: !0,
@@ -26938,15 +26945,15 @@ var uO = 0, dO = () => ++uO, fO = {
 			};
 		},
 		async loadBudget(e) {
-			if (this.budget = JD(), this.firstBookings = {}, this.budgetLoaded = !1, this.budgetLoadFailed = !1, this.budgetLicensed) try {
-				let n = await qD.getSettings(e);
+			if (this.budget = YD(), this.firstBookings = {}, this.budgetLoaded = !1, this.budgetLoadFailed = !1, this.budgetLicensed) try {
+				let n = await JD.getSettings(e);
 				if (this.project?.id !== e) return;
 				this.budget = {
 					poNumber: n.poNumber || "",
 					budgetHours: n.budgetHours,
 					budgetAmount: n.budgetAmount,
 					leadIds: [...n.leadIds],
-					rates: eO(n.rates, dO),
+					rates: tO(n.rates, fO),
 					surchargePercent: n.surchargePercent
 				}, this.firstBookings = n.firstBookings || {}, this.budgetLoaded = !0;
 			} catch (n) {
@@ -26955,12 +26962,12 @@ var uO = 0, dO = () => ++uO, fO = {
 			}
 		},
 		addRate() {
-			this.budget.rates.push(QD(dO()));
+			this.budget.rates.push($D(fO()));
 		},
 		onRateEmployee(e, n) {
-			$D(e, n ? n.id : null, this.firstBookings, /* @__PURE__ */ new Date(), this.budget.rates);
+			eO(e, n ? n.id : null, this.firstBookings, /* @__PURE__ */ new Date(), this.budget.rates);
 		},
-		setRateDate: tO,
+		setRateDate: nO,
 		onColorSubmit(e) {
 			this.form.color = e || null;
 		},
@@ -26988,11 +26995,11 @@ var uO = 0, dO = () => ++uO, fO = {
 					id: this.project.id,
 					data: e
 				}) : await this.createProject(e);
-				if (nO({
+				if (rO({
 					licensed: this.budgetLicensed,
 					loaded: this.budgetLoaded
 				})) try {
-					await qD.saveSettings(n.id, XD(this.budget));
+					await JD.saveSettings(n.id, ZD(this.budget));
 				} catch (e) {
 					h0(this.t("worktime", "Projekt gespeichert, Budget nicht: {message}", { message: e.message }), e), this.isEdit || this.$emit("saved");
 					return;
@@ -27003,38 +27010,38 @@ var uO = 0, dO = () => ++uO, fO = {
 			}
 		}
 	}
-}, pO = { class: "project-form" }, mO = { class: "project-form-header" }, hO = { id: "wt-project-form-title" }, gO = { class: "header-hint" }, _O = { class: "form-row" }, vO = { class: "form-group" }, yO = { for: "projectName" }, bO = { class: "form-group" }, xO = { for: "projectCode" }, SO = ["placeholder"], CO = { class: "form-group" }, wO = { for: "projectCustomer" }, TO = ["placeholder"], EO = { class: "form-group" }, DO = { for: "projectDescription" }, OO = { class: "form-group" }, kO = { class: "form-group-label" }, AO = { class: "color-picker-row" }, jO = { key: 0 }, MO = { key: 1 }, NO = { class: "field-hint" }, PO = { class: "form-group" }, FO = { class: "form-group-label" }, IO = {
+}, mO = { class: "project-form" }, hO = { class: "project-form-header" }, gO = { id: "wt-project-form-title" }, _O = { class: "header-hint" }, vO = { class: "form-row" }, yO = { class: "form-group" }, bO = { for: "projectName" }, xO = { class: "form-group" }, SO = { for: "projectCode" }, CO = ["placeholder"], wO = { class: "form-group" }, TO = { for: "projectCustomer" }, EO = ["placeholder"], DO = { class: "form-group" }, OO = { for: "projectDescription" }, kO = { class: "form-group" }, AO = { class: "form-group-label" }, jO = { class: "color-picker-row" }, MO = { key: 0 }, NO = { key: 1 }, PO = { class: "field-hint" }, FO = { class: "form-group" }, IO = { class: "form-group-label" }, LO = {
 	key: 0,
 	class: "member-select"
-}, LO = { class: "form-group" }, RO = { class: "form-group-label" }, zO = { class: "field-hint" }, BO = {
+}, RO = { class: "form-group" }, zO = { class: "form-group-label" }, BO = { class: "field-hint" }, VO = {
 	key: 1,
 	class: "field-hint werkplus-hint"
-}, VO = { key: 0 }, HO = { class: "form-group budget-section" }, UO = { class: "form-group-label" }, WO = {
+}, HO = { key: 0 }, UO = { class: "form-group budget-section" }, WO = { class: "form-group-label" }, GO = {
 	key: 0,
 	class: "field-hint werkplus-hint"
-}, GO = {
+}, KO = {
 	key: 1,
 	class: "field-hint"
-}, KO = {
+}, qO = {
 	key: 2,
 	class: "field-hint"
-}, qO = { class: "form-row" }, JO = { class: "form-group" }, YO = { for: "projectPoNumber" }, XO = { class: "form-group" }, ZO = { for: "projectBudgetHours" }, QO = { class: "form-group" }, $O = { for: "projectBudgetAmount" }, ek = { class: "form-group" }, tk = { for: "projectSurcharge" }, nk = { class: "field-hint" }, rk = {
+}, JO = { class: "form-row" }, YO = { class: "form-group" }, XO = { for: "projectPoNumber" }, ZO = { class: "form-group" }, QO = { for: "projectBudgetHours" }, $O = { class: "form-group" }, ek = { for: "projectBudgetAmount" }, tk = { class: "form-group" }, nk = { for: "projectSurcharge" }, rk = { class: "field-hint" }, ik = {
 	key: 1,
 	class: "field-hint werkplus-hint"
-}, ik = { key: 0 }, ak = { class: "field-hint" }, ok = { class: "form-group" }, sk = { for: "projectLeads" }, ck = { class: "field-hint" }, lk = { class: "form-group" }, uk = { class: "form-group-label" }, dk = {
+}, ak = { key: 0 }, ok = { class: "field-hint" }, sk = { class: "form-group" }, ck = { for: "projectLeads" }, lk = { class: "field-hint" }, uk = { class: "form-group" }, dk = { class: "form-group-label" }, fk = {
 	key: 0,
 	class: "rate-row rate-header",
 	"aria-hidden": "true"
-}, fk = { class: "rate-employee" }, pk = { class: "rate-amount" }, mk = { class: "rate-date" }, hk = [
+}, pk = { class: "rate-employee" }, mk = { class: "rate-amount" }, hk = { class: "rate-date" }, gk = [
 	"onUpdate:modelValue",
 	"aria-label",
 	"placeholder"
-], gk = { class: "field-hint" }, _k = { class: "form-actions" };
-function vk(e, n, r, i, a, o) {
+], _k = { class: "field-hint" }, vk = { class: "form-actions" };
+function yk(e, n, r, i, a, o) {
 	let s = v("NcCheckboxRadioSwitch"), c = v("NcColorPicker"), l = v("NcButton"), u = v("NcSelect"), d = v("NcDateTimePicker"), f = v("WerkPlusUnlockLink"), p = v("DeleteIcon"), m = v("PlusIcon");
-	return j(), U("div", pO, [
-		I("div", mO, [
-			I("h3", hO, W(o.isEdit ? e.t("worktime", "Projekt bearbeiten") : e.t("worktime", "Neues Projekt")), 1),
+	return j(), U("div", mO, [
+		I("div", hO, [
+			I("h3", gO, W(o.isEdit ? e.t("worktime", "Projekt bearbeiten") : e.t("worktime", "Neues Projekt")), 1),
 			n[16] ||= F(),
 			V(s, {
 				modelValue: a.form.isActive,
@@ -27046,11 +27053,11 @@ function vk(e, n, r, i, a, o) {
 			}, 8, ["modelValue"])
 		]),
 		n[56] ||= F(),
-		I("p", gO, W(e.t("worktime", "Inaktive Projekte stehen nicht mehr zur Auswahl.")), 1),
+		I("p", _O, W(e.t("worktime", "Inaktive Projekte stehen nicht mehr zur Auswahl.")), 1),
 		n[57] ||= F(),
-		I("div", _O, [
-			I("div", vO, [
-				I("label", yO, W(e.t("worktime", "Name")) + " *", 1),
+		I("div", vO, [
+			I("div", yO, [
+				I("label", bO, W(e.t("worktime", "Name")) + " *", 1),
 				n[17] ||= F(),
 				q(I("input", {
 					id: "projectName",
@@ -27061,8 +27068,8 @@ function vk(e, n, r, i, a, o) {
 				}, null, 512), [[k, a.form.name]])
 			]),
 			n[19] ||= F(),
-			I("div", bO, [
-				I("label", xO, W(e.t("worktime", "Projektcode")), 1),
+			I("div", xO, [
+				I("label", SO, W(e.t("worktime", "Projektcode")), 1),
 				n[18] ||= F(),
 				q(I("input", {
 					id: "projectCode",
@@ -27070,12 +27077,12 @@ function vk(e, n, r, i, a, o) {
 					type: "text",
 					class: "input-field",
 					placeholder: e.t("worktime", "z.B. PRJ-001")
-				}, null, 8, SO), [[k, a.form.code]])
+				}, null, 8, CO), [[k, a.form.code]])
 			])
 		]),
 		n[58] ||= F(),
-		I("div", CO, [
-			I("label", wO, W(e.t("worktime", "Kunde")), 1),
+		I("div", wO, [
+			I("label", TO, W(e.t("worktime", "Kunde")), 1),
 			n[20] ||= F(),
 			q(I("input", {
 				id: "projectCustomer",
@@ -27083,11 +27090,11 @@ function vk(e, n, r, i, a, o) {
 				type: "text",
 				class: "input-field",
 				placeholder: e.t("worktime", "Optional, z.B. für die Auswertung")
-			}, null, 8, TO), [[k, a.form.customer]])
+			}, null, 8, EO), [[k, a.form.customer]])
 		]),
 		n[59] ||= F(),
-		I("div", EO, [
-			I("label", DO, W(e.t("worktime", "Beschreibung")), 1),
+		I("div", DO, [
+			I("label", OO, W(e.t("worktime", "Beschreibung")), 1),
 			n[21] ||= F(),
 			q(I("textarea", {
 				id: "projectDescription",
@@ -27097,10 +27104,10 @@ function vk(e, n, r, i, a, o) {
 			}, null, 512), [[k, a.form.description]])
 		]),
 		n[60] ||= F(),
-		I("div", OO, [
-			I("label", kO, W(e.t("worktime", "Farbe")), 1),
+		I("div", kO, [
+			I("label", AO, W(e.t("worktime", "Farbe")), 1),
 			n[23] ||= F(),
-			I("div", AO, [
+			I("div", jO, [
 				V(c, {
 					modelValue: a.form.color,
 					"onUpdate:modelValue": n[5] ||= (e) => a.form.color = e,
@@ -27112,7 +27119,7 @@ function vk(e, n, r, i, a, o) {
 						type: "button",
 						class: "color-trigger",
 						style: vt(o.colorTriggerStyle)
-					}, [a.form.color ? (j(), U("span", jO, W(a.form.color.toUpperCase()), 1)) : (j(), U("span", MO, W(e.t("worktime", "Farbe wählen")), 1))], 4)]),
+					}, [a.form.color ? (j(), U("span", MO, W(a.form.color.toUpperCase()), 1)) : (j(), U("span", NO, W(e.t("worktime", "Farbe wählen")), 1))], 4)]),
 					_: 1
 				}, 8, ["modelValue", "onSubmit"]),
 				n[22] ||= F(),
@@ -27126,11 +27133,11 @@ function vk(e, n, r, i, a, o) {
 				})) : B("", !0)
 			]),
 			n[24] ||= F(),
-			I("p", NO, W(e.t("worktime", "Kennzeichnet das Projekt in Listen und in der Auswertung. Neben der Palette sind auch eigene Farben möglich.")), 1)
+			I("p", PO, W(e.t("worktime", "Kennzeichnet das Projekt in Listen und in der Auswertung. Neben der Palette sind auch eigene Farben möglich.")), 1)
 		]),
 		n[61] ||= F(),
-		I("div", PO, [
-			I("label", FO, W(e.t("worktime", "Buchungsberechtigung")), 1),
+		I("div", FO, [
+			I("label", IO, W(e.t("worktime", "Buchungsberechtigung")), 1),
 			n[25] ||= F(),
 			V(s, {
 				modelValue: o.bookingMode,
@@ -27154,7 +27161,7 @@ function vk(e, n, r, i, a, o) {
 				_: 1
 			}, 8, ["modelValue"]),
 			n[27] ||= F(),
-			o.bookingMode === "selected" ? (j(), U("div", IO, [V(u, {
+			o.bookingMode === "selected" ? (j(), U("div", LO, [V(u, {
 				"label-outside": "",
 				"aria-label-combobox": e.t("worktime", "Mitarbeitende auswählen"),
 				"input-id": "projectMembers",
@@ -27172,8 +27179,8 @@ function vk(e, n, r, i, a, o) {
 			])])) : B("", !0)
 		]),
 		n[62] ||= F(),
-		I("div", LO, [
-			I("label", RO, W(e.t("worktime", "Projektlaufzeit bis")), 1),
+		I("div", RO, [
+			I("label", zO, W(e.t("worktime", "Projektlaufzeit bis")), 1),
 			n[29] ||= F(),
 			e.termLicensed ? (j(), U(N, { key: 0 }, [
 				V(d, {
@@ -27186,21 +27193,21 @@ function vk(e, n, r, i, a, o) {
 					clearable: ""
 				}, null, 8, ["modelValue", "aria-label"]),
 				n[28] ||= F(),
-				I("p", zO, W(e.t("worktime", "Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit.")), 1)
-			], 64)) : (j(), U("p", BO, [
-				a.form.termEnd ? (j(), U("span", VO, W(e.t("worktime", "Gespeichert: bis {date}", { date: o.formatDate(a.form.termEnd) })), 1)) : B("", !0),
+				I("p", BO, W(e.t("worktime", "Nach diesem Tag lässt sich auf das Projekt nichts mehr buchen. Leer lassen für eine unbegrenzte Laufzeit.")), 1)
+			], 64)) : (j(), U("p", VO, [
+				a.form.termEnd ? (j(), U("span", HO, W(e.t("worktime", "Gespeichert: bis {date}", { date: o.formatDate(a.form.termEnd) })), 1)) : B("", !0),
 				F(" " + W(e.t("worktime", "Die Buchungssperre nach Laufzeitende ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.")) + " ", 1),
 				V(f)
 			]))
 		]),
 		n[63] ||= F(),
-		I("div", HO, [
-			I("label", UO, W(e.t("worktime", "Budget und Stundensätze")), 1),
+		I("div", UO, [
+			I("label", WO, W(e.t("worktime", "Budget und Stundensätze")), 1),
 			n[54] ||= F(),
-			e.budgetLicensed ? a.budgetLoadFailed ? (j(), U("p", GO, W(e.t("worktime", "Das Budget konnte nicht geladen werden. Beim Speichern bleibt es unverändert.")), 1)) : a.budgetLoaded ? (j(), U(N, { key: 3 }, [
-				I("div", qO, [
-					I("div", JO, [
-						I("label", YO, W(e.t("worktime", "PO-Nummer")), 1),
+			e.budgetLicensed ? a.budgetLoadFailed ? (j(), U("p", KO, W(e.t("worktime", "Das Budget konnte nicht geladen werden. Beim Speichern bleibt es unverändert.")), 1)) : a.budgetLoaded ? (j(), U(N, { key: 3 }, [
+				I("div", JO, [
+					I("div", YO, [
+						I("label", XO, W(e.t("worktime", "PO-Nummer")), 1),
 						n[30] ||= F(),
 						q(I("input", {
 							id: "projectPoNumber",
@@ -27211,8 +27218,8 @@ function vk(e, n, r, i, a, o) {
 						}, null, 512), [[k, a.budget.poNumber]])
 					]),
 					n[33] ||= F(),
-					I("div", XO, [
-						I("label", ZO, W(e.t("worktime", "Budget in Stunden")), 1),
+					I("div", ZO, [
+						I("label", QO, W(e.t("worktime", "Budget in Stunden")), 1),
 						n[31] ||= F(),
 						q(I("input", {
 							id: "projectBudgetHours",
@@ -27224,8 +27231,8 @@ function vk(e, n, r, i, a, o) {
 						}, null, 512), [[k, a.budget.budgetHours]])
 					]),
 					n[34] ||= F(),
-					I("div", QO, [
-						I("label", $O, W(e.t("worktime", "Budget in Euro")), 1),
+					I("div", $O, [
+						I("label", ek, W(e.t("worktime", "Budget in Euro")), 1),
 						n[32] ||= F(),
 						q(I("input", {
 							id: "projectBudgetAmount",
@@ -27238,8 +27245,8 @@ function vk(e, n, r, i, a, o) {
 					])
 				]),
 				n[50] ||= F(),
-				I("div", ek, [
-					I("label", tk, W(e.t("worktime", "Projektzuschlag in Prozent")), 1),
+				I("div", tk, [
+					I("label", nk, W(e.t("worktime", "Projektzuschlag in Prozent")), 1),
 					n[36] ||= F(),
 					e.surchargeLicensed ? (j(), U(N, { key: 0 }, [
 						q(I("input", {
@@ -27252,18 +27259,18 @@ function vk(e, n, r, i, a, o) {
 							class: "input-field surcharge-input"
 						}, null, 512), [[k, a.budget.surchargePercent]]),
 						n[35] ||= F(),
-						I("p", nk, W(e.t("worktime", "Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.")), 1)
-					], 64)) : (j(), U("p", rk, [
-						a.budget.surchargePercent ? (j(), U("span", ik, W(e.t("worktime", "Gespeichert: {percent} %", { percent: o.formatPercent(a.budget.surchargePercent) })), 1)) : B("", !0),
+						I("p", rk, W(e.t("worktime", "Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.")), 1)
+					], 64)) : (j(), U("p", ik, [
+						a.budget.surchargePercent ? (j(), U("span", ak, W(e.t("worktime", "Gespeichert: {percent} %", { percent: o.formatPercent(a.budget.surchargePercent) })), 1)) : B("", !0),
 						F(" " + W(e.t("worktime", "Projektzuschläge sind Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.")) + " ", 1),
 						V(f)
 					]))
 				]),
 				n[51] ||= F(),
-				I("p", ak, W(e.t("worktime", "HR und die Projektleitung werden benachrichtigt, sobald 80 % und 100 % des Budgets erreicht sind. Buchungen bleiben auch darüber möglich.")), 1),
+				I("p", ok, W(e.t("worktime", "HR und die Projektleitung werden benachrichtigt, sobald 80 % und 100 % des Budgets erreicht sind. Buchungen bleiben auch darüber möglich.")), 1),
 				n[52] ||= F(),
-				I("div", ok, [
-					I("label", sk, W(e.t("worktime", "Projektleitung")), 1),
+				I("div", sk, [
+					I("label", ck, W(e.t("worktime", "Projektleitung")), 1),
 					n[37] ||= F(),
 					V(u, {
 						"label-outside": "",
@@ -27281,18 +27288,18 @@ function vk(e, n, r, i, a, o) {
 						"placeholder"
 					]),
 					n[38] ||= F(),
-					I("p", ck, W(e.t("worktime", "Die Projektleitung sieht unter Auswertung das Budget und die Buchungen je Mitarbeitendem.")), 1)
+					I("p", lk, W(e.t("worktime", "Die Projektleitung sieht unter Auswertung das Budget und die Buchungen je Mitarbeitendem.")), 1)
 				]),
 				n[53] ||= F(),
-				I("div", lk, [
-					I("label", uk, W(e.t("worktime", "Stundensätze")), 1),
+				I("div", uk, [
+					I("label", dk, W(e.t("worktime", "Stundensätze")), 1),
 					n[46] ||= F(),
-					a.budget.rates.length ? (j(), U("div", dk, [
-						I("span", fk, W(e.t("worktime", "Mitarbeiter")), 1),
+					a.budget.rates.length ? (j(), U("div", fk, [
+						I("span", pk, W(e.t("worktime", "Mitarbeiter")), 1),
 						n[39] ||= F(),
-						I("span", pk, W(e.t("worktime", "Euro je Stunde")), 1),
+						I("span", mk, W(e.t("worktime", "Euro je Stunde")), 1),
 						n[40] ||= F(),
-						I("span", mk, W(e.t("worktime", "Gültig ab")), 1),
+						I("span", hk, W(e.t("worktime", "Gültig ab")), 1),
 						n[41] ||= F(),
 						n[42] ||= I("span", { class: "rate-remove" }, null, -1)
 					])) : B("", !0),
@@ -27325,7 +27332,7 @@ function vk(e, n, r, i, a, o) {
 							class: "input-field rate-amount",
 							"aria-label": e.t("worktime", "Euro je Stunde"),
 							placeholder: e.t("worktime", "€/Std.")
-						}, null, 8, hk), [[k, r.hourlyRate]]),
+						}, null, 8, gk), [[k, r.hourlyRate]]),
 						n[44] ||= F(),
 						V(d, {
 							"model-value": r.validFrom,
@@ -27360,12 +27367,12 @@ function vk(e, n, r, i, a, o) {
 						_: 1
 					}, 8, ["onClick"]),
 					n[49] ||= F(),
-					I("p", gk, W(e.t("worktime", "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.")), 1)
+					I("p", _k, W(e.t("worktime", "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.")), 1)
 				])
-			], 64)) : (j(), U("p", KO, W(e.t("worktime", "Budget wird geladen …")), 1)) : (j(), U("p", WO, [F(W(e.t("worktime", "Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.")) + " ", 1), V(f)]))
+			], 64)) : (j(), U("p", qO, W(e.t("worktime", "Budget wird geladen …")), 1)) : (j(), U("p", GO, [F(W(e.t("worktime", "Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.")) + " ", 1), V(f)]))
 		]),
 		n[64] ||= F(),
-		I("div", _k, [
+		I("div", vk, [
 			V(l, {
 				variant: "tertiary",
 				onClick: o.cancel
@@ -27385,7 +27392,7 @@ function vk(e, n, r, i, a, o) {
 		])
 	]);
 }
-var yk = /*#__PURE__*/ Y(fO, [["render", vk], ["__scopeId", "data-v-7986ebfb"]]), bk = {
+var bk = /*#__PURE__*/ Y(pO, [["render", yk], ["__scopeId", "data-v-7986ebfb"]]), xk = {
 	name: "FolderOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -27399,12 +27406,12 @@ var yk = /*#__PURE__*/ Y(fO, [["render", vk], ["__scopeId", "data-v-7986ebfb"]])
 			default: 24
 		}
 	}
-}, xk = ["aria-hidden", "aria-label"], Sk = [
+}, Sk = ["aria-hidden", "aria-label"], Ck = [
 	"fill",
 	"width",
 	"height"
-], Ck = { key: 0 };
-function wk(e, n, r, i, a, o) {
+], wk = { key: 0 };
+function Tk(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -27418,18 +27425,18 @@ function wk(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", Ck, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", wk, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z" }, null, -1)
-	], 8, Sk))], 16, xk);
+	], 8, Ck))], 16, Sk);
 }
-var Tk = /*#__PURE__*/ Y(bk, [["render", wk]]);
+var Ek = /*#__PURE__*/ Y(xk, [["render", Tk]]);
 // src/utils/projectTerm.js
-function Ek(e, n) {
+function Dk(e, n) {
 	return !!e && !!n && n > e;
 }
 // src/components/ProjectList.vue
-var Dk = {
+var Ok = {
 	name: "ProjectList",
 	emits: ["delete", "edit"],
 	components: {
@@ -27438,7 +27445,7 @@ var Dk = {
 		NcDialog: rn,
 		Pencil: M2,
 		Close: V6,
-		FolderOutline: Tk
+		FolderOutline: Ek
 	},
 	props: { projects: {
 		type: Array,
@@ -27454,7 +27461,7 @@ var Dk = {
 	computed: { ...Sr(ds, { termLicensed: "projectTermLicensed" }) },
 	methods: {
 		formatDate: v0,
-		termEndedBefore: Ek,
+		termEndedBefore: Dk,
 		confirmDelete(e) {
 			this.projectToDelete = e, this.showDeleteDialog = !0;
 		},
@@ -27462,17 +27469,17 @@ var Dk = {
 			this.$emit("delete", this.projectToDelete), this.showDeleteDialog = !1, this.projectToDelete = null;
 		}
 	}
-}, Ok = { class: "project-list" }, kk = {
+}, kk = { class: "project-list" }, Ak = {
 	key: 0,
 	class: "projects-table"
-}, Ak = { class: "actions-col" }, jk = { class: "color-col" }, Mk = {
+}, jk = { class: "actions-col" }, Mk = { class: "color-col" }, Nk = {
 	key: 0,
 	class: "project-description"
-}, Nk = { class: "actions-col" }, Pk = { class: "delete-warning" };
-function Fk(e, n, r, i, a, o) {
+}, Pk = { class: "actions-col" }, Fk = { class: "delete-warning" };
+function Ik(e, n, r, i, a, o) {
 	let s = v("Pencil"), c = v("NcButton"), l = v("Close"), u = v("FolderOutline"), d = v("NcEmptyContent"), f = v("NcDialog");
-	return j(), U("div", Ok, [
-		r.projects.length > 0 ? (j(), U("table", kk, [
+	return j(), U("div", kk, [
+		r.projects.length > 0 ? (j(), U("table", Ak, [
 			I("thead", null, [I("tr", null, [
 				n[2] ||= I("th", { class: "color-col" }, null, -1),
 				n[3] ||= F(),
@@ -27482,11 +27489,11 @@ function Fk(e, n, r, i, a, o) {
 				n[5] ||= F(),
 				I("th", null, W(e.t("worktime", "Status")), 1),
 				n[6] ||= F(),
-				I("th", Ak, W(e.t("worktime", "Aktionen")), 1)
+				I("th", jk, W(e.t("worktime", "Aktionen")), 1)
 			])]),
 			n[14] ||= F(),
 			I("tbody", null, [(j(!0), U(N, null, K(r.projects, (r) => (j(), U("tr", { key: r.id }, [
-				I("td", jk, [r.color ? (j(), U("span", {
+				I("td", Mk, [r.color ? (j(), U("span", {
 					key: 0,
 					class: "color-dot",
 					style: vt({ backgroundColor: r.color })
@@ -27495,7 +27502,7 @@ function Fk(e, n, r, i, a, o) {
 				I("td", null, [
 					I("strong", null, W(r.name), 1),
 					n[7] ||= F(),
-					r.description ? (j(), U("div", Mk, W(r.description), 1)) : B("", !0)
+					r.description ? (j(), U("div", Nk, W(r.description), 1)) : B("", !0)
 				]),
 				n[11] ||= F(),
 				I("td", null, W(r.code || "-"), 1),
@@ -27509,7 +27516,7 @@ function Fk(e, n, r, i, a, o) {
 					}, W(e.termLicensed && o.termEndedBefore(r.termEnd, a.today) ? e.t("worktime", "Laufzeit endete am {date}", { date: o.formatDate(r.termEnd) }) : e.t("worktime", "Laufzeit bis {date}", { date: o.formatDate(r.termEnd) })), 3)) : B("", !0)
 				]),
 				n[13] ||= F(),
-				I("td", Nk, [
+				I("td", Pk, [
 					V(c, {
 						variant: "tertiary",
 						"aria-label": e.t("worktime", "Bearbeiten"),
@@ -27563,14 +27570,14 @@ function Fk(e, n, r, i, a, o) {
 			default: A(() => [
 				I("p", null, W(e.t("worktime", "Möchtest du das Projekt \"{name}\" wirklich löschen?", { name: a.projectToDelete?.name })), 1),
 				n[16] ||= F(),
-				I("p", Pk, W(e.t("worktime", "Diese Aktion kann nicht rückgängig gemacht werden.")), 1),
+				I("p", Fk, W(e.t("worktime", "Diese Aktion kann nicht rückgängig gemacht werden.")), 1),
 				n[17] ||= F()
 			]),
 			_: 1
 		}, 8, ["name"])) : B("", !0)
 	]);
 }
-var Ik = /*#__PURE__*/ Y(Dk, [["render", Fk], ["__scopeId", "data-v-490f904b"]]), Lk = {
+var Lk = /*#__PURE__*/ Y(Ok, [["render", Ik], ["__scopeId", "data-v-490f904b"]]), Rk = {
 	name: "DepartmentForm",
 	emits: ["cancel", "saved"],
 	components: {
@@ -27608,7 +27615,7 @@ var Ik = /*#__PURE__*/ Y(Dk, [["render", Fk], ["__scopeId", "data-v-490f904b"]])
 		}
 	} },
 	methods: {
-		...Cr(W8, ["createDepartment", "updateDepartment"]),
+		...Cr(G8, ["createDepartment", "updateDepartment"]),
 		cancel() {
 			this.$emit("cancel");
 		},
@@ -27627,12 +27634,12 @@ var Ik = /*#__PURE__*/ Y(Dk, [["render", Fk], ["__scopeId", "data-v-490f904b"]])
 			}
 		}
 	}
-}, Rk = { class: "department-form" }, zk = { class: "department-form-header" }, Bk = { id: "wt-department-form-title" }, Vk = { class: "header-hint" }, Hk = { class: "form-group" }, Uk = { for: "departmentName" }, Wk = { class: "form-actions" };
-function Gk(e, n, r, i, a, o) {
+}, zk = { class: "department-form" }, Bk = { class: "department-form-header" }, Vk = { id: "wt-department-form-title" }, Hk = { class: "header-hint" }, Uk = { class: "form-group" }, Wk = { for: "departmentName" }, Gk = { class: "form-actions" };
+function Kk(e, n, r, i, a, o) {
 	let s = v("NcCheckboxRadioSwitch"), c = v("NcButton");
-	return j(), U("div", Rk, [
-		I("div", zk, [
-			I("h3", Bk, W(o.isEdit ? e.t("worktime", "Abteilung bearbeiten") : e.t("worktime", "Neue Abteilung")), 1),
+	return j(), U("div", zk, [
+		I("div", Bk, [
+			I("h3", Vk, W(o.isEdit ? e.t("worktime", "Abteilung bearbeiten") : e.t("worktime", "Neue Abteilung")), 1),
 			n[3] ||= F(),
 			V(s, {
 				modelValue: a.form.isActive,
@@ -27644,10 +27651,10 @@ function Gk(e, n, r, i, a, o) {
 			}, 8, ["modelValue"])
 		]),
 		n[6] ||= F(),
-		I("p", Vk, W(e.t("worktime", "Inaktive Abteilungen stehen nicht mehr zur Auswahl.")), 1),
+		I("p", Hk, W(e.t("worktime", "Inaktive Abteilungen stehen nicht mehr zur Auswahl.")), 1),
 		n[7] ||= F(),
-		I("div", Hk, [
-			I("label", Uk, W(e.t("worktime", "Name")) + " *", 1),
+		I("div", Uk, [
+			I("label", Wk, W(e.t("worktime", "Name")) + " *", 1),
 			n[4] ||= F(),
 			q(I("input", {
 				id: "departmentName",
@@ -27659,7 +27666,7 @@ function Gk(e, n, r, i, a, o) {
 			}, null, 544), [[k, a.form.name]])
 		]),
 		n[8] ||= F(),
-		I("div", Wk, [
+		I("div", Gk, [
 			V(c, {
 				variant: "tertiary",
 				onClick: o.cancel
@@ -27679,7 +27686,7 @@ function Gk(e, n, r, i, a, o) {
 		])
 	]);
 }
-var Kk = /*#__PURE__*/ Y(Lk, [["render", Gk], ["__scopeId", "data-v-0cd8c019"]]), qk = {
+var qk = /*#__PURE__*/ Y(Rk, [["render", Kk], ["__scopeId", "data-v-0cd8c019"]]), Jk = {
 	name: "DepartmentList",
 	emits: ["delete", "edit"],
 	components: {
@@ -27688,7 +27695,7 @@ var Kk = /*#__PURE__*/ Y(Lk, [["render", Gk], ["__scopeId", "data-v-0cd8c019"]])
 		NcDialog: rn,
 		Pencil: M2,
 		Close: V6,
-		OfficeBuilding: hS
+		OfficeBuilding: gS
 	},
 	props: { departments: {
 		type: Array,
@@ -27705,7 +27712,7 @@ var Kk = /*#__PURE__*/ Y(Lk, [["render", Gk], ["__scopeId", "data-v-0cd8c019"]])
 		async confirmDelete(e) {
 			this.departmentToDelete = e, this.memberCount = 0, this.showDeleteDialog = !0;
 			try {
-				let n = await U8.deletionImpact(e.id);
+				let n = await W8.deletionImpact(e.id);
 				this.memberCount = n?.memberCount ?? 0;
 			} catch {
 				this.memberCount = 0;
@@ -27715,23 +27722,23 @@ var Kk = /*#__PURE__*/ Y(Lk, [["render", Gk], ["__scopeId", "data-v-0cd8c019"]])
 			this.$emit("delete", this.departmentToDelete), this.showDeleteDialog = !1, this.departmentToDelete = null, this.memberCount = 0;
 		}
 	}
-}, Jk = { class: "department-list" }, Yk = {
+}, Yk = { class: "department-list" }, Xk = {
 	key: 0,
 	class: "departments-table"
-}, Xk = { class: "actions-col" }, Zk = { class: "actions-col" }, Qk = {
+}, Zk = { class: "actions-col" }, Qk = { class: "actions-col" }, $k = {
 	key: 0,
 	class: "delete-warning"
-}, $k = { class: "delete-warning" };
-function eA(e, n, r, i, a, o) {
+}, eA = { class: "delete-warning" };
+function tA(e, n, r, i, a, o) {
 	let s = v("Pencil"), c = v("NcButton"), l = v("Close"), u = v("OfficeBuilding"), d = v("NcEmptyContent"), f = v("NcDialog");
-	return j(), U("div", Jk, [
-		r.departments.length > 0 ? (j(), U("table", Yk, [
+	return j(), U("div", Yk, [
+		r.departments.length > 0 ? (j(), U("table", Xk, [
 			I("thead", null, [I("tr", null, [
 				I("th", null, W(e.t("worktime", "Name")), 1),
 				n[2] ||= F(),
 				I("th", null, W(e.t("worktime", "Status")), 1),
 				n[3] ||= F(),
-				I("th", Xk, W(e.t("worktime", "Aktionen")), 1)
+				I("th", Zk, W(e.t("worktime", "Aktionen")), 1)
 			])]),
 			n[7] ||= F(),
 			I("tbody", null, [(j(!0), U(N, null, K(r.departments, (r) => (j(), U("tr", { key: r.id }, [
@@ -27739,7 +27746,7 @@ function eA(e, n, r, i, a, o) {
 				n[5] ||= F(),
 				I("td", null, [I("span", { class: R(["status-badge", r.isActive ? "active" : "inactive"]) }, W(r.isActive ? e.t("worktime", "Aktiv") : e.t("worktime", "Inaktiv")), 3)]),
 				n[6] ||= F(),
-				I("td", Zk, [
+				I("td", Qk, [
 					V(c, {
 						variant: "tertiary",
 						"aria-label": e.t("worktime", "Bearbeiten"),
@@ -27793,44 +27800,44 @@ function eA(e, n, r, i, a, o) {
 			default: A(() => [
 				I("p", null, W(e.t("worktime", "Möchtest du die Abteilung \"{name}\" wirklich löschen?", { name: a.departmentToDelete?.name })), 1),
 				n[9] ||= F(),
-				a.memberCount > 0 ? (j(), U("p", Qk, W(e.n("worktime", "%n Mitarbeitende/r wird dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt.", "%n Mitarbeitende werden dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt.", a.memberCount)), 1)) : B("", !0),
+				a.memberCount > 0 ? (j(), U("p", $k, W(e.n("worktime", "%n Mitarbeitende/r wird dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt.", "%n Mitarbeitende werden dieser Abteilung entzogen. Die Zeiterfassung bleibt unberührt.", a.memberCount)), 1)) : B("", !0),
 				n[10] ||= F(),
-				I("p", $k, W(e.t("worktime", "Diese Aktion kann nicht rückgängig gemacht werden.")), 1),
+				I("p", eA, W(e.t("worktime", "Diese Aktion kann nicht rückgängig gemacht werden.")), 1),
 				n[11] ||= F()
 			]),
 			_: 1
 		}, 8, ["name"])) : B("", !0)
 	]);
 }
-var tA = /*#__PURE__*/ Y(qk, [["render", eA], ["__scopeId", "data-v-d802ee34"]]);
+var nA = /*#__PURE__*/ Y(Jk, [["render", tA], ["__scopeId", "data-v-d802ee34"]]);
 // src/services/LicenseService.js
-async function nA(e) {
+async function rA(e) {
 	try {
 		return (await e()).data;
 	} catch (e) {
 		Z(e);
 	}
 }
-var rA = {
-	get: () => nA(() => X.get("/license")),
-	activate: (e) => nA(() => X.put("/license", { key: e })),
-	startTrial: () => nA(() => X.post("/license/trial", {})),
-	refresh: () => nA(() => X.post("/license/refresh", {})),
-	remove: () => nA(() => X.delete("/license"))
-}, iA = 864e5, aA = ["valid", "grace"], oA = (e, n) => !!e.licenseValidUntil && Date.parse(e.licenseValidUntil) <= n;
-function sA(e, n = Date.now()) {
-	return e?.trial === !0 && aA.includes(e.state) && !oA(e, n);
-}
+var iA = {
+	get: () => rA(() => X.get("/license")),
+	activate: (e) => rA(() => X.put("/license", { key: e })),
+	startTrial: () => rA(() => X.post("/license/trial", {})),
+	refresh: () => rA(() => X.post("/license/refresh", {})),
+	remove: () => rA(() => X.delete("/license"))
+}, aA = 864e5, oA = ["valid", "grace"], sA = (e, n) => !!e.licenseValidUntil && Date.parse(e.licenseValidUntil) <= n;
 function cA(e, n = Date.now()) {
-	return e?.trialEnded === !0 || e?.trial === !0 && (e.state === "expired" || oA(e, n));
+	return e?.trial === !0 && oA.includes(e.state) && !sA(e, n);
 }
-function lA(e) {
-	return e ? e.keySet ? sA(e) || cA(e) ? "buyNow" : null : "buy" : null;
+function lA(e, n = Date.now()) {
+	return e?.trialEnded === !0 || e?.trial === !0 && (e.state === "expired" || sA(e, n));
 }
-function uA(e, n) {
-	return Math.max(0, Math.ceil((Date.parse(e) - n) / iA));
+function uA(e) {
+	return e ? e.keySet ? cA(e) || lA(e) ? "buyNow" : null : "buy" : null;
 }
 function dA(e, n) {
+	return Math.max(0, Math.ceil((Date.parse(e) - n) / aA));
+}
+function fA(e, n) {
 	if (!e?.licenseValidUntil || e.trial === !0) return null;
 	let r = Date.parse(e.licenseValidUntil) <= n;
 	return {
@@ -27840,7 +27847,7 @@ function dA(e, n) {
 	};
 }
 // src/components/WerkPlusSettings.vue
-var fA = ["TRIAL_ALREADY_USED"], pA = {
+var pA = ["TRIAL_ALREADY_USED"], mA = {
 	name: "WerkPlusSettings",
 	components: {
 		NcButton: Ie,
@@ -27869,19 +27876,19 @@ var fA = ["TRIAL_ALREADY_USED"], pA = {
 			return ["valid", "grace"].includes(this.status?.state);
 		},
 		trialRunning() {
-			return sA(this.status);
-		},
-		trialOver() {
 			return cA(this.status);
 		},
-		offer() {
+		trialOver() {
 			return lA(this.status);
 		},
+		offer() {
+			return uA(this.status);
+		},
 		license() {
-			return dA(this.status, Date.now());
+			return fA(this.status, Date.now());
 		},
 		daysLeftLabel() {
-			let e = uA(this.status.licenseValidUntil, Date.now());
+			let e = dA(this.status.licenseValidUntil, Date.now());
 			return yt("worktime", "noch %n Tag", "noch %n Tage", e);
 		},
 		tierLabel() {
@@ -27926,7 +27933,7 @@ var fA = ["TRIAL_ALREADY_USED"], pA = {
 		},
 		async load() {
 			try {
-				this.status = await rA.get(), this.loadError = "";
+				this.status = await iA.get(), this.loadError = "";
 			} catch (e) {
 				this.loadError = e.message || P("worktime", "Lizenzstatus konnte nicht geladen werden.");
 			}
@@ -27937,56 +27944,56 @@ var fA = ["TRIAL_ALREADY_USED"], pA = {
 				this.status = await e(), this.keyInput = "", ds().fetchPermissions();
 			} catch (e) {
 				let n = e.message || P("worktime", "WerkPlus hat einen Fehler gemeldet. Bitte versuche es später erneut.");
-				this.actionCode = e.code || "", e.code && fA.includes(e.code) ? this.actionInfo = n : this.actionError = n, await this.load();
+				this.actionCode = e.code || "", e.code && pA.includes(e.code) ? this.actionInfo = n : this.actionError = n, await this.load();
 			} finally {
 				this.busy = !1;
 			}
 		},
 		onActivate() {
-			return this.trialKey = "", this.run(() => rA.activate(this.keyInput.trim()));
+			return this.trialKey = "", this.run(() => iA.activate(this.keyInput.trim()));
 		},
 		async onTrial() {
 			if (await g0(P("worktime", "Der Testzeitraum läuft 30 Tage, braucht keine Zahlungsdaten, gilt für alle Werk-Apps dieser Nextcloud und ist je Nextcloud nur einmal möglich. Jetzt starten?"), P("worktime", "WerkPlus 30 Tage testen"), P("worktime", "Testzeitraum starten"))) return this.trialKey = "", this.run(async () => {
-				let e = await rA.startTrial();
+				let e = await iA.startTrial();
 				return this.trialKey = e.key, e.status;
 			});
 		},
 		onRefresh() {
-			return this.run(rA.refresh);
+			return this.run(iA.refresh);
 		},
 		async onRemove() {
-			if (await g0(P("worktime", "Der Schlüssel wird für alle Werk-Apps dieser Nextcloud entfernt, sie arbeiten danach im freien Umfang. Den Schlüssel kannst du jederzeit wieder eintragen. Fortfahren?"), P("worktime", "WerkPlus-Schlüssel entfernen"), P("worktime", "Entfernen"), !0)) return this.trialKey = "", this.run(rA.remove);
+			if (await g0(P("worktime", "Der Schlüssel wird für alle Werk-Apps dieser Nextcloud entfernt, sie arbeiten danach im freien Umfang. Den Schlüssel kannst du jederzeit wieder eintragen. Fortfahren?"), P("worktime", "WerkPlus-Schlüssel entfernen"), P("worktime", "Entfernen"), !0)) return this.trialKey = "", this.run(iA.remove);
 		}
 	}
-}, mA = { class: "wt-werkplus" }, hA = { class: "wt-werkplus__hint" }, gA = ["href"], _A = { key: 0 }, vA = { key: 1 }, yA = ["href"], bA = ["href"], xA = {
+}, hA = { class: "wt-werkplus" }, gA = { class: "wt-werkplus__hint" }, _A = ["href"], vA = { key: 0 }, yA = { key: 1 }, bA = ["href"], xA = ["href"], SA = {
 	key: 6,
 	class: "wt-werkplus__facts"
-}, SA = {
+}, CA = {
 	key: 7,
 	class: "wt-werkplus__hint"
-}, CA = {
+}, wA = {
 	key: 8,
 	class: "wt-werkplus__field"
-}, wA = { for: "wt-werkplus-key" }, TA = ["placeholder"], EA = {
+}, TA = { for: "wt-werkplus-key" }, EA = ["placeholder"], DA = {
 	key: 9,
 	class: "wt-werkplus__buy"
-}, DA = {
+}, OA = {
 	key: 0,
 	class: "wt-werkplus__hint"
-}, OA = {
+}, kA = {
 	key: 10,
 	class: "wt-werkplus__actions"
-}, kA = { class: "wt-werkplus__privacy" }, AA = { class: "wt-werkplus__label" }, jA = { class: "wt-werkplus__hint" }, MA = { class: "wt-werkplus__hint" }, NA = { class: "wt-werkplus__hint" };
-function PA(e, n, r, i, a, o) {
+}, AA = { class: "wt-werkplus__privacy" }, jA = { class: "wt-werkplus__label" }, MA = { class: "wt-werkplus__hint" }, NA = { class: "wt-werkplus__hint" }, PA = { class: "wt-werkplus__hint" };
+function FA(e, n, r, i, a, o) {
 	let s = v("NcNoteCard"), c = v("NcButton");
-	return j(), U("div", mA, [
-		I("p", hA, [F(W(e.t("worktime", "Ohne Schlüssel ist WorkTime vollständig nutzbar. WerkPlus schaltet zusätzliche Funktionen frei.")) + " " + W(e.t("worktime", "Der Schlüssel gilt für alle Werk-Apps dieser Nextcloud und muss nur in einer davon eingetragen werden.")) + " ", 1), a.featuresUrl ? (j(), U("a", {
+	return j(), U("div", hA, [
+		I("p", gA, [F(W(e.t("worktime", "Ohne Schlüssel ist WorkTime vollständig nutzbar. WerkPlus schaltet zusätzliche Funktionen frei.")) + " " + W(e.t("worktime", "Der Schlüssel gilt für alle Werk-Apps dieser Nextcloud und muss nur in einer davon eingetragen werden.")) + " ", 1), a.featuresUrl ? (j(), U("a", {
 			key: 0,
 			class: "wt-werkplus__link",
 			href: a.featuresUrl,
 			target: "_blank",
 			rel: "noopener noreferrer"
-		}, W(e.t("worktime", "Welche Funktionen WerkPlus bietet")), 9, gA)) : B("", !0)]),
+		}, W(e.t("worktime", "Welche Funktionen WerkPlus bietet")), 9, _A)) : B("", !0)]),
 		n[33] ||= F(),
 		a.loadError ? (j(), G(s, {
 			key: 0,
@@ -28019,7 +28026,7 @@ function PA(e, n, r, i, a, o) {
 				class: "wt-werkplus__trial-key"
 			}, {
 				default: A(() => [
-					o.licenseActive ? (j(), U("p", _A, W(e.t("worktime", "Der Testzeitraum läuft. Das ist dein WerkPlus-Schlüssel:")), 1)) : (j(), U("p", vA, W(e.t("worktime", "Der Testzeitraum ist gestartet, die Lizenz konnte aber noch nicht geprüft werden. Mit „Jetzt prüfen“ versuchst du es erneut. Das ist dein WerkPlus-Schlüssel:")), 1)),
+					o.licenseActive ? (j(), U("p", vA, W(e.t("worktime", "Der Testzeitraum läuft. Das ist dein WerkPlus-Schlüssel:")), 1)) : (j(), U("p", yA, W(e.t("worktime", "Der Testzeitraum ist gestartet, die Lizenz konnte aber noch nicht geprüft werden. Mit „Jetzt prüfen“ versuchst du es erneut. Das ist dein WerkPlus-Schlüssel:")), 1)),
 					n[1] ||= F(),
 					I("p", null, [I("code", null, W(a.trialKey), 1)]),
 					n[2] ||= F(),
@@ -28038,7 +28045,7 @@ function PA(e, n, r, i, a, o) {
 					href: a.trialUrl,
 					target: "_blank",
 					rel: "noopener noreferrer"
-				}, W(e.t("worktime", "Testzeitraum auf werkwolke.de")), 9, yA)) : B("", !0)]),
+				}, W(e.t("worktime", "Testzeitraum auf werkwolke.de")), 9, bA)) : B("", !0)]),
 				_: 1
 			})) : B("", !0),
 			n[26] ||= F(),
@@ -28052,7 +28059,7 @@ function PA(e, n, r, i, a, o) {
 					href: a.trialUrl,
 					target: "_blank",
 					rel: "noopener noreferrer"
-				}, W(e.t("worktime", "Testzeitraum auf werkwolke.de")), 9, bA)) : B("", !0)]),
+				}, W(e.t("worktime", "Testzeitraum auf werkwolke.de")), 9, xA)) : B("", !0)]),
 				_: 1
 			})) : a.status.lastError && !o.trialOver ? (j(), G(s, {
 				key: 5,
@@ -28062,7 +28069,7 @@ function PA(e, n, r, i, a, o) {
 				_: 1
 			})) : B("", !0),
 			n[27] ||= F(),
-			a.status.keySet ? (j(), U("dl", xA, [
+			a.status.keySet ? (j(), U("dl", SA, [
 				I("dt", null, W(e.t("worktime", "Tarif")), 1),
 				n[7] ||= F(),
 				I("dd", null, W(o.tierLabel), 1),
@@ -28098,10 +28105,10 @@ function PA(e, n, r, i, a, o) {
 				I("dd", null, W(a.status.keyHint), 1)
 			])) : B("", !0),
 			n[28] ||= F(),
-			!a.status.canManage && !a.status.storeTooNew ? (j(), U("p", SA, W(e.t("worktime", "Den Schlüssel können nur Nextcloud-Admins eintragen oder entfernen, weil er für alle Werk-Apps dieser Nextcloud gilt.")), 1)) : B("", !0),
+			!a.status.canManage && !a.status.storeTooNew ? (j(), U("p", CA, W(e.t("worktime", "Den Schlüssel können nur Nextcloud-Admins eintragen oder entfernen, weil er für alle Werk-Apps dieser Nextcloud gilt.")), 1)) : B("", !0),
 			n[29] ||= F(),
-			o.canEdit ? (j(), U("div", CA, [
-				I("label", wA, W(e.t("worktime", "WerkPlus-Schlüssel")), 1),
+			o.canEdit ? (j(), U("div", wA, [
+				I("label", TA, W(e.t("worktime", "WerkPlus-Schlüssel")), 1),
 				n[15] ||= F(),
 				q(I("input", {
 					id: "wt-werkplus-key",
@@ -28110,10 +28117,10 @@ function PA(e, n, r, i, a, o) {
 					autocomplete: "off",
 					spellcheck: "false",
 					placeholder: a.status.keySet ? e.t("worktime", "gespeichert, leer lassen") : "wp_…"
-				}, null, 8, TA), [[k, a.keyInput]])
+				}, null, 8, EA), [[k, a.keyInput]])
 			])) : B("", !0),
 			n[30] ||= F(),
-			o.offer && a.buyUrl ? (j(), U("div", EA, [
+			o.offer && a.buyUrl ? (j(), U("div", DA, [
 				V(c, {
 					variant: o.offer === "buyNow" ? "primary" : "secondary",
 					href: a.buyUrl,
@@ -28123,10 +28130,10 @@ function PA(e, n, r, i, a, o) {
 					_: 1
 				}, 8, ["variant", "href"]),
 				n[16] ||= F(),
-				a.status.keySet ? (j(), U("p", DA, W(e.t("worktime", "Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel.")), 1)) : B("", !0)
+				a.status.keySet ? (j(), U("p", OA, W(e.t("worktime", "Mit dem Kauf bekommst du einen eigenen Schlüssel. Trage ihn hier ein, er ersetzt den Testschlüssel.")), 1)) : B("", !0)
 			])) : B("", !0),
 			n[31] ||= F(),
-			o.canEdit ? (j(), U("div", OA, [
+			o.canEdit ? (j(), U("div", kA, [
 				V(c, {
 					variant: "primary",
 					disabled: a.busy || !a.keyInput.trim() && !a.status.keySet,
@@ -28165,37 +28172,37 @@ function PA(e, n, r, i, a, o) {
 				}, 8, ["disabled", "onClick"])) : B("", !0)
 			])) : B("", !0),
 			n[32] ||= F(),
-			I("div", kA, [
-				I("p", AA, W(e.t("worktime", "Was an WerkPlus übertragen wird")), 1),
+			I("div", AA, [
+				I("p", jA, W(e.t("worktime", "Was an WerkPlus übertragen wird")), 1),
 				n[20] ||= F(),
-				I("p", jA, W(e.t("worktime", "Eine aus dieser Nextcloud abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und, sobald vorhanden, der Schlüssel. Nicht übertragen werden Arbeitszeiten, Abwesenheiten oder andere Personendaten, Nextcloud-Benutzer- oder Datei-IDs.")), 1),
+				I("p", MA, W(e.t("worktime", "Eine aus dieser Nextcloud abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und, sobald vorhanden, der Schlüssel. Nicht übertragen werden Arbeitszeiten, Abwesenheiten oder andere Personendaten, Nextcloud-Benutzer- oder Datei-IDs.")), 1),
 				n[21] ||= F(),
-				I("p", MA, W(e.t("worktime", "Die Lizenz wird auf diesem Server geprüft. Ist WerkPlus nicht erreichbar, arbeitet WorkTime normal weiter.")), 1),
+				I("p", NA, W(e.t("worktime", "Die Lizenz wird auf diesem Server geprüft. Ist WerkPlus nicht erreichbar, arbeitet WorkTime normal weiter.")), 1),
 				n[22] ||= F(),
-				I("p", NA, [F(W(e.t("worktime", "Kennung dieser Nextcloud:")) + " ", 1), I("code", null, W(a.status.instanceUuid), 1)])
+				I("p", PA, [F(W(e.t("worktime", "Kennung dieser Nextcloud:")) + " ", 1), I("code", null, W(a.status.instanceUuid), 1)])
 			])
 		], 64)) : B("", !0)
 	]);
 }
-var FA = /*#__PURE__*/ Y(pA, [["render", PA], ["__scopeId", "data-v-ebb063b3"]]);
+var IA = /*#__PURE__*/ Y(mA, [["render", FA], ["__scopeId", "data-v-ebb063b3"]]);
 // src/utils/restingAbsences.js
-function IA(e) {
+function LA(e) {
 	return A0(e).toLocaleDateString(_0(), {
 		day: "2-digit",
 		month: "2-digit",
 		year: "numeric"
 	});
 }
-function LA(e) {
+function RA(e) {
 	return e === "approved" ? P("worktime", "genehmigt") : P("worktime", "beantragt");
 }
-function RA(e) {
+function zA(e) {
 	let n = e.map((e) => {
-		let n = e.startDate === e.endDate ? IA(e.startDate) : P("worktime", "{from} bis {to}", {
-			from: IA(e.startDate),
-			to: IA(e.endDate)
+		let n = e.startDate === e.endDate ? LA(e.startDate) : P("worktime", "{from} bis {to}", {
+			from: LA(e.startDate),
+			to: LA(e.endDate)
 		});
-		return `- ${e.typeLabel}: ${n} (${LA(e.status)})`;
+		return `- ${e.typeLabel}: ${n} (${RA(e.status)})`;
 	});
 	return [
 		P("worktime", "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert."),
@@ -28203,15 +28210,15 @@ function RA(e) {
 		...n
 	].join("\n");
 }
-function zA(e) {
-	Array.isArray(e) && e.length !== 0 && p0(P("worktime", "Abwesenheiten im Ruhend-Zeitraum")).setText(RA(e)).setSeverity("warning").setButtons([{
+function BA(e) {
+	Array.isArray(e) && e.length !== 0 && p0(P("worktime", "Abwesenheiten im Ruhend-Zeitraum")).setText(zA(e)).setSeverity("warning").setButtons([{
 		label: P("worktime", "OK"),
 		variant: "primary",
 		callback: () => {}
 	}]).build().show().catch(() => {});
 }
 // src/services/YearlyCarryoverService.js
-var BA = {
+var VA = {
 	async getByYear(e) {
 		try {
 			return (await X.get(`/carryover/${e}`)).data;
@@ -28257,7 +28264,7 @@ var BA = {
 			Z(e);
 		}
 	}
-}, VA = {
+}, HA = {
 	async getByYear(e) {
 		try {
 			return (await X.get(`/overtime-payouts/${e}`)).data;
@@ -28284,28 +28291,28 @@ var BA = {
 			Z(e);
 		}
 	}
-}, HA = (e) => Math.round(e * 100) / 100;
-function UA(e) {
+}, UA = (e) => Math.round(e * 100) / 100;
+function WA(e) {
 	let n = e?.totalOvertimeMinutes || 0, r = e?.carryoverMinutes || 0, i = e?.paidOutMinutes || 0, a = e?.vacationStats?.remaining ?? null, o = e?.vacationStats?.carryover ?? 0;
 	return {
-		overtimeYearHours: HA((n - r + i) / 60),
-		overtimePaidOutHours: HA(i / 60),
-		overtimeEndHours: HA(n / 60),
-		vacationYearDays: a === null ? null : HA(a - o),
+		overtimeYearHours: UA((n - r + i) / 60),
+		overtimePaidOutHours: UA(i / 60),
+		overtimeEndHours: UA(n / 60),
+		vacationYearDays: a === null ? null : UA(a - o),
 		vacationEndDays: a
 	};
 }
-function WA(e, n, r) {
+function GA(e, n, r) {
 	return e ? e.overtimeHours : r ? n?.overtimeEndHours ?? 0 : 0;
 }
-function GA(e, n, r) {
+function KA(e, n, r) {
 	return e ? e.vacationDays : r ? Math.max(0, n?.vacationEndDays ?? 0) : 0;
 }
-function KA(e, n) {
+function qA(e, n) {
 	return !(e?.entryDate && e.entryDate > `${n}-12-31` || e?.exitDate && e.exitDate < `${n}-01-01`);
 }
 // src/views/SettingsView.vue
-var qA = [
+var JA = [
 	"min_break_minutes_6h",
 	"min_break_minutes_9h",
 	"max_daily_hours",
@@ -28313,38 +28320,38 @@ var qA = [
 	"default_vacation_days",
 	"default_weekly_hours",
 	"default_working_days"
-], JA = {
+], YA = {
 	name: "SettingsView",
 	components: {
-		WerkPlusUnlockLink: mE,
+		WerkPlusUnlockLink: hE,
 		InfoIcon: M1,
 		NcLoadingIcon: y,
 		NcButton: Ie,
 		NcSelect: Zt,
 		NcCheckboxRadioSwitch: at,
 		NcModal: Gt,
-		SettingsCard: G7,
-		SettingsNav: Z7,
+		SettingsCard: K7,
+		SettingsNav: Q7,
 		NcDateTimePicker: i1,
 		NcEmptyContent: on,
 		Plus: E2,
-		Account: G9,
+		Account: K9,
 		AccountGroup: io,
 		Folder: Gs,
 		Pencil: M2,
 		Close: V6,
-		CalendarBlank: Z9,
+		CalendarBlank: Q9,
 		ChevronRight: dv,
 		ChevronDown: Dv,
-		WerkPlusSettings: FA,
-		CashMultiple: GS,
-		EmployeeForm: tT,
-		EmployeeList: LT,
-		BetriebsferienSettings: uE,
-		ProjectForm: yk,
-		ProjectList: Ik,
-		DepartmentForm: Kk,
-		DepartmentList: tA
+		WerkPlusSettings: IA,
+		CashMultiple: KS,
+		EmployeeForm: nT,
+		EmployeeList: RT,
+		BetriebsferienSettings: dE,
+		ProjectForm: bk,
+		ProjectList: Lk,
+		DepartmentForm: qk,
+		DepartmentList: nA
 	},
 	data() {
 		return {
@@ -28432,10 +28439,10 @@ var qA = [
 		archiveDoneJobs() {
 			return (this.archiveStatus.jobs || []).filter((e) => e.status === "completed").slice(0, 5);
 		},
-		...Sr(QS, ["federalStates"]),
+		...Sr($S, ["federalStates"]),
 		...Sr(_s, { employees: "employees" }),
 		...Sr(K1, { allProjects: "projects" }),
-		...Sr(W8, { allDepartments: "departments" }),
+		...Sr(G8, { allDepartments: "departments" }),
 		carryoverYearOptions() {
 			let e = w0(), n = [];
 			for (let r = e - 3; r <= e + 1; r++) n.push(r);
@@ -28554,7 +28561,7 @@ var qA = [
 					{
 						id: "sec-abteilungen",
 						label: this.t("worktime", "Abteilungen"),
-						icon: hS,
+						icon: gS,
 						visible: this.canManageEmployees
 					},
 					{
@@ -28566,19 +28573,19 @@ var qA = [
 					{
 						id: "sec-berechtigungen",
 						label: this.t("worktime", "Berechtigungen"),
-						icon: rS,
+						icon: iS,
 						visible: this.canManageSettings
 					}
 				]),
 				e(this.t("worktime", "Firma"), [{
 					id: "sec-firmendaten",
 					label: this.t("worktime", "Firmendaten"),
-					icon: hS,
+					icon: gS,
 					visible: this.canManageSettings
 				}, {
 					id: "sec-arbeitszeit",
 					label: this.t("worktime", "Arbeitszeit-Regeln"),
-					icon: xS,
+					icon: SS,
 					visible: this.canManageSettings
 				}]),
 				e(this.t("worktime", "Abläufe"), [
@@ -28591,13 +28598,13 @@ var qA = [
 					{
 						id: "sec-absenzen",
 						label: this.t("worktime", "Teiltages-Absenzen"),
-						icon: ZS,
+						icon: QS,
 						visible: this.canManageSettings
 					},
 					{
 						id: "sec-pausen",
 						label: this.t("worktime", "Pausenregelung"),
-						icon: DS,
+						icon: OS,
 						visible: this.canManageSettings
 					},
 					{
@@ -28611,7 +28618,7 @@ var qA = [
 					{
 						id: "sec-betriebsferien",
 						label: this.t("worktime", "Betriebsferien"),
-						icon: NS,
+						icon: PS,
 						visible: this.canManageEmployees
 					},
 					{
@@ -28630,18 +28637,18 @@ var qA = [
 				e(this.t("worktime", "Konten"), [{
 					id: "sec-jahresuebertrag",
 					label: this.t("worktime", "Jahresübertrag"),
-					icon: zS,
+					icon: BS,
 					visible: this.canManageEmployees
 				}, {
 					id: "sec-ueberstunden-auszahlung",
 					label: this.t("worktime", "Überstunden-Auszahlung"),
-					icon: GS,
+					icon: KS,
 					visible: this.canManageEmployees
 				}]),
 				e(this.t("worktime", "Lizenz"), [{
 					id: "sec-werkplus",
 					label: this.t("worktime", "WerkPlus"),
-					icon: lS,
+					icon: uS,
 					visible: this.canManageEmployees
 				}])
 			];
@@ -28651,7 +28658,7 @@ var qA = [
 		}
 	},
 	created() {
-		Promise.all([this.loadSettings(), QS().fetchFederalStates()]).then(() => {
+		Promise.all([this.loadSettings(), $S().fetchFederalStates()]).then(() => {
 			let e = this.settings.default_federal_state;
 			e && !this.selectedHolidayStateFilter && (this.selectedHolidayStateFilter = this.holidayStateFilterOptions.find((n) => n.id === e) || null);
 		}), this.canManageEmployees && (_s().fetchEmployees(), this.fetchDepartments(!0)), this.canManageSettings && (this.loadHrManagers(), this.loadArchiveStatus()), this.canManageHolidays && this.loadHolidays(), this.canManageProjects && this.fetchProjects(!0), this.canManageEmployees && (this.loadCarryovers(), this.loadPayouts()), this.initActiveSection();
@@ -28659,17 +28666,17 @@ var qA = [
 	watch: { availableSectionIds: {
 		immediate: !1,
 		handler(e) {
-			this.activeSection = t9(e9(window.location.hash), e, this.activeSection);
+			this.activeSection = n9(t9(window.location.hash), e, this.activeSection);
 		}
 	} },
 	methods: {
 		belowGermanLaw(e, n) {
-			return eC(e, n);
+			return tC(e, n);
 		},
-		...Cr(QS, ["generateAllHolidays"]),
+		...Cr($S, ["generateAllHolidays"]),
 		...Cr(_s, ["deleteEmployee"]),
 		...Cr(K1, ["fetchProjects", "deleteProject"]),
-		...Cr(W8, ["fetchDepartments", "deleteDepartment"]),
+		...Cr(G8, ["fetchDepartments", "deleteDepartment"]),
 		archiveMonthLabel(e) {
 			return x0(e);
 		},
@@ -28706,10 +28713,10 @@ var qA = [
 			}
 		},
 		setActiveSection(e) {
-			this.activeSection = e, r9("/settings", e);
+			this.activeSection = e, i9("/settings", e);
 		},
 		initActiveSection() {
-			this.activeSection = t9(e9(window.location.hash), this.availableSectionIds);
+			this.activeSection = n9(t9(window.location.hash), this.availableSectionIds);
 		},
 		async loadSettings() {
 			this.loading = !0;
@@ -28746,7 +28753,7 @@ var qA = [
 			try {
 				await us.update(e, String(this.settings[e] ?? "")), m0(this.t("worktime", "Einstellung gespeichert"));
 			} catch (n) {
-				h0(n.message, n), qA.includes(e) && await this.loadSettings();
+				h0(n.message, n), JA.includes(e) && await this.loadSettings();
 			}
 		},
 		async saveSettingBool(e) {
@@ -28856,7 +28863,7 @@ var qA = [
 		async handleSetResting({ employee: e, reason: n, restingFrom: r }) {
 			try {
 				let i = await gs.setResting(e.id, !0, n || null, r || null);
-				await _s().fetchEmployees(!0), m0(this.t("worktime", "Mitarbeiter ruhend gesetzt")), zA(i?.restingAbsences);
+				await _s().fetchEmployees(!0), m0(this.t("worktime", "Mitarbeiter ruhend gesetzt")), BA(i?.restingAbsences);
 			} catch (e) {
 				h0(e.message);
 			}
@@ -28864,7 +28871,7 @@ var qA = [
 		async handleReactivate(e) {
 			try {
 				let n = await gs.setResting(e.id, !1);
-				await _s().fetchEmployees(!0), m0(this.t("worktime", "Mitarbeiter reaktiviert")), zA(n?.restingAbsences);
+				await _s().fetchEmployees(!0), m0(this.t("worktime", "Mitarbeiter reaktiviert")), BA(n?.restingAbsences);
 			} catch (e) {
 				h0(e.message);
 			}
@@ -28967,7 +28974,7 @@ var qA = [
 		async loadHolidays() {
 			this.loadingHolidays = !0;
 			try {
-				this.holidays = await dx.getByYear(this.holidayYear);
+				this.holidays = await fx.getByYear(this.holidayYear);
 			} catch (e) {
 				console.error("Failed to load holidays:", e), this.holidays = [];
 			} finally {
@@ -29012,13 +29019,13 @@ var qA = [
 				let e = this.holidayFormData.date instanceof Date ? b0(this.holidayFormData.date) : this.holidayFormData.date;
 				if (this.editingHoliday) {
 					let n = this.editingHoliday.groupHolidayIds || [this.editingHoliday.id];
-					for (let r of n) await dx.update(r, {
+					for (let r of n) await fx.update(r, {
 						date: e,
 						name: this.holidayFormData.name,
 						scope: this.holidayFormData.scope
 					});
 					m0(this.t("worktime", "{count} Feiertag(e) aktualisiert", { count: n.length }));
-				} else await dx.create({
+				} else await fx.create({
 					date: e,
 					name: this.holidayFormData.name,
 					federalStates: this.holidayFormData.federalStates,
@@ -29064,7 +29071,7 @@ var qA = [
 		},
 		async deleteHolidayGroup(e) {
 			if (e) try {
-				for (let n of e.holidays) await dx.delete(n.id);
+				for (let n of e.holidays) await fx.delete(n.id);
 				m0(this.t("worktime", "{count} Feiertag(e) gelöscht", { count: e.holidays.length })), await this.loadHolidays();
 			} catch (e) {
 				h0(e.message);
@@ -29072,7 +29079,7 @@ var qA = [
 		},
 		async loadCarryovers() {
 			try {
-				let e = this.carryoverYear - 1, [n, r] = await Promise.all([BA.getByYear(this.carryoverYear), r6.getTeamYear(e)]), i = {};
+				let e = this.carryoverYear - 1, [n, r] = await Promise.all([VA.getByYear(this.carryoverYear), r6.getTeamYear(e)]), i = {};
 				(n || []).forEach((e) => {
 					i[e.employeeId] = e;
 				});
@@ -29082,7 +29089,7 @@ var qA = [
 				});
 				let o = {};
 				(r || []).forEach((e) => {
-					o[e.employee.id] = UA(e);
+					o[e.employee.id] = WA(e);
 				});
 				let s = !0, c = !1;
 				(r || []).forEach((e) => {
@@ -29090,7 +29097,7 @@ var qA = [
 						e.overtimeMinutes !== null && e.status !== "approved" && (s = !1);
 					}));
 				}), this.carryoverSourceYearStatus = c ? s ? "closed" : "open" : null, this.carryoverEmployees = this.employees.map((n) => {
-					let r = i[n.id], a = KA(n, e) && n.id in o, s = o[n.id] || {}, c = WA(r, s, a), l = GA(r, s, a), u = r && r.note || "";
+					let r = i[n.id], a = qA(n, e) && n.id in o, s = o[n.id] || {}, c = GA(r, s, a), l = KA(r, s, a), u = r && r.note || "";
 					return {
 						employeeId: n.id,
 						carryoverId: r ? r.id : null,
@@ -29114,7 +29121,7 @@ var qA = [
 		},
 		async autoSaveCarryover(e) {
 			try {
-				let n = await BA.upsert(e.employeeId, this.carryoverYear, Math.round((e.overtimeHours || 0) * 60), e.vacationDays || 0, e.note || null);
+				let n = await VA.upsert(e.employeeId, this.carryoverYear, Math.round((e.overtimeHours || 0) * 60), e.vacationDays || 0, e.note || null);
 				e.carryoverId = n.id, e.hasValues = !!(n.overtimeMinutes !== 0 || n.vacationDays !== 0 || n.note);
 			} catch (e) {
 				h0(e.message);
@@ -29122,7 +29129,7 @@ var qA = [
 		},
 		async lockCarryover(e) {
 			if (e.carryoverId || await this.autoSaveCarryover(e), e.carryoverId) try {
-				await BA.lock(e.carryoverId), e.isLocked = !0, m0(this.t("worktime", "Übertrag durchgeführt"));
+				await VA.lock(e.carryoverId), e.isLocked = !0, m0(this.t("worktime", "Übertrag durchgeführt"));
 			} catch (e) {
 				h0(e.message);
 			}
@@ -29139,7 +29146,7 @@ var qA = [
 		},
 		async submitCancel() {
 			if (this.cancellingEmployee?.carryoverId) try {
-				await BA.cancel(this.cancellingEmployee.carryoverId, Math.round(this.cancelForm.overtimeHours * 60), this.cancelForm.vacationDays, this.cancelForm.reason), m0(this.t("worktime", "Übertrag korrigiert")), this.closeCancelModal(), await this.loadCarryovers();
+				await VA.cancel(this.cancellingEmployee.carryoverId, Math.round(this.cancelForm.overtimeHours * 60), this.cancelForm.vacationDays, this.cancelForm.reason), m0(this.t("worktime", "Übertrag korrigiert")), this.closeCancelModal(), await this.loadCarryovers();
 			} catch (e) {
 				h0(e.message);
 			}
@@ -29153,7 +29160,7 @@ var qA = [
 		},
 		async loadPayouts() {
 			try {
-				let [e, n] = await Promise.all([r6.getTeamYear(this.payoutYear), VA.getByYear(this.payoutYear)]);
+				let [e, n] = await Promise.all([r6.getTeamYear(this.payoutYear), HA.getByYear(this.payoutYear)]);
 				this.payoutEmployees = (e || []).map((e) => ({
 					employeeId: e.employee.id,
 					fullName: e.employee.fullName,
@@ -29197,14 +29204,14 @@ var qA = [
 			else if (e > n) this.payoutError = this.t("worktime", "Die Auszahlung darf den verfügbaren Saldo nicht überschreiten.");
 			else if (this.payoutForm.note.trim().length < 10) this.payoutError = this.t("worktime", "Bitte einen Grund mit mindestens 10 Zeichen angeben.");
 			else try {
-				await VA.create(this.payoutTarget.employeeId, this.payoutForm.date, e, this.payoutForm.note.trim()), m0(this.t("worktime", "Auszahlung erfasst")), this.closePayoutModal(), await this.loadPayouts();
+				await HA.create(this.payoutTarget.employeeId, this.payoutForm.date, e, this.payoutForm.note.trim()), m0(this.t("worktime", "Auszahlung erfasst")), this.closePayoutModal(), await this.loadPayouts();
 			} catch (e) {
 				this.payoutError = e.message;
 			}
 		},
 		async deletePayout(e) {
 			if (await g0(this.t("worktime", "Diese Auszahlung löschen? Der Überstundensaldo wird wieder erhöht."), this.t("worktime", "Auszahlung löschen"), this.t("worktime", "Löschen"), !0)) try {
-				await VA.delete(e.id), m0(this.t("worktime", "Auszahlung gelöscht")), await this.loadPayouts();
+				await HA.delete(e.id), m0(this.t("worktime", "Auszahlung gelöscht")), await this.loadPayouts();
 			} catch (e) {
 				h0(e.message);
 			}
@@ -29219,112 +29226,112 @@ var qA = [
 			return e ? e.split("-").reverse().join(".") : "";
 		}
 	}
-}, YA = { class: "settings-view" }, XA = { class: "view-header" }, ZA = {
+}, XA = { class: "settings-view" }, ZA = { class: "view-header" }, QA = {
 	key: 1,
 	class: "settings-layout"
-}, QA = { class: "settings-content" }, $A = { class: "section-header-actions" }, ej = { class: "section-header-actions" }, tj = { class: "section-header-actions" }, nj = { class: "form-group" }, rj = { for: "hrManagers" }, ij = { class: "principal-option" }, aj = { class: "principal-label" }, oj = { class: "principal-sublabel" }, sj = { class: "form-group" }, cj = { for: "companyName" }, lj = { class: "form-group" }, uj = { for: "defaultState" }, dj = { class: "form-group" }, fj = { for: "timezone" }, pj = { class: "form-row" }, mj = { class: "form-group" }, hj = { for: "weeklyHours" }, gj = { class: "form-group" }, _j = { for: "defaultWorkingDays" }, vj = { class: "form-group" }, yj = { for: "vacationDays" }, bj = { class: "form-group" }, xj = { class: "form-group" }, Sj = { class: "special-day-label" }, Cj = { class: "special-day-options" }, wj = { class: "form-group" }, Tj = { class: "form-group" }, Ej = { for: "maxDailyHours" }, Dj = { class: "help-text" }, Oj = {
+}, $A = { class: "settings-content" }, ej = { class: "section-header-actions" }, tj = { class: "section-header-actions" }, nj = { class: "section-header-actions" }, rj = { class: "form-group" }, ij = { for: "hrManagers" }, aj = { class: "principal-option" }, oj = { class: "principal-label" }, sj = { class: "principal-sublabel" }, cj = { class: "form-group" }, lj = { for: "companyName" }, uj = { class: "form-group" }, dj = { for: "defaultState" }, fj = { class: "form-group" }, pj = { for: "timezone" }, mj = { class: "form-row" }, hj = { class: "form-group" }, gj = { for: "weeklyHours" }, _j = { class: "form-group" }, vj = { for: "defaultWorkingDays" }, yj = { class: "form-group" }, bj = { for: "vacationDays" }, xj = { class: "form-group" }, Sj = { class: "form-group" }, Cj = { class: "special-day-label" }, wj = { class: "special-day-options" }, Tj = { class: "form-group" }, Ej = { class: "form-group" }, Dj = { for: "maxDailyHours" }, Oj = { class: "help-text" }, kj = {
 	key: 0,
 	class: "help-text"
-}, kj = { class: "form-group" }, Aj = { class: "form-group" }, jj = { class: "form-group" }, Mj = { class: "form-group" }, Nj = {
+}, Aj = { class: "form-group" }, jj = { class: "form-group" }, Mj = { class: "form-group" }, Nj = { class: "form-group" }, Pj = {
 	key: 0,
 	class: "help-text"
-}, Pj = { class: "form-group" }, Fj = { for: "expenseAllowance" }, Ij = ["disabled"], Lj = {
+}, Fj = { class: "form-group" }, Ij = { for: "expenseAllowance" }, Lj = ["disabled"], Rj = {
 	key: 0,
 	class: "help-text"
-}, Rj = { class: "form-group" }, zj = {
+}, zj = { class: "form-group" }, Bj = {
 	key: 0,
 	class: "help-text"
-}, Bj = { class: "form-group" }, Vj = { class: "form-group" }, Hj = { class: "form-group" }, Uj = { class: "form-row" }, Wj = { class: "form-group" }, Gj = { for: "break6h" }, Kj = {
+}, Vj = { class: "form-group" }, Hj = { class: "form-group" }, Uj = { class: "form-group" }, Wj = { class: "form-row" }, Gj = { class: "form-group" }, Kj = { for: "break6h" }, qj = {
 	key: 0,
 	class: "help-text"
-}, qj = { class: "form-group" }, Jj = { for: "break9h" }, Yj = {
+}, Jj = { class: "form-group" }, Yj = { for: "break9h" }, Xj = {
 	key: 0,
 	class: "help-text"
-}, Xj = { class: "form-group" }, Zj = { for: "maxPause" }, Qj = { class: "form-group" }, $j = { class: "folder-picker" }, eM = { class: "selected-path" }, tM = { class: "help-text" }, nM = { class: "help-text" }, rM = {
+}, Zj = { class: "form-group" }, Qj = { for: "maxPause" }, $j = { class: "form-group" }, eM = { class: "folder-picker" }, tM = { class: "selected-path" }, nM = { class: "help-text" }, rM = { class: "help-text" }, iM = {
 	key: 0,
 	class: "form-group archive-status"
-}, iM = { class: "help-text" }, aM = {
+}, aM = { class: "help-text" }, oM = {
 	key: 0,
 	class: "archive-failed-list"
-}, oM = { class: "archive-failed-info" }, sM = { class: "archive-failed-month" }, cM = {
+}, sM = { class: "archive-failed-info" }, cM = { class: "archive-failed-month" }, lM = {
 	key: 0,
 	class: "archive-failed-error"
-}, lM = {
+}, uM = {
 	key: 1,
 	class: "archive-done-list"
-}, uM = { class: "help-text archive-done-caption" }, dM = { class: "archive-done-name" }, fM = { class: "archive-done-date" }, pM = { class: "form-group" }, mM = { class: "special-day-label" }, hM = { class: "special-day-options" }, gM = { class: "form-group" }, _M = { class: "special-day-label" }, vM = { class: "special-day-options" }, yM = { class: "form-group" }, bM = { class: "help-text" }, xM = { class: "help-text" }, SM = { class: "form-row holiday-filters" }, CM = { class: "form-group" }, wM = { for: "holidayYear" }, TM = { class: "form-group" }, EM = { for: "holidayStateFilter" }, DM = {
+}, dM = { class: "help-text archive-done-caption" }, fM = { class: "archive-done-name" }, pM = { class: "archive-done-date" }, mM = { class: "form-group" }, hM = { class: "special-day-label" }, gM = { class: "special-day-options" }, _M = { class: "form-group" }, vM = { class: "special-day-label" }, yM = { class: "special-day-options" }, bM = { class: "form-group" }, xM = { class: "help-text" }, SM = { class: "help-text" }, CM = { class: "form-row holiday-filters" }, wM = { class: "form-group" }, TM = { for: "holidayYear" }, EM = { class: "form-group" }, DM = { for: "holidayStateFilter" }, OM = {
 	key: 1,
 	class: "settings-table-card"
-}, OM = { class: "holiday-table" }, kM = ["onClick"], AM = { class: "col-expand" }, jM = { class: "state-count" }, MM = { colspan: "7" }, NM = { class: "state-chips" }, PM = { class: "holiday-form-modal" }, FM = { id: "wt-holiday-form-title" }, IM = { class: "form-group" }, LM = { for: "holidayDate" }, RM = { class: "form-group" }, zM = { for: "holidayName" }, BM = ["placeholder"], VM = {
+}, kM = { class: "holiday-table" }, AM = ["onClick"], jM = { class: "col-expand" }, MM = { class: "state-count" }, NM = { colspan: "7" }, PM = { class: "state-chips" }, FM = { class: "holiday-form-modal" }, IM = { id: "wt-holiday-form-title" }, LM = { class: "form-group" }, RM = { for: "holidayDate" }, zM = { class: "form-group" }, BM = { for: "holidayName" }, VM = ["placeholder"], HM = {
 	key: 0,
 	class: "form-group"
-}, HM = { class: "state-selection" }, UM = { class: "state-checkboxes" }, WM = {
+}, UM = { class: "state-selection" }, WM = { class: "state-checkboxes" }, GM = {
 	key: 1,
 	class: "form-group"
-}, GM = { class: "state-chips readonly" }, KM = { class: "form-group" }, qM = { for: "holidayScope" }, JM = { class: "form-actions" }, YM = { class: "form-row" }, XM = { class: "form-group" }, ZM = ["value"], QM = {
+}, KM = { class: "state-chips readonly" }, qM = { class: "form-group" }, JM = { for: "holidayScope" }, YM = { class: "form-actions" }, XM = { class: "form-row" }, ZM = { class: "form-group" }, QM = ["value"], $M = {
 	key: 0,
 	class: "form-group carryover-year-status"
-}, $M = {
+}, eN = {
 	key: 0,
 	class: "year-status year-status--closed"
-}, eN = {
+}, tN = {
 	key: 1,
 	class: "year-status year-status--open"
-}, tN = {
+}, nN = {
 	key: 0,
 	class: "settings-table-card"
-}, nN = { class: "carryover-table" }, rN = { class: "text-right carryover-actual" }, iN = {
+}, rN = { class: "carryover-table" }, iN = { class: "text-right carryover-actual" }, aN = {
 	key: 1,
-	class: "carryover-year-value"
-}, aN = {
-	key: 2,
 	class: "carryover-year-value"
 }, oN = {
+	key: 2,
+	class: "carryover-year-value"
+}, sN = {
 	key: 3,
 	class: "value-na"
-}, sN = { class: "text-right" }, cN = ["onUpdate:modelValue", "onChange"], lN = {
+}, cN = { class: "text-right" }, lN = ["onUpdate:modelValue", "onChange"], uN = {
 	key: 1,
 	class: "carryover-locked-value"
-}, uN = { class: "text-right carryover-actual" }, dN = { key: 0 }, fN = {
+}, dN = { class: "text-right carryover-actual" }, fN = { key: 0 }, pN = {
 	key: 1,
 	class: "carryover-year-value"
-}, pN = {
+}, mN = {
 	key: 2,
 	class: "value-na"
-}, mN = { class: "text-right" }, hN = ["onUpdate:modelValue", "onChange"], gN = {
+}, hN = { class: "text-right" }, gN = ["onUpdate:modelValue", "onChange"], _N = {
 	key: 1,
 	class: "carryover-locked-value"
-}, _N = { class: "carryover-note-cell" }, vN = ["onUpdate:modelValue", "onChange"], yN = {
+}, vN = { class: "carryover-note-cell" }, yN = ["onUpdate:modelValue", "onChange"], bN = {
 	key: 1,
 	class: "carryover-locked-note"
-}, bN = { class: "carryover-actions" }, xN = {
+}, xN = { class: "carryover-actions" }, SN = {
 	key: 1,
 	class: "carryover-locked-label"
-}, SN = { class: "cancel-modal" }, CN = { id: "wt-carryover-cancel-title" }, wN = { class: "cancel-modal__hint" }, TN = { class: "form-group" }, EN = { class: "form-group" }, DN = { class: "form-group" }, ON = ["placeholder"], kN = { class: "form-actions" }, AN = {
+}, CN = { class: "cancel-modal" }, wN = { id: "wt-carryover-cancel-title" }, TN = { class: "cancel-modal__hint" }, EN = { class: "form-group" }, DN = { class: "form-group" }, ON = { class: "form-group" }, kN = ["placeholder"], AN = { class: "form-actions" }, jN = {
 	key: 0,
 	class: "settings-table-card"
-}, jN = { class: "carryover-table" }, MN = { class: "text-right" }, NN = { class: "text-right" }, PN = { class: "text-right" }, FN = { class: "text-right" }, IN = { key: 0 }, LN = {
+}, MN = { class: "carryover-table" }, NN = { class: "text-right" }, PN = { class: "text-right" }, FN = { class: "text-right" }, IN = { class: "text-right" }, LN = { key: 0 }, RN = {
 	key: 1,
 	class: "value-na"
-}, RN = { class: "carryover-actions" }, zN = { class: "payout-hist-title" }, BN = {
+}, zN = { class: "carryover-actions" }, BN = { class: "payout-hist-title" }, VN = {
 	key: 1,
 	class: "settings-table-card"
-}, VN = { class: "carryover-table" }, HN = { class: "text-right" }, UN = { class: "text-right" }, WN = { class: "payout-note" }, GN = { class: "carryover-actions" }, KN = {
+}, HN = { class: "carryover-table" }, UN = { class: "text-right" }, WN = { class: "text-right" }, GN = { class: "payout-note" }, KN = { class: "carryover-actions" }, qN = {
 	key: 2,
 	class: "payout-hist-empty"
-}, qN = { class: "cancel-modal" }, JN = { id: "wt-payout-title" }, YN = { class: "cancel-modal__hint" }, XN = { class: "form-group" }, ZN = ["placeholder"], QN = { class: "form-group" }, $N = { class: "form-group" }, eP = ["placeholder"], tP = {
+}, JN = { class: "cancel-modal" }, YN = { id: "wt-payout-title" }, XN = { class: "cancel-modal__hint" }, ZN = { class: "form-group" }, QN = ["placeholder"], $N = { class: "form-group" }, eP = { class: "form-group" }, tP = ["placeholder"], nP = {
 	key: 0,
 	class: "payout-error"
-}, nP = { class: "form-actions" };
-function rP(e, n, r, i, a, o) {
+}, rP = { class: "form-actions" };
+function iP(e, n, r, i, a, o) {
 	let s = v("NcLoadingIcon"), c = v("SettingsNav"), l = v("Plus"), u = v("NcButton"), d = v("EmployeeList"), f = v("EmployeeForm"), p = v("NcModal"), m = v("SettingsCard"), h = v("DepartmentList"), g = v("DepartmentForm"), _ = v("ProjectList"), y = v("ProjectForm"), b = v("InfoIcon"), x = v("AccountGroup"), C = v("Account"), w = v("NcSelect"), T = v("NcCheckboxRadioSwitch"), ee = v("WerkPlusUnlockLink"), te = v("Folder"), E = v("BetriebsferienSettings"), D = v("ChevronRight"), O = v("ChevronDown"), ne = v("Pencil"), re = v("Close"), ie = v("CalendarBlank"), ae = v("NcEmptyContent"), oe = v("NcDateTimePicker"), se = v("CashMultiple"), ce = v("WerkPlusSettings");
-	return j(), U("div", YA, [
-		I("div", XA, [I("h2", null, W(e.t("worktime", "Verwaltung")), 1)]),
+	return j(), U("div", XA, [
+		I("div", ZA, [I("h2", null, W(e.t("worktime", "Verwaltung")), 1)]),
 		n[278] ||= F(),
 		a.loading ? (j(), G(s, {
 			key: 0,
 			size: 44
-		})) : (j(), U("div", ZA, [
+		})) : (j(), U("div", QA, [
 			V(c, {
 				groups: o.navGroups,
 				active: a.activeSection,
@@ -29335,14 +29342,14 @@ function rP(e, n, r, i, a, o) {
 				"onSelect"
 			]),
 			n[277] ||= F(),
-			I("div", QA, [
+			I("div", $A, [
 				e.canManageEmployees ? q((j(), G(m, {
 					key: 0,
 					id: "sec-mitarbeiter",
 					name: e.t("worktime", "Mitarbeiter")
 				}, {
 					default: A(() => [
-						I("div", $A, [V(u, {
+						I("div", ej, [V(u, {
 							variant: "primary",
 							onClick: o.openNewEmployeeForm
 						}, {
@@ -29397,7 +29404,7 @@ function rP(e, n, r, i, a, o) {
 					name: e.t("worktime", "Abteilungen")
 				}, {
 					default: A(() => [
-						I("div", ej, [V(u, {
+						I("div", tj, [V(u, {
 							variant: "primary",
 							onClick: o.openNewDepartmentForm
 						}, {
@@ -29442,7 +29449,7 @@ function rP(e, n, r, i, a, o) {
 					name: e.t("worktime", "Projekte")
 				}, {
 					default: A(() => [
-						I("div", tj, [V(u, {
+						I("div", nj, [V(u, {
 							variant: "primary",
 							onClick: o.openNewProjectForm
 						}, {
@@ -29486,8 +29493,8 @@ function rP(e, n, r, i, a, o) {
 					id: "sec-berechtigungen",
 					name: e.t("worktime", "Berechtigungen")
 				}, {
-					default: A(() => [I("div", nj, [
-						I("label", rj, [F(W(e.t("worktime", "HR-Manager")) + " ", 1), V(b, null, {
+					default: A(() => [I("div", rj, [
+						I("label", ij, [F(W(e.t("worktime", "HR-Manager")) + " ", 1), V(b, null, {
 							default: A(() => [F(W(e.t("worktime", "Admin: Volle Rechte (automatisch). HR-Manager: Mitarbeiter verwalten und Anträge genehmigen (manuell zuweisen). Vorgesetzter: Genehmigt Zeiten seines Teams (automatisch). Mitarbeiter: Eigene Zeiten erfassen (automatisch).")), 1)]),
 							_: 1
 						})]),
@@ -29503,7 +29510,7 @@ function rP(e, n, r, i, a, o) {
 							placeholder: e.t("worktime", "Benutzer oder Gruppen auswählen"),
 							label: "label"
 						}, {
-							option: A(({ label: e, sublabel: r, type: i }) => [I("div", ij, [
+							option: A(({ label: e, sublabel: r, type: i }) => [I("div", aj, [
 								i === "group" ? (j(), G(x, {
 									key: 0,
 									size: 20
@@ -29512,9 +29519,9 @@ function rP(e, n, r, i, a, o) {
 									size: 20
 								})),
 								n[88] ||= F(),
-								I("span", aj, W(e), 1),
+								I("span", oj, W(e), 1),
 								n[89] ||= F(),
-								I("span", oj, W(r), 1)
+								I("span", sj, W(r), 1)
 							])]),
 							_: 1
 						}, 8, [
@@ -29534,8 +29541,8 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Stammdaten und Standardwerte, die für neue Mitarbeiter vorausgewählt werden.")
 				}, {
 					default: A(() => [
-						I("div", sj, [
-							I("label", cj, W(e.t("worktime", "Firmenname")), 1),
+						I("div", cj, [
+							I("label", lj, W(e.t("worktime", "Firmenname")), 1),
 							n[91] ||= F(),
 							q(I("input", {
 								id: "companyName",
@@ -29546,8 +29553,8 @@ function rP(e, n, r, i, a, o) {
 							}, null, 544), [[k, a.settings.company_name]])
 						]),
 						n[102] ||= F(),
-						I("div", lj, [
-							I("label", uj, [F(W(e.t("worktime", "Standard-Bundesland")) + " ", 1), V(b, null, {
+						I("div", uj, [
+							I("label", dj, [F(W(e.t("worktime", "Standard-Bundesland")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Neue Mitarbeiter bekommen dieses Bundesland automatisch zugewiesen. Jeder Mitarbeiter kann ein eigenes Bundesland haben — das bestimmt, welche Feiertage für ihn gelten.")), 1)]),
 								_: 1
 							})]),
@@ -29561,8 +29568,8 @@ function rP(e, n, r, i, a, o) {
 							}, null, 8, ["modelValue", "options"])
 						]),
 						n[103] ||= F(),
-						I("div", dj, [
-							I("label", fj, [F(W(e.t("worktime", "Zeitzone")) + " ", 1), V(b, null, {
+						I("div", fj, [
+							I("label", pj, [F(W(e.t("worktime", "Zeitzone")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Gilt für alle, deren Zeitzone Nextcloud nicht kennt, etwa nach Anmeldung per SSO oder nur über die App. Sie bestimmt die Uhrzeit der Stempeluhr und welcher Tag „heute“ ist. Die Zeitzone aus den persönlichen Nextcloud-Einstellungen hat immer Vorrang.")), 1)]),
 								_: 1
 							})]),
@@ -29577,9 +29584,9 @@ function rP(e, n, r, i, a, o) {
 							}, null, 8, ["modelValue", "options"])
 						]),
 						n[104] ||= F(),
-						I("div", pj, [
-							I("div", mj, [
-								I("label", hj, [F(W(e.t("worktime", "Standard-Wochenstunden")) + " ", 1), V(b, null, {
+						I("div", mj, [
+							I("div", hj, [
+								I("label", gj, [F(W(e.t("worktime", "Standard-Wochenstunden")) + " ", 1), V(b, null, {
 									default: A(() => [F(W(e.t("worktime", "Neue Mitarbeiter bekommen diese Wochenstunden voreingestellt. Sie können im Mitarbeiterprofil individuell angepasst werden.")), 1)]),
 									_: 1
 								})]),
@@ -29601,8 +29608,8 @@ function rP(e, n, r, i, a, o) {
 								]])
 							]),
 							n[97] ||= F(),
-							I("div", gj, [
-								I("label", _j, [F(W(e.t("worktime", "Arbeitstage der Standardwoche")) + " ", 1), V(b, null, {
+							I("div", _j, [
+								I("label", vj, [F(W(e.t("worktime", "Arbeitstage der Standardwoche")) + " ", 1), V(b, null, {
 									default: A(() => [F(W(e.t("worktime", "Auf so viele Arbeitstage pro Woche beziehen sich Standard-Wochenstunden und Standard-Urlaubstage. Üblich sind 5, bei einer Sechs-Tage-Woche 6.")), 1)]),
 									_: 1
 								})]),
@@ -29623,8 +29630,8 @@ function rP(e, n, r, i, a, o) {
 								]])
 							]),
 							n[98] ||= F(),
-							I("div", vj, [
-								I("label", yj, [F(W(e.t("worktime", "Standard-Urlaubstage")) + " ", 1), V(b, null, {
+							I("div", yj, [
+								I("label", bj, [F(W(e.t("worktime", "Standard-Urlaubstage")) + " ", 1), V(b, null, {
 									default: A(() => [F(W(e.t("worktime", "Urlaubsanspruch bei voller Standardwoche. Bei neuen Mitarbeitern rechnet WorkTime ihn auf deren Arbeitstage um und rundet auf: 22 Tage bei 5 Arbeitstagen ergeben 18 Tage bei 4. Der Vorschlag lässt sich im Mitarbeiterprofil ändern.")), 1)]),
 									_: 1
 								})]),
@@ -29646,7 +29653,7 @@ function rP(e, n, r, i, a, o) {
 							])
 						]),
 						n[105] ||= F(),
-						I("div", bj, [V(T, {
+						I("div", xj, [V(T, {
 							modelValue: a.settings.vacation_burlg,
 							"onUpdate:modelValue": [n[13] ||= (e) => a.settings.vacation_burlg = e, n[14] ||= (e) => o.saveSettingBool("vacation_burlg")]
 						}, {
@@ -29657,13 +29664,13 @@ function rP(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue"])]),
 						n[106] ||= F(),
-						I("div", xj, [
-							I("label", Sj, [F(W(e.t("worktime", "Rundung von Teilurlaub")) + " ", 1), V(b, null, {
+						I("div", Sj, [
+							I("label", Cj, [F(W(e.t("worktime", "Rundung von Teilurlaub")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Gilt für Eintritt, Austritt und Wechsel des Arbeitszeitprofils im Jahr. Immer aufrunden liegt nie unter dem gesetzlichen Mindestanspruch.")) + " " + W(o.vacationRulesHint), 1)]),
 								_: 1
 							})]),
 							n[101] ||= F(),
-							I("div", Cj, [
+							I("div", wj, [
 								V(T, {
 									modelValue: a.settings.vacation_rounding,
 									"onUpdate:modelValue": [n[15] ||= (e) => a.settings.vacation_rounding = e, n[16] ||= (e) => o.saveSetting("vacation_rounding")],
@@ -29708,7 +29715,7 @@ function rP(e, n, r, i, a, o) {
 					name: e.t("worktime", "Arbeitszeit-Regeln")
 				}, {
 					default: A(() => [
-						I("div", wj, [
+						I("div", Tj, [
 							I("label", null, [F(W(e.t("worktime", "Prüfung von Pausen und Höchstarbeitszeit")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Aus: keine Hinweise. Warnung: der Tag zeigt einen Hinweis, gespeichert wird immer. Sperre: ein von Hand angelegter oder in den Zeiten geänderter Eintrag, der Höchstarbeitszeit oder Mindestpause verletzt, wird abgelehnt. Das Ausstempeln an der Stempeluhr wird immer gespeichert.")), 1)]),
 								_: 1
@@ -29748,8 +29755,8 @@ function rP(e, n, r, i, a, o) {
 							}, 8, ["modelValue"])
 						]),
 						n[116] ||= F(),
-						I("div", Tj, [
-							I("label", Ej, [F(W(e.t("worktime", "Maximale tägliche Arbeitszeit (Stunden)")) + " ", 1), V(b, null, {
+						I("div", Ej, [
+							I("label", Dj, [F(W(e.t("worktime", "Maximale tägliche Arbeitszeit (Stunden)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Überschreitet die Arbeitszeit eines Tages diesen Wert, wird je nach Prüfstufe gewarnt oder der Eintrag abgelehnt. Nach §3 ArbZG sind maximal 10 Stunden erlaubt.")), 1)]),
 								_: 1
 							})]),
@@ -29770,12 +29777,12 @@ function rP(e, n, r, i, a, o) {
 								{ number: !0 }
 							]]),
 							n[111] ||= F(),
-							I("p", Dj, W(e.t("worktime", "Nach §3 ArbZG sind maximal 10 Stunden erlaubt (Ausnahmen möglich).")), 1),
+							I("p", Oj, W(e.t("worktime", "Nach §3 ArbZG sind maximal 10 Stunden erlaubt (Ausnahmen möglich).")), 1),
 							n[112] ||= F(),
-							o.belowGermanLaw("max_daily_hours", a.settings.max_daily_hours) ? (j(), U("p", Oj, W(e.t("worktime", "unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten")), 1)) : B("", !0)
+							o.belowGermanLaw("max_daily_hours", a.settings.max_daily_hours) ? (j(), U("p", kj, W(e.t("worktime", "unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten")), 1)) : B("", !0)
 						]),
 						n[117] ||= F(),
-						I("div", kj, [V(T, {
+						I("div", Aj, [V(T, {
 							modelValue: a.settings.require_project,
 							"onUpdate:modelValue": [n[29] ||= (e) => a.settings.require_project = e, n[30] ||= (e) => o.saveSettingBool("require_project")]
 						}, {
@@ -29786,7 +29793,7 @@ function rP(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue"])]),
 						n[118] ||= F(),
-						I("div", Aj, [V(T, {
+						I("div", jj, [V(T, {
 							modelValue: a.settings.require_description,
 							"onUpdate:modelValue": [n[31] ||= (e) => a.settings.require_description = e, n[32] ||= (e) => o.saveSettingBool("require_description")]
 						}, {
@@ -29797,7 +29804,7 @@ function rP(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue"])]),
 						n[119] ||= F(),
-						I("div", jj, [V(T, {
+						I("div", Mj, [V(T, {
 							modelValue: a.settings.allow_future_entries,
 							"onUpdate:modelValue": [n[33] ||= (e) => a.settings.allow_future_entries = e, n[34] ||= (e) => o.saveSettingBool("allow_future_entries")]
 						}, {
@@ -29808,7 +29815,7 @@ function rP(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue"])]),
 						n[120] ||= F(),
-						I("div", Mj, [
+						I("div", Nj, [
 							V(T, {
 								modelValue: a.settings.punch_only,
 								"onUpdate:modelValue": [n[35] ||= (e) => a.settings.punch_only = e, n[36] ||= (e) => o.saveSettingBool("punch_only")],
@@ -29821,11 +29828,11 @@ function rP(e, n, r, i, a, o) {
 								_: 1
 							}, 8, ["modelValue", "disabled"]),
 							n[113] ||= F(),
-							e.punchOnlyLicensed ? B("", !0) : (j(), U("p", Nj, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(ee)]))
+							e.punchOnlyLicensed ? B("", !0) : (j(), U("p", Pj, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(ee)]))
 						]),
 						n[121] ||= F(),
-						I("div", Pj, [
-							I("label", Fj, [F(W(e.t("worktime", "Spesenpauschale je Tag außer Haus (Euro)")) + " ", 1), V(b, null, {
+						I("div", Fj, [
+							I("label", Ij, [F(W(e.t("worktime", "Spesenpauschale je Tag außer Haus (Euro)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Mitarbeitende markieren Buchungen als „außer Haus“. Je Tag zählt höchstens eine Pauschale. Sie erscheint in der Monatsübersicht und im Monats-PDF. Eine Änderung gilt nur für neue Markierungen.")), 1)]),
 								_: 1
 							})]),
@@ -29840,9 +29847,9 @@ function rP(e, n, r, i, a, o) {
 								class: "input-field input-small",
 								disabled: !e.projectBudgetLicensed,
 								onChange: n[38] ||= (e) => o.saveSetting("expense_allowance")
-							}, null, 40, Ij), [[k, a.settings.expense_allowance]]),
+							}, null, 40, Lj), [[k, a.settings.expense_allowance]]),
 							n[115] ||= F(),
-							e.projectBudgetLicensed ? B("", !0) : (j(), U("p", Lj, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(ee)]))
+							e.projectBudgetLicensed ? B("", !0) : (j(), U("p", Rj, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(ee)]))
 						])
 					]),
 					_: 1
@@ -29854,7 +29861,7 @@ function rP(e, n, r, i, a, o) {
 					name: e.t("worktime", "Genehmigung"),
 					description: e.t("worktime", "Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden.")
 				}, {
-					default: A(() => [I("div", Rj, [
+					default: A(() => [I("div", zj, [
 						V(T, {
 							"model-value": a.approvalMode,
 							value: "off",
@@ -29899,7 +29906,7 @@ function rP(e, n, r, i, a, o) {
 							"onUpdate:modelValue"
 						]),
 						n[124] ||= F(),
-						e.monthCloseLicensed ? B("", !0) : (j(), U("p", zj, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(ee)]))
+						e.monthCloseLicensed ? B("", !0) : (j(), U("p", Bj, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(ee)]))
 					])]),
 					_: 1
 				}, 8, ["name", "description"])), [[Ct, a.activeSection === "sec-genehmigung"]]) : B("", !0),
@@ -29911,7 +29918,7 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Steuert firmenweit stundenweise Krankmeldungen und Notarbeit an genehmigten Urlaubstagen. Standardmäßig deaktiviert.")
 				}, {
 					default: A(() => [
-						I("div", Bj, [V(T, {
+						I("div", Vj, [V(T, {
 							modelValue: a.settings.hourly_sick_enabled,
 							"onUpdate:modelValue": [n[39] ||= (e) => a.settings.hourly_sick_enabled = e, n[40] ||= (e) => o.saveSettingBool("hourly_sick_enabled")]
 						}, {
@@ -29922,7 +29929,7 @@ function rP(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue"])]),
 						n[125] ||= F(),
-						I("div", Vj, [V(T, {
+						I("div", Hj, [V(T, {
 							modelValue: a.settings.emergency_work_enabled,
 							"onUpdate:modelValue": [n[41] ||= (e) => a.settings.emergency_work_enabled = e, n[42] ||= (e) => o.saveSettingBool("emergency_work_enabled")]
 						}, {
@@ -29933,7 +29940,7 @@ function rP(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue"])]),
 						n[126] ||= F(),
-						I("div", Hj, [V(T, {
+						I("div", Uj, [V(T, {
 							modelValue: a.settings.emergency_work_requires_approval,
 							"onUpdate:modelValue": [n[43] ||= (e) => a.settings.emergency_work_requires_approval = e, n[44] ||= (e) => o.saveSettingBool("emergency_work_requires_approval")],
 							disabled: a.settings.emergency_work_enabled !== !0
@@ -29954,9 +29961,9 @@ function rP(e, n, r, i, a, o) {
 					name: e.t("worktime", "Pausenregelung"),
 					description: e.t("worktime", "Mindestpause gemäß deutschem Arbeitszeitgesetz")
 				}, {
-					default: A(() => [I("div", Uj, [
-						I("div", Wj, [
-							I("label", Gj, [F(W(e.t("worktime", "Bei >6h Arbeitszeit (min)")) + " ", 1), V(b, null, {
+					default: A(() => [I("div", Wj, [
+						I("div", Gj, [
+							I("label", Kj, [F(W(e.t("worktime", "Bei >6h Arbeitszeit (min)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Gesetzliche Mindestpause bei mehr als 6 Stunden Arbeitszeit. Wird beim Anlegen eines Zeiteintrags automatisch als Vorschlag eingetragen.")), 1)]),
 								_: 1
 							})]),
@@ -29976,11 +29983,11 @@ function rP(e, n, r, i, a, o) {
 								{ number: !0 }
 							]]),
 							n[128] ||= F(),
-							o.belowGermanLaw("min_break_minutes_6h", a.settings.min_break_minutes_6h) ? (j(), U("p", Kj, W(e.t("worktime", "unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten")), 1)) : B("", !0)
+							o.belowGermanLaw("min_break_minutes_6h", a.settings.min_break_minutes_6h) ? (j(), U("p", qj, W(e.t("worktime", "unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten")), 1)) : B("", !0)
 						]),
 						n[132] ||= F(),
-						I("div", qj, [
-							I("label", Jj, [F(W(e.t("worktime", "Bei >9h Arbeitszeit (min)")) + " ", 1), V(b, null, {
+						I("div", Jj, [
+							I("label", Yj, [F(W(e.t("worktime", "Bei >9h Arbeitszeit (min)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Gesetzliche Mindestpause bei mehr als 9 Stunden Arbeitszeit. Wird beim Anlegen eines Zeiteintrags automatisch als Vorschlag eingetragen.")), 1)]),
 								_: 1
 							})]),
@@ -30000,11 +30007,11 @@ function rP(e, n, r, i, a, o) {
 								{ number: !0 }
 							]]),
 							n[130] ||= F(),
-							o.belowGermanLaw("min_break_minutes_9h", a.settings.min_break_minutes_9h) ? (j(), U("p", Yj, W(e.t("worktime", "unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten")), 1)) : B("", !0)
+							o.belowGermanLaw("min_break_minutes_9h", a.settings.min_break_minutes_9h) ? (j(), U("p", Xj, W(e.t("worktime", "unter dem deutschen Arbeitszeitgesetz, nur zulässig, wenn für euch andere Regeln gelten")), 1)) : B("", !0)
 						]),
 						n[133] ||= F(),
-						I("div", Xj, [
-							I("label", Zj, [F(W(e.t("worktime", "Max. Pausendauer (min)")) + " ", 1), V(b, null, {
+						I("div", Zj, [
+							I("label", Qj, [F(W(e.t("worktime", "Max. Pausendauer (min)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Läuft eine laufende Pause (Stempeluhr) länger als dieser Wert, erhält der Mitarbeiter eine Erinnerung („Bist du noch in der Pause?“).")), 1)]),
 								_: 1
 							})]),
@@ -30035,13 +30042,13 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Genehmigte Monatsberichte werden automatisch als PDF archiviert.")
 				}, {
 					default: A(() => [
-						I("div", Qj, [
+						I("div", $j, [
 							I("label", null, [F(W(e.t("worktime", "Archiv-Ordner")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Wenn ein Monat genehmigt wird, speichert WorkTime automatisch einen PDF-Bericht in diesem Ordner. Der Ordner liegt in deinem persönlichen Speicher — nur du als Admin hast Zugriff. Die automatische Archivierung greift nur bei aktivierter Genehmigung; ist sie deaktiviert, nutze den PDF-Export in der Monatsübersicht.")), 1)]),
 								_: 1
 							})]),
 							n[135] ||= F(),
-							I("div", $j, [
+							I("div", eM, [
 								V(u, {
 									variant: "secondary",
 									onClick: o.openFolderPicker
@@ -30051,15 +30058,15 @@ function rP(e, n, r, i, a, o) {
 									_: 1
 								}, 8, ["onClick"]),
 								n[134] ||= F(),
-								I("span", eM, W(a.settings.pdf_archive_path || e.t("worktime", "Nicht konfiguriert")), 1)
+								I("span", tM, W(a.settings.pdf_archive_path || e.t("worktime", "Nicht konfiguriert")), 1)
 							]),
 							n[136] ||= F(),
-							I("p", tM, W(e.t("worktime", "PDFs werden in deinem persönlichen Ordner gespeichert. Nur du hast Zugriff.")), 1),
+							I("p", nM, W(e.t("worktime", "PDFs werden in deinem persönlichen Ordner gespeichert. Nur du hast Zugriff.")), 1),
 							n[137] ||= F(),
-							I("p", nM, W(e.t("worktime", "Struktur: {path}/{Jahr}/{Nachname_Vorname}/Arbeitszeitnachweis_YYYY-MM.pdf", { path: a.settings.pdf_archive_path || "..." })), 1)
+							I("p", rM, W(e.t("worktime", "Struktur: {path}/{Jahr}/{Nachname_Vorname}/Arbeitszeitnachweis_YYYY-MM.pdf", { path: a.settings.pdf_archive_path || "..." })), 1)
 						]),
 						n[149] ||= F(),
-						a.settings.pdf_archive_path ? (j(), U("div", rM, [
+						a.settings.pdf_archive_path ? (j(), U("div", iM, [
 							I("label", null, [F(W(e.t("worktime", "Archivierungs-Status")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Die PDF-Archivierung läuft über einen Hintergrund-Job (ca. alle 5 Minuten). Hier siehst du ausstehende und fehlgeschlagene Archivierungen.")), 1)]),
 								_: 1
@@ -30069,21 +30076,21 @@ function rP(e, n, r, i, a, o) {
 								key: 0,
 								size: 20
 							})) : (j(), U(N, { key: 1 }, [
-								I("p", iM, W(e.t("worktime", "{pending} ausstehend · {failed} fehlgeschlagen", {
+								I("p", aM, W(e.t("worktime", "{pending} ausstehend · {failed} fehlgeschlagen", {
 									pending: a.archiveStatus.pending,
 									failed: a.archiveStatus.failed
 								})), 1),
 								n[145] ||= F(),
-								o.archiveFailedJobs.length ? (j(), U("div", aM, [(j(!0), U(N, null, K(o.archiveFailedJobs, (r) => (j(), U("div", {
+								o.archiveFailedJobs.length ? (j(), U("div", oM, [(j(!0), U(N, null, K(o.archiveFailedJobs, (r) => (j(), U("div", {
 									key: r.id,
 									class: "archive-failed-row"
 								}, [
-									I("div", oM, [
+									I("div", sM, [
 										I("strong", null, W(r.employeeName), 1),
 										n[138] ||= F(),
-										I("span", sM, W(o.archiveMonthLabel(r.month)) + " " + W(r.year), 1),
+										I("span", cM, W(o.archiveMonthLabel(r.month)) + " " + W(r.year), 1),
 										n[139] ||= F(),
-										r.lastError ? (j(), U("span", cM, W(r.lastError), 1)) : B("", !0)
+										r.lastError ? (j(), U("span", lM, W(r.lastError), 1)) : B("", !0)
 									]),
 									n[140] ||= F(),
 									V(u, {
@@ -30096,8 +30103,8 @@ function rP(e, n, r, i, a, o) {
 									}, 8, ["disabled", "onClick"])
 								]))), 128))])) : B("", !0),
 								n[146] ||= F(),
-								o.archiveDoneJobs.length ? (j(), U("div", lM, [
-									I("p", uM, W(e.t("worktime", "Zuletzt archiviert")), 1),
+								o.archiveDoneJobs.length ? (j(), U("div", uM, [
+									I("p", dM, W(e.t("worktime", "Zuletzt archiviert")), 1),
 									n[144] ||= F(),
 									(j(!0), U(N, null, K(o.archiveDoneJobs, (e) => (j(), U("div", {
 										key: e.id,
@@ -30105,9 +30112,9 @@ function rP(e, n, r, i, a, o) {
 									}, [
 										n[141] ||= I("span", { class: "archive-done-check" }, "✓", -1),
 										n[142] ||= F(),
-										I("span", dM, W(e.employeeName) + " · " + W(o.archiveMonthLabel(e.month)) + " " + W(e.year), 1),
+										I("span", fM, W(e.employeeName) + " · " + W(o.archiveMonthLabel(e.month)) + " " + W(e.year), 1),
 										n[143] ||= F(),
-										I("span", fM, W(o.archiveDate(e.processedAt)), 1)
+										I("span", pM, W(o.archiveDate(e.processedAt)), 1)
 									]))), 128))
 								])) : B("", !0),
 								n[147] ||= F(),
@@ -30141,13 +30148,13 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Lege fest, wie Heiligabend und Silvester behandelt werden.")
 				}, {
 					default: A(() => [
-						I("div", pM, [
-							I("label", mM, [F(W(e.t("worktime", "Heiligabend (24.12.)")) + " ", 1), V(b, null, {
+						I("div", mM, [
+							I("label", hM, [F(W(e.t("worktime", "Heiligabend (24.12.)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Halber freier Tag halbiert das Tagessoll, ganzer freier Tag setzt es auf null. Beispiel: Bei 8 Std./Tag werden 4 Std. bzw. 0 Std. als Soll angerechnet.")), 1)]),
 								_: 1
 							})]),
 							n[152] ||= F(),
-							I("div", hM, [
+							I("div", gM, [
 								V(T, {
 									modelValue: a.settings.christmas_eve_half_day,
 									"onUpdate:modelValue": [n[51] ||= (e) => a.settings.christmas_eve_half_day = e, n[52] ||= (e) => o.saveSetting("christmas_eve_half_day")],
@@ -30183,13 +30190,13 @@ function rP(e, n, r, i, a, o) {
 							])
 						]),
 						n[157] ||= F(),
-						I("div", gM, [
-							I("label", _M, [F(W(e.t("worktime", "Silvester (31.12.)")) + " ", 1), V(b, null, {
+						I("div", _M, [
+							I("label", vM, [F(W(e.t("worktime", "Silvester (31.12.)")) + " ", 1), V(b, null, {
 								default: A(() => [F(W(e.t("worktime", "Halber freier Tag halbiert das Tagessoll, ganzer freier Tag setzt es auf null. Beispiel: Bei 8 Std./Tag werden 4 Std. bzw. 0 Std. als Soll angerechnet.")), 1)]),
 								_: 1
 							})]),
 							n[155] ||= F(),
-							I("div", vM, [
+							I("div", yM, [
 								V(T, {
 									modelValue: a.settings.new_years_eve_half_day,
 									"onUpdate:modelValue": [n[57] ||= (e) => a.settings.new_years_eve_half_day = e, n[58] ||= (e) => o.saveSetting("new_years_eve_half_day")],
@@ -30225,7 +30232,7 @@ function rP(e, n, r, i, a, o) {
 							])
 						]),
 						n[158] ||= F(),
-						I("div", yM, [
+						I("div", bM, [
 							V(T, {
 								modelValue: a.settings.bavaria_assumption_day,
 								"onUpdate:modelValue": [n[63] ||= (e) => a.settings.bavaria_assumption_day = e, n[64] ||= (e) => o.saveSettingBool("bavaria_assumption_day")],
@@ -30235,10 +30242,10 @@ function rP(e, n, r, i, a, o) {
 								_: 1
 							}, 8, ["modelValue"]),
 							n[156] ||= F(),
-							I("p", bM, W(e.t("worktime", "In Bayern gilt Mariä Himmelfahrt nur in Gemeinden mit überwiegend katholischer Bevölkerung. Im Saarland gilt er landesweit, dafür gibt es keinen Schalter. Die Änderung gilt ab heute.")), 1)
+							I("p", xM, W(e.t("worktime", "In Bayern gilt Mariä Himmelfahrt nur in Gemeinden mit überwiegend katholischer Bevölkerung. Im Saarland gilt er landesweit, dafür gibt es keinen Schalter. Die Änderung gilt ab heute.")), 1)
 						]),
 						n[159] ||= F(),
-						I("p", xM, W(e.t("worktime", "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden.")), 1)
+						I("p", SM, W(e.t("worktime", "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden.")), 1)
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[Ct, a.activeSection === "sec-sondertage"]]) : B("", !0),
@@ -30250,9 +30257,9 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Feiertage anzeigen, hinzufügen, bearbeiten und löschen. Feiertage, die nur in einzelnen Gemeinden gelten (zum Beispiel Fronleichnam in Teilen Sachsens und Thüringens oder das Augsburger Friedensfest), werden nicht automatisch erzeugt und lassen sich von Hand anlegen.")
 				}, {
 					default: A(() => [
-						I("div", SM, [
-							I("div", CM, [
-								I("label", wM, W(e.t("worktime", "Jahr")), 1),
+						I("div", CM, [
+							I("div", wM, [
+								I("label", TM, W(e.t("worktime", "Jahr")), 1),
 								n[160] ||= F(),
 								q(I("input", {
 									id: "holidayYear",
@@ -30270,8 +30277,8 @@ function rP(e, n, r, i, a, o) {
 								]])
 							]),
 							n[162] ||= F(),
-							I("div", TM, [
-								I("label", EM, W(e.t("worktime", "Bundesland")), 1),
+							I("div", EM, [
+								I("label", DM, W(e.t("worktime", "Bundesland")), 1),
 								n[161] ||= F(),
 								V(w, {
 									"label-outside": "",
@@ -30307,7 +30314,7 @@ function rP(e, n, r, i, a, o) {
 						a.loadingHolidays ? (j(), G(s, {
 							key: 0,
 							size: 32
-						})) : o.groupedHolidays.length > 0 ? (j(), U("div", DM, [I("table", OM, [
+						})) : o.groupedHolidays.length > 0 ? (j(), U("div", OM, [I("table", kM, [
 							I("thead", null, [I("tr", null, [
 								n[165] ||= I("th", { class: "col-expand" }, null, -1),
 								n[166] ||= F(),
@@ -30329,7 +30336,7 @@ function rP(e, n, r, i, a, o) {
 									class: "holiday-row",
 									onClick: (e) => o.toggleGroupExpand(r.key)
 								}, [
-									I("td", AM, [a.expandedGroups.includes(r.key) ? (j(), G(O, {
+									I("td", jM, [a.expandedGroups.includes(r.key) ? (j(), G(O, {
 										key: 1,
 										size: 20
 									})) : (j(), G(D, {
@@ -30341,7 +30348,7 @@ function rP(e, n, r, i, a, o) {
 									n[174] ||= F(),
 									I("td", null, W(r.name), 1),
 									n[175] ||= F(),
-									I("td", null, [I("span", jM, W(r.states.length) + " " + W(e.t("worktime", "Bundesländer")), 1)]),
+									I("td", null, [I("span", MM, W(r.states.length) + " " + W(e.t("worktime", "Bundesländer")), 1)]),
 									n[176] ||= F(),
 									I("td", null, W(r.scope < 1 ? e.t("worktime", "½ Tag") : e.t("worktime", "1 Tag")), 1),
 									n[177] ||= F(),
@@ -30369,12 +30376,12 @@ function rP(e, n, r, i, a, o) {
 											_: 1
 										}, 8, ["aria-label", "onClick"])
 									])
-								], 8, kM),
+								], 8, AM),
 								n[179] ||= F(),
 								a.expandedGroups.includes(r.key) ? (j(), U("tr", {
 									key: r.key + "-details",
 									class: "holiday-details-row"
-								}, [I("td", MM, [I("div", NM, [(j(!0), U(N, null, K(r.states, (n) => (j(), U("span", {
+								}, [I("td", NM, [I("div", PM, [(j(!0), U(N, null, K(r.states, (n) => (j(), U("span", {
 									key: n,
 									class: "state-chip"
 								}, W(e.federalStates[n] || n), 1))), 128))])])])) : B("", !0)
@@ -30393,11 +30400,11 @@ function rP(e, n, r, i, a, o) {
 							"label-id": "wt-holiday-form-title",
 							onClose: o.closeHolidayForm
 						}, {
-							default: A(() => [I("div", PM, [
-								I("h3", FM, W(a.editingHoliday ? e.t("worktime", "Feiertag bearbeiten") : e.t("worktime", "Neuer Feiertag")), 1),
+							default: A(() => [I("div", FM, [
+								I("h3", IM, W(a.editingHoliday ? e.t("worktime", "Feiertag bearbeiten") : e.t("worktime", "Neuer Feiertag")), 1),
 								n[189] ||= F(),
-								I("div", IM, [
-									I("label", LM, W(e.t("worktime", "Datum")), 1),
+								I("div", LM, [
+									I("label", RM, W(e.t("worktime", "Datum")), 1),
 									n[181] ||= F(),
 									V(oe, {
 										id: "holidayDate",
@@ -30410,8 +30417,8 @@ function rP(e, n, r, i, a, o) {
 									}, null, 8, ["aria-label", "modelValue"])
 								]),
 								n[190] ||= F(),
-								I("div", RM, [
-									I("label", zM, W(e.t("worktime", "Name")), 1),
+								I("div", zM, [
+									I("label", BM, W(e.t("worktime", "Name")), 1),
 									n[182] ||= F(),
 									q(I("input", {
 										id: "holidayName",
@@ -30419,20 +30426,20 @@ function rP(e, n, r, i, a, o) {
 										type: "text",
 										class: "input-field",
 										placeholder: e.t("worktime", "z.B. Brückentag")
-									}, null, 8, BM), [[k, a.holidayFormData.name]])
+									}, null, 8, VM), [[k, a.holidayFormData.name]])
 								]),
 								n[191] ||= F(),
-								a.editingHoliday ? (j(), U("div", WM, [
+								a.editingHoliday ? (j(), U("div", GM, [
 									I("label", null, W(e.t("worktime", "Bundesländer")), 1),
 									n[186] ||= F(),
-									I("div", GM, [(j(!0), U(N, null, K(a.holidayFormData.federalStates, (n) => (j(), U("span", {
+									I("div", KM, [(j(!0), U(N, null, K(a.holidayFormData.federalStates, (n) => (j(), U("span", {
 										key: n,
 										class: "state-chip"
 									}, W(e.federalStates[n] || n), 1))), 128))])
-								])) : (j(), U("div", VM, [
+								])) : (j(), U("div", HM, [
 									I("label", null, W(e.t("worktime", "Bundesländer")), 1),
 									n[184] ||= F(),
-									I("div", HM, [
+									I("div", UM, [
 										V(u, {
 											variant: "tertiary",
 											onClick: o.selectAllStates
@@ -30450,7 +30457,7 @@ function rP(e, n, r, i, a, o) {
 										}, 8, ["onClick"])
 									]),
 									n[185] ||= F(),
-									I("div", UM, [(j(!0), U(N, null, K(e.federalStates, (e, n) => (j(), G(T, {
+									I("div", WM, [(j(!0), U(N, null, K(e.federalStates, (e, n) => (j(), G(T, {
 										key: n,
 										"model-value": a.holidayFormData.federalStates.includes(n),
 										"onUpdate:modelValue": (e) => o.toggleState(n, e)
@@ -30460,8 +30467,8 @@ function rP(e, n, r, i, a, o) {
 									}, 1032, ["model-value", "onUpdate:modelValue"]))), 128))])
 								])),
 								n[192] ||= F(),
-								I("div", KM, [
-									I("label", qM, W(e.t("worktime", "Umfang")), 1),
+								I("div", qM, [
+									I("label", JM, W(e.t("worktime", "Umfang")), 1),
 									n[187] ||= F(),
 									V(w, {
 										"label-outside": "",
@@ -30473,7 +30480,7 @@ function rP(e, n, r, i, a, o) {
 									}, null, 8, ["modelValue", "options"])
 								]),
 								n[193] ||= F(),
-								I("div", JM, [
+								I("div", YM, [
 									V(u, {
 										variant: "tertiary",
 										onClick: o.closeHolidayForm
@@ -30505,25 +30512,25 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Überstunden und Resturlaub aus dem Vorjahr händisch übertragen. Durchgeführte Überträge sind verbindlich und unveränderbar.")
 				}, {
 					default: A(() => [
-						I("div", YM, [
-							I("div", XM, [q(I("select", {
+						I("div", XM, [
+							I("div", ZM, [q(I("select", {
 								"onUpdate:modelValue": n[73] ||= (e) => a.carryoverYear = e,
 								class: "input-field",
 								onChange: n[74] ||= (...e) => o.loadCarryovers && o.loadCarryovers(...e)
 							}, [(j(!0), U(N, null, K(o.carryoverYearOptions, (e) => (j(), U("option", {
 								key: e,
 								value: e
-							}, W(e - 1) + " → " + W(e), 9, ZM))), 128))], 544), [[
+							}, W(e - 1) + " → " + W(e), 9, QM))), 128))], 544), [[
 								S,
 								a.carryoverYear,
 								void 0,
 								{ number: !0 }
 							]])]),
 							n[196] ||= F(),
-							a.carryoverSourceYearStatus ? (j(), U("div", QM, [a.carryoverSourceYearStatus === "closed" ? (j(), U("span", $M, "\n                            ✓ " + W(e.t("worktime", "Alle Monate {year} genehmigt", { year: a.carryoverYear - 1 })), 1)) : a.carryoverSourceYearStatus === "open" ? (j(), U("span", eN, "\n                            ⚠ " + W(e.t("worktime", "{year}: Noch offene Monate", { year: a.carryoverYear - 1 })), 1)) : B("", !0)])) : B("", !0)
+							a.carryoverSourceYearStatus ? (j(), U("div", $M, [a.carryoverSourceYearStatus === "closed" ? (j(), U("span", eN, "\n                            ✓ " + W(e.t("worktime", "Alle Monate {year} genehmigt", { year: a.carryoverYear - 1 })), 1)) : a.carryoverSourceYearStatus === "open" ? (j(), U("span", tN, "\n                            ⚠ " + W(e.t("worktime", "{year}: Noch offene Monate", { year: a.carryoverYear - 1 })), 1)) : B("", !0)])) : B("", !0)
 						]),
 						n[229] ||= F(),
-						a.carryoverEmployees.length > 0 ? (j(), U("div", tN, [I("table", nN, [
+						a.carryoverEmployees.length > 0 ? (j(), U("div", nN, [I("table", rN, [
 							I("thead", null, [I("tr", null, [
 								I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 								n[201] ||= F(),
@@ -30562,42 +30569,42 @@ function rP(e, n, r, i, a, o) {
 							}, [
 								I("td", null, W(r.fullName), 1),
 								n[213] ||= F(),
-								I("td", rN, [
+								I("td", iN, [
 									r.wasActive ? (j(), U("span", {
 										key: 0,
 										class: R(r.actualOvertimeHours >= 0 ? "value-positive" : "value-negative")
 									}, W(o.formatHours(r.actualOvertimeHours)), 3)) : B("", !0),
 									n[208] ||= F(),
-									r.wasActive ? (j(), U("span", iN, W(e.t("worktime", "Jahr: {value}", { value: o.formatHours(r.yearOvertimeHours) })), 1)) : B("", !0),
+									r.wasActive ? (j(), U("span", aN, W(e.t("worktime", "Jahr: {value}", { value: o.formatHours(r.yearOvertimeHours) })), 1)) : B("", !0),
 									n[209] ||= F(),
-									r.wasActive && r.paidOutOvertimeHours > 0 ? (j(), U("span", aN, W(e.t("worktime", "Ausgezahlt: {value}", { value: o.formatHours(-r.paidOutOvertimeHours) })), 1)) : B("", !0),
+									r.wasActive && r.paidOutOvertimeHours > 0 ? (j(), U("span", oN, W(e.t("worktime", "Ausgezahlt: {value}", { value: o.formatHours(-r.paidOutOvertimeHours) })), 1)) : B("", !0),
 									n[210] ||= F(),
-									r.wasActive ? B("", !0) : (j(), U("span", oN, "–"))
+									r.wasActive ? B("", !0) : (j(), U("span", sN, "–"))
 								]),
 								n[214] ||= F(),
-								I("td", sN, [r.isLocked ? (j(), U("span", lN, W(o.formatHours(r.overtimeHours)), 1)) : q((j(), U("input", {
+								I("td", cN, [r.isLocked ? (j(), U("span", uN, W(o.formatHours(r.overtimeHours)), 1)) : q((j(), U("input", {
 									key: 0,
 									"onUpdate:modelValue": (e) => r.overtimeHours = e,
 									type: "number",
 									step: "any",
 									class: "input-field input-small carryover-input",
 									onChange: (e) => o.autoSaveCarryover(r)
-								}, null, 40, cN)), [[
+								}, null, 40, lN)), [[
 									k,
 									r.overtimeHours,
 									void 0,
 									{ number: !0 }
 								]])]),
 								n[215] ||= F(),
-								I("td", uN, [
-									r.wasActive ? (j(), U("span", dN, W(r.actualVacationRemaining), 1)) : B("", !0),
+								I("td", dN, [
+									r.wasActive ? (j(), U("span", fN, W(r.actualVacationRemaining), 1)) : B("", !0),
 									n[211] ||= F(),
-									r.wasActive && r.yearVacationDays !== null ? (j(), U("span", fN, W(e.t("worktime", "Jahr: {value}", { value: r.yearVacationDays })), 1)) : B("", !0),
+									r.wasActive && r.yearVacationDays !== null ? (j(), U("span", pN, W(e.t("worktime", "Jahr: {value}", { value: r.yearVacationDays })), 1)) : B("", !0),
 									n[212] ||= F(),
-									r.wasActive ? B("", !0) : (j(), U("span", pN, "–"))
+									r.wasActive ? B("", !0) : (j(), U("span", mN, "–"))
 								]),
 								n[216] ||= F(),
-								I("td", mN, [r.isLocked ? (j(), U("span", gN, W(r.vacationDays), 1)) : q((j(), U("input", {
+								I("td", hN, [r.isLocked ? (j(), U("span", _N, W(r.vacationDays), 1)) : q((j(), U("input", {
 									key: 0,
 									"onUpdate:modelValue": (e) => r.vacationDays = e,
 									type: "number",
@@ -30605,23 +30612,23 @@ function rP(e, n, r, i, a, o) {
 									min: "0",
 									class: "input-field input-small carryover-input",
 									onChange: (e) => o.autoSaveCarryover(r)
-								}, null, 40, hN)), [[
+								}, null, 40, gN)), [[
 									k,
 									r.vacationDays,
 									void 0,
 									{ number: !0 }
 								]])]),
 								n[217] ||= F(),
-								I("td", _N, [r.isLocked ? (j(), U("span", yN, W(r.note || "–"), 1)) : q((j(), U("textarea", {
+								I("td", vN, [r.isLocked ? (j(), U("span", bN, W(r.note || "–"), 1)) : q((j(), U("textarea", {
 									key: 0,
 									"onUpdate:modelValue": (e) => r.note = e,
 									class: "input-field carryover-note",
 									rows: "1",
 									onInput: n[75] ||= (e) => o.resizeTextarea(e),
 									onChange: (e) => o.autoSaveCarryover(r)
-								}, null, 40, vN)), [[k, r.note]])]),
+								}, null, 40, yN)), [[k, r.note]])]),
 								n[218] ||= F(),
-								I("td", bN, [r.hasValues && !r.isLocked ? (j(), G(u, {
+								I("td", xN, [r.hasValues && !r.isLocked ? (j(), G(u, {
 									key: 0,
 									variant: "primary",
 									"aria-label": e.t("worktime", "Übertrag durchführen"),
@@ -30629,7 +30636,7 @@ function rP(e, n, r, i, a, o) {
 								}, {
 									default: A(() => [F(W(e.t("worktime", "Übertrag durchführen")), 1)]),
 									_: 1
-								}, 8, ["aria-label", "onClick"])) : r.isLocked ? (j(), U("span", xN, [F("\n                                    🔒 " + W(e.t("worktime", "Durchgeführt")) + " ", 1), V(u, {
+								}, 8, ["aria-label", "onClick"])) : r.isLocked ? (j(), U("span", SN, [F("\n                                    🔒 " + W(e.t("worktime", "Durchgeführt")) + " ", 1), V(u, {
 									variant: "tertiary",
 									"aria-label": e.t("worktime", "Korrektur"),
 									onClick: (e) => o.openCancelModal(r)
@@ -30645,12 +30652,12 @@ function rP(e, n, r, i, a, o) {
 							"label-id": "wt-carryover-cancel-title",
 							onClose: o.closeCancelModal
 						}, {
-							default: A(() => [I("div", SN, [
-								I("h3", CN, W(e.t("worktime", "Übertrag korrigieren für {name}", { name: a.cancellingEmployee?.fullName })), 1),
+							default: A(() => [I("div", CN, [
+								I("h3", wN, W(e.t("worktime", "Übertrag korrigieren für {name}", { name: a.cancellingEmployee?.fullName })), 1),
 								n[224] ||= F(),
-								I("p", wN, W(e.t("worktime", "Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.")), 1),
+								I("p", TN, W(e.t("worktime", "Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.")), 1),
 								n[225] ||= F(),
-								I("div", TN, [
+								I("div", EN, [
 									I("label", null, W(e.t("worktime", "Neue Überstunden (Std.)")), 1),
 									n[220] ||= F(),
 									q(I("input", {
@@ -30666,7 +30673,7 @@ function rP(e, n, r, i, a, o) {
 									]])
 								]),
 								n[226] ||= F(),
-								I("div", EN, [
+								I("div", DN, [
 									I("label", null, W(e.t("worktime", "Neuer Resturlaub (Tage)")), 1),
 									n[221] ||= F(),
 									q(I("input", {
@@ -30683,7 +30690,7 @@ function rP(e, n, r, i, a, o) {
 									]])
 								]),
 								n[227] ||= F(),
-								I("div", DN, [
+								I("div", ON, [
 									I("label", null, W(e.t("worktime", "Begründung (Pflicht)")), 1),
 									n[222] ||= F(),
 									q(I("input", {
@@ -30692,10 +30699,10 @@ function rP(e, n, r, i, a, o) {
 										placeholder: e.t("worktime", "Grund für die Korrektur"),
 										class: "input-field",
 										required: ""
-									}, null, 8, ON), [[k, a.cancelForm.reason]])
+									}, null, 8, kN), [[k, a.cancelForm.reason]])
 								]),
 								n[228] ||= F(),
-								I("div", kN, [
+								I("div", AN, [
 									V(u, {
 										variant: "tertiary",
 										onClick: o.closeCancelModal
@@ -30727,13 +30734,13 @@ function rP(e, n, r, i, a, o) {
 					description: e.t("worktime", "Überstunden in Geld vergüten und vom Saldo abziehen. Auszahlungen werden im Audit-Log protokolliert.")
 				}, {
 					default: A(() => [
-						a.payoutEmployees.length > 0 ? (j(), U("div", AN, [I("table", jN, [
+						a.payoutEmployees.length > 0 ? (j(), U("div", jN, [I("table", MN, [
 							I("thead", null, [I("tr", null, [
 								I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 								n[231] ||= F(),
-								I("th", MN, W(e.t("worktime", "Saldo aktuell")), 1),
+								I("th", NN, W(e.t("worktime", "Saldo aktuell")), 1),
 								n[232] ||= F(),
-								I("th", NN, W(e.t("worktime", "Ausgezahlt {year}", { year: a.payoutYear })), 1),
+								I("th", PN, W(e.t("worktime", "Ausgezahlt {year}", { year: a.payoutYear })), 1),
 								n[233] ||= F(),
 								n[234] ||= I("th", null, null, -1)
 							])]),
@@ -30741,11 +30748,11 @@ function rP(e, n, r, i, a, o) {
 							I("tbody", null, [(j(!0), U(N, null, K(a.payoutEmployees, (r) => (j(), U("tr", { key: r.employeeId }, [
 								I("td", null, W(r.fullName), 1),
 								n[235] ||= F(),
-								I("td", PN, [I("span", { class: R(r.saldoMinutes >= 0 ? "value-positive" : "value-negative") }, W(o.formatSignedHours(r.saldoMinutes)) + " h", 3)]),
+								I("td", FN, [I("span", { class: R(r.saldoMinutes >= 0 ? "value-positive" : "value-negative") }, W(o.formatSignedHours(r.saldoMinutes)) + " h", 3)]),
 								n[236] ||= F(),
-								I("td", FN, [r.paidOutMinutes > 0 ? (j(), U("span", IN, W(o.formatAbsHours(r.paidOutMinutes)) + " h", 1)) : (j(), U("span", LN, "–"))]),
+								I("td", IN, [r.paidOutMinutes > 0 ? (j(), U("span", LN, W(o.formatAbsHours(r.paidOutMinutes)) + " h", 1)) : (j(), U("span", RN, "–"))]),
 								n[237] ||= F(),
-								I("td", RN, [V(u, {
+								I("td", zN, [V(u, {
 									variant: "secondary",
 									disabled: r.saldoMinutes <= 0,
 									onClick: (e) => o.openPayoutModal(r)
@@ -30757,15 +30764,15 @@ function rP(e, n, r, i, a, o) {
 							]))), 128))])
 						])])) : B("", !0),
 						n[259] ||= F(),
-						I("h3", zN, W(e.t("worktime", "Auszahlungs-Historie {year}", { year: a.payoutYear })), 1),
+						I("h3", BN, W(e.t("worktime", "Auszahlungs-Historie {year}", { year: a.payoutYear })), 1),
 						n[260] ||= F(),
-						a.payoutHistory.length > 0 ? (j(), U("div", BN, [I("table", VN, [
+						a.payoutHistory.length > 0 ? (j(), U("div", VN, [I("table", HN, [
 							I("thead", null, [I("tr", null, [
 								I("th", null, W(e.t("worktime", "Datum")), 1),
 								n[239] ||= F(),
 								I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 								n[240] ||= F(),
-								I("th", HN, W(e.t("worktime", "Stunden")), 1),
+								I("th", UN, W(e.t("worktime", "Stunden")), 1),
 								n[241] ||= F(),
 								I("th", null, W(e.t("worktime", "Notiz")), 1),
 								n[242] ||= F(),
@@ -30777,11 +30784,11 @@ function rP(e, n, r, i, a, o) {
 								n[244] ||= F(),
 								I("td", null, W(r.employeeName), 1),
 								n[245] ||= F(),
-								I("td", UN, W(o.formatAbsHours(r.minutes)) + " h", 1),
+								I("td", WN, W(o.formatAbsHours(r.minutes)) + " h", 1),
 								n[246] ||= F(),
-								I("td", WN, W(r.note), 1),
+								I("td", GN, W(r.note), 1),
 								n[247] ||= F(),
-								I("td", GN, [V(u, {
+								I("td", KN, [V(u, {
 									variant: "tertiary",
 									"aria-label": e.t("worktime", "Auszahlung löschen"),
 									onClick: (e) => o.deletePayout(r)
@@ -30790,19 +30797,19 @@ function rP(e, n, r, i, a, o) {
 									_: 1
 								}, 8, ["aria-label", "onClick"])])
 							]))), 128))])
-						])])) : (j(), U("p", KN, W(e.t("worktime", "Noch keine Auszahlungen erfasst.")), 1)),
+						])])) : (j(), U("p", qN, W(e.t("worktime", "Noch keine Auszahlungen erfasst.")), 1)),
 						n[261] ||= F(),
 						a.showPayoutModal ? (j(), G(p, {
 							key: 3,
 							"label-id": "wt-payout-title",
 							onClose: o.closePayoutModal
 						}, {
-							default: A(() => [I("div", qN, [
-								I("h3", JN, W(e.t("worktime", "Überstunden auszahlen für {name}", { name: a.payoutTarget?.fullName })), 1),
+							default: A(() => [I("div", JN, [
+								I("h3", YN, W(e.t("worktime", "Überstunden auszahlen für {name}", { name: a.payoutTarget?.fullName })), 1),
 								n[253] ||= F(),
-								I("p", YN, W(e.t("worktime", "Verfügbarer Saldo: {saldo} h", { saldo: o.formatSignedHours(a.payoutTarget?.saldoMinutes || 0) })), 1),
+								I("p", XN, W(e.t("worktime", "Verfügbarer Saldo: {saldo} h", { saldo: o.formatSignedHours(a.payoutTarget?.saldoMinutes || 0) })), 1),
 								n[254] ||= F(),
-								I("div", XN, [
+								I("div", ZN, [
 									I("label", null, W(e.t("worktime", "Auszuzahlende Stunden")), 1),
 									n[249] ||= F(),
 									q(I("input", {
@@ -30810,10 +30817,10 @@ function rP(e, n, r, i, a, o) {
 										type: "text",
 										placeholder: e.t("worktime", "z. B. 8:00 oder 8,5"),
 										class: "input-field input-small"
-									}, null, 8, ZN), [[k, a.payoutForm.hours]])
+									}, null, 8, QN), [[k, a.payoutForm.hours]])
 								]),
 								n[255] ||= F(),
-								I("div", QN, [
+								I("div", $N, [
 									I("label", null, W(e.t("worktime", "Datum")), 1),
 									n[250] ||= F(),
 									q(I("input", {
@@ -30823,7 +30830,7 @@ function rP(e, n, r, i, a, o) {
 									}, null, 512), [[k, a.payoutForm.date]])
 								]),
 								n[256] ||= F(),
-								I("div", $N, [
+								I("div", eP, [
 									I("label", null, W(e.t("worktime", "Notiz / Grund (Pflicht)")), 1),
 									n[251] ||= F(),
 									q(I("input", {
@@ -30831,12 +30838,12 @@ function rP(e, n, r, i, a, o) {
 										type: "text",
 										placeholder: e.t("worktime", "mind. 10 Zeichen, landet im Audit-Log"),
 										class: "input-field"
-									}, null, 8, eP), [[k, a.payoutForm.note]])
+									}, null, 8, tP), [[k, a.payoutForm.note]])
 								]),
 								n[257] ||= F(),
-								a.payoutError ? (j(), U("p", tP, W(a.payoutError), 1)) : B("", !0),
+								a.payoutError ? (j(), U("p", nP, W(a.payoutError), 1)) : B("", !0),
 								n[258] ||= F(),
-								I("div", nP, [
+								I("div", rP, [
 									V(u, {
 										variant: "tertiary",
 										onClick: o.closePayoutModal
@@ -30872,7 +30879,7 @@ function rP(e, n, r, i, a, o) {
 		]))
 	]);
 }
-var iP = /*#__PURE__*/ Y(JA, [["render", rP], ["__scopeId", "data-v-2392f55e"]]), aP = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "" } = {}) {
+var aP = /*#__PURE__*/ Y(YA, [["render", iP], ["__scopeId", "data-v-2392f55e"]]), oP = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "" } = {}) {
 	try {
 		let c = {
 			limit: a,
@@ -30882,13 +30889,13 @@ var iP = /*#__PURE__*/ Y(JA, [["render", rP], ["__scopeId", "data-v-2392f55e"]])
 	} catch (e) {
 		Z(e);
 	}
-} }, oP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, sP = /* @__PURE__ */ new Set([
+} }, sP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, cP = /* @__PURE__ */ new Set([
 	"id",
 	"employeeId",
 	"createdAt",
 	"updatedAt",
 	"userId"
-]), cP = {
+]), lP = {
 	name: "AuditDetailModal",
 	components: {
 		NcModal: Gt,
@@ -30916,7 +30923,7 @@ var iP = /*#__PURE__*/ Y(JA, [["render", rP], ["__scopeId", "data-v-2392f55e"]])
 	computed: {
 		diffRows() {
 			let e = this.entry.oldValues || {}, n = this.entry.newValues || {};
-			return [.../* @__PURE__ */ new Set([...Object.keys(e), ...Object.keys(n)])].filter((e) => !sP.has(e)).filter((r) => String(e[r] ?? "") !== String(n[r] ?? "")).map((r) => ({
+			return [.../* @__PURE__ */ new Set([...Object.keys(e), ...Object.keys(n)])].filter((e) => !cP.has(e)).filter((r) => String(e[r] ?? "") !== String(n[r] ?? "")).map((r) => ({
 				key: r,
 				old: this.display(e[r]),
 				new: this.display(n[r])
@@ -30924,7 +30931,7 @@ var iP = /*#__PURE__*/ Y(JA, [["render", rP], ["__scopeId", "data-v-2392f55e"]])
 		},
 		valueRows() {
 			let e = this.entry.action === "delete" ? this.entry.oldValues : this.entry.newValues;
-			return !e || typeof e != "object" ? [] : Object.entries(e).filter(([e, n]) => !sP.has(e) && n !== null && n !== "").map(([e, n]) => ({
+			return !e || typeof e != "object" ? [] : Object.entries(e).filter(([e, n]) => !cP.has(e) && n !== null && n !== "").map(([e, n]) => ({
 				key: e,
 				value: this.display(n)
 			}));
@@ -30934,7 +30941,7 @@ var iP = /*#__PURE__*/ Y(JA, [["render", rP], ["__scopeId", "data-v-2392f55e"]])
 		if (e == null || e === "") return "—";
 		if (typeof e == "object") return JSON.stringify(e, null, 2);
 		let n = String(e);
-		if (oP.test(n)) {
+		if (sP.test(n)) {
 			let e = new Date(n);
 			if (!isNaN(e.getTime())) return e.toLocaleString(_0(), {
 				dateStyle: "short",
@@ -30943,60 +30950,60 @@ var iP = /*#__PURE__*/ Y(JA, [["render", rP], ["__scopeId", "data-v-2392f55e"]])
 		}
 		return n;
 	} }
-}, lP = { class: "audit-detail" }, uP = { id: "wt-audit-detail-title" }, dP = { class: "audit-detail__card" }, fP = { class: "audit-detail__meta" }, pP = { class: "meta-row" }, mP = { class: "meta-row" }, hP = { class: "meta-row" }, gP = { class: "meta-row" }, _P = { class: "meta-row" }, vP = { class: "audit-detail__subhead" }, yP = { class: "audit-detail__card" }, bP = {
+}, uP = { class: "audit-detail" }, dP = { id: "wt-audit-detail-title" }, fP = { class: "audit-detail__card" }, pP = { class: "audit-detail__meta" }, mP = { class: "meta-row" }, hP = { class: "meta-row" }, gP = { class: "meta-row" }, _P = { class: "meta-row" }, vP = { class: "meta-row" }, yP = { class: "audit-detail__subhead" }, bP = { class: "audit-detail__card" }, xP = {
 	key: 0,
 	class: "audit-detail__changes"
-}, xP = { class: "change-key" }, SP = { class: "change-old" }, CP = { class: "change-new" }, wP = {
+}, SP = { class: "change-key" }, CP = { class: "change-old" }, wP = { class: "change-new" }, TP = {
 	key: 1,
 	class: "audit-detail__values"
-}, TP = {
+}, EP = {
 	key: 2,
 	class: "audit-detail__empty"
-}, EP = { class: "audit-detail__actions" };
-function DP(e, n, r, i, a, o) {
+}, DP = { class: "audit-detail__actions" };
+function OP(e, n, r, i, a, o) {
 	let s = v("NcButton"), c = v("NcModal");
 	return j(), G(c, {
 		"label-id": "wt-audit-detail-title",
 		onClose: n[1] ||= (n) => e.$emit("close")
 	}, {
-		default: A(() => [I("div", lP, [
-			I("h3", uP, W(e.t("worktime", "Audit-Eintrag")), 1),
+		default: A(() => [I("div", uP, [
+			I("h3", dP, W(e.t("worktime", "Audit-Eintrag")), 1),
 			n[17] ||= F(),
-			I("div", dP, [I("dl", fP, [
-				I("div", pP, [
+			I("div", fP, [I("dl", pP, [
+				I("div", mP, [
 					I("dt", null, W(e.t("worktime", "Zeitpunkt")), 1),
 					n[2] ||= F(),
 					I("dd", null, W(r.dateLabel), 1)
 				]),
 				n[7] ||= F(),
-				I("div", mP, [
+				I("div", hP, [
 					I("dt", null, W(e.t("worktime", "Benutzer")), 1),
 					n[3] ||= F(),
 					I("dd", null, W(r.entry.userId || "-"), 1)
 				]),
 				n[8] ||= F(),
-				I("div", hP, [
+				I("div", gP, [
 					I("dt", null, W(e.t("worktime", "Aktion")), 1),
 					n[4] ||= F(),
 					I("dd", null, [I("span", { class: R(["action-badge", "action-" + r.entry.action]) }, W(r.actionLabel), 3)])
 				]),
 				n[9] ||= F(),
-				I("div", gP, [
+				I("div", _P, [
 					I("dt", null, W(e.t("worktime", "Typ")), 1),
 					n[5] ||= F(),
 					I("dd", null, W(r.entityLabel), 1)
 				]),
 				n[10] ||= F(),
-				I("div", _P, [
+				I("div", vP, [
 					I("dt", null, W(e.t("worktime", "ID")), 1),
 					n[6] ||= F(),
 					I("dd", null, W(r.entry.entityId || "-"), 1)
 				])
 			])]),
 			n[18] ||= F(),
-			I("h4", vP, W(e.t("worktime", "Änderung")), 1),
+			I("h4", yP, W(e.t("worktime", "Änderung")), 1),
 			n[19] ||= F(),
-			I("div", yP, [r.entry.action === "update" && o.diffRows.length ? (j(), U("table", bP, [
+			I("div", bP, [r.entry.action === "update" && o.diffRows.length ? (j(), U("table", xP, [
 				I("thead", null, [I("tr", null, [
 					I("th", null, W(e.t("worktime", "Feld")), 1),
 					n[11] ||= F(),
@@ -31006,22 +31013,22 @@ function DP(e, n, r, i, a, o) {
 				])]),
 				n[15] ||= F(),
 				I("tbody", null, [(j(!0), U(N, null, K(o.diffRows, (e) => (j(), U("tr", { key: e.key }, [
-					I("td", xP, W(e.key), 1),
+					I("td", SP, W(e.key), 1),
 					n[13] ||= F(),
-					I("td", SP, W(e.old), 1),
+					I("td", CP, W(e.old), 1),
 					n[14] ||= F(),
-					I("td", CP, W(e.new), 1)
+					I("td", wP, W(e.new), 1)
 				]))), 128))])
-			])) : o.valueRows.length ? (j(), U("dl", wP, [(j(!0), U(N, null, K(o.valueRows, (e) => (j(), U("div", {
+			])) : o.valueRows.length ? (j(), U("dl", TP, [(j(!0), U(N, null, K(o.valueRows, (e) => (j(), U("div", {
 				key: e.key,
 				class: "value-row"
 			}, [
 				I("dt", null, W(e.key), 1),
 				n[16] ||= F(),
 				I("dd", null, W(e.value), 1)
-			]))), 128))])) : (j(), U("p", TP, W(e.t("worktime", "Keine Detaildaten vorhanden.")), 1))]),
+			]))), 128))])) : (j(), U("p", EP, W(e.t("worktime", "Keine Detaildaten vorhanden.")), 1))]),
 			n[20] ||= F(),
-			I("div", EP, [V(s, {
+			I("div", DP, [V(s, {
 				variant: "primary",
 				onClick: n[0] ||= (n) => e.$emit("close")
 			}, {
@@ -31032,7 +31039,7 @@ function DP(e, n, r, i, a, o) {
 		_: 1
 	});
 }
-var OP = /*#__PURE__*/ Y(cP, [["render", DP], ["__scopeId", "data-v-ff621c79"]]), kP = {
+var kP = /*#__PURE__*/ Y(lP, [["render", OP], ["__scopeId", "data-v-ff621c79"]]), AP = {
 	create: (e) => e("worktime", "Erstellt"),
 	update: (e) => e("worktime", "Bearbeitet"),
 	delete: (e) => e("worktime", "Gelöscht"),
@@ -31044,18 +31051,41 @@ var OP = /*#__PURE__*/ Y(cP, [["render", DP], ["__scopeId", "data-v-ff621c79"]])
 	reopen: (e) => e("worktime", "Wieder geöffnet"),
 	close_month: (e) => e("worktime", "Monat abgeschlossen"),
 	reopen_month: (e) => e("worktime", "Monat wieder geöffnet")
-}, AP = Object.keys(kP).map((e) => ({ id: e }));
-function jP(e, n = P) {
-	return kP[e] ? kP[e](n) : e;
+}, jP = Object.keys(AP).map((e) => ({ id: e }));
+function MP(e, n = P) {
+	return AP[e] ? AP[e](n) : e;
 }
-function MP(e = P) {
-	return AP.map(({ id: n }) => ({
+function NP(e = P) {
+	return jP.map(({ id: n }) => ({
 		id: n,
-		label: jP(n, e)
+		label: MP(n, e)
+	}));
+}
+// src/utils/auditEntityTypes.js
+var PP = {
+	time_entry: (e) => e("worktime", "Zeiteintrag"),
+	absence: (e) => e("worktime", "Abwesenheit"),
+	employee: (e) => e("worktime", "Mitarbeiter"),
+	project: (e) => e("worktime", "Projekt"),
+	setting: (e) => e("worktime", "Einstellung"),
+	yearly_carryover: (e) => e("worktime", "Jahresübertrag"),
+	overtime_payout: (e) => e("worktime", "Überstunden-Auszahlung"),
+	holiday: (e) => e("worktime", "Feiertag"),
+	work_schedule: (e) => e("worktime", "Arbeitszeitprofil"),
+	project_budget: (e) => e("worktime", "Projektbudget"),
+	department: (e) => e("worktime", "Abteilung")
+}, FP = Object.keys(PP).map((e) => ({ id: e }));
+function IP(e, n = P) {
+	return PP[e] ? PP[e](n) : e;
+}
+function LP(e = P) {
+	return FP.map(({ id: n }) => ({
+		id: n,
+		label: IP(n, e)
 	}));
 }
 // src/views/AuditView.vue
-var NP = {
+var RP = {
 	name: "AuditView",
 	components: {
 		NcButton: Ie,
@@ -31063,7 +31093,7 @@ var NP = {
 		NcDateTimePicker: i1,
 		NcEmptyContent: on,
 		ShieldIcon: Fo,
-		AuditDetailModal: OP
+		AuditDetailModal: kP
 	},
 	data() {
 		return {
@@ -31086,31 +31116,10 @@ var NP = {
 			}));
 		},
 		actionOptions() {
-			return MP(this.t);
+			return NP(this.t);
 		},
 		entityTypeOptions() {
-			return [
-				{
-					id: "time_entry",
-					label: this.t("worktime", "Zeiteintrag")
-				},
-				{
-					id: "absence",
-					label: this.t("worktime", "Abwesenheit")
-				},
-				{
-					id: "employee",
-					label: this.t("worktime", "Mitarbeiter")
-				},
-				{
-					id: "project",
-					label: this.t("worktime", "Projekt")
-				},
-				{
-					id: "setting",
-					label: this.t("worktime", "Einstellung")
-				}
-			];
+			return LP(this.t);
 		}
 	},
 	created() {
@@ -31122,7 +31131,7 @@ var NP = {
 			this.selectedEntry = e;
 		},
 		async load() {
-			this.loading = !0, this.entries = await aP.getFiltered({
+			this.loading = !0, this.entries = await oP.getFiltered({
 				action: this.filterAction?.id || "",
 				entityType: this.filterEntityType?.id || "",
 				from: this.filterFrom ? b0(this.filterFrom) : "",
@@ -31131,16 +31140,10 @@ var NP = {
 			}) || [], this.loading = !1;
 		},
 		translateAction(e) {
-			return jP(e, this.t);
+			return MP(e, this.t);
 		},
 		translateEntityType(e) {
-			return {
-				time_entry: this.t("worktime", "Zeiteintrag"),
-				absence: this.t("worktime", "Abwesenheit"),
-				employee: this.t("worktime", "Mitarbeiter"),
-				project: this.t("worktime", "Projekt"),
-				setting: this.t("worktime", "Einstellung")
-			}[e] || e;
+			return IP(e, this.t);
 		},
 		formatDateTime(e) {
 			return e ? new Date(e).toLocaleString(_0(), {
@@ -31174,32 +31177,32 @@ var NP = {
 			return Object.entries(e).filter(([e, r]) => !n.has(e) && r !== null && r !== "").map(([e, n]) => `${e}: ${n}`).join(", ") || "-";
 		}
 	}
-}, PP = { class: "audit-view" }, FP = { class: "view-header" }, IP = { class: "view-toolbar" }, LP = { class: "view-header__controls" }, RP = {
+}, zP = { class: "audit-view" }, BP = { class: "view-header" }, VP = { class: "view-toolbar" }, HP = { class: "view-header__controls" }, UP = {
 	key: 0,
 	class: "loading-hint"
-}, zP = {
+}, WP = {
 	key: 2,
 	class: "audit-card"
-}, BP = { class: "audit-table" }, VP = [
+}, GP = { class: "audit-table" }, KP = [
 	"aria-label",
 	"onClick",
 	"onKeydown"
-], HP = { class: "nowrap" }, UP = { class: "diff-cell" }, WP = { class: "diff-key" }, GP = { class: "diff-old-val" }, KP = { class: "diff-new-val" }, qP = {
+], qP = { class: "nowrap" }, JP = { class: "diff-cell" }, YP = { class: "diff-key" }, XP = { class: "diff-old-val" }, ZP = { class: "diff-new-val" }, QP = {
 	key: 1,
 	class: "diff-old"
-}, JP = {
+}, $P = {
 	key: 2,
 	class: "diff-new"
-}, YP = { key: 3 }, XP = {
+}, eF = { key: 3 }, tF = {
 	key: 3,
 	class: "limit-hint"
 };
-function ZP(e, n, r, i, a, o) {
+function nF(e, n, r, i, a, o) {
 	let s = v("NcSelect"), c = v("NcDateTimePicker"), l = v("NcButton"), u = v("ShieldIcon"), d = v("NcEmptyContent"), f = v("AuditDetailModal");
-	return j(), U("div", PP, [
-		I("div", FP, [I("h2", null, W(e.t("worktime", "Audit-Log")), 1)]),
+	return j(), U("div", zP, [
+		I("div", BP, [I("h2", null, W(e.t("worktime", "Audit-Log")), 1)]),
 		n[26] ||= F(),
-		I("div", IP, [I("div", LP, [
+		I("div", VP, [I("div", HP, [
 			V(s, {
 				"label-outside": "",
 				"aria-label-combobox": e.t("worktime", "Alle Mitarbeiter"),
@@ -31285,13 +31288,13 @@ function ZP(e, n, r, i, a, o) {
 			}, 8, ["onClick"])
 		])]),
 		n[27] ||= F(),
-		a.loading ? (j(), U("div", RP, W(e.t("worktime", "Wird geladen…")), 1)) : a.entries.length === 0 ? (j(), G(d, {
+		a.loading ? (j(), U("div", UP, W(e.t("worktime", "Wird geladen…")), 1)) : a.entries.length === 0 ? (j(), G(d, {
 			key: 1,
 			name: e.t("worktime", "Keine Einträge")
 		}, {
 			icon: A(() => [V(u)]),
 			_: 1
-		}, 8, ["name"])) : (j(), U("div", zP, [I("table", BP, [
+		}, 8, ["name"])) : (j(), U("div", WP, [I("table", GP, [
 			I("thead", null, [I("tr", null, [
 				I("th", null, W(e.t("worktime", "Zeitpunkt")), 1),
 				n[11] ||= F(),
@@ -31315,7 +31318,7 @@ function ZP(e, n, r, i, a, o) {
 				onClick: (e) => o.openDetail(r),
 				onKeydown: [D((e) => o.openDetail(r), ["enter"]), D(Me((e) => o.openDetail(r), ["prevent"]), ["space"])]
 			}, [
-				I("td", HP, W(o.formatDateTime(r.createdAt)), 1),
+				I("td", qP, W(o.formatDateTime(r.createdAt)), 1),
 				n[20] ||= F(),
 				I("td", null, W(r.userId), 1),
 				n[21] ||= F(),
@@ -31325,22 +31328,22 @@ function ZP(e, n, r, i, a, o) {
 				n[23] ||= F(),
 				I("td", null, W(r.entityId || "-"), 1),
 				n[24] ||= F(),
-				I("td", UP, [r.action === "update" ? (j(!0), U(N, { key: 0 }, K(o.updateDiff(r), (e) => (j(), U("div", {
+				I("td", JP, [r.action === "update" ? (j(!0), U(N, { key: 0 }, K(o.updateDiff(r), (e) => (j(), U("div", {
 					key: e.key,
 					class: "diff-item"
 				}, [
-					I("span", WP, W(e.key) + ":", 1),
+					I("span", YP, W(e.key) + ":", 1),
 					n[16] ||= F(),
-					I("span", GP, W(e.old), 1),
+					I("span", XP, W(e.old), 1),
 					n[17] ||= F(),
 					n[18] ||= I("span", { class: "diff-arrow" }, "→", -1),
 					n[19] ||= F(),
-					I("span", KP, W(e.new), 1)
-				]))), 128)) : r.action === "delete" && r.oldValues ? (j(), U("span", qP, W(o.formatValues(r.oldValues)), 1)) : r.action === "create" && r.newValues ? (j(), U("span", JP, W(o.formatValues(r.newValues)), 1)) : (j(), U("span", YP, "-"))])
-			], 40, VP))), 128))])
+					I("span", ZP, W(e.new), 1)
+				]))), 128)) : r.action === "delete" && r.oldValues ? (j(), U("span", QP, W(o.formatValues(r.oldValues)), 1)) : r.action === "create" && r.newValues ? (j(), U("span", $P, W(o.formatValues(r.newValues)), 1)) : (j(), U("span", eF, "-"))])
+			], 40, KP))), 128))])
 		])])),
 		n[28] ||= F(),
-		a.entries.length >= 200 ? (j(), U("p", XP, W(e.t("worktime", "Es werden maximal 200 Einträge angezeigt. Bitte Filter verwenden um die Ergebnisse einzuschränken.")), 1)) : B("", !0),
+		a.entries.length >= 200 ? (j(), U("p", tF, W(e.t("worktime", "Es werden maximal 200 Einträge angezeigt. Bitte Filter verwenden um die Ergebnisse einzuschränken.")), 1)) : B("", !0),
 		n[29] ||= F(),
 		a.selectedEntry ? (j(), G(f, {
 			key: 4,
@@ -31357,7 +31360,7 @@ function ZP(e, n, r, i, a, o) {
 		])) : B("", !0)
 	]);
 }
-var QP = /*#__PURE__*/ Y(NP, [["render", ZP], ["__scopeId", "data-v-ca45878c"]]), $P = {
+var rF = /*#__PURE__*/ Y(RP, [["render", nF], ["__scopeId", "data-v-dd572887"]]), iF = {
 	name: "DownloadIcon",
 	emits: ["click"],
 	props: {
@@ -31371,12 +31374,12 @@ var QP = /*#__PURE__*/ Y(NP, [["render", ZP], ["__scopeId", "data-v-ca45878c"]])
 			default: 24
 		}
 	}
-}, eF = ["aria-hidden", "aria-label"], tF = [
+}, aF = ["aria-hidden", "aria-label"], oF = [
 	"fill",
 	"width",
 	"height"
-], nF = { key: 0 };
-function rF(e, n, r, i, a, o) {
+], sF = { key: 0 };
+function cF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31390,12 +31393,12 @@ function rF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", nF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", sF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" }, null, -1)
-	], 8, tF))], 16, eF);
+	], 8, oF))], 16, aF);
 }
-var iF = /*#__PURE__*/ Y($P, [["render", rF]]), aF = {
+var lF = /*#__PURE__*/ Y(iF, [["render", cF]]), uF = {
 	name: "AccountMultipleIcon",
 	emits: ["click"],
 	props: {
@@ -31409,12 +31412,12 @@ var iF = /*#__PURE__*/ Y($P, [["render", rF]]), aF = {
 			default: 24
 		}
 	}
-}, oF = ["aria-hidden", "aria-label"], sF = [
+}, dF = ["aria-hidden", "aria-label"], fF = [
 	"fill",
 	"width",
 	"height"
-], cF = { key: 0 };
-function lF(e, n, r, i, a, o) {
+], pF = { key: 0 };
+function mF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31428,12 +31431,12 @@ function lF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", cF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", pF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M16 17V19H2V17S2 13 9 13 16 17 16 17M12.5 7.5A3.5 3.5 0 1 0 9 11A3.5 3.5 0 0 0 12.5 7.5M15.94 13A5.32 5.32 0 0 1 18 17V19H22V17S22 13.37 15.94 13M15 4A3.39 3.39 0 0 0 13.07 4.59A5 5 0 0 1 13.07 10.41A3.39 3.39 0 0 0 15 11A3.5 3.5 0 0 0 15 4Z" }, null, -1)
-	], 8, sF))], 16, oF);
+	], 8, fF))], 16, dF);
 }
-var uF = /*#__PURE__*/ Y(aF, [["render", lF]]), dF = {
+var hF = /*#__PURE__*/ Y(uF, [["render", mF]]), gF = {
 	name: "ViewListOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -31447,12 +31450,12 @@ var uF = /*#__PURE__*/ Y(aF, [["render", lF]]), dF = {
 			default: 24
 		}
 	}
-}, fF = ["aria-hidden", "aria-label"], pF = [
+}, _F = ["aria-hidden", "aria-label"], vF = [
 	"fill",
 	"width",
 	"height"
-], mF = { key: 0 };
-function hF(e, n, r, i, a, o) {
+], yF = { key: 0 };
+function bF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31466,12 +31469,12 @@ function hF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", mF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", yF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M3 5V19H20V5H3M7 7V9H5V7H7M5 13V11H7V13H5M5 15H7V17H5V15M18 17H9V15H18V17M18 13H9V11H18V13M18 9H9V7H18V9Z" }, null, -1)
-	], 8, pF))], 16, fF);
+	], 8, vF))], 16, _F);
 }
-var gF = /*#__PURE__*/ Y(dF, [["render", hF]]), _F = {
+var xF = /*#__PURE__*/ Y(gF, [["render", bF]]), SF = {
 	name: "CalendarTextOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -31485,12 +31488,12 @@ var gF = /*#__PURE__*/ Y(dF, [["render", hF]]), _F = {
 			default: 24
 		}
 	}
-}, vF = ["aria-hidden", "aria-label"], yF = [
+}, CF = ["aria-hidden", "aria-label"], wF = [
 	"fill",
 	"width",
 	"height"
-], bF = { key: 0 };
-function xF(e, n, r, i, a, o) {
+], TF = { key: 0 };
+function EF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31504,12 +31507,12 @@ function xF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", bF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", TF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M19 3H18V1H16V3H8V1H6V3H5C3.9 3 3 3.9 3 5V19C3 20.11 3.9 21 5 21H19C20.11 21 21 20.11 21 19V5C21 3.9 20.11 3 19 3M19 19H5V9H19V19M5 7V5H19V7H5M7 11H17V13H7V11M7 15H14V17H7V15Z" }, null, -1)
-	], 8, yF))], 16, vF);
+	], 8, wF))], 16, CF);
 }
-var SF = /*#__PURE__*/ Y(_F, [["render", xF]]), CF = {
+var DF = /*#__PURE__*/ Y(SF, [["render", EF]]), OF = {
 	name: "CalendarMonthOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -31523,12 +31526,12 @@ var SF = /*#__PURE__*/ Y(_F, [["render", xF]]), CF = {
 			default: 24
 		}
 	}
-}, wF = ["aria-hidden", "aria-label"], TF = [
+}, kF = ["aria-hidden", "aria-label"], AF = [
 	"fill",
 	"width",
 	"height"
-], EF = { key: 0 };
-function DF(e, n, r, i, a, o) {
+], jF = { key: 0 };
+function MF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31542,12 +31545,12 @@ function DF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", EF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", jF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H6V1H8V3H16V1H18V3H19C20.11 3 21 3.9 21 5M5 7H19V5H5V7M19 19V9H5V19H19M15 13V11H17V13H15M11 13V11H13V13H11M7 15H9V17H7V15M15 17V15H17V17H15M11 17V15H13V17H11Z" }, null, -1)
-	], 8, TF))], 16, wF);
+	], 8, AF))], 16, kF);
 }
-var OF = /*#__PURE__*/ Y(CF, [["render", DF]]), kF = {
+var NF = /*#__PURE__*/ Y(OF, [["render", MF]]), PF = {
 	name: "CalendarRangeIcon",
 	emits: ["click"],
 	props: {
@@ -31561,12 +31564,12 @@ var OF = /*#__PURE__*/ Y(CF, [["render", DF]]), kF = {
 			default: 24
 		}
 	}
-}, AF = ["aria-hidden", "aria-label"], jF = [
+}, FF = ["aria-hidden", "aria-label"], IF = [
 	"fill",
 	"width",
 	"height"
-], MF = { key: 0 };
-function NF(e, n, r, i, a, o) {
+], LF = { key: 0 };
+function RF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31580,12 +31583,12 @@ function NF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", MF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", LF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M9,10H7V12H9V10M13,10H11V12H13V10M17,10H15V12H17V10M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V8H19V19Z" }, null, -1)
-	], 8, jF))], 16, AF);
+	], 8, IF))], 16, FF);
 }
-var PF = /*#__PURE__*/ Y(kF, [["render", NF]]), FF = {
+var zF = /*#__PURE__*/ Y(PF, [["render", RF]]), BF = {
 	name: "CalendarOutlineIcon",
 	emits: ["click"],
 	props: {
@@ -31599,12 +31602,12 @@ var PF = /*#__PURE__*/ Y(kF, [["render", NF]]), FF = {
 			default: 24
 		}
 	}
-}, IF = ["aria-hidden", "aria-label"], LF = [
+}, VF = ["aria-hidden", "aria-label"], HF = [
 	"fill",
 	"width",
 	"height"
-], RF = { key: 0 };
-function zF(e, n, r, i, a, o) {
+], UF = { key: 0 };
+function WF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31618,12 +31621,12 @@ function zF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", RF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", UF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12 12H17V17H12V12M19 3H18V1H16V3H8V1H6V3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M19 5V7H5V5H19M5 19V9H19V19H5Z" }, null, -1)
-	], 8, LF))], 16, IF);
+	], 8, HF))], 16, VF);
 }
-var BF = /*#__PURE__*/ Y(FF, [["render", zF]]), VF = {
+var GF = /*#__PURE__*/ Y(BF, [["render", WF]]), KF = {
 	name: "CashIcon",
 	emits: ["click"],
 	props: {
@@ -31637,12 +31640,12 @@ var BF = /*#__PURE__*/ Y(FF, [["render", zF]]), VF = {
 			default: 24
 		}
 	}
-}, HF = ["aria-hidden", "aria-label"], UF = [
+}, qF = ["aria-hidden", "aria-label"], JF = [
 	"fill",
 	"width",
 	"height"
-], WF = { key: 0 };
-function GF(e, n, r, i, a, o) {
+], YF = { key: 0 };
+function XF(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31656,19 +31659,19 @@ function GF(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", WF, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", YF, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M3,6H21V18H3V6M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M7,8A2,2 0 0,1 5,10V14A2,2 0 0,1 7,16H17A2,2 0 0,1 19,14V10A2,2 0 0,1 17,8H7Z" }, null, -1)
-	], 8, UF))], 16, HF);
+	], 8, JF))], 16, qF);
 }
-var KF = /*#__PURE__*/ Y(VF, [["render", GF]]), qF = {
+var ZF = /*#__PURE__*/ Y(KF, [["render", XF]]), QF = {
 	name: "ProjectBudgetOverview",
 	components: {
 		NcButton: Ie,
 		NcEmptyContent: on,
 		NcLoadingIcon: y,
-		CashIcon: KF,
-		DownloadIcon: iF
+		CashIcon: ZF,
+		DownloadIcon: lF
 	},
 	data() {
 		return {
@@ -31685,7 +31688,7 @@ var KF = /*#__PURE__*/ Y(VF, [["render", GF]]), qF = {
 		async load() {
 			this.loading = !0;
 			try {
-				this.projects = await qD.getOverview() || [], this.projects.length && await this.select(this.projects[0].projectId);
+				this.projects = await JD.getOverview() || [], this.projects.length && await this.select(this.projects[0].projectId);
 			} catch (e) {
 				h0(e.message || this.t("worktime", "Fehler beim Laden"), e);
 			} finally {
@@ -31695,7 +31698,7 @@ var KF = /*#__PURE__*/ Y(VF, [["render", GF]]), qF = {
 		async select(e) {
 			this.selectedId = e;
 			try {
-				let n = await qD.getUsage(e);
+				let n = await JD.getUsage(e);
 				if (this.selectedId !== e) return;
 				this.detail = n;
 			} catch (n) {
@@ -31704,7 +31707,7 @@ var KF = /*#__PURE__*/ Y(VF, [["render", GF]]), qF = {
 			}
 		},
 		csvUrl(e) {
-			return qD.csvUrl(e);
+			return JD.csvUrl(e);
 		},
 		percent(e) {
 			return new Intl.NumberFormat(_0(), { maximumFractionDigits: 2 }).format(e);
@@ -31728,11 +31731,11 @@ var KF = /*#__PURE__*/ Y(VF, [["render", GF]]), qF = {
 			return n === null ? r(e) : `${r(e)} / ${r(n)}`;
 		},
 		percentLabel(e) {
-			let n = rO(e);
+			let n = iO(e);
 			return n === null ? "–" : `${this.number(n, 0)} %`;
 		},
 		levelClass(e) {
-			let n = iO(rO(e));
+			let n = aO(iO(e));
 			return n === "none" ? "" : `pb-level--${n}`;
 		},
 		monthLabel(e) {
@@ -31744,42 +31747,42 @@ var KF = /*#__PURE__*/ Y(VF, [["render", GF]]), qF = {
 			return e.remainingHours !== null && n.push(this.hours(e.remainingHours)), e.remainingAmount !== null && n.push(this.euro(e.remainingAmount)), n.length ? n.join(" · ") : "–";
 		}
 	}
-}, JF = { class: "pb" }, YF = { class: "pb-card" }, XF = { class: "pb-table" }, ZF = { class: "pb-num" }, QF = { class: "pb-num" }, $F = { class: "pb-num" }, eI = ["onClick", "onKeydown"], tI = {
+}, $F = { class: "pb" }, eI = { class: "pb-card" }, tI = { class: "pb-table" }, nI = { class: "pb-num" }, rI = { class: "pb-num" }, iI = { class: "pb-num" }, aI = ["onClick", "onKeydown"], oI = {
 	key: 0,
 	class: "pb-muted"
-}, nI = { class: "pb-num" }, rI = { class: "pb-num" }, iI = { class: "pb-num" }, aI = {
+}, sI = { class: "pb-num" }, cI = { class: "pb-num" }, lI = { class: "pb-num" }, uI = {
 	key: 0,
 	class: "pb-detail"
-}, oI = { class: "pb-detail__head" }, sI = { class: "pb-kpis" }, cI = { class: "pb-kpi" }, lI = { class: "pb-kpi__lab" }, uI = { class: "pb-kpi__num" }, dI = { class: "pb-kpi__sub" }, fI = {
+}, dI = { class: "pb-detail__head" }, fI = { class: "pb-kpis" }, pI = { class: "pb-kpi" }, mI = { class: "pb-kpi__lab" }, hI = { class: "pb-kpi__num" }, gI = { class: "pb-kpi__sub" }, _I = {
 	key: 0,
 	class: "pb-kpi__sub"
-}, pI = { class: "pb-kpi" }, mI = { class: "pb-kpi__lab" }, hI = {
+}, vI = { class: "pb-kpi" }, yI = { class: "pb-kpi__lab" }, bI = {
 	key: 0,
 	class: "pb-kpi"
-}, gI = { class: "pb-kpi__lab" }, _I = { class: "pb-kpi__num" }, vI = { class: "pb-kpi__sub" }, yI = { class: "pb-card" }, bI = { class: "pb-table" }, xI = { class: "pb-num" }, SI = { class: "pb-num" }, CI = { class: "pb-num" }, wI = { class: "pb-num" }, TI = { class: "pb-num" }, EI = { class: "pb-num" }, DI = { key: 0 }, OI = {
+}, xI = { class: "pb-kpi__lab" }, SI = { class: "pb-kpi__num" }, CI = { class: "pb-kpi__sub" }, wI = { class: "pb-card" }, TI = { class: "pb-table" }, EI = { class: "pb-num" }, DI = { class: "pb-num" }, OI = { class: "pb-num" }, kI = { class: "pb-num" }, AI = { class: "pb-num" }, jI = { class: "pb-num" }, MI = { key: 0 }, NI = {
 	colspan: "4",
 	class: "pb-muted"
-}, kI = { class: "pb-card" }, AI = { class: "pb-table" }, jI = { class: "pb-num" }, MI = { class: "pb-num" }, NI = { class: "pb-num" }, PI = { class: "pb-num" }, FI = { class: "pb-num" }, II = { class: "pb-num" }, LI = { class: "pb-num" }, RI = { class: "pb-num" }, zI = { key: 0 }, BI = {
+}, PI = { class: "pb-card" }, FI = { class: "pb-table" }, II = { class: "pb-num" }, LI = { class: "pb-num" }, RI = { class: "pb-num" }, zI = { class: "pb-num" }, BI = { class: "pb-num" }, VI = { class: "pb-num" }, HI = { class: "pb-num" }, UI = { class: "pb-num" }, WI = { key: 0 }, GI = {
 	colspan: "5",
 	class: "pb-muted"
 };
-function VI(e, n, r, i, a, o) {
+function KI(e, n, r, i, a, o) {
 	let s = v("NcLoadingIcon"), c = v("CashIcon"), l = v("NcEmptyContent"), u = v("DownloadIcon"), d = v("NcButton");
-	return j(), U("div", JF, [a.loading ? (j(), G(s, {
+	return j(), U("div", $F, [a.loading ? (j(), G(s, {
 		key: 0,
 		size: 32
 	})) : a.projects.length ? (j(), U(N, { key: 2 }, [
-		I("div", YF, [I("table", XF, [
+		I("div", eI, [I("table", tI, [
 			I("thead", null, [I("tr", null, [
 				I("th", null, W(e.t("worktime", "Projekt")), 1),
 				n[1] ||= F(),
 				I("th", null, W(e.t("worktime", "PO-Nummer")), 1),
 				n[2] ||= F(),
-				I("th", ZF, W(e.t("worktime", "Stunden")), 1),
+				I("th", nI, W(e.t("worktime", "Stunden")), 1),
 				n[3] ||= F(),
-				I("th", QF, W(e.t("worktime", "Euro")), 1),
+				I("th", rI, W(e.t("worktime", "Euro")), 1),
 				n[4] ||= F(),
-				I("th", $F, W(e.t("worktime", "Verbrauch")), 1)
+				I("th", iI, W(e.t("worktime", "Verbrauch")), 1)
 			])]),
 			n[9] ||= F(),
 			I("tbody", null, [(j(!0), U(N, null, K(a.projects, (r) => (j(), U("tr", {
@@ -31789,20 +31792,20 @@ function VI(e, n, r, i, a, o) {
 				onClick: (e) => o.select(r.projectId),
 				onKeydown: D((e) => o.select(r.projectId), ["enter"])
 			}, [
-				I("td", null, [F(W(r.displayName) + " ", 1), r.isActive ? B("", !0) : (j(), U("span", tI, "· " + W(e.t("worktime", "inaktiv")), 1))]),
+				I("td", null, [F(W(r.displayName) + " ", 1), r.isActive ? B("", !0) : (j(), U("span", oI, "· " + W(e.t("worktime", "inaktiv")), 1))]),
 				n[5] ||= F(),
 				I("td", null, W(r.poNumber || "–"), 1),
 				n[6] ||= F(),
-				I("td", nI, W(o.pair(r.usedHours, r.budgetHours, o.hours)), 1),
+				I("td", sI, W(o.pair(r.usedHours, r.budgetHours, o.hours)), 1),
 				n[7] ||= F(),
-				I("td", rI, W(o.pair(r.usedAmount, r.budgetAmount, o.euro)), 1),
+				I("td", cI, W(o.pair(r.usedAmount, r.budgetAmount, o.euro)), 1),
 				n[8] ||= F(),
-				I("td", iI, [I("span", { class: R(["pb-level", o.levelClass(r)]) }, W(o.percentLabel(r)), 3)])
-			], 42, eI))), 128))])
+				I("td", lI, [I("span", { class: R(["pb-level", o.levelClass(r)]) }, W(o.percentLabel(r)), 3)])
+			], 42, aI))), 128))])
 		])]),
 		n[43] ||= F(),
-		a.detail ? (j(), U("div", aI, [
-			I("div", oI, [
+		a.detail ? (j(), U("div", uI, [
+			I("div", dI, [
 				I("h3", null, W(a.detail.displayName), 1),
 				n[10] ||= F(),
 				V(d, {
@@ -31815,91 +31818,91 @@ function VI(e, n, r, i, a, o) {
 				}, 8, ["href"])
 			]),
 			n[38] ||= F(),
-			I("div", sI, [
-				I("div", cI, [
-					I("div", lI, W(e.t("worktime", "Verbraucht")), 1),
+			I("div", fI, [
+				I("div", pI, [
+					I("div", mI, W(e.t("worktime", "Verbraucht")), 1),
 					n[11] ||= F(),
-					I("div", uI, W(o.hours(a.detail.usedHours)), 1),
+					I("div", hI, W(o.hours(a.detail.usedHours)), 1),
 					n[12] ||= F(),
-					I("div", dI, W(o.euro(a.detail.usedAmount)), 1),
+					I("div", gI, W(o.euro(a.detail.usedAmount)), 1),
 					n[13] ||= F(),
-					a.detail.surchargePercent ? (j(), U("div", fI, W(e.t("worktime", "inkl. {percent} % Projektzuschlag", { percent: o.percent(a.detail.surchargePercent) })), 1)) : B("", !0)
+					a.detail.surchargePercent ? (j(), U("div", _I, W(e.t("worktime", "inkl. {percent} % Projektzuschlag", { percent: o.percent(a.detail.surchargePercent) })), 1)) : B("", !0)
 				]),
 				n[18] ||= F(),
-				I("div", pI, [
-					I("div", mI, W(e.t("worktime", "Verbleibend")), 1),
+				I("div", vI, [
+					I("div", yI, W(e.t("worktime", "Verbleibend")), 1),
 					n[14] ||= F(),
 					I("div", { class: R(["pb-kpi__num", { "pb-neg": (a.detail.remainingHours ?? 0) < 0 }]) }, W(a.detail.remainingHours === null ? "–" : o.hours(a.detail.remainingHours)), 3),
 					n[15] ||= F(),
 					I("div", { class: R(["pb-kpi__sub", { "pb-neg": (a.detail.remainingAmount ?? 0) < 0 }]) }, W(a.detail.remainingAmount === null ? "" : o.euro(a.detail.remainingAmount)), 3)
 				]),
 				n[19] ||= F(),
-				a.detail.unratedHours > 0 ? (j(), U("div", hI, [
-					I("div", gI, W(e.t("worktime", "Ohne Stundensatz")), 1),
+				a.detail.unratedHours > 0 ? (j(), U("div", bI, [
+					I("div", xI, W(e.t("worktime", "Ohne Stundensatz")), 1),
 					n[16] ||= F(),
-					I("div", _I, W(o.hours(a.detail.unratedHours)), 1),
+					I("div", SI, W(o.hours(a.detail.unratedHours)), 1),
 					n[17] ||= F(),
-					I("div", vI, W(e.t("worktime", "nicht in Euro enthalten")), 1)
+					I("div", CI, W(e.t("worktime", "nicht in Euro enthalten")), 1)
 				])) : B("", !0)
 			]),
 			n[39] ||= F(),
 			I("h4", null, W(e.t("worktime", "Je Mitarbeitendem")), 1),
 			n[40] ||= F(),
-			I("div", yI, [I("table", bI, [
+			I("div", wI, [I("table", TI, [
 				I("thead", null, [I("tr", null, [
 					I("th", null, W(e.t("worktime", "Mitarbeiter")), 1),
 					n[20] ||= F(),
-					I("th", xI, W(e.t("worktime", "Stunden")), 1),
+					I("th", EI, W(e.t("worktime", "Stunden")), 1),
 					n[21] ||= F(),
-					I("th", SI, W(e.t("worktime", "Euro")), 1),
+					I("th", DI, W(e.t("worktime", "Euro")), 1),
 					n[22] ||= F(),
-					I("th", CI, W(e.t("worktime", "Ohne Satz")), 1)
+					I("th", OI, W(e.t("worktime", "Ohne Satz")), 1)
 				])]),
 				n[27] ||= F(),
 				I("tbody", null, [
 					(j(!0), U(N, null, K(a.detail.employees, (e) => (j(), U("tr", { key: e.employeeId }, [
 						I("td", null, W(e.name), 1),
 						n[23] ||= F(),
-						I("td", wI, W(o.hours(e.hours)), 1),
+						I("td", kI, W(o.hours(e.hours)), 1),
 						n[24] ||= F(),
-						I("td", TI, W(o.euro(e.amount)), 1),
+						I("td", AI, W(o.euro(e.amount)), 1),
 						n[25] ||= F(),
-						I("td", EI, W(e.unratedHours > 0 ? o.hours(e.unratedHours) : "–"), 1)
+						I("td", jI, W(e.unratedHours > 0 ? o.hours(e.unratedHours) : "–"), 1)
 					]))), 128)),
 					n[26] ||= F(),
-					a.detail.employees.length ? B("", !0) : (j(), U("tr", DI, [I("td", OI, W(e.t("worktime", "Noch keine Buchungen.")), 1)]))
+					a.detail.employees.length ? B("", !0) : (j(), U("tr", MI, [I("td", NI, W(e.t("worktime", "Noch keine Buchungen.")), 1)]))
 				])
 			])]),
 			n[41] ||= F(),
 			I("h4", null, W(e.t("worktime", "Verlauf je Monat")), 1),
 			n[42] ||= F(),
-			I("div", kI, [I("table", AI, [
+			I("div", PI, [I("table", FI, [
 				I("thead", null, [I("tr", null, [
 					I("th", null, W(e.t("worktime", "Monat")), 1),
 					n[28] ||= F(),
-					I("th", jI, W(e.t("worktime", "Stunden")), 1),
+					I("th", II, W(e.t("worktime", "Stunden")), 1),
 					n[29] ||= F(),
-					I("th", MI, W(e.t("worktime", "Euro")), 1),
+					I("th", LI, W(e.t("worktime", "Euro")), 1),
 					n[30] ||= F(),
-					I("th", NI, W(e.t("worktime", "Kumuliert")), 1),
+					I("th", RI, W(e.t("worktime", "Kumuliert")), 1),
 					n[31] ||= F(),
-					I("th", PI, W(e.t("worktime", "Verbleibend")), 1)
+					I("th", zI, W(e.t("worktime", "Verbleibend")), 1)
 				])]),
 				n[37] ||= F(),
 				I("tbody", null, [
 					(j(!0), U(N, null, K(a.detail.months, (e) => (j(), U("tr", { key: e.month }, [
 						I("td", null, W(o.monthLabel(e.month)), 1),
 						n[32] ||= F(),
-						I("td", FI, W(o.hours(e.hours)), 1),
+						I("td", BI, W(o.hours(e.hours)), 1),
 						n[33] ||= F(),
-						I("td", II, W(o.euro(e.amount)), 1),
+						I("td", VI, W(o.euro(e.amount)), 1),
 						n[34] ||= F(),
-						I("td", LI, W(o.hours(e.cumulativeHours)) + " · " + W(o.euro(e.cumulativeAmount)), 1),
+						I("td", HI, W(o.hours(e.cumulativeHours)) + " · " + W(o.euro(e.cumulativeAmount)), 1),
 						n[35] ||= F(),
-						I("td", RI, W(o.remainingLabel(e)), 1)
+						I("td", UI, W(o.remainingLabel(e)), 1)
 					]))), 128)),
 					n[36] ||= F(),
-					a.detail.months.length ? B("", !0) : (j(), U("tr", zI, [I("td", BI, W(e.t("worktime", "Noch keine Buchungen.")), 1)]))
+					a.detail.months.length ? B("", !0) : (j(), U("tr", WI, [I("td", GI, W(e.t("worktime", "Noch keine Buchungen.")), 1)]))
 				])
 			])])
 		])) : B("", !0)
@@ -31912,7 +31915,7 @@ function VI(e, n, r, i, a, o) {
 		_: 1
 	}, 8, ["name"]))]);
 }
-var HI = /*#__PURE__*/ Y(qF, [["render", VI], ["__scopeId", "data-v-3dcdd33d"]]), UI = {
+var qI = /*#__PURE__*/ Y(QF, [["render", KI], ["__scopeId", "data-v-3dcdd33d"]]), JI = {
 	name: "CheckCircleIcon",
 	emits: ["click"],
 	props: {
@@ -31926,12 +31929,12 @@ var HI = /*#__PURE__*/ Y(qF, [["render", VI], ["__scopeId", "data-v-3dcdd33d"]])
 			default: 24
 		}
 	}
-}, WI = ["aria-hidden", "aria-label"], GI = [
+}, YI = ["aria-hidden", "aria-label"], XI = [
 	"fill",
 	"width",
 	"height"
-], KI = { key: 0 };
-function qI(e, n, r, i, a, o) {
+], ZI = { key: 0 };
+function QI(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31945,12 +31948,12 @@ function qI(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", KI, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", ZI, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z" }, null, -1)
-	], 8, GI))], 16, WI);
+	], 8, XI))], 16, YI);
 }
-var JI = /*#__PURE__*/ Y(UI, [["render", qI]]), YI = {
+var $I = /*#__PURE__*/ Y(JI, [["render", QI]]), eL = {
 	name: "CloseCircleIcon",
 	emits: ["click"],
 	props: {
@@ -31964,12 +31967,12 @@ var JI = /*#__PURE__*/ Y(UI, [["render", qI]]), YI = {
 			default: 24
 		}
 	}
-}, XI = ["aria-hidden", "aria-label"], ZI = [
+}, tL = ["aria-hidden", "aria-label"], nL = [
 	"fill",
 	"width",
 	"height"
-], QI = { key: 0 };
-function $I(e, n, r, i, a, o) {
+], rL = { key: 0 };
+function iL(e, n, r, i, a, o) {
 	return j(), U("span", L(e.$attrs, {
 		"aria-hidden": r.title ? null : "true",
 		"aria-label": r.title,
@@ -31983,19 +31986,19 @@ function $I(e, n, r, i, a, o) {
 		height: r.size,
 		viewBox: "0 0 24 24"
 	}, [
-		r.title ? (j(), U("title", QI, W(r.title), 1)) : B("", !0),
+		r.title ? (j(), U("title", rL, W(r.title), 1)) : B("", !0),
 		n[1] ||= F(),
 		n[2] ||= I("path", { d: "M12,2C17.53,2 22,6.47 22,12C22,17.53 17.53,22 12,22C6.47,22 2,17.53 2,12C2,6.47 6.47,2 12,2M15.59,7L12,10.59L8.41,7L7,8.41L10.59,12L7,15.59L8.41,17L12,13.41L15.59,17L17,15.59L13.41,12L17,8.41L15.59,7Z" }, null, -1)
-	], 8, ZI))], 16, XI);
+	], 8, nL))], 16, tL);
 }
 // src/components/TeamYearTable.vue
-var eL = {
+var aL = {
 	name: "TeamYearTable",
 	components: {
 		NcAvatar: Tn,
-		CheckCircleIcon: JI,
-		ClockOutlineIcon: Fx,
-		CloseCircleIcon: /* @__PURE__ */ Y(YI, [["render", $I]])
+		CheckCircleIcon: $I,
+		ClockOutlineIcon: Ix,
+		CloseCircleIcon: /* @__PURE__ */ Y(eL, [["render", iL]])
 	},
 	props: {
 		report: {
@@ -32016,65 +32019,65 @@ var eL = {
 			return e == null ? "" : e > 0 ? "positive" : e < 0 ? "negative" : "";
 		}
 	}
-}, tL = { class: "team-year-table" }, nL = { class: "member-card__header" }, rL = { class: "member-card__name" }, iL = { class: "member-card__hours" }, aL = { class: "month-header" }, oL = { class: "col-label" }, sL = { class: "col-total" }, cL = { class: "row-data" }, lL = { class: "col-label" }, uL = {
+}, oL = { class: "team-year-table" }, sL = { class: "member-card__header" }, cL = { class: "member-card__name" }, lL = { class: "member-card__hours" }, uL = { class: "month-header" }, dL = { class: "col-label" }, fL = { class: "col-total" }, pL = { class: "row-data" }, mL = { class: "col-label" }, hL = {
 	key: 0,
 	class: "vacation-days"
-}, dL = { class: "col-total" }, fL = { class: "row-data" }, pL = { class: "col-label" }, mL = { key: 0 }, hL = { class: "row-data" }, gL = { class: "col-label" };
-function _L(e, n, r, i, a, o) {
+}, gL = { class: "col-total" }, _L = { class: "row-data" }, vL = { class: "col-label" }, yL = { key: 0 }, bL = { class: "row-data" }, xL = { class: "col-label" };
+function SL(e, n, r, i, a, o) {
 	let s = v("NcAvatar"), c = v("CheckCircleIcon"), l = v("ClockOutlineIcon"), u = v("CloseCircleIcon");
-	return j(), U("div", tL, [(j(!0), U(N, null, K(r.report, (r) => (j(), U("div", {
+	return j(), U("div", oL, [(j(!0), U(N, null, K(r.report, (r) => (j(), U("div", {
 		key: r.employee.id,
 		class: "member-card"
 	}, [
-		I("div", nL, [
+		I("div", sL, [
 			V(s, {
 				user: r.employee.userId,
 				"display-name": r.employee.fullName,
 				size: 44
 			}, null, 8, ["user", "display-name"]),
 			n[0] ||= F(),
-			I("span", rL, W(r.employee.fullName), 1),
+			I("span", cL, W(r.employee.fullName), 1),
 			n[1] ||= F(),
-			I("span", iL, W(r.employee.weeklyHours) + " " + W(e.t("worktime", "Std./Woche")), 1)
+			I("span", lL, W(r.employee.weeklyHours) + " " + W(e.t("worktime", "Std./Woche")), 1)
 		]),
 		n[14] ||= F(),
 		I("table", null, [
-			I("thead", null, [I("tr", aL, [
-				I("th", oL, W(e.t("worktime", "Art")), 1),
+			I("thead", null, [I("tr", uL, [
+				I("th", dL, W(e.t("worktime", "Art")), 1),
 				n[2] ||= F(),
 				(j(), U(N, null, K(12, (e) => I("th", {
 					key: e,
 					class: "col-month"
 				}, W(o.getMonthNameShort(e)), 1)), 64)),
 				n[3] ||= F(),
-				I("th", sL, W(e.t("worktime", "Gesamt")), 1)
+				I("th", fL, W(e.t("worktime", "Gesamt")), 1)
 			])]),
 			n[13] ||= F(),
 			I("tbody", null, [
-				I("tr", cL, [
-					I("td", lL, W(e.t("worktime", "Urlaub")), 1),
+				I("tr", pL, [
+					I("td", mL, W(e.t("worktime", "Urlaub")), 1),
 					n[4] ||= F(),
 					(j(!0), U(N, null, K(r.months, (e) => (j(), U("td", {
 						key: e.month,
 						class: "col-month"
-					}, [e.vacationDays > 0 ? (j(), U("span", uL, W(e.vacationDays), 1)) : B("", !0)]))), 128)),
+					}, [e.vacationDays > 0 ? (j(), U("span", hL, W(e.vacationDays), 1)) : B("", !0)]))), 128)),
 					n[5] ||= F(),
-					I("td", dL, [I("strong", null, W(r.vacationStats.used) + "/" + W(r.vacationStats.total), 1)])
+					I("td", gL, [I("strong", null, W(r.vacationStats.used) + "/" + W(r.vacationStats.total), 1)])
 				]),
 				n[11] ||= F(),
-				I("tr", fL, [
-					I("td", pL, W(e.t("worktime", "Stunden")), 1),
+				I("tr", _L, [
+					I("td", vL, W(e.t("worktime", "Stunden")), 1),
 					n[6] ||= F(),
 					(j(!0), U(N, null, K(r.months, (e) => (j(), U("td", {
 						key: e.month,
 						class: R(["col-month", o.overtimeClass(e.overtimeMinutes)])
-					}, [e.overtimeMinutes === null ? B("", !0) : (j(), U("span", mL, W(o.formatOvertimeShort(e.overtimeMinutes)), 1))], 2))), 128)),
+					}, [e.overtimeMinutes === null ? B("", !0) : (j(), U("span", yL, W(o.formatOvertimeShort(e.overtimeMinutes)), 1))], 2))), 128)),
 					n[7] ||= F(),
 					I("td", { class: R(["col-total", o.overtimeClass(r.totalOvertimeMinutes)]) }, [I("strong", null, W(o.formatOvertimeShort(r.totalOvertimeMinutes)), 1)], 2)
 				]),
 				n[12] ||= F(),
-				I("tr", hL, [
-					I("td", gL, W(e.t("worktime", "Status")), 1),
+				I("tr", bL, [
+					I("td", xL, W(e.t("worktime", "Status")), 1),
 					n[8] ||= F(),
 					(j(!0), U(N, null, K(r.months, (n) => (j(), U("td", {
 						key: n.month,
@@ -32103,10 +32106,10 @@ function _L(e, n, r, i, a, o) {
 	]))), 128))]);
 }
 // src/views/EvaluationView.vue
-var vL = {
+var CL = {
 	name: "EvaluationView",
 	components: {
-		WerkPlusUnlockLink: mE,
+		WerkPlusUnlockLink: hE,
 		NcButton: Ie,
 		NcCheckboxRadioSwitch: at,
 		NcLoadingIcon: y,
@@ -32115,22 +32118,22 @@ var vL = {
 		NcSelect: Zt,
 		ChevronLeftIcon: av,
 		ChevronRightIcon: dv,
-		DownloadIcon: iF,
+		DownloadIcon: lF,
 		MagnifyIcon: Zs,
 		AccountGroupIcon: io,
-		AccountMultipleIcon: uF,
-		FolderOutlineIcon: Tk,
-		ViewListOutlineIcon: gF,
-		CalendarTextOutlineIcon: SF,
+		AccountMultipleIcon: hF,
+		FolderOutlineIcon: Ek,
+		ViewListOutlineIcon: xF,
+		CalendarTextOutlineIcon: DF,
 		ChartBarIcon: Vo,
 		FormatListBulletedIcon: W1,
-		CalendarMonthOutlineIcon: OF,
-		CalendarRangeIcon: PF,
-		CalendarOutlineIcon: BF,
+		CalendarMonthOutlineIcon: NF,
+		CalendarRangeIcon: zF,
+		CalendarOutlineIcon: GF,
 		YearPicker: xv,
-		TeamYearTable: /* @__PURE__ */ Y(eL, [["render", _L], ["__scopeId", "data-v-d901f6e3"]]),
-		ProjectBudgetOverview: HI,
-		CashIcon: KF
+		TeamYearTable: /* @__PURE__ */ Y(aL, [["render", SL], ["__scopeId", "data-v-d901f6e3"]]),
+		ProjectBudgetOverview: qI,
+		CashIcon: ZF
 	},
 	data() {
 		let e = /* @__PURE__ */ new Date();
@@ -32170,7 +32173,7 @@ var vL = {
 		};
 	},
 	computed: {
-		...Sr(W8, ["departments"]),
+		...Sr(G8, ["departments"]),
 		...Sr(_s, ["employees"]),
 		...Sr(ds, [
 			"exportAbsencesLicensed",
@@ -32195,10 +32198,10 @@ var vL = {
 			return e;
 		},
 		filteredTeamReport() {
-			return this.teamFilterDepartmentId === null ? this.teamReport : this.teamReport.filter((e) => px(e.employee?.departmentId ?? null, this.teamFilterDepartmentId));
+			return this.teamFilterDepartmentId === null ? this.teamReport : this.teamReport.filter((e) => mx(e.employee?.departmentId ?? null, this.teamFilterDepartmentId));
 		},
 		teamDepartmentOptions() {
-			return fx(this.teamReport, (e) => e.employee?.departmentId ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
+			return px(this.teamReport, (e) => e.employee?.departmentId ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
 		},
 		selectedTeamDepartment: {
 			get() {
@@ -32209,7 +32212,7 @@ var vL = {
 			}
 		},
 		projectDepartmentOptions() {
-			return fx(this.employeeChipsRaw, (e) => this.employeeDepartmentById[e.id] ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
+			return px(this.employeeChipsRaw, (e) => this.employeeDepartmentById[e.id] ?? null, (e) => this.departmentName(e), this.t("worktime", "Ohne Abteilung"));
 		},
 		selectedProjectDepartment: {
 			get() {
@@ -32254,17 +32257,17 @@ var vL = {
 				{
 					value: "month",
 					label: this.t("worktime", "Monat"),
-					icon: OF
+					icon: NF
 				},
 				{
 					value: "quarter",
 					label: this.t("worktime", "Quartal"),
-					icon: PF
+					icon: zF
 				},
 				{
 					value: "year",
 					label: this.t("worktime", "Jahr"),
-					icon: BF
+					icon: GF
 				}
 			];
 		},
@@ -32290,7 +32293,7 @@ var vL = {
 			return Object.values(e).sort((e, n) => e.name.localeCompare(n.name));
 		},
 		employeeChips() {
-			return this.employeeChipsRaw.filter((e) => px(this.employeeDepartmentById[e.id] ?? null, this.projectFilterDepartmentId));
+			return this.employeeChipsRaw.filter((e) => mx(this.employeeDepartmentById[e.id] ?? null, this.projectFilterDepartmentId));
 		},
 		projectMinutes() {
 			let e = {};
@@ -32309,7 +32312,7 @@ var vL = {
 			return this.buildChips(this.employeeChips, this.selectedEmployees, this.employeeSearch, this.employeesExpanded, this.employeeMinutes);
 		},
 		filteredRows() {
-			return this.rows.filter((e) => (!this.selectedProjects.size || this.selectedProjects.has(e.projectId)) && (!this.selectedEmployees.size || this.selectedEmployees.has(e.employeeId)) && px(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId));
+			return this.rows.filter((e) => (!this.selectedProjects.size || this.selectedProjects.has(e.projectId)) && (!this.selectedEmployees.size || this.selectedEmployees.has(e.employeeId)) && mx(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId));
 		},
 		totals() {
 			let e = this.filteredRows, n = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Set(), i = 0;
@@ -32334,7 +32337,7 @@ var vL = {
 			return r.sort((e, n) => this.sort.key === "name" ? this.sort.dir * e.name.localeCompare(n.name) : this.sort.dir * (e.minutes - n.minutes)), r;
 		},
 		detailRows() {
-			let e = this.entries.filter((e) => (!this.selectedProjects.size || this.selectedProjects.has(e.projectId)) && (!this.selectedEmployees.size || this.selectedEmployees.has(e.employeeId)) && px(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId)), n = this.sort;
+			let e = this.entries.filter((e) => (!this.selectedProjects.size || this.selectedProjects.has(e.projectId)) && (!this.selectedEmployees.size || this.selectedEmployees.has(e.employeeId)) && mx(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId)), n = this.sort;
 			return e.slice().sort((e, r) => n.key === "name" ? n.dir * (e.employeeName || "").localeCompare(r.employeeName || "") : n.key === "minutes" ? n.dir * (e.minutes - r.minutes) : n.dir * e.date.localeCompare(r.date));
 		}
 	},
@@ -32347,16 +32350,16 @@ var vL = {
 		}
 	},
 	created() {
-		this.canSeeReports ? (this.loadTeamReport(), this.refresh(), W8().fetchDepartments(), _s().fetchEmployees()) : this.mode = "budgets";
+		this.canSeeReports ? (this.loadTeamReport(), this.refresh(), G8().fetchDepartments(), _s().fetchEmployees()) : this.mode = "budgets";
 	},
 	methods: {
 		formatDaysLabel: J0,
-		textColorOn: cO,
+		textColorOn: lO,
 		chipStyle(e) {
 			return this.selectedProjects.has(e.id) ? e.color ? {
 				background: e.color,
 				borderColor: e.color,
-				color: cO(e.color)
+				color: lO(e.color)
 			} : {
 				background: "var(--color-primary-element)",
 				borderColor: "var(--color-primary-element)",
@@ -32506,58 +32509,58 @@ var vL = {
 			});
 		}
 	}
-}, yL = { class: "evaluation-view" }, bL = { class: "view-header" }, xL = { class: "view-toolbar" }, SL = ["aria-label"], CL = ["aria-label"], wL = ["onClick"], TL = { class: "view-header__nav" }, EL = { class: "period-nav" }, DL = { class: "period-nav__label" }, OL = { class: "ev-mitarbeiter" }, kL = {
+}, wL = { class: "evaluation-view" }, TL = { class: "view-header" }, EL = { class: "view-toolbar" }, DL = ["aria-label"], OL = ["aria-label"], kL = ["onClick"], AL = { class: "view-header__nav" }, jL = { class: "period-nav" }, ML = { class: "period-nav__label" }, NL = { class: "ev-mitarbeiter" }, PL = {
 	key: 0,
 	class: "ev-kpis"
-}, AL = { class: "kpi-card" }, jL = { class: "kpi-lab" }, ML = { class: "kpi-num" }, NL = { class: "kpi-card" }, PL = { class: "kpi-lab" }, FL = { class: "kpi-card" }, IL = { class: "kpi-lab" }, LL = { class: "kpi-num" }, RL = { class: "kpi-sub" }, zL = { class: "ev-subtabs" }, BL = {
+}, FL = { class: "kpi-card" }, IL = { class: "kpi-lab" }, LL = { class: "kpi-num" }, RL = { class: "kpi-card" }, zL = { class: "kpi-lab" }, BL = { class: "kpi-card" }, VL = { class: "kpi-lab" }, HL = { class: "kpi-num" }, UL = { class: "kpi-sub" }, WL = { class: "ev-subtabs" }, GL = {
 	class: "layout-seg",
 	role: "group"
-}, VL = { class: "ev-card" }, HL = {
+}, KL = { class: "ev-card" }, qL = {
 	key: 0,
 	class: "ev-dept-filter"
-}, UL = { for: "teamDeptFilter" }, WL = { class: "ev-table" }, GL = { class: "ev-emp" }, KL = { class: "ev-emp-name" }, qL = { class: "ev-emp-sub" }, JL = { class: "ev-vac" }, YL = { class: "ev-vac-num" }, XL = { class: "ev-vac-track" }, ZL = {
+}, JL = { for: "teamDeptFilter" }, YL = { class: "ev-table" }, XL = { class: "ev-emp" }, ZL = { class: "ev-emp-name" }, QL = { class: "ev-emp-sub" }, $L = { class: "ev-vac" }, eR = { class: "ev-vac-num" }, tR = { class: "ev-vac-track" }, nR = {
 	key: 0,
 	class: "ev-stchip ev-stchip--open"
-}, QL = {
+}, rR = {
 	key: 1,
 	class: "ev-stchip ev-stchip--ok"
-}, $L = { class: "ev-filter" }, eR = { class: "ev-filter__label" }, tR = { class: "ev-chips" }, nR = ["onClick"], rR = {
+}, iR = { class: "ev-filter" }, aR = { class: "ev-filter__label" }, oR = { class: "ev-chips" }, sR = ["onClick"], cR = {
 	key: 0,
 	class: "ev-ccust"
-}, iR = {
+}, lR = {
 	key: 1,
 	class: "ev-x"
-}, aR = { class: "ev-search" }, oR = ["placeholder"], sR = {
+}, uR = { class: "ev-search" }, dR = ["placeholder"], fR = {
 	key: 0,
 	class: "ev-filter"
-}, cR = { class: "ev-filter__label" }, lR = { class: "ev-filter" }, uR = { class: "ev-filter__label" }, dR = { class: "ev-chips" }, fR = ["onClick"], pR = { class: "ev-av" }, mR = {
+}, pR = { class: "ev-filter__label" }, mR = { class: "ev-filter" }, hR = { class: "ev-filter__label" }, gR = { class: "ev-chips" }, _R = ["onClick"], vR = { class: "ev-av" }, yR = {
 	key: 0,
 	class: "ev-x"
-}, hR = { class: "ev-search" }, gR = ["placeholder"], _R = { class: "ev-kpis" }, vR = { class: "kpi-card" }, yR = { class: "kpi-lab" }, bR = { class: "kpi-num" }, xR = { class: "kpi-card" }, SR = { class: "kpi-lab" }, CR = { class: "kpi-num" }, wR = { class: "kpi-card" }, TR = { class: "kpi-lab" }, ER = { class: "kpi-num" }, DR = { class: "ev-tabs" }, OR = {
+}, bR = { class: "ev-search" }, xR = ["placeholder"], SR = { class: "ev-kpis" }, CR = { class: "kpi-card" }, wR = { class: "kpi-lab" }, TR = { class: "kpi-num" }, ER = { class: "kpi-card" }, DR = { class: "kpi-lab" }, OR = { class: "kpi-num" }, kR = { class: "kpi-card" }, AR = { class: "kpi-lab" }, jR = { class: "kpi-num" }, MR = { class: "ev-tabs" }, NR = {
 	class: "layout-seg",
 	role: "group"
-}, kR = { class: "ev-export" }, AR = { class: "ev-export-absences" }, jR = {
+}, PR = { class: "ev-export" }, FR = { class: "ev-export-absences" }, IR = {
 	key: 0,
 	class: "help-text"
-}, MR = {
+}, LR = {
 	key: 2,
 	class: "ev-card"
-}, NR = { class: "ev-table" }, PR = { class: "ev-emp-name" }, FR = {
+}, RR = { class: "ev-table" }, zR = { class: "ev-emp-name" }, BR = {
 	key: 0,
 	class: "ev-emp-sub"
-}, IR = { class: "ev-num" }, LR = { class: "ev-share" }, RR = { class: "ev-bar" }, zR = { class: "ev-muted" }, BR = { class: "ev-num" }, VR = {
+}, VR = { class: "ev-num" }, HR = { class: "ev-share" }, UR = { class: "ev-bar" }, WR = { class: "ev-muted" }, GR = { class: "ev-num" }, KR = {
 	key: 3,
 	class: "ev-card"
-}, HR = { class: "ev-table ev-entries" }, UR = { class: "ev-muted" }, WR = { class: "ev-name" }, GR = { class: "ev-name__text" }, KR = { class: "ev-muted" }, qR = { class: "ev-num" }, JR = { class: "ev-muted" }, YR = { colspan: "5" }, XR = { class: "ev-num" }, ZR = {
+}, qR = { class: "ev-table ev-entries" }, JR = { class: "ev-muted" }, YR = { class: "ev-name" }, XR = { class: "ev-name__text" }, ZR = { class: "ev-muted" }, QR = { class: "ev-num" }, $R = { class: "ev-muted" }, ez = { colspan: "5" }, tz = { class: "ev-num" }, nz = {
 	key: 4,
 	class: "ev-empty"
 };
-function QR(e, n, r, i, a, o) {
+function rz(e, n, r, i, a, o) {
 	let s = v("AccountMultipleIcon"), c = v("FolderOutlineIcon"), l = v("CashIcon"), u = v("YearPicker"), d = v("ChevronLeftIcon"), f = v("NcButton"), p = v("ChevronRightIcon"), m = v("ProjectBudgetOverview"), h = v("NcLoadingIcon"), g = v("ViewListOutlineIcon"), _ = v("CalendarTextOutlineIcon"), y = v("NcSelect"), b = v("NcAvatar"), x = v("TeamYearTable"), S = v("AccountGroupIcon"), C = v("NcEmptyContent"), w = v("MagnifyIcon"), T = v("ChartBarIcon"), ee = v("FormatListBulletedIcon"), te = v("NcCheckboxRadioSwitch"), E = v("WerkPlusUnlockLink"), D = v("DownloadIcon");
-	return j(), U("div", yL, [
-		I("div", bL, [I("h2", null, W(e.t("worktime", "Auswertung")), 1)]),
+	return j(), U("div", wL, [
+		I("div", TL, [I("h2", null, W(e.t("worktime", "Auswertung")), 1)]),
 		n[122] ||= F(),
-		I("div", xL, [
+		I("div", EL, [
 			I("div", {
 				class: "layout-seg",
 				role: "group",
@@ -32580,7 +32583,7 @@ function QR(e, n, r, i, a, o) {
 					class: R(["seg-btn", { active: a.mode === "budgets" }]),
 					onClick: n[2] ||= (e) => a.mode = "budgets"
 				}, [V(l, { size: 18 }), F(" " + W(e.t("worktime", "Budgets")), 1)], 2)) : B("", !0)
-			], 8, SL),
+			], 8, DL),
 			n[33] ||= F(),
 			q(I("div", {
 				class: "layout-seg",
@@ -32590,15 +32593,15 @@ function QR(e, n, r, i, a, o) {
 				key: e.value,
 				class: R(["seg-btn", { active: a.period === e.value }]),
 				onClick: (n) => o.setPeriod(e.value)
-			}, [(j(), G(he(e.icon), { size: 18 })), F(" " + W(e.label), 1)], 10, wL))), 128))], 8, CL), [[Ct, a.mode === "projekte"]]),
+			}, [(j(), G(he(e.icon), { size: 18 })), F(" " + W(e.label), 1)], 10, kL))), 128))], 8, OL), [[Ct, a.mode === "projekte"]]),
 			n[34] ||= F(),
-			I("div", TL, [
+			I("div", AL, [
 				q(V(u, {
 					year: a.teamYear,
 					onUpdate: o.onTeamYearChange
 				}, null, 8, ["year", "onUpdate"]), [[Ct, a.mode === "mitarbeiter"]]),
 				n[32] ||= F(),
-				q(I("div", EL, [
+				q(I("div", jL, [
 					V(f, {
 						variant: "tertiary",
 						"aria-label": e.t("worktime", "Zurück"),
@@ -32608,7 +32611,7 @@ function QR(e, n, r, i, a, o) {
 						_: 1
 					}, 8, ["aria-label"]),
 					n[30] ||= F(),
-					I("span", DL, W(o.periodLabel), 1),
+					I("span", ML, W(o.periodLabel), 1),
 					n[31] ||= F(),
 					V(f, {
 						variant: "tertiary",
@@ -32624,24 +32627,24 @@ function QR(e, n, r, i, a, o) {
 		n[123] ||= F(),
 		a.mode === "budgets" ? (j(), G(m, { key: 0 })) : B("", !0),
 		n[124] ||= F(),
-		q(I("div", OL, [
-			a.teamReport.length > 0 ? (j(), U("div", kL, [
-				I("div", AL, [
-					I("div", jL, W(e.t("worktime", "Mitarbeitende")), 1),
+		q(I("div", NL, [
+			a.teamReport.length > 0 ? (j(), U("div", PL, [
+				I("div", FL, [
+					I("div", IL, W(e.t("worktime", "Mitarbeitende")), 1),
 					n[35] ||= F(),
-					I("div", ML, W(o.teamKpis.count), 1)
+					I("div", LL, W(o.teamKpis.count), 1)
 				]),
 				n[38] ||= F(),
-				I("div", NL, [
-					I("div", PL, W(e.t("worktime", "Überstunden gesamt")), 1),
+				I("div", RL, [
+					I("div", zL, W(e.t("worktime", "Überstunden gesamt")), 1),
 					n[36] ||= F(),
 					I("div", { class: R(["kpi-num", o.teamKpis.overtimeMinutes >= 0 ? "kpi-pos" : "kpi-neg"]) }, W(o.signedHours(o.teamKpis.overtimeMinutes)), 3)
 				]),
 				n[39] ||= F(),
-				I("div", FL, [
-					I("div", IL, W(e.t("worktime", "Urlaub genommen")), 1),
+				I("div", BL, [
+					I("div", VL, W(e.t("worktime", "Urlaub genommen")), 1),
 					n[37] ||= F(),
-					I("div", LL, [F(W(o.teamKpis.vacationUsed) + " ", 1), I("span", RL, "/ " + W(o.formatDaysLabel(o.teamKpis.vacationTotal)), 1)])
+					I("div", HL, [F(W(o.teamKpis.vacationUsed) + " ", 1), I("span", UL, "/ " + W(o.formatDaysLabel(o.teamKpis.vacationTotal)), 1)])
 				])
 			])) : B("", !0),
 			n[61] ||= F(),
@@ -32649,7 +32652,7 @@ function QR(e, n, r, i, a, o) {
 				key: 1,
 				size: 44
 			})) : a.teamReport.length > 0 ? (j(), U(N, { key: 2 }, [
-				I("div", zL, [I("div", BL, [
+				I("div", WL, [I("div", GL, [
 					I("button", {
 						class: R(["seg-btn", { active: a.teamSubtab === "overview" }]),
 						onClick: n[5] ||= (e) => a.teamSubtab = "overview"
@@ -32661,9 +32664,9 @@ function QR(e, n, r, i, a, o) {
 					}, [V(_, { size: 18 }), F(" " + W(e.t("worktime", "Monatsdetail")), 1)], 2)
 				])]),
 				n[58] ||= F(),
-				q(I("div", VL, [
-					o.teamDepartmentOptions.length > 1 || a.teamFilterDepartmentId !== null ? (j(), U("div", HL, [
-						I("label", UL, W(e.t("worktime", "Abteilung")), 1),
+				q(I("div", KL, [
+					o.teamDepartmentOptions.length > 1 || a.teamFilterDepartmentId !== null ? (j(), U("div", qL, [
+						I("label", JL, W(e.t("worktime", "Abteilung")), 1),
 						n[41] ||= F(),
 						V(y, {
 							"label-outside": "",
@@ -32681,7 +32684,7 @@ function QR(e, n, r, i, a, o) {
 						])
 					])) : B("", !0),
 					n[57] ||= F(),
-					I("table", WL, [
+					I("table", YL, [
 						I("thead", null, [I("tr", null, [
 							I("th", {
 								class: "sortable",
@@ -32702,7 +32705,7 @@ function QR(e, n, r, i, a, o) {
 						])]),
 						n[55] ||= F(),
 						I("tbody", null, [(j(!0), U(N, null, K(o.teamOverviewRows, (r) => (j(), U("tr", { key: r.id }, [
-							I("td", null, [I("div", GL, [
+							I("td", null, [I("div", XL, [
 								V(b, {
 									user: r.userId,
 									"display-name": r.name,
@@ -32710,24 +32713,24 @@ function QR(e, n, r, i, a, o) {
 								}, null, 8, ["user", "display-name"]),
 								n[46] ||= F(),
 								I("div", null, [
-									I("div", KL, W(r.name), 1),
+									I("div", ZL, W(r.name), 1),
 									n[45] ||= F(),
-									I("div", qL, W(o.weeklyLabel(r.weeklyHours)) + " " + W(e.t("worktime", "Std./Woche")), 1)
+									I("div", QL, W(o.weeklyLabel(r.weeklyHours)) + " " + W(e.t("worktime", "Std./Woche")), 1)
 								])
 							])]),
 							n[48] ||= F(),
 							I("td", { class: R(["ev-num", r.overtimeMinutes >= 0 ? "kpi-pos" : "kpi-neg"]) }, W(o.signedHours(r.overtimeMinutes)), 3),
 							n[49] ||= F(),
-							I("td", null, [I("div", JL, [
-								I("span", YL, W(r.vacationRemaining) + " / " + W(r.vacationTotal), 1),
+							I("td", null, [I("div", $L, [
+								I("span", eR, W(r.vacationRemaining) + " / " + W(r.vacationTotal), 1),
 								n[47] ||= F(),
-								I("span", XL, [I("span", {
+								I("span", tR, [I("span", {
 									class: "ev-vac-fill",
 									style: vt({ width: r.vacationPercent + "%" })
 								}, null, 4)])
 							])]),
 							n[50] ||= F(),
-							I("td", null, [r.openMonths > 0 ? (j(), U("span", ZL, W(e.t("worktime", "Offen: {n}", { n: r.openMonths })), 1)) : (j(), U("span", QL, W(e.t("worktime", "✓ aktuell")), 1))])
+							I("td", null, [r.openMonths > 0 ? (j(), U("span", nR, W(e.t("worktime", "Offen: {n}", { n: r.openMonths })), 1)) : (j(), U("span", rR, W(e.t("worktime", "✓ aktuell")), 1))])
 						]))), 128))]),
 						n[56] ||= F(),
 						I("tfoot", null, [I("tr", null, [
@@ -32757,10 +32760,10 @@ function QR(e, n, r, i, a, o) {
 		], 512), [[Ct, a.mode === "mitarbeiter"]]),
 		n[125] ||= F(),
 		q(I("div", null, [
-			I("div", $L, [
-				I("div", eR, W(e.t("worktime", "Projekte")), 1),
+			I("div", iR, [
+				I("div", aR, W(e.t("worktime", "Projekte")), 1),
 				n[69] ||= F(),
-				I("div", tR, [
+				I("div", oR, [
 					I("button", {
 						class: R(["ev-chip ev-chip--all", { on: !a.selectedProjects.size }]),
 						onClick: n[11] ||= (...e) => o.clearProjects && o.clearProjects(...e)
@@ -32779,10 +32782,10 @@ function QR(e, n, r, i, a, o) {
 						n[62] ||= F(),
 						I("span", null, W(e.name), 1),
 						n[63] ||= F(),
-						e.customer ? (j(), U("span", rR, "· " + W(e.customer), 1)) : B("", !0),
+						e.customer ? (j(), U("span", cR, "· " + W(e.customer), 1)) : B("", !0),
 						n[64] ||= F(),
-						a.selectedProjects.has(e.id) ? (j(), U("span", iR, "×")) : B("", !0)
-					], 14, nR))), 128)),
+						a.selectedProjects.has(e.id) ? (j(), U("span", lR, "×")) : B("", !0)
+					], 14, sR))), 128)),
 					n[67] ||= F(),
 					o.visibleProjects.hidden ? (j(), U("button", {
 						key: 0,
@@ -32790,20 +32793,20 @@ function QR(e, n, r, i, a, o) {
 						onClick: n[12] ||= (e) => a.projectsExpanded = !0
 					}, W(e.t("worktime", "+ {count} weitere", { count: o.visibleProjects.hidden })), 1)) : B("", !0),
 					n[68] ||= F(),
-					I("label", aR, [
+					I("label", uR, [
 						V(w, { size: 16 }),
 						n[65] ||= F(),
 						q(I("input", {
 							"onUpdate:modelValue": n[13] ||= (e) => a.projectSearch = e,
 							type: "text",
 							placeholder: e.t("worktime", "Projekt suchen …")
-						}, null, 8, oR), [[k, a.projectSearch]])
+						}, null, 8, dR), [[k, a.projectSearch]])
 					])
 				])
 			]),
 			n[117] ||= F(),
-			o.projectDepartmentOptions.length > 1 || a.projectFilterDepartmentId !== null ? (j(), U("div", sR, [
-				I("div", cR, W(e.t("worktime", "Abteilung")), 1),
+			o.projectDepartmentOptions.length > 1 || a.projectFilterDepartmentId !== null ? (j(), U("div", fR, [
+				I("div", pR, W(e.t("worktime", "Abteilung")), 1),
 				n[70] ||= F(),
 				V(y, {
 					"label-outside": "",
@@ -32823,10 +32826,10 @@ function QR(e, n, r, i, a, o) {
 				])
 			])) : B("", !0),
 			n[118] ||= F(),
-			I("div", lR, [
-				I("div", uR, W(e.t("worktime", "Mitarbeitende")), 1),
+			I("div", mR, [
+				I("div", hR, W(e.t("worktime", "Mitarbeitende")), 1),
 				n[77] ||= F(),
-				I("div", dR, [
+				I("div", gR, [
 					I("button", {
 						class: R(["ev-chip ev-chip--all", { on: !a.selectedEmployees.size }]),
 						onClick: n[15] ||= (...e) => o.clearEmployees && o.clearEmployees(...e)
@@ -32837,12 +32840,12 @@ function QR(e, n, r, i, a, o) {
 						class: R(["ev-chip ev-chip--emp", { on: a.selectedEmployees.has(e.id) }]),
 						onClick: (n) => o.toggleEmployee(e.id)
 					}, [
-						I("span", pR, W(o.initials(e.name)), 1),
+						I("span", vR, W(o.initials(e.name)), 1),
 						n[71] ||= F(),
 						I("span", null, W(e.name), 1),
 						n[72] ||= F(),
-						a.selectedEmployees.has(e.id) ? (j(), U("span", mR, "×")) : B("", !0)
-					], 10, fR))), 128)),
+						a.selectedEmployees.has(e.id) ? (j(), U("span", yR, "×")) : B("", !0)
+					], 10, _R))), 128)),
 					n[75] ||= F(),
 					o.visibleEmployees.hidden ? (j(), U("button", {
 						key: 0,
@@ -32850,40 +32853,40 @@ function QR(e, n, r, i, a, o) {
 						onClick: n[16] ||= (e) => a.employeesExpanded = !0
 					}, W(e.t("worktime", "+ {count} weitere", { count: o.visibleEmployees.hidden })), 1)) : B("", !0),
 					n[76] ||= F(),
-					I("label", hR, [
+					I("label", bR, [
 						V(w, { size: 16 }),
 						n[73] ||= F(),
 						q(I("input", {
 							"onUpdate:modelValue": n[17] ||= (e) => a.employeeSearch = e,
 							type: "text",
 							placeholder: e.t("worktime", "Mitarbeiter suchen …")
-						}, null, 8, gR), [[k, a.employeeSearch]])
+						}, null, 8, xR), [[k, a.employeeSearch]])
 					])
 				])
 			]),
 			n[119] ||= F(),
-			I("div", _R, [
-				I("div", vR, [
-					I("div", yR, W(e.t("worktime", "Gebuchte Stunden")), 1),
+			I("div", SR, [
+				I("div", CR, [
+					I("div", wR, W(e.t("worktime", "Gebuchte Stunden")), 1),
 					n[78] ||= F(),
-					I("div", bR, W(o.hours(o.totals.totalMinutes)), 1)
+					I("div", TR, W(o.hours(o.totals.totalMinutes)), 1)
 				]),
 				n[81] ||= F(),
-				I("div", xR, [
-					I("div", SR, W(e.t("worktime", "Projekte")), 1),
+				I("div", ER, [
+					I("div", DR, W(e.t("worktime", "Projekte")), 1),
 					n[79] ||= F(),
-					I("div", CR, W(o.totals.projectCount), 1)
+					I("div", OR, W(o.totals.projectCount), 1)
 				]),
 				n[82] ||= F(),
-				I("div", wR, [
-					I("div", TR, W(e.t("worktime", "Mitarbeitende")), 1),
+				I("div", kR, [
+					I("div", AR, W(e.t("worktime", "Mitarbeitende")), 1),
 					n[80] ||= F(),
-					I("div", ER, W(o.totals.employeeCount), 1)
+					I("div", jR, W(o.totals.employeeCount), 1)
 				])
 			]),
 			n[120] ||= F(),
-			I("div", DR, [
-				I("div", OR, [
+			I("div", MR, [
+				I("div", NR, [
 					I("button", {
 						class: R(["seg-btn", { active: a.tab === "agg" }]),
 						onClick: n[18] ||= (e) => a.tab = "agg"
@@ -32895,8 +32898,8 @@ function QR(e, n, r, i, a, o) {
 					}, [V(ee, { size: 18 }), F(" " + W(e.t("worktime", "Einzelbuchungen")), 1)], 2)
 				]),
 				n[87] ||= F(),
-				I("div", kR, [
-					I("div", AR, [
+				I("div", PR, [
+					I("div", FR, [
 						V(te, {
 							modelValue: a.includeAbsences,
 							"onUpdate:modelValue": n[20] ||= (e) => a.includeAbsences = e,
@@ -32906,7 +32909,7 @@ function QR(e, n, r, i, a, o) {
 							_: 1
 						}, 8, ["modelValue", "disabled"]),
 						n[84] ||= F(),
-						e.exportAbsencesLicensed ? B("", !0) : (j(), U("p", jR, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(E)]))
+						e.exportAbsencesLicensed ? B("", !0) : (j(), U("p", IR, [F(W(e.t("worktime", "Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.")) + " ", 1), V(E)]))
 					]),
 					n[85] ||= F(),
 					V(f, {
@@ -32933,7 +32936,7 @@ function QR(e, n, r, i, a, o) {
 				key: 1,
 				class: "ev-loading",
 				size: 32
-			})) : a.tab === "agg" && o.aggRows.length ? (j(), U("div", MR, [I("table", NR, [
+			})) : a.tab === "agg" && o.aggRows.length ? (j(), U("div", LR, [I("table", RR, [
 				I("thead", null, [I("tr", null, [
 					I("th", {
 						class: "sortable",
@@ -32950,28 +32953,28 @@ function QR(e, n, r, i, a, o) {
 				n[97] ||= F(),
 				I("tbody", null, [(j(!0), U(N, null, K(o.aggRows, (r) => (j(), U("tr", { key: r.id }, [
 					I("td", null, [
-						I("div", PR, W(r.name), 1),
+						I("div", zR, W(r.name), 1),
 						n[90] ||= F(),
-						o.weeklyLabel(r.weeklyHours) ? (j(), U("div", FR, W(o.weeklyLabel(r.weeklyHours)) + " " + W(e.t("worktime", "Std./Woche")), 1)) : B("", !0)
+						o.weeklyLabel(r.weeklyHours) ? (j(), U("div", BR, W(o.weeklyLabel(r.weeklyHours)) + " " + W(e.t("worktime", "Std./Woche")), 1)) : B("", !0)
 					]),
 					n[92] ||= F(),
-					I("td", IR, W(o.hours(r.minutes)), 1),
+					I("td", VR, W(o.hours(r.minutes)), 1),
 					n[93] ||= F(),
-					I("td", null, [I("div", LR, [
-						I("div", RR, [I("span", { style: vt({ width: o.pct(r.minutes) + "%" }) }, null, 4)]),
+					I("td", null, [I("div", HR, [
+						I("div", UR, [I("span", { style: vt({ width: o.pct(r.minutes) + "%" }) }, null, 4)]),
 						n[91] ||= F(),
-						I("span", zR, W(o.pct(r.minutes)) + " %", 1)
+						I("span", WR, W(o.pct(r.minutes)) + " %", 1)
 					])])
 				]))), 128))]),
 				n[98] ||= F(),
 				I("tfoot", null, [I("tr", null, [
 					I("td", null, W(e.t("worktime", "Gesamt")), 1),
 					n[94] ||= F(),
-					I("td", BR, W(o.hours(o.totals.totalMinutes)), 1),
+					I("td", GR, W(o.hours(o.totals.totalMinutes)), 1),
 					n[95] ||= F(),
 					n[96] ||= I("td", { class: "ev-muted" }, "100 %", -1)
 				])])
-			])])) : a.tab === "detail" && o.detailRows.length ? (j(), U("div", VR, [I("table", HR, [
+			])])) : a.tab === "detail" && o.detailRows.length ? (j(), U("div", KR, [I("table", qR, [
 				I("thead", null, [I("tr", null, [
 					I("th", {
 						class: "sortable",
@@ -33000,44 +33003,44 @@ function QR(e, n, r, i, a, o) {
 				I("tbody", null, [(j(!0), U(N, null, K(o.detailRows, (r) => (j(), U("tr", { key: r.id }, [
 					I("td", null, W(o.formatDate(r.date)), 1),
 					n[106] ||= F(),
-					I("td", UR, W(o.timeRange(r)), 1),
+					I("td", JR, W(o.timeRange(r)), 1),
 					n[107] ||= F(),
-					I("td", null, [I("div", WR, [
+					I("td", null, [I("div", YR, [
 						I("span", {
 							class: "ev-cdot",
 							style: vt({ background: r.color || "var(--color-border-dark)" })
 						}, null, 4),
 						n[105] ||= F(),
-						I("span", GR, W(r.projectName || e.t("worktime", "Kein Projekt")), 1)
+						I("span", XR, W(r.projectName || e.t("worktime", "Kein Projekt")), 1)
 					])]),
 					n[108] ||= F(),
-					I("td", KR, W(r.customer || "–"), 1),
+					I("td", ZR, W(r.customer || "–"), 1),
 					n[109] ||= F(),
 					I("td", null, W(r.employeeName || e.t("worktime", "Unbekannt")), 1),
 					n[110] ||= F(),
-					I("td", qR, W(o.hours(r.minutes)), 1),
+					I("td", QR, W(o.hours(r.minutes)), 1),
 					n[111] ||= F(),
-					I("td", JR, W(r.description || ""), 1)
+					I("td", $R, W(r.description || ""), 1)
 				]))), 128))]),
 				n[116] ||= F(),
 				I("tfoot", null, [I("tr", null, [
-					I("td", YR, W(e.t("worktime", "Gesamt")), 1),
+					I("td", ez, W(e.t("worktime", "Gesamt")), 1),
 					n[112] ||= F(),
-					I("td", XR, W(o.hours(o.totals.totalMinutes)), 1),
+					I("td", tz, W(o.hours(o.totals.totalMinutes)), 1),
 					n[113] ||= F(),
 					n[114] ||= I("td", null, null, -1)
 				])])
-			])])) : (j(), U("div", ZR, W(e.t("worktime", "Für diese Auswahl liegen keine Buchungen vor.")), 1))
+			])])) : (j(), U("div", nz, W(e.t("worktime", "Für diese Auswahl liegen keine Buchungen vor.")), 1))
 		], 512), [[Ct, a.mode === "projekte"]])
 	]);
 }
-var $R = /*#__PURE__*/ Y(vL, [["render", QR], ["__scopeId", "data-v-e2719e17"]]), ez = () => {
+var iz = /*#__PURE__*/ Y(CL, [["render", rz], ["__scopeId", "data-v-e2719e17"]]), az = () => {
 	let e = ds().permissions;
 	return e.employeeId ? "/tracking" : e.canManageSettings || e.canManageEmployees ? "/settings" : e.canApprove || e.isAdmin || e.isHrManager ? "/approvals" : "/tracking";
-}, tz = [
+}, oz = [
 	{
 		path: "/",
-		redirect: ez
+		redirect: az
 	},
 	{
 		path: "/tracking",
@@ -33047,7 +33050,7 @@ var $R = /*#__PURE__*/ Y(vL, [["render", QR], ["__scopeId", "data-v-e2719e17"]])
 	{
 		path: "/absences",
 		name: "absences",
-		component: A8
+		component: j8
 	},
 	{
 		path: "/absence-overview",
@@ -33056,65 +33059,65 @@ var $R = /*#__PURE__*/ Y(vL, [["render", QR], ["__scopeId", "data-v-e2719e17"]])
 	{
 		path: "/team",
 		name: "team",
-		component: Cx
+		component: wx
 	},
 	{
 		path: "/approvals",
 		name: "approvals",
-		component: D7
+		component: O7
 	},
 	{
 		path: "/evaluation",
 		name: "evaluation",
-		component: $R
+		component: iz
 	},
 	{
 		path: "/my-settings",
 		name: "my-settings",
-		component: z9
+		component: B9
 	},
 	{
 		path: "/settings",
 		name: "settings",
-		component: iP
+		component: aP
 	},
 	{
 		path: "/audit",
 		name: "audit",
-		component: QP
+		component: rF
 	},
 	{
 		path: "/:pathMatch(.*)*",
-		redirect: ez
+		redirect: az
 	}
-], nz = Si({
+], sz = Si({
 	history: ni(),
-	routes: tz
+	routes: oz
 });
-nz.beforeEach((e) => {
+sz.beforeEach((e) => {
 	let n = ds().accessProfile;
 	return ys(e.name, n) ? !0 : "/";
-}), nz.afterEach((e) => {
+}), sz.afterEach((e) => {
 	localStorage.setItem("worktime_last_view", e.path);
 });
 // src/utils/modalEscape.js
-function rz(e) {
+function cz(e) {
 	if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
 	let n = e.target;
 	if (!n?.matches?.("input, textarea, select")) return;
 	let r = n.closest(".modal-mask");
 	r && (n.closest(".vs--open") || document.querySelector(".dp__menu") || r.querySelector(".modal-container__close")?.click());
 }
-function iz() {
-	document.addEventListener("keydown", rz);
+function lz() {
+	document.addEventListener("keydown", cz);
 }
 // src/main.js
-var az = w(Hc);
-az.use(sr()), az.config.globalProperties.t = P, az.config.globalProperties.n = yt;
-var oz = ds();
-oz.initFromInitialState(Ze("worktime", "permissions", {})), oz.setApprovalRequired(Ze("worktime", "approvalRequired", !1)), oz.setRequiredFields({
+var uz = w(Hc);
+uz.use(sr()), uz.config.globalProperties.t = P, uz.config.globalProperties.n = yt;
+var dz = ds();
+dz.initFromInitialState(Ze("worktime", "permissions", {})), dz.setApprovalRequired(Ze("worktime", "approvalRequired", !1)), dz.setRequiredFields({
 	requireProject: Ze("worktime", "requireProject", !1),
 	requireDescription: Ze("worktime", "requireDescription", !1)
-}), oz.setHourlySickEnabled(Ze("worktime", "hourlySickEnabled", !1)), oz.setEmergencyWorkEnabled(Ze("worktime", "emergencyWorkEnabled", !1)), az.use(nz);
-var sz = localStorage.getItem("worktime_last_view");
-$7(window.location.hash, sz) && nz.push(sz).catch(() => {}), az.mount(".app-worktime"), iz();
+}), dz.setHourlySickEnabled(Ze("worktime", "hourlySickEnabled", !1)), dz.setEmergencyWorkEnabled(Ze("worktime", "emergencyWorkEnabled", !1)), uz.use(sz);
+var fz = localStorage.getItem("worktime_last_view");
+e9(window.location.hash, fz) && sz.push(fz).catch(() => {}), uz.mount(".app-worktime"), lz();

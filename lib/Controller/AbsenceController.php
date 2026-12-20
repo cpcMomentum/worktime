@@ -19,6 +19,7 @@ use OCA\WorkTime\Service\YearlyCarryoverService;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCA\WorkTime\Service\UserTimeZone;
+use OCP\IL10N;
 use OCP\IRequest;
 
 class AbsenceController extends BaseController {
@@ -32,6 +33,7 @@ class AbsenceController extends BaseController {
         private WorkScheduleService $workScheduleService,
         private YearlyCarryoverService $carryoverService,
         private UserTimeZone $dateTimeZone,
+        private IL10N $l10n,
     ) {
         parent::__construct($request, $userId);
     }
@@ -170,7 +172,7 @@ class AbsenceController extends BaseController {
 
             // #15: centrally set Betriebsferien may only be changed by HR/Admin.
             if ($absence->isCentral() && !$this->permissionService->canManageEmployees($this->userId)) {
-                return $this->forbiddenResponse();
+                return $this->centralForbidden();
             }
 
             // Get employee's federal state
@@ -215,7 +217,7 @@ class AbsenceController extends BaseController {
 
             // #15: centrally set Betriebsferien may only be removed by HR/Admin.
             if ($absence->isCentral() && !$this->permissionService->canManageEmployees($this->userId)) {
-                return $this->forbiddenResponse();
+                return $this->centralForbidden();
             }
 
             $this->absenceService->delete($id, $this->userId, $reason, $allowLockedOverride);
@@ -292,7 +294,7 @@ class AbsenceController extends BaseController {
             // #15: centrally set Betriebsferien may only be cancelled by HR/Admin,
             // never by the affected employee.
             if ($absence->isCentral() && !$this->permissionService->canManageEmployees($this->userId)) {
-                return $this->forbiddenResponse();
+                return $this->centralForbidden();
             }
 
             $absence = $this->absenceService->cancel($id, $this->userId);
@@ -594,5 +596,9 @@ class AbsenceController extends BaseController {
             $result[] = $absenceData;
         }
         return $result;
+    }
+
+    private function centralForbidden(): JSONResponse {
+        return $this->forbiddenResponse($this->l10n->t('Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern.'));
     }
 }

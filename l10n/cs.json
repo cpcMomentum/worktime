@@ -1111,7 +1111,10 @@
 		"Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.": "Tyto nepřítomnosti spadají do období pozastavení. Nezapočítávají se, dny dovolené se však dál počítají jako vyčerpané, dokud nejsou zrušeny. Nic se neruší automaticky.",
 		"Abwesenheiten im Ruhend-Zeitraum": "Nepřítomnosti v období pozastavení",
 		"OK": "OK",
-		"Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.": "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden."
+		"Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.": "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.",
+		"Zentral eingetragen": "Zentral eingetragen",
+		"Arbeitszeitprofil": "Arbeitszeitprofil",
+		"Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern.": "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }
