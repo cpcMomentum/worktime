@@ -409,5 +409,27 @@
 			"jahressaldo": -1804,
 			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
 		}
+	},
+	{
+		"kennung": "mf21",
+		"fall": "Eintritt im Herbst mit vor dem Eintritt genommenem Urlaub, Urlaub über den Jahreswechsel, Übertrag ins Folgejahr",
+		"land": "HB",
+		"eintritt": "2025-10-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"uebernommen": true,
+		"urlaubVorher": 15,
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-12-24","bis":"2026-01-08"},
+			{"tu":"uebertrag","jahr":2026,"stunden":-464,"urlaub":12}
+		],
+		"rechenweg": "Mo-Fr in Bremen ab 01.10.: Oktober 23 Tage minus 03.10. und 31.10. (Reformationstag) = 21 x 8 = 168 h, November 20 x 8 = 160 h, Dezember 23 Tage minus 25. und 26. = 21, davon 24. und 31. halb: 19 x 8 + 2 x 4 = 160 h. Urlaub Dezember: 24. halb, 29., 30., 31. halb = 3 Tage, 24 h Ist. Jahressaldo 24 - 488 = -464 h. Urlaub 2025 bei Übernahme: 30 - 15 vorher genommen - 3 = 12. Januar 2026: 02., 05. bis 08.01. = 5 Tage (01.01. Feiertag). Urlaub 2026: 30 + 12 Übertrag - 5 = 37.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,0,0,168,160,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,24],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,3],
+			"jahressaldo": -464,
+			"urlaub": {"anspruch":30,"genommen":3,"rest":12},
+			"urlaub2026": {"anspruch":30,"genommen":5,"rest":37}
+		}
 	}
 ]

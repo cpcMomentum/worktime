@@ -27,3 +27,9 @@ export function prefilledVacationDays(existing, actuals, wasActive) {
 	if (!wasActive) return 0
 	return Math.max(0, actuals?.vacationEndDays ?? 0)
 }
+
+export function wasEmployedInYear(employee, year) {
+	if (employee?.entryDate && employee.entryDate > `${year}-12-31`) return false
+	if (employee?.exitDate && employee.exitDate < `${year}-01-01`) return false
+	return true
+}
