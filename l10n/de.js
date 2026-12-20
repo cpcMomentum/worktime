@@ -966,7 +966,6 @@ OC.L10N.register(
     "Euro je Stunde" : "Euro je Stunde",
     "Stundensatz entfernen" : "Stundensatz entfernen",
     "Stundensatz hinzufügen" : "Stundensatz hinzufügen",
-    "Für eine Buchung gilt der Satz, der am Buchungstag gültig ist. Buchungen ohne Satz zählen nur in Stunden." : "Für eine Buchung gilt der Satz, der am Buchungstag gültig ist. Buchungen ohne Satz zählen nur in Stunden.",
     "Projekt gespeichert, Budget nicht: {message}" : "Projekt gespeichert, Budget nicht: {message}",
     "Budgets" : "Budgets",
     "Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv." : "Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv.",
@@ -1101,6 +1100,7 @@ OC.L10N.register(
     "{from} bis {to}" : "{from} bis {to}",
     "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert." : "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.",
     "Abwesenheiten im Ruhend-Zeitraum" : "Abwesenheiten im Ruhend-Zeitraum",
-    "OK" : "OK"
+    "OK" : "OK",
+    "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden." : "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden."
 },
 "nplurals=2; plural=(n != 1);");

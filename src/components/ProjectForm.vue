@@ -201,6 +201,12 @@
 
                 <div class="form-group">
                     <label class="form-group-label">{{ t('worktime', 'Stundensätze') }}</label>
+                    <div v-if="budget.rates.length" class="rate-row rate-header" aria-hidden="true">
+                        <span class="rate-employee">{{ t('worktime', 'Mitarbeiter') }}</span>
+                        <span class="rate-amount">{{ t('worktime', 'Euro je Stunde') }}</span>
+                        <span class="rate-date">{{ t('worktime', 'Gültig ab') }}</span>
+                        <span class="rate-remove" />
+                    </div>
                     <div v-for="(rate, index) in budget.rates" :key="rate.key" class="rate-row">
                         <NcSelect class="rate-employee"
                             label-outside
@@ -208,7 +214,7 @@
                             :model-value="employeeOptions.find(o => o.id === rate.employeeId) || null"
                             :options="employeeOptions"
                             :placeholder="t('worktime', 'Mitarbeiter')"
-                            @update:model-value="rate.employeeId = $event ? $event.id : null" />
+                            @update:model-value="onRateEmployee(rate, $event)" />
                         <input v-model="rate.hourlyRate"
                             type="number"
                             min="0"
@@ -216,12 +222,14 @@
                             class="input-field rate-amount"
                             :aria-label="t('worktime', 'Euro je Stunde')"
                             :placeholder="t('worktime', '€/Std.')">
-                        <NcDateTimePicker v-model="rate.validFrom"
+                        <NcDateTimePicker :model-value="rate.validFrom"
                             class="rate-date"
                             :aria-label="t('worktime', 'Gültig ab')"
                             type="date"
-                            format="dd.MM.yyyy" />
+                            format="dd.MM.yyyy"
+                            @update:model-value="setRateDate(rate, $event)" />
                         <NcButton variant="tertiary"
+                            class="rate-remove"
                             :aria-label="t('worktime', 'Stundensatz entfernen')"
                             @click="budget.rates.splice(index, 1)">
                             <template #icon><DeleteIcon :size="20" /></template>
@@ -232,7 +240,7 @@
                         {{ t('worktime', 'Stundensatz hinzufügen') }}
                     </NcButton>
                     <p class="field-hint">
-                        {{ t('worktime', 'Für eine Buchung gilt der Satz, der am Buchungstag gültig ist. Buchungen ohne Satz zählen nur in Stunden.') }}
+                        {{ t('worktime', 'Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.') }}
                     </p>
                 </div>
             </template>
@@ -261,7 +269,7 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ProjectBudgetService from '../services/ProjectBudgetService.js'
 import { usePermissionsStore } from '../stores/permissions.ts'
 import { formatDate, formatDateISO, getLocale, parseISODate } from '../utils/dateUtils.js'
-import { emptyBudget, budgetPayload, mayStoreBudget } from '../utils/projectBudget.js'
+import { emptyBudget, budgetPayload, mayStoreBudget, newRate, ratesFromServer, selectRateEmployee, setRateDate } from '../utils/projectBudget.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
 import { useProjectsStore } from '../stores/projects.ts'
@@ -305,6 +313,7 @@ export default {
                 termEnd: null,
             },
             budget: emptyBudget(),
+            firstBookings: {},
             budgetLoaded: true,
             budgetLoadFailed: false,
         }
@@ -386,6 +395,7 @@ export default {
                 } else {
                     this.resetForm()
                     this.budget = emptyBudget()
+                    this.firstBookings = {}
                     this.budgetLoaded = true
                     this.budgetLoadFailed = false
                 }
@@ -419,6 +429,7 @@ export default {
         },
         async loadBudget(projectId) {
             this.budget = emptyBudget()
+            this.firstBookings = {}
             this.budgetLoaded = false
             this.budgetLoadFailed = false
             if (!this.budgetLicensed) return
@@ -430,9 +441,10 @@ export default {
                     budgetHours: data.budgetHours,
                     budgetAmount: data.budgetAmount,
                     leadIds: [...data.leadIds],
-                    rates: data.rates.map(r => ({ ...r, key: nextRateKey(), validFrom: parseISODate(r.validFrom) })),
+                    rates: ratesFromServer(data.rates, nextRateKey),
                     surchargePercent: data.surchargePercent,
                 }
+                this.firstBookings = data.firstBookings || {}
                 this.budgetLoaded = true
             } catch (error) {
                 if (this.project?.id !== projectId) return
@@ -441,8 +453,12 @@ export default {
             }
         },
         addRate() {
-            this.budget.rates.push({ key: nextRateKey(), employeeId: null, hourlyRate: null, validFrom: new Date() })
+            this.budget.rates.push(newRate(nextRateKey()))
         },
+        onRateEmployee(rate, option) {
+            selectRateEmployee(rate, option ? option.id : null, this.firstBookings, new Date(), this.budget.rates)
+        },
+        setRateDate,
         onColorSubmit(color) {
             // NcColorPicker meldet die Auswahl zusaetzlich per submit; ohne
             // Wert bedeutet das "geleert".
@@ -621,6 +637,20 @@ export default {
 
 .rate-date {
     flex: 0 0 180px;
+}
+
+.rate-remove {
+    flex: 0 0 44px;
+}
+
+.rate-header {
+    margin-bottom: 4px;
+    color: var(--color-text-maxcontrast);
+    font-size: 13px;
+}
+
+.rate-header .rate-employee {
+    flex: 1 1 0;
 }
 
 .werkplus-hint {

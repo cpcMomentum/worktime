@@ -972,7 +972,6 @@
 		"Euro je Stunde": "Euro za hodinu",
 		"Stundensatz entfernen": "Odebrat hodinovou sazbu",
 		"Stundensatz hinzufügen": "Přidat hodinovou sazbu",
-		"Für eine Buchung gilt der Satz, der am Buchungstag gültig ist. Buchungen ohne Satz zählen nur in Stunden.": "Pro záznam platí sazba platná v den záznamu. Záznamy bez sazby se počítají jen v hodinách.",
 		"Projekt gespeichert, Budget nicht: {message}": "Projekt uložen, rozpočet ne: {message}",
 		"Budgets": "Rozpočty",
 		"Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv.": "Sledování rozpočtu je součástí WerkPlus a momentálně není aktivní.",
@@ -1111,7 +1110,8 @@
 		"{from} bis {to}": "{from} až {to}",
 		"Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.": "Tyto nepřítomnosti spadají do období pozastavení. Nezapočítávají se, dny dovolené se však dál počítají jako vyčerpané, dokud nejsou zrušeny. Nic se neruší automaticky.",
 		"Abwesenheiten im Ruhend-Zeitraum": "Nepřítomnosti v období pozastavení",
-		"OK": "OK"
+		"OK": "OK",
+		"Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden.": "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }
