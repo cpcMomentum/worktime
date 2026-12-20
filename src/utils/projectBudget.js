@@ -1,4 +1,4 @@
-import { formatDateISO } from './dateUtils.js'
+import { formatDateISO, parseISODate } from './dateUtils.js'
 
 /** Leere Budgetfelder für ein neues Projekt. */
 export function emptyBudget() {
@@ -27,6 +27,68 @@ export function budgetPayload(budget) {
 		// An empty field removes the surcharge; null would keep the stored one.
 		surchargePercent: toNumber(budget.surchargePercent) ?? 0,
 	}
+}
+
+/**
+ * Vorbelegung "Gültig ab": erster Buchungstag der Person im Projekt, sonst heute.
+ *
+ * @param {object} firstBookings Mitarbeiter-ID zu ISO-Datum
+ * @param {?number} employeeId Mitarbeiter-ID
+ * @param {Date} today Heutiges Datum
+ * @return {Date}
+ */
+export function rateDefaultDate(firstBookings, employeeId, today = new Date()) {
+	const first = firstBookings?.[employeeId]
+	return first ? parseISODate(first) : today
+}
+
+/**
+ * Neue Satzzeile; gespeicherte Zeilen haben dateEdited und werden nie überschrieben.
+ *
+ * @param {number} key Zeilenschlüssel
+ * @param {Date} today Heutiges Datum
+ * @return {object}
+ */
+export function newRate(key, today = new Date()) {
+	return { key, employeeId: null, hourlyRate: null, validFrom: today, dateEdited: false }
+}
+
+/**
+ * Setzt die Person und, solange das Datum nicht von Hand geändert wurde, die Vorbelegung.
+ *
+ * @param {object} rate Satzzeile
+ * @param {?number} employeeId Mitarbeiter-ID
+ * @param {object} firstBookings Mitarbeiter-ID zu ISO-Datum
+ * @param {Date} today Heutiges Datum
+ * @param {Array} rates Alle Zeilen des Formulars
+ */
+export function selectRateEmployee(rate, employeeId, firstBookings, today = new Date(), rates = []) {
+	rate.employeeId = employeeId
+	if (employeeId === null || rate.dateEdited) return
+	const date = rateDefaultDate(firstBookings, employeeId, today)
+	// One rate per person and day is allowed, so a second row must not start on the same day.
+	const taken = rates.some(r => r !== rate && r.employeeId === employeeId && r.validFrom && formatDateISO(r.validFrom) === formatDateISO(date))
+	rate.validFrom = taken ? today : date
+}
+
+/**
+ * Gespeicherte Sätze als Formularzeilen; ihr Datum wird nie vorbelegt.
+ *
+ * @param {Array} rates Sätze vom Server
+ * @param {Function} nextKey Liefert den nächsten Zeilenschlüssel
+ * @return {Array}
+ */
+export function ratesFromServer(rates, nextKey) {
+	return rates.map(r => ({ ...r, key: nextKey(), validFrom: parseISODate(r.validFrom), dateEdited: true }))
+}
+
+/**
+ * @param {object} rate Satzzeile
+ * @param {Date} date Von Hand gewähltes Datum
+ */
+export function setRateDate(rate, date) {
+	rate.validFrom = date
+	rate.dateEdited = true
 }
 
 /**

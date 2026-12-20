@@ -109,6 +109,7 @@ class ProjectBudgetService {
             ], $this->rateMapper->findForProject($projectId)),
             'leadIds' => $this->leadMapper->findEmployeeIdsForProject($projectId),
             'surchargePercent' => $project->getSurchargeBasisPoints() === null ? null : $project->getSurchargeBasisPoints() / 100.0,
+            'firstBookings' => $this->timeEntryMapper->firstBookingDatesForProject($projectId),
         ];
     }
 
