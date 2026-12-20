@@ -15,7 +15,8 @@
                 </span>
             </td>
             <td v-if="!readonly" class="actions">
-                <div v-if="canEdit || canRemove" class="actions-buttons">
+                <span v-if="centralLocked" class="central-hint">{{ t('worktime', 'Zentral eingetragen') }}</span>
+                <div v-else-if="canEdit || canRemove" class="actions-buttons">
                     <NcButton v-if="canEdit"
                         variant="tertiary"
                         :aria-label="t('worktime', 'Bearbeiten')"
@@ -146,6 +147,8 @@
 </template>
 
 <script>
+import { mapState } from 'pinia'
+import { usePermissionsStore } from '../stores/permissions.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
@@ -230,6 +233,10 @@ export default {
         }
     },
     computed: {
+        ...mapState(usePermissionsStore, ['canManageEmployees']),
+        centralLocked() {
+            return !!this.absence?.isCentral && this.absence.status !== 'cancelled' && !this.canManageEmployees
+        },
         rowClasses() {
             return {
                 'editing': this.mode !== 'view',
@@ -323,12 +330,12 @@ export default {
         canEdit() {
             // Auch genehmigte Abwesenheiten können bearbeitet werden
             // (Backend validiert welche Tage geändert werden dürfen)
-            return this.absence && this.absence.status !== 'cancelled'
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked
         },
         canRemove() {
             // Ein einziger "Weg damit"-Button: alle aktiven Abwesenheiten
             // (Backend entscheidet intern, ob echtes Delete oder Cancel mit Audit-Trail)
-            return this.absence && this.absence.status !== 'cancelled'
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked
         },
         removeLabel() {
             if (!this.absence) return this.t('worktime', 'Entfernen')
@@ -616,6 +623,11 @@ tr.creating {
 
 .actions {
     text-align: center;
+}
+
+.central-hint {
+    color: var(--color-text-maxcontrast);
+    font-size: var(--default-font-size);
 }
 
 .actions-buttons {

@@ -1101,6 +1101,9 @@ OC.L10N.register(
     "{from} bis {to}" : "{from} to {to}",
     "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert." : "These absences fall within the resting period. They are not counted, but vacation days still count as taken until they are cancelled. Nothing is cancelled automatically.",
     "Abwesenheiten im Ruhend-Zeitraum" : "Absences during the resting period",
-    "OK" : "OK"
+    "OK" : "OK",
+    "Zentral eingetragen" : "Entered centrally",
+    "Arbeitszeitprofil" : "Work schedule",
+    "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern." : "Company holidays entered centrally can only be changed by HR or an admin."
 },
 "nplurals=2; plural=(n != 1);");
