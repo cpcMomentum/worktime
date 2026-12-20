@@ -140,158 +140,158 @@ var p = {
 		return i(r, t, n) ? d(o) : f(o);
 	},
 	other: "P"
-}, m = (e, t, n, r) => {
-	let i = p[e];
-	return typeof i == "function" ? i(t, n, r) : i;
-}, h = {
-	narrow: ["пр.н.е.", "н.е."],
-	abbreviated: ["преди н. е.", "н. е."],
-	wide: ["преди новата ера", "новата ера"]
-}, g = {
-	narrow: [
-		"1",
-		"2",
-		"3",
-		"4"
-	],
-	abbreviated: [
-		"1-во тримес.",
-		"2-ро тримес.",
-		"3-то тримес.",
-		"4-то тримес."
-	],
-	wide: [
-		"1-во тримесечие",
-		"2-ро тримесечие",
-		"3-то тримесечие",
-		"4-то тримесечие"
-	]
-}, _ = {
-	abbreviated: [
-		"яну",
-		"фев",
-		"мар",
-		"апр",
-		"май",
-		"юни",
-		"юли",
-		"авг",
-		"сеп",
-		"окт",
-		"ное",
-		"дек"
-	],
-	wide: [
-		"януари",
-		"февруари",
-		"март",
-		"април",
-		"май",
-		"юни",
-		"юли",
-		"август",
-		"септември",
-		"октомври",
-		"ноември",
-		"декември"
-	]
-}, v = {
-	narrow: [
-		"Н",
-		"П",
-		"В",
-		"С",
-		"Ч",
-		"П",
-		"С"
-	],
-	short: [
-		"нд",
-		"пн",
-		"вт",
-		"ср",
-		"чт",
-		"пт",
-		"сб"
-	],
-	abbreviated: [
-		"нед",
-		"пон",
-		"вто",
-		"сря",
-		"чет",
-		"пет",
-		"съб"
-	],
-	wide: [
-		"неделя",
-		"понеделник",
-		"вторник",
-		"сряда",
-		"четвъртък",
-		"петък",
-		"събота"
-	]
-}, y = { wide: {
-	am: "преди обяд",
-	pm: "след обяд",
-	midnight: "в полунощ",
-	noon: "на обяд",
-	morning: "сутринта",
-	afternoon: "следобед",
-	evening: "вечерта",
-	night: "през нощта"
-} };
-function b(e) {
+};
+function m(e) {
 	return e === "year" || e === "week" || e === "minute" || e === "second";
 }
-function x(e) {
+function h(e) {
 	return e === "quarter";
 }
-function S(e, t, n, r, i) {
-	let a = x(t) ? i : b(t) ? r : n;
+function g(e, t, n, r, i) {
+	let a = h(t) ? i : m(t) ? r : n;
 	return e + "-" + a;
 }
 // node_modules/date-fns/locale/bg.js
-var C = {
+var _ = {
 	code: "bg",
 	formatDistance: s,
 	formatLong: c,
-	formatRelative: m,
+	formatRelative: (e, t, n, r) => {
+		let i = p[e];
+		return typeof i == "function" ? i(t, n, r) : i;
+	},
 	localize: {
 		ordinalNumber: (e, t) => {
 			let n = Number(e), r = t?.unit;
-			if (n === 0) return S(0, r, "ев", "ева", "ево");
-			if (n % 1e3 == 0) return S(n, r, "ен", "на", "но");
-			if (n % 100 == 0) return S(n, r, "тен", "тна", "тно");
+			if (n === 0) return g(0, r, "ев", "ева", "ево");
+			if (n % 1e3 == 0) return g(n, r, "ен", "на", "но");
+			if (n % 100 == 0) return g(n, r, "тен", "тна", "тно");
 			let i = n % 100;
 			if (i > 20 || i < 10) switch (i % 10) {
-				case 1: return S(n, r, "ви", "ва", "во");
-				case 2: return S(n, r, "ри", "ра", "ро");
+				case 1: return g(n, r, "ви", "ва", "во");
+				case 2: return g(n, r, "ри", "ра", "ро");
 				case 7:
-				case 8: return S(n, r, "ми", "ма", "мо");
+				case 8: return g(n, r, "ми", "ма", "мо");
 			}
-			return S(n, r, "ти", "та", "то");
+			return g(n, r, "ти", "та", "то");
 		},
 		era: n({
-			values: h,
+			values: {
+				narrow: ["пр.н.е.", "н.е."],
+				abbreviated: ["преди н. е.", "н. е."],
+				wide: ["преди новата ера", "новата ера"]
+			},
 			defaultWidth: "wide"
 		}),
 		quarter: n({
-			values: g,
+			values: {
+				narrow: [
+					"1",
+					"2",
+					"3",
+					"4"
+				],
+				abbreviated: [
+					"1-во тримес.",
+					"2-ро тримес.",
+					"3-то тримес.",
+					"4-то тримес."
+				],
+				wide: [
+					"1-во тримесечие",
+					"2-ро тримесечие",
+					"3-то тримесечие",
+					"4-то тримесечие"
+				]
+			},
 			defaultWidth: "wide",
 			argumentCallback: (e) => e - 1
 		}),
 		month: n({
-			values: _,
+			values: {
+				abbreviated: [
+					"яну",
+					"фев",
+					"мар",
+					"апр",
+					"май",
+					"юни",
+					"юли",
+					"авг",
+					"сеп",
+					"окт",
+					"ное",
+					"дек"
+				],
+				wide: [
+					"януари",
+					"февруари",
+					"март",
+					"април",
+					"май",
+					"юни",
+					"юли",
+					"август",
+					"септември",
+					"октомври",
+					"ноември",
+					"декември"
+				]
+			},
 			defaultWidth: "wide"
 		}),
 		day: n({
-			values: v,
+			values: {
+				narrow: [
+					"Н",
+					"П",
+					"В",
+					"С",
+					"Ч",
+					"П",
+					"С"
+				],
+				short: [
+					"нд",
+					"пн",
+					"вт",
+					"ср",
+					"чт",
+					"пт",
+					"сб"
+				],
+				abbreviated: [
+					"нед",
+					"пон",
+					"вто",
+					"сря",
+					"чет",
+					"пет",
+					"съб"
+				],
+				wide: [
+					"неделя",
+					"понеделник",
+					"вторник",
+					"сряда",
+					"четвъртък",
+					"петък",
+					"събота"
+				]
+			},
 			defaultWidth: "wide"
 		}),
 		dayPeriod: n({
-			values: y,
+			values: { wide: {
+				am: "преди обяд",
+				pm: "след обяд",
+				midnight: "в полунощ",
+				noon: "на обяд",
+				morning: "сутринта",
+				afternoon: "следобед",
+				evening: "вечерта",
+				night: "през нощта"
+			} },
 			defaultWidth: "wide"
 		})
 	},
@@ -400,4 +400,4 @@ var C = {
 		firstWeekContainsDate: 1
 	}
 };
-export { C as bg, C as default };
+export { _ as bg, _ as default };

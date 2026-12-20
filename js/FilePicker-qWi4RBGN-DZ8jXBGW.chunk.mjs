@@ -1,7 +1,7 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { a as n, g as r, h as i, i as a, m as o, n as s, o as c, r as l, s as u, t as d, u as f, v as p } from "./NcTextField-CoRZgi-d.chunk.mjs";
-import { $ as m, $n as h, $r as g, Bn as _, Er as v, G as y, Ir as ee, Jn as b, Jr as x, L as te, Lr as ne, Mr as re, Pr as ie, Qn as S, R as ae, Rn as oe, Rr as C, Sr as w, Tr as se, U as ce, W as le, Xn as ue, Yn as de, Zr as fe, _n as pe, ar as me, br as he, c as ge, cr as _e, d as ve, dn as ye, dr as be, er as T, f as xe, gn as Se, gr as Ce, hr as E, i as we, ii as Te, in as Ee, ir as De, jr as Oe, kr as ke, l as Ae, mr as je, n as Me, nr as D, nt as Ne, oi as Pe, or as O, r as Fe, ri as k, rn as Ie, rr as A, si as j, t as Le, ti as Re, tr as M, u as ze, un as Be, vn as Ve, wr as He, xr as Ue, z as We, zn as Ge } from "./NcActionRouter-C5PQdUsi.chunk.mjs";
-import { n as Ke, t as qe } from "./public-sSW7YZv-.chunk.mjs";
+import { a as n, g as r, h as i, i as a, m as o, n as s, o as c, r as l, s as u, t as d, u as f, v as p } from "./NcTextField-CkeRbxHQ.chunk.mjs";
+import { $ as m, $n as h, $r as g, Bn as _, Er as v, G as y, Ir as ee, Jn as b, Jr as x, L as te, Lr as ne, Mr as re, Pr as ie, Qn as S, R as ae, Rn as oe, Rr as C, Sr as w, Tr as se, U as ce, W as le, Xn as ue, Yn as de, Zr as fe, _n as pe, ar as me, br as he, c as ge, cr as _e, d as ve, dn as ye, dr as be, er as T, f as xe, gn as Se, gr as Ce, hr as E, i as we, ii as Te, in as Ee, ir as De, jr as Oe, kr as ke, l as Ae, mr as je, n as Me, nr as D, nt as Ne, oi as Pe, or as O, r as Fe, ri as k, rn as Ie, rr as A, si as j, t as Le, ti as Re, tr as M, u as ze, un as Be, vn as Ve, wr as He, xr as Ue, z as We, zn as Ge } from "./NcActionRouter-BvXsqcXb.chunk.mjs";
+import { n as Ke, t as qe } from "./public-BSY6Z9Yy.chunk.mjs";
 // node_modules/@nextcloud/dialogs/dist/chunks/_plugin-vue_export-helper-BOaGB7Aw.js
 var N = (e, t) => {
 	let n = e.__vccOpts || e;
@@ -2085,7 +2085,8 @@ var fn = class e extends Error {
 	static fullStack(t) {
 		un(t);
 		let n = e.cause(t);
-		return n ? `${t.stack}\ncaused by: ${e.fullStack(n)}` : t.stack ?? "";
+		return n ? `${t.stack}
+caused by: ${e.fullStack(n)}` : t.stack ?? "";
 	}
 	static info(t) {
 		un(t);
@@ -6074,7 +6075,7 @@ function Po(e, t, n, r, i, a) {
 			continue;
 		}
 		if (d === t.commentPropName) {
-			o += n + `\x3c!--${ko(l[u][0][t.textNodeName])}--\x3e`, s = !0, r.pop();
+			o += n + `<!--${ko(l[u][0][t.textNodeName])}-->`, s = !0, r.pop();
 			continue;
 		}
 		if (d[0] === "?") {
@@ -6376,7 +6377,7 @@ Uo.prototype.build = function(e) {
 	if (t[0] === "?") return this.indentate(r) + "<" + t + n + "?" + this.tagEndChar;
 	{
 		let i = "</" + t + this.tagEndChar, a = "";
-		return t[0] === "?" && (a = "?", i = ""), !n && n !== "" || e.indexOf("<") !== -1 ? !1 !== this.options.commentPropName && t === this.options.commentPropName && a.length === 0 ? this.indentate(r) + `\x3c!--${ko(e)}--\x3e` + this.newLine : this.indentate(r) + "<" + t + n + a + this.tagEndChar + e + this.indentate(r) + i : this.indentate(r) + "<" + t + n + a + ">" + e + i;
+		return t[0] === "?" && (a = "?", i = ""), !n && n !== "" || e.indexOf("<") !== -1 ? !1 !== this.options.commentPropName && t === this.options.commentPropName && a.length === 0 ? this.indentate(r) + `<!--${ko(e)}-->` + this.newLine : this.indentate(r) + "<" + t + n + a + this.tagEndChar + e + this.indentate(r) + i : this.indentate(r) + "<" + t + n + a + ">" + e + i;
 	}
 }, Uo.prototype.closeTag = function(e) {
 	let t = "";
@@ -6392,7 +6393,7 @@ Uo.prototype.build = function(e) {
 	}
 	if (!1 !== this.options.commentPropName && t === this.options.commentPropName) {
 		let t = ko(e);
-		return this.indentate(r) + `\x3c!--${t}--\x3e` + this.newLine;
+		return this.indentate(r) + `<!--${t}-->` + this.newLine;
 	}
 	if (t[0] === "?") return this.indentate(r) + "<" + t + n + "?" + this.tagEndChar;
 	{

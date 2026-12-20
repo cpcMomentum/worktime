@@ -55,7 +55,7 @@
         "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.32.0",
         "pdfjs-dist": "6.5.438",
         "typescript": "^5.7.2",
-        "vite": "^8.4.3",
+        "vite": "^8.4.4",
         "vitest": "^4.1.12"
     },
     "overrides": {
