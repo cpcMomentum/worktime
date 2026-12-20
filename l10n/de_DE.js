@@ -1101,6 +1101,9 @@ OC.L10N.register(
     "{from} bis {to}" : "{from} bis {to}",
     "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert." : "Diese Abwesenheiten liegen im Ruhend-Zeitraum. Sie werden nicht verrechnet, Urlaubstage zählen aber weiter als genommen, bis sie storniert werden. Es wird nichts automatisch storniert.",
     "Abwesenheiten im Ruhend-Zeitraum" : "Abwesenheiten im Ruhend-Zeitraum",
-    "OK" : "OK"
+    "OK" : "OK",
+    "Zentral eingetragen" : "Zentral eingetragen",
+    "Arbeitszeitprofil" : "Arbeitszeitprofil",
+    "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern." : "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern."
 },
 "nplurals=2; plural=(n != 1);");
