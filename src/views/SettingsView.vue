@@ -1620,9 +1620,9 @@ export default {
                 showErrorMessage(error.message)
             }
         },
-        async handleReactivate(employee) {
+        async handleReactivate({ employee, restingUntil }) {
             try {
-                const result = await EmployeeService.setResting(employee.id, false)
+                const result = await EmployeeService.setResting(employee.id, false, null, null, restingUntil || null)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
                 showRestingAbsencesNotice(result?.restingAbsences)

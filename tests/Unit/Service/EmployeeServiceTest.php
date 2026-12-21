@@ -15,6 +15,7 @@ use OCA\WorkTime\Db\WorkScheduleMapper;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\EmployeeDeletionService;
 use OCA\WorkTime\Service\EmployeeService;
+use OCA\WorkTime\Service\RestingPeriodService;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\LocalDate;
@@ -44,6 +45,7 @@ class EmployeeServiceTest extends TestCase {
     private LoggerInterface $logger;
     private IDBConnection $db;
     private AbsenceMapper $absenceMapper;
+    private RestingPeriodService $restingPeriodService;
 
     protected function setUp(): void {
         $this->employeeMapper = $this->createMock(EmployeeMapper::class);
@@ -55,6 +57,7 @@ class EmployeeServiceTest extends TestCase {
         $this->logger = $this->createMock(LoggerInterface::class);
         $this->db = $this->createMock(IDBConnection::class);
         $this->absenceMapper = $this->createMock(AbsenceMapper::class);
+        $this->restingPeriodService = $this->createMock(RestingPeriodService::class);
         $l = $this->createMock(IL10N::class);
         $l->method('t')->willReturnCallback(fn (string $t, array $p = []): string => $p === [] ? $t : vsprintf($t, $p));
 
@@ -73,6 +76,7 @@ class EmployeeServiceTest extends TestCase {
             $dateTimeZone,
             $this->db,
             $this->absenceMapper,
+            $this->restingPeriodService,
         );
     }
 
@@ -268,6 +272,76 @@ class EmployeeServiceTest extends TestCase {
         $list = $this->service->getAbsencesInResting($reactivated);
 
         $this->assertSame([8], array_column($list, 'id'));
+    }
+
+    public function testSetRestingChecksTheDaysThatStartResting(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setRestingFrom(new DateTime('2026-01-05'));
+        $employee->setRestingUntil(new DateTime('2026-01-09'));
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->employeeMapper->method('findAllByDeputy')->willReturn([]);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->employeeMapper->method('update')->willReturnArgument(0);
+
+        $this->restingPeriodService->expects($this->once())->method('assertChangedDaysUnlocked')
+            ->with(
+                3,
+                $this->callback(fn (?DateTime $d) => $d?->format('Y-m-d') === '2026-01-05'),
+                $this->callback(fn (?DateTime $d) => $d?->format('Y-m-d') === '2026-01-09'),
+                $this->callback(fn (?DateTime $d) => $d?->format('Y-m-d') === '2026-11-03'),
+                null,
+            );
+
+        $this->service->setResting(3, null, 'admin', '2026-11-03');
+    }
+
+    public function testSetRestingIntoALockedMonthChangesNothing(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->restingPeriodService->method('assertChangedDaysUnlocked')
+            ->willThrowException(ValidationException::fromSingleError('restingFrom', 'gesperrt'));
+
+        $this->employeeMapper->expects($this->never())->method('findAllByDeputy');
+        $this->employeeMapper->expects($this->never())->method('update');
+
+        $this->expectException(ValidationException::class);
+        $this->service->setResting(3, null, 'admin', '2026-11-03');
+    }
+
+    public function testReactivateChecksTheDaysThatStopResting(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setIsActive(false);
+        $employee->setRestingFrom(new DateTime('2026-11-03'));
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->employeeMapper->method('update')->willReturnArgument(0);
+
+        $this->restingPeriodService->expects($this->once())->method('assertChangedDaysUnlocked')
+            ->with(
+                3,
+                $this->callback(fn (?DateTime $d) => $d?->format('Y-m-d') === '2026-11-03'),
+                null,
+                $this->callback(fn (?DateTime $d) => $d?->format('Y-m-d') === '2026-11-03'),
+                $this->callback(fn (?DateTime $d) => $d?->format('Y-m-d') === '2026-11-06'),
+            );
+
+        $this->service->reactivate(3, 'admin', '2026-11-06');
+    }
+
+    public function testReactivateIntoALockedMonthChangesNothing(): void {
+        $employee = $this->makeEmployee(3, '40.00', 30);
+        $employee->setIsActive(false);
+        $employee->setRestingFrom(new DateTime('2026-11-03'));
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->workScheduleService->method('getDisplaySchedule')->willReturn($this->makeSchedule(8.0, 30));
+        $this->restingPeriodService->method('assertChangedDaysUnlocked')
+            ->willThrowException(ValidationException::fromSingleError('restingFrom', 'gesperrt'));
+
+        $this->employeeMapper->expects($this->never())->method('update');
+
+        $this->expectException(ValidationException::class);
+        $this->service->reactivate(3, 'admin', '2026-11-06');
     }
 
     public function testReactivateClearsLockedReason(): void {
