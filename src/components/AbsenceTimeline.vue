@@ -117,11 +117,12 @@ export default {
 				compensatory: { label: t('worktime', 'Freizeitausgleich'), description: t('worktime', 'Überstunden als Freizeit nehmen. Reduziert die Überstunden.') },
 				unpaid: { label: t('worktime', 'Unbezahlter Urlaub'), description: t('worktime', 'Freistellung ohne Gehalt. Reduziert die Soll-Stunden.') },
 				company_closure: { label: t('worktime', 'Betriebsschließung'), description: t('worktime', 'Bezahlte Freistellung bei Betriebsferien. Kein Urlaubs- oder Überstundenabzug.') },
+				paid_release: { label: t('worktime', 'Bezahlte Freistellung'), description: t('worktime', 'Vom Arbeitgeber eingetragen, ganztags oder stundenweise. Zählt als Arbeitszeit, kein Urlaubs- oder Überstundenabzug.') },
 			}
 			// Privilegierte User (Admin/HR/Supervisor) sehen immer die volle Legende
 			// ohne "Abwesend" (das ist nur die maskierte Anzeige für Kollegen)
 			if (this.showFullLegend) {
-				const types = ['vacation', 'sick', 'child_sick', 'special', 'training', 'unpaid', 'compensatory', 'company_closure']
+				const types = ['vacation', 'sick', 'child_sick', 'special', 'training', 'unpaid', 'compensatory', 'company_closure', 'paid_release']
 				return types.map(type => ({ type, ...typeInfo[type] }))
 			}
 			const usedTypes = new Set()
@@ -194,6 +195,7 @@ t('worktime', 'Fr'),
 					compensatory: t('worktime', 'Freizeitausgleich'),
 					unpaid: t('worktime', 'Unbezahlter Urlaub'),
 					company_closure: t('worktime', 'Betriebsschließung'),
+					paid_release: t('worktime', 'Bezahlte Freistellung'),
 					absent: t('worktime', 'Abwesend'),
 				}
 			const typeLabel = typeLabels[absence.type] || absence.typeName
@@ -302,6 +304,7 @@ t('worktime', 'Fr'),
 .type-compensatory { background-color: #3a9aa8; }  /* Freizeitausgleich */
 .type-unpaid { background-color: #5b6b7a; }        /* Unbezahlt */
 .type-company_closure { background-color: #4a7dbd; } /* Betriebsschließung */
+.type-paid_release { background-color: #5a6fc0; }  /* Bezahlte Freistellung */
 .type-absent { background-color: #9aa3ad; }        /* Abwesend (maskiert) */
 
 /* Status-Modus (#345): genehmigt = grün, beantragt = schraffiertes Amber */

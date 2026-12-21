@@ -431,5 +431,27 @@
 			"urlaub": {"anspruch":30,"genommen":3,"rest":12},
 			"urlaub2026": {"anspruch":30,"genommen":5,"rest":37}
 		}
+	},
+	{
+		"kennung": "mf22",
+		"fall": "Bezahlte Freistellung: stundenweise nach der Arbeit, gedeckelt auf das Resttagessoll, ganzer Brückentag, kein Abzug von Urlaub",
+		"land": "BB",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[7,7,7,7,7,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"paid_release","von":"2025-05-30","bis":"2025-05-30"},
+			{"tu":"arbeit","datum":"2025-09-02","von":"07:45","bis":"13:00","pause":30},
+			{"tu":"abwesend","art":"paid_release","von":"2025-09-02","bis":"2025-09-02","minuten":135},
+			{"tu":"arbeit","datum":"2025-10-15","von":"08:00","bis":"14:30","pause":30},
+			{"tu":"abwesend","art":"paid_release","von":"2025-10-15","bis":"2025-10-15","minuten":120}
+		],
+		"rechenweg": "Werktage Mo-Fr in Brandenburg minus Feiertage: 22, 20, 21, 20, 20, 20, 23, 21, 22, 21, 20, 20 Tage x 7 h (Dezember: 23 minus 25. und 26.12. minus zwei halbe Tage). Freitag 30.05. nach Himmelfahrt ganzer Tag freigestellt: 7 h Gutschrift, 1 Tag. Di 02.09.: Soll 7 h, gearbeitet 07:45-13:00 = 5:15 minus 0:30 Pause = 4:45 h, Freistellung 2:15 h, zusammen 7:00 h, Tagessaldo 0, 135 / 420 = 0,3214 Tage. Mi 15.10.: gearbeitet 08:00-14:30 minus 0:30 = 6:00 h, 2:00 h eingetragen, aber nur 1:00 h bis zum Tagessoll offen, also 7:00 h und 60 / 420 Tage. Jahressoll 250 x 7 = 1750 h, Ist 21 h, Saldo -1729 h. Kein Urlaub genommen.",
+		"erwartet": {
+			"soll": [154,140,147,140,140,140,161,147,154,147,140,140],
+			"ist": [0,0,0,0,7,0,0,0,7,7,0,0],
+			"fehltage": [0,0,0,0,1,0,0,0,0.32142857142857145,0.14285714285714285,0,0],
+			"jahressaldo": -1729,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
 	}
 ]

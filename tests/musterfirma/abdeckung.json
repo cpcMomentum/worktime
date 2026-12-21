@@ -8,7 +8,8 @@
 			"special": ["mf03"],
 			"unpaid": ["mf12"],
 			"compensatory": ["mf12"],
-			"company_closure": ["mf12"]
+			"company_closure": ["mf12"],
+			"paid_release": ["mf22"]
 		}
 	},
 	"einstellungen": {
@@ -51,12 +52,12 @@
 			"WorkSchedule.friHours": ["mf03"],
 			"WorkSchedule.satHours": ["mf04"],
 			"WorkSchedule.vacationDays": ["mf02", "mf05"],
-			"Absence.type": ["mf03", "mf12"],
+			"Absence.type": ["mf03", "mf12", "mf22"],
 			"Absence.startDate": ["mf10"],
 			"Absence.endDate": ["mf10"],
 			"Absence.days": ["mf16"],
 			"Absence.scope": ["mf10", "mf17"],
-			"Absence.absenceMinutes": ["mf11"],
+			"Absence.absenceMinutes": ["mf11", "mf22"],
 			"Holiday.date": ["mf13"],
 			"Holiday.federalState": ["mf01", "mf13"],
 			"Holiday.scope": ["mf13"],

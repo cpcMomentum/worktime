@@ -33,6 +33,8 @@ export const ABSENCE_TYPES = {
     UNPAID: 'unpaid',
     // #15 Stufe 2: nur zentral über Betriebsferien setzbar, nicht beantragbar
     COMPANY_CLOSURE: 'company_closure',
+    // Nur HR/Admin tragen sie ein, ohne Genehmigung
+    PAID_RELEASE: 'paid_release',
 }
 
 /**
@@ -78,6 +80,7 @@ export function ABSENCE_TYPE_LABELS() {
         [ABSENCE_TYPES.COMPENSATORY]: t('worktime', 'Freizeitausgleich'),
         [ABSENCE_TYPES.UNPAID]: t('worktime', 'Unbezahlter Urlaub'),
         [ABSENCE_TYPES.COMPANY_CLOSURE]: t('worktime', 'Betriebsschließung'),
+        [ABSENCE_TYPES.PAID_RELEASE]: t('worktime', 'Bezahlte Freistellung'),
     }
 }
 

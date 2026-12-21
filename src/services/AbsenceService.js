@@ -204,4 +204,33 @@ export default {
             throw error
         }
     },
+
+    async createPaidRelease(data) {
+        try {
+            const response = await api.post('/absences/paid-release', data)
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+            throw error
+        }
+    },
+
+    async getPaidReleases() {
+        try {
+            const response = await api.get('/absences/paid-release')
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
+    async deletePaidRelease(group) {
+        try {
+            const response = await api.post('/absences/paid-release/delete', { group })
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+            throw error
+        }
+    },
 }
