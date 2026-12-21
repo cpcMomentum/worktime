@@ -120,6 +120,7 @@
                         mode="create"
                         :absence-types="absenceTypes"
                         :vacation-stats="vacationStats"
+                        :stats-year="currentYear"
                         :employee-absences="absences"
                         :employee-id="activeEmployeeId"
                         :hourly-sick-enabled="hourlySickEnabled"
@@ -132,6 +133,7 @@
                         :mode="editingId === absence.id ? 'edit' : 'view'"
                         :absence-types="absenceTypes"
                         :vacation-stats="vacationStats"
+                        :stats-year="currentYear"
                         :employee-absences="absences"
                         :employee-id="activeEmployeeId"
                         :hourly-sick-enabled="hourlySickEnabled"
@@ -443,11 +445,19 @@ export default {
                 showErrorMessage(error.message || this.t('worktime', 'Fehler beim Entfernen'))
             }
         },
+        // The list shows one year; jump to the saved absence's year so it does not vanish.
+        showYearOf(data) {
+            const year = parseInt(String(data?.startDate || '').slice(0, 4), 10)
+            if (year && year !== this.currentYear) {
+                this.currentYear = year
+            }
+        },
         async doCreate(data) {
             try {
                 await this.createAbsence(data)
                 this.isCreating = false
                 showSuccessMessage(this.t('worktime', 'Abwesenheit erstellt'))
+                this.showYearOf(data)
                 this.loadData()
             } catch (error) {
                 console.error('Failed to create absence:', error)
@@ -459,6 +469,7 @@ export default {
                 await this.updateAbsence({ id, data })
                 this.editingId = null
                 showSuccessMessage(this.t('worktime', 'Abwesenheit aktualisiert'))
+                this.showYearOf(data)
                 this.loadData()
             } catch (error) {
                 console.error('Failed to update absence:', error)
