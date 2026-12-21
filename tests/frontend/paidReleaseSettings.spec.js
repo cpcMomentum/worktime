@@ -7,14 +7,16 @@ const service = vi.hoisted(() => ({
 	deletePaidRelease: vi.fn(),
 }))
 vi.mock('../../src/services/AbsenceService.js', () => ({ default: service }))
+const dept = vi.hoisted(() => ({ getActive: vi.fn() }))
+vi.mock('../../src/services/DepartmentService.js', () => ({ default: dept }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() }))
 
 const { default: PaidReleaseSettings } = await import('../../src/components/PaidReleaseSettings.vue')
 
 const EMPLOYEES = [
-	{ id: 1, firstName: 'Anna', lastName: 'Muster', isActive: true },
-	{ id: 2, firstName: 'Bea', lastName: 'Beispiel', isActive: true },
-	{ id: 3, firstName: 'Carl', lastName: 'Ruhend', isActive: false },
+	{ id: 1, firstName: 'Anna', lastName: 'Muster', isActive: true, departmentId: 5 },
+	{ id: 2, firstName: 'Bea', lastName: 'Beispiel', isActive: true, departmentId: 6 },
+	{ id: 3, firstName: 'Carl', lastName: 'Ruhend', isActive: false, departmentId: 5 },
 ]
 
 function render() {
@@ -45,6 +47,33 @@ describe('PaidReleaseSettings', () => {
 		service.createPaidRelease.mockReset().mockResolvedValue({ group: 'g', booked: [], skipped: [] })
 		service.getPaidReleases.mockReset().mockResolvedValue([])
 		service.deletePaidRelease.mockReset().mockResolvedValue({ removed: 1 })
+		dept.getActive.mockReset().mockResolvedValue([{ id: 5, name: 'Wohngruppe' }, { id: 6, name: 'Verwaltung' }])
+	})
+
+	it('löst eine Abteilung beim Eintragen in ihre aktiven Mitarbeitenden auf', async () => {
+		const wrapper = render()
+		await flushPromises()
+		await fill(wrapper, { mode: 'whole' })
+		wrapper.vm.form.target = 'department'
+		wrapper.vm.selectedDepartmentIds = ['5']
+		await wrapper.vm.$nextTick()
+
+		expect(wrapper.text()).toContain('Wohngruppe')
+		await wrapper.vm.submit()
+
+		expect(service.createPaidRelease).toHaveBeenCalledWith(expect.objectContaining({ employeeIds: [1] }))
+	})
+
+	it('sperrt das Absenden, solange keine Abteilung mit aktiven Mitarbeitenden gewählt ist', async () => {
+		const wrapper = render()
+		await flushPromises()
+		await fill(wrapper, { mode: 'whole' })
+		wrapper.vm.form.target = 'department'
+		await wrapper.vm.$nextTick()
+
+		expect(wrapper.vm.canSubmit).toBe(false)
+		await wrapper.vm.submit()
+		expect(service.createPaidRelease).not.toHaveBeenCalled()
 	})
 
 	it('sendet die Dauer in Minuten an alle aktiven Mitarbeitenden', async () => {

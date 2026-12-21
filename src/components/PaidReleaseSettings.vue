@@ -36,6 +36,27 @@
                 <NcCheckboxRadioSwitch v-model="form.target" value="selected" name="pr-target" type="radio">
                     {{ t('worktime', 'Ausgewählte Mitarbeiter') }}
                 </NcCheckboxRadioSwitch>
+                <NcCheckboxRadioSwitch v-model="form.target" value="department" name="pr-target" type="radio">
+                    {{ t('worktime', 'Nach Abteilung') }}
+                </NcCheckboxRadioSwitch>
+            </div>
+
+            <div v-if="form.target === 'department'" class="pr-select">
+                <p v-if="!departments.length" class="help-text">
+                    {{ t('worktime', 'Keine Abteilungen vorhanden.') }}
+                </p>
+                <div v-else class="pr-employees pr-departments">
+                    <NcCheckboxRadioSwitch v-for="d in departments" :key="d.id"
+                        v-model="selectedDepartmentIds" :value="String(d.id)" name="pr-dept">
+                        {{ d.name }} ({{ departmentMemberCount(d.id) }})
+                    </NcCheckboxRadioSwitch>
+                </div>
+                <p class="pr-selected-count">
+                    {{ t('worktime', '{count} Mitarbeiter ausgewählt', { count: departmentEmployeeIds.length }) }}
+                </p>
+                <p class="help-text">
+                    {{ t('worktime', 'Die Abteilung wird einmalig beim Eintragen aufgelöst. Später zugeordnete Mitarbeiter kommen nicht automatisch dazu.') }}
+                </p>
             </div>
 
             <div v-if="form.target === 'selected'" class="pr-select">
@@ -132,6 +153,7 @@ import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AbsenceService from '../services/AbsenceService.js'
+import DepartmentService from '../services/DepartmentService.js'
 import { formatDateISO } from '../utils/dateUtils.js'
 import { formatDuration, parseDuration } from '../utils/duration.js'
 import { showSuccess } from '@nextcloud/dialogs'
@@ -162,6 +184,8 @@ export default {
                 note: '',
             },
             selectedEmployeeIds: [],
+            departments: [],
+            selectedDepartmentIds: [],
             employeeFilter: '',
             saving: false,
             result: null,
@@ -179,6 +203,15 @@ export default {
             return this.activeEmployees.filter(e =>
                 `${e.firstName} ${e.lastName}`.toLowerCase().includes(q))
         },
+        departmentEmployeeIds() {
+            const ids = new Set(this.selectedDepartmentIds.map(Number))
+            return this.activeEmployees.filter(e => ids.has(e.departmentId)).map(e => e.id)
+        },
+        targetEmployeeIds() {
+            if (this.form.target === 'selected') return this.selectedEmployeeIds.map(Number)
+            if (this.form.target === 'department') return this.departmentEmployeeIds
+            return null
+        },
         isSingleDay() {
             return !!this.form.startDate && !!this.form.endDate
                 && formatDateISO(this.form.startDate) === formatDateISO(this.form.endDate)
@@ -191,6 +224,7 @@ export default {
             if (formatDateISO(this.form.startDate) > formatDateISO(this.form.endDate)) return false
             if (this.form.mode === 'duration' && (this.minutes === null || !this.isSingleDay)) return false
             if (this.form.target === 'selected' && this.selectedEmployeeIds.length === 0) return false
+            if (this.form.target === 'department' && this.departmentEmployeeIds.length === 0) return false
             return true
         },
         groups() {
@@ -218,10 +252,17 @@ export default {
     },
     mounted() {
         this.load()
+        this.loadDepartments()
     },
     methods: {
         async load() {
             this.entries = (await AbsenceService.getPaidReleases()) || []
+        },
+        async loadDepartments() {
+            this.departments = (await DepartmentService.getActive()) || []
+        },
+        departmentMemberCount(departmentId) {
+            return this.activeEmployees.filter(e => e.departmentId === departmentId).length
         },
         onStartChange() {
             if (!this.form.endDate || formatDateISO(this.form.endDate) < formatDateISO(this.form.startDate)) {
@@ -253,7 +294,7 @@ export default {
                     startDate: formatDateISO(this.form.startDate),
                     endDate: formatDateISO(this.form.endDate),
                     absenceMinutes: this.minutes,
-                    employeeIds: this.form.target === 'all' ? null : this.selectedEmployeeIds.map(Number),
+                    employeeIds: this.targetEmployeeIds,
                     note: this.form.note || null,
                 })
                 showSuccess(this.t('worktime', 'Freistellung eingetragen.'))
