@@ -207,6 +207,10 @@ export default {
             type: Object,
             default: null,
         },
+        statsYear: {
+            type: Number,
+            default: null,
+        },
         employeeAbsences: {
             type: Array,
             default: () => [],
@@ -238,6 +242,7 @@ export default {
             endTouched: false,
             previewDays: null,
             previewTimer: null,
+            otherYearStats: null,
             previewRequest: 0,
             scopeOptions: [
                 { id: 1.0, label: this.t('worktime', 'Ganzer Tag') },
@@ -330,8 +335,23 @@ export default {
             if (this.previewDays === null) return '–'
             return formatDaysLabel(this.previewDays)
         },
+        formYear() {
+            return this.form.startDate ? this.form.startDate.getFullYear() : null
+        },
+        needsOtherYearStats() {
+            return this.mode !== 'view' && this.statsYear !== null && this.formYear !== null && this.formYear !== this.statsYear
+        },
+        otherStatsYear() {
+            return this.needsOtherYearStats ? this.formYear : null
+        },
+        otherStatsKey() {
+            return `${this.employeeId}:${this.otherStatsYear}`
+        },
+        quotaStats() {
+            return this.needsOtherYearStats ? this.otherYearStats : this.vacationStats
+        },
         quotaAvailable() {
-            return quotaAvailableDays(this.vacationStats, this.mode === 'edit' ? this.absence : null)
+            return quotaAvailableDays(this.quotaStats, this.mode === 'edit' ? this.absence : null)
         },
         showCertificateHint() {
             if (this.form.type !== 'sick' || !this.form.startDate || !this.form.endDate) return false
@@ -339,7 +359,7 @@ export default {
         },
         showQuotaHint() {
             if (this.form.type !== 'vacation') return false
-            if (!this.vacationStats) return false
+            if (!this.quotaStats) return false
             if (this.previewDays === null) return false
             return this.previewDays > this.quotaAvailable
         },
@@ -368,6 +388,12 @@ export default {
         },
     },
     watch: {
+        otherStatsKey: {
+            immediate: true,
+            handler() {
+                this.loadOtherYearStats()
+            },
+        },
         previewKey: {
             immediate: true,
             handler(key) {
@@ -410,6 +436,20 @@ export default {
         },
         formatDays(days) {
             return days.toLocaleString(getLocale(), { maximumFractionDigits: 1 })
+        },
+        async loadOtherYearStats() {
+            this.otherYearStats = null
+            const year = this.otherStatsYear
+            const key = this.otherStatsKey
+            if (year === null || !this.employeeId) return
+            try {
+                const stats = await AbsenceService.getVacationStats(this.employeeId, year)
+                if (key === this.otherStatsKey) {
+                    this.otherYearStats = stats || null
+                }
+            } catch {
+                this.otherYearStats = null
+            }
         },
         async fetchPreviewDays() {
             const request = this.previewRequest

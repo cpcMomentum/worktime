@@ -19214,6 +19214,10 @@ var $6 = 300, eb = {
 			type: Object,
 			default: null
 		},
+		statsYear: {
+			type: Number,
+			default: null
+		},
 		employeeAbsences: {
 			type: Array,
 			default: () => []
@@ -19247,6 +19251,7 @@ var $6 = 300, eb = {
 			endTouched: !1,
 			previewDays: null,
 			previewTimer: null,
+			otherYearStats: null,
 			previewRequest: 0,
 			scopeOptions: [{
 				id: 1,
@@ -19328,14 +19333,29 @@ var $6 = 300, eb = {
 		calculatedDays() {
 			return this.previewDays === null ? "–" : J0(this.previewDays);
 		},
+		formYear() {
+			return this.form.startDate ? this.form.startDate.getFullYear() : null;
+		},
+		needsOtherYearStats() {
+			return this.mode !== "view" && this.statsYear !== null && this.formYear !== null && this.formYear !== this.statsYear;
+		},
+		otherStatsYear() {
+			return this.needsOtherYearStats ? this.formYear : null;
+		},
+		otherStatsKey() {
+			return `${this.employeeId}:${this.otherStatsYear}`;
+		},
+		quotaStats() {
+			return this.needsOtherYearStats ? this.otherYearStats : this.vacationStats;
+		},
 		quotaAvailable() {
-			return Z6(this.vacationStats, this.mode === "edit" ? this.absence : null);
+			return Z6(this.quotaStats, this.mode === "edit" ? this.absence : null);
 		},
 		showCertificateHint() {
 			return this.form.type !== "sick" || !this.form.startDate || !this.form.endDate ? !1 : Q6(this.employeeAbsences, $(this.form.startDate), $(this.form.endDate));
 		},
 		showQuotaHint() {
-			return this.form.type !== "vacation" || !this.vacationStats || this.previewDays === null ? !1 : this.previewDays > this.quotaAvailable;
+			return this.form.type !== "vacation" || !this.quotaStats || this.previewDays === null ? !1 : this.previewDays > this.quotaAvailable;
 		},
 		isValid() {
 			return !this.form.type || !this.form.startDate || !this.form.endDate || this.showReleaseDuration && !this.durationValid ? !1 : $(this.form.startDate) <= $(this.form.endDate);
@@ -19351,6 +19371,12 @@ var $6 = 300, eb = {
 		}
 	},
 	watch: {
+		otherStatsKey: {
+			immediate: !0,
+			handler() {
+				this.loadOtherYearStats();
+			}
+		},
 		previewKey: {
 			immediate: !0,
 			handler(e) {
@@ -19381,6 +19407,16 @@ var $6 = 300, eb = {
 		},
 		formatDays(e) {
 			return e.toLocaleString(v0(), { maximumFractionDigits: 1 });
+		},
+		async loadOtherYearStats() {
+			this.otherYearStats = null;
+			let e = this.otherStatsYear, n = this.otherStatsKey;
+			if (e !== null && this.employeeId) try {
+				let r = await us.getVacationStats(this.employeeId, e);
+				n === this.otherStatsKey && (this.otherYearStats = r || null);
+			} catch {
+				this.otherYearStats = null;
+			}
 		},
 		async fetchPreviewDays() {
 			let e = this.previewRequest, n;
@@ -19649,7 +19685,7 @@ var kb = {
 		NcCheckboxRadioSwitch: at,
 		PlusIcon: E2,
 		CalendarIcon: $a,
-		AbsenceRow: /* @__PURE__ */ J(eb, [["render", Ob], ["__scopeId", "data-v-81a2f69b"]]),
+		AbsenceRow: /* @__PURE__ */ J(eb, [["render", Ob], ["__scopeId", "data-v-383e8865"]]),
 		CorrectionReasonModal: f4,
 		YearPicker: xv,
 		InfoIcon: N1
@@ -19808,9 +19844,13 @@ var kb = {
 				console.error("Failed to delete absence:", e), g0(e.message || this.t("worktime", "Fehler beim Entfernen"));
 			}
 		},
+		showYearOf(e) {
+			let n = parseInt(String(e?.startDate || "").slice(0, 4), 10);
+			n && n !== this.currentYear && (this.currentYear = n);
+		},
 		async doCreate(e) {
 			try {
-				await this.createAbsence(e), this.isCreating = !1, h0(this.t("worktime", "Abwesenheit erstellt")), this.loadData();
+				await this.createAbsence(e), this.isCreating = !1, h0(this.t("worktime", "Abwesenheit erstellt")), this.showYearOf(e), this.loadData();
 			} catch (e) {
 				console.error("Failed to create absence:", e), g0(e.message || this.t("worktime", "Fehler beim Erstellen"));
 			}
@@ -19820,7 +19860,7 @@ var kb = {
 				await this.updateAbsence({
 					id: e,
 					data: n
-				}), this.editingId = null, h0(this.t("worktime", "Abwesenheit aktualisiert")), this.loadData();
+				}), this.editingId = null, h0(this.t("worktime", "Abwesenheit aktualisiert")), this.showYearOf(n), this.loadData();
 			} catch (e) {
 				console.error("Failed to update absence:", e), g0(e.message || this.t("worktime", "Fehler beim Speichern"));
 			}
@@ -20020,6 +20060,7 @@ function L8(e, n, r, i, a, o) {
 							mode: "create",
 							"absence-types": e.absenceTypes,
 							"vacation-stats": e.vacationStats,
+							"stats-year": a.currentYear,
 							"employee-absences": e.absences,
 							"employee-id": e.activeEmployeeId,
 							"hourly-sick-enabled": e.hourlySickEnabled,
@@ -20028,6 +20069,7 @@ function L8(e, n, r, i, a, o) {
 						}, null, 8, [
 							"absence-types",
 							"vacation-stats",
+							"stats-year",
 							"employee-absences",
 							"employee-id",
 							"hourly-sick-enabled",
@@ -20041,6 +20083,7 @@ function L8(e, n, r, i, a, o) {
 							mode: a.editingId === n.id ? "edit" : "view",
 							"absence-types": e.absenceTypes,
 							"vacation-stats": e.vacationStats,
+							"stats-year": a.currentYear,
 							"employee-absences": e.absences,
 							"employee-id": e.activeEmployeeId,
 							"hourly-sick-enabled": e.hourlySickEnabled,
@@ -20053,6 +20096,7 @@ function L8(e, n, r, i, a, o) {
 							"mode",
 							"absence-types",
 							"vacation-stats",
+							"stats-year",
 							"employee-absences",
 							"employee-id",
 							"hourly-sick-enabled",
@@ -20176,7 +20220,7 @@ function L8(e, n, r, i, a, o) {
 		}, null, 8, ["onConfirm"])) : B("", !0)
 	]);
 }
-var R8 = /*#__PURE__*/ J(kb, [["render", L8], ["__scopeId", "data-v-57c807e9"]]), z8 = {
+var R8 = /*#__PURE__*/ J(kb, [["render", L8], ["__scopeId", "data-v-ddf8f9dd"]]), z8 = {
 	name: "FlagOutlineIcon",
 	emits: ["click"],
 	props: {
