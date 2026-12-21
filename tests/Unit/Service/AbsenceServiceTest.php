@@ -3837,7 +3837,7 @@ class AbsenceServiceTest extends TestCase {
         $this->service->update(99, Absence::TYPE_PAID_RELEASE, $day, $day, null, 'BY', 'hr', 1.0, null, false, 0);
     }
 
-    public function testAbsenceOverviewHidesPaidReleaseNoteFromColleagues(): void {
+    public function testAbsenceOverviewHidesNotesAndApproverFromColleagues(): void {
         $colleague = $this->ovEmployee(1, 5, 'team');
         $colleague->setAbsenceDetail('detailed');
         $this->employeeMapper->method('findAllActive')->willReturn([$colleague]);
@@ -3845,15 +3845,38 @@ class AbsenceServiceTest extends TestCase {
         $release = $this->ovAbsence(1, Absence::STATUS_APPROVED);
         $release->setType(Absence::TYPE_PAID_RELEASE);
         $release->setNote('Betriebsratssitzung');
-        $vacation = $this->ovAbsence(1, Absence::STATUS_APPROVED);
-        $vacation->setNote('Arzt');
-        $this->absenceMapper->method('findApprovedByEmployeeAndMonth')->willReturn([$release, $vacation]);
+        $sick = $this->ovAbsence(1, Absence::STATUS_APPROVED);
+        $sick->setType(Absence::TYPE_SICK);
+        $sick->setNote('Arzt');
+        $sick->setApprovedBy(7);
+        $sick->setIsCentral(1);
+        $sick->setCentralGroup('g1');
+        $this->absenceMapper->method('findApprovedByEmployeeAndMonth')->willReturn([$release, $sick]);
 
         $result = $this->service->getAbsenceOverview(2026, 6, 'peer', false, 2, []);
 
         $this->assertSame(Absence::TYPE_PAID_RELEASE, $result[0]['absences'][0]['type']);
         $this->assertNull($result[0]['absences'][0]['note']);
-        $this->assertSame('Arzt', $result[0]['absences'][1]['note']);
+        $this->assertSame(Absence::TYPE_SICK, $result[0]['absences'][1]['type']);
+        $this->assertNull($result[0]['absences'][1]['note']);
+        $this->assertNull($result[0]['absences'][1]['approvedBy']);
+        $this->assertNull($result[0]['absences'][1]['centralGroup']);
+        $this->assertFalse($result[0]['absences'][1]['isCentral']);
+    }
+
+    public function testAbsenceOverviewKeepsNotesForSupervisorTeam(): void {
+        $member = $this->ovEmployee(1, 10, 'none');
+        $this->employeeMapper->method('findAllActive')->willReturn([$member]);
+        $sick = $this->ovAbsence(1, Absence::STATUS_APPROVED);
+        $sick->setType(Absence::TYPE_SICK);
+        $sick->setNote('Arzt');
+        $sick->setApprovedBy(7);
+        $this->absenceMapper->method('findByEmployeeAndMonth')->willReturn([$sick]);
+
+        $result = $this->service->getAbsenceOverview(2026, 6, 'sv', false, 10, [1]);
+
+        $this->assertSame('Arzt', $result[0]['absences'][0]['note']);
+        $this->assertSame(7, $result[0]['absences'][0]['approvedBy']);
     }
 
     public function testAbsenceOverviewKeepsPaidReleaseNoteForHr(): void {

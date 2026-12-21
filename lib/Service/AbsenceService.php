@@ -2126,8 +2126,12 @@ class AbsenceService {
             foreach ($absences as $absence) {
                 $data = $absence->jsonSerialize();
 
-                if (!$unmasked && $data['type'] === Absence::TYPE_PAID_RELEASE) {
+                if (!$unmasked) {
+                    // Notes are free text and may hold health details; colleagues only get the dates.
                     $data['note'] = null;
+                    $data['approvedBy'] = null;
+                    $data['centralGroup'] = null;
+                    $data['isCentral'] = false;
                 }
                 if (!$unmasked && $detail !== 'detailed') {
                     $data['type'] = Absence::TYPE_MASKED;
