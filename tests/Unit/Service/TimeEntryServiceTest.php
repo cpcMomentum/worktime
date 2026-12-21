@@ -491,6 +491,19 @@ class TimeEntryServiceTest extends TestCase {
         );
     }
 
+    public function testReopenableLockedMonthsSkipAPastYearThatIsNeitherClosedNorApproved(): void {
+        $pastYear = (int)(new DateTime())->format('Y') - 1;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')->willReturnCallback(
+            fn (int $id, int $y, int $m): array => ['draft' => 0, 'submitted' => 0, 'approved' => $m === 2 ? 3 : 0, 'rejected' => 0]
+        );
+        $this->monthClose->method('isClosed')->willReturnCallback(fn (int $id, int $y, int $m): bool => $m === 3);
+
+        $this->assertSame(
+            [[$pastYear, 2], [$pastYear, 3]],
+            $this->service->reopenableLockedMonthsInRange(1, new DateTime("$pastYear-01-15"), new DateTime("$pastYear-04-10"))
+        );
+    }
+
     public function testAuditReasonPrefersEnforcedReason(): void {
         $this->assertSame('Pflichtgrund', $this->service->auditReason('Pflichtgrund', true, 'anderer'));
     }

@@ -1296,6 +1296,27 @@ class TimeEntryService {
     }
 
     /**
+     * Closed or approved months a range touches, without the past-year rule:
+     * these are the months HR can reopen.
+     *
+     * @return array<array{0: int, 1: int}> list of [year, month] pairs
+     */
+    public function reopenableLockedMonthsInRange(int $employeeId, DateTime $start, DateTime $end): array {
+        $locked = [];
+        $cursor = new DateTime($start->format('Y-m-01'));
+        $last = new DateTime($end->format('Y-m-01'));
+        while ($cursor <= $last) {
+            $year = (int)$cursor->format('Y');
+            $month = (int)$cursor->format('n');
+            if ($this->monthCloseService->isClosed($employeeId, $year, $month) || $this->isMonthApproved($employeeId, $year, $month)) {
+                $locked[] = [$year, $month];
+            }
+            $cursor->modify('+1 month');
+        }
+        return $locked;
+    }
+
+    /**
      * Months awaiting approval, by the same rule as the month badge in the UI.
      *
      * @return array<array{0: int, 1: int}> list of [year, month] pairs

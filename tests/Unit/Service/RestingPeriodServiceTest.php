@@ -36,7 +36,7 @@ class RestingPeriodServiceTest extends TestCase {
         $this->mapper->method('update')->willReturnArgument(0);
         $this->audit = $this->createMock(AuditLogService::class);
         $this->timeEntryService = $this->createMock(TimeEntryService::class);
-        $this->timeEntryService->method('lockedMonthsInRange')->willReturnCallback(
+        $this->timeEntryService->method('reopenableLockedMonthsInRange')->willReturnCallback(
             function (int $id, DateTime $start, DateTime $end): array {
                 $this->lockChecks[] = [$start->format('Y-m-d'), $end->format('Y-m-d')];
                 $hits = [];

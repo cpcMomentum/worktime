@@ -83,7 +83,7 @@ class RestingPeriodService {
     public function assertChangedDaysUnlocked(int $employeeId, ?DateTime $oldFrom, ?DateTime $oldUntil, ?DateTime $newFrom, ?DateTime $newUntil): void {
         $locked = [];
         foreach ($this->changedRanges($oldFrom, $oldUntil, $newFrom, $newUntil) as [$start, $end]) {
-            foreach ($this->timeEntryService->lockedMonthsInRange($employeeId, $start, $end) as [$year, $month]) {
+            foreach ($this->timeEntryService->reopenableLockedMonthsInRange($employeeId, $start, $end) as [$year, $month]) {
                 $locked[sprintf('%04d-%02d', $year, $month)] = sprintf('%02d/%04d', $month, $year);
             }
         }
@@ -119,7 +119,7 @@ class RestingPeriodService {
         return $this->nonEmpty($ranges);
     }
 
-    /** @return list<array{0: DateTime, 1: DateTime}> lockedMonthsInRange checks the start month even for an inverted range */
+    /** @return list<array{0: DateTime, 1: DateTime}> the month lookup checks the start month even for an inverted range */
     private function nonEmpty(array $ranges): array {
         return array_values(array_filter($ranges, static fn (?array $r): bool => $r !== null && $r[0] <= $r[1]));
     }
