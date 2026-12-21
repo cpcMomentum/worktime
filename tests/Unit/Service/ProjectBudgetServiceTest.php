@@ -42,6 +42,8 @@ class ProjectBudgetServiceTest extends TestCase {
     private array $leadIds = [];
     /** @var list<array{employeeId: int, date: string, minutes: int}> */
     private array $bookings = [];
+    /** @var array<int, string> */
+    private array $firstBookings = [];
     /** @var string[] */
     private array $hrUserIds = ['hr1'];
     /** @var list<array{0: string, 1: int, 2: int}> */
@@ -74,6 +76,7 @@ class ProjectBudgetServiceTest extends TestCase {
     private function service(): ProjectBudgetService {
         $entries = $this->entries ?? $this->createMock(TimeEntryMapper::class);
         $entries->method('sumWorkMinutesByEmployeeAndDateForProject')->willReturnCallback(fn () => $this->bookings);
+        $entries->method('firstBookingDatesForProject')->willReturnCallback(fn () => $this->firstBookings);
 
         $entitlement = $this->createMock(EntitlementService::class);
         $entitlement->method('hasFeature')->willReturnCallback(fn (string $flag) => match ($flag) {
@@ -441,7 +444,22 @@ class ProjectBudgetServiceTest extends TestCase {
             'rates' => [['employeeId' => 1, 'hourlyRate' => 80.5, 'validFrom' => '2026-02-01']],
             'leadIds' => [3],
             'surchargePercent' => null,
+            'firstBookings' => [],
         ], $this->service()->settings(5));
+    }
+
+    public function testSettingsListTheFirstBookingDayPerEmployee(): void {
+        $this->firstBookings = [1 => '2026-03-02', 4 => '2026-05-11'];
+
+        $this->assertSame([1 => '2026-03-02', 4 => '2026-05-11'], $this->service()->settings(5)['firstBookings']);
+    }
+
+    public function testSettingsWithoutLicenseExposeNoBookingDates(): void {
+        $this->licensed = false;
+        $this->entries = $this->createMock(TimeEntryMapper::class);
+        $this->entries->expects($this->never())->method('firstBookingDatesForProject');
+        $this->expectException(ForbiddenException::class);
+        $this->service()->settings(5);
     }
 
     public function testPermissionFieldsMarkLeadsOnlyWithLicense(): void {
