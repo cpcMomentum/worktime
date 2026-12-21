@@ -1,7 +1,7 @@
 import api, { handleApiError } from './api.js'
 
 export default {
-	async getFiltered({ action = '', entityType = '', from = '', to = '', limit = 200, offset = 0, userId = '' } = {}) {
+	async getFiltered({ action = '', entityType = '', from = '', to = '', limit = 200, offset = 0, userId = '', employeeId = 0 } = {}) {
 		try {
 			const params = { limit, offset }
 			if (action) params.action = action
@@ -9,6 +9,7 @@ export default {
 			if (from) params.from = from
 			if (to) params.to = to
 			if (userId) params.userId = userId
+			if (employeeId) params.employeeId = employeeId
 			const response = await api.get('/audit-logs', { params })
 			return response.data
 		} catch (error) {
