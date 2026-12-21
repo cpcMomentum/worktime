@@ -1133,6 +1133,20 @@ OC.L10N.register(
     "Eine Dauer ist nur für einen einzelnen Tag möglich." : "Délka je možná jen pro jeden den.",
     "Nicht entfernt – bitte einzeln klären:" : "Neodebráno – vyřešte jednotlivě:",
     "Der Zeitraum darf höchstens 366 Tage umfassen." : "Období smí zahrnovat nejvýše 366 dní.",
-    "Ungültige Mitarbeiterauswahl." : "Neplatný výběr zaměstnanců."
+    "Ungültige Mitarbeiterauswahl." : "Neplatný výběr zaměstnanců.",
+    "Nach Abteilung" : "Nach Abteilung",
+    "Keine Abteilungen vorhanden." : "Keine Abteilungen vorhanden.",
+    "{count} Mitarbeiter ausgewählt" : "{count} Mitarbeiter ausgewählt",
+    "Die Abteilung wird einmalig beim Eintragen aufgelöst. Später zugeordnete Mitarbeiter kommen nicht automatisch dazu." : "Die Abteilung wird einmalig beim Eintragen aufgelöst. Später zugeordnete Mitarbeiter kommen nicht automatisch dazu.",
+    "Aus Block entfernen" : "Aus Block entfernen",
+    "Mitarbeiter hinzufügen" : "Mitarbeiter hinzufügen",
+    "Alle aktiven Mitarbeiter sind bereits im Block." : "Alle aktiven Mitarbeiter sind bereits im Block.",
+    "Hinzufügen" : "Hinzufügen",
+    "{name} aus den Betriebsferien entfernt." : "{name} aus den Betriebsferien entfernt.",
+    "Mitarbeiter hinzugefügt." : "Mitarbeiter hinzugefügt.",
+    "bereits in diesen Betriebsferien" : "bereits in diesen Betriebsferien",
+    "Der Mitarbeiter gehört nicht zu diesen Betriebsferien." : "Der Mitarbeiter gehört nicht zu diesen Betriebsferien.",
+    "Betriebsferien nicht gefunden." : "Betriebsferien nicht gefunden.",
+    "Bitte mindestens einen Mitarbeiter auswählen." : "Bitte mindestens einen Mitarbeiter auswählen."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

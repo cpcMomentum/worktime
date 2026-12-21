@@ -1141,7 +1141,21 @@
 		"Eine Dauer ist nur für einen einzelnen Tag möglich.": "A duration is only possible for a single day.",
 		"Nicht entfernt – bitte einzeln klären:": "Not removed – please clarify individually:",
 		"Der Zeitraum darf höchstens 366 Tage umfassen.": "The period may cover at most 366 days.",
-		"Ungültige Mitarbeiterauswahl.": "Invalid employee selection."
+		"Ungültige Mitarbeiterauswahl.": "Invalid employee selection.",
+		"Nach Abteilung": "By department",
+		"Keine Abteilungen vorhanden.": "No departments available.",
+		"{count} Mitarbeiter ausgewählt": "{count} employees selected",
+		"Die Abteilung wird einmalig beim Eintragen aufgelöst. Später zugeordnete Mitarbeiter kommen nicht automatisch dazu.": "The department is resolved once when you enter the closure. Employees assigned later are not added automatically.",
+		"Aus Block entfernen": "Remove from closure",
+		"Mitarbeiter hinzufügen": "Add employees",
+		"Alle aktiven Mitarbeiter sind bereits im Block.": "All active employees are already part of this closure.",
+		"Hinzufügen": "Add",
+		"{name} aus den Betriebsferien entfernt.": "{name} removed from the company vacation.",
+		"Mitarbeiter hinzugefügt.": "Employees added.",
+		"bereits in diesen Betriebsferien": "already part of this company vacation",
+		"Der Mitarbeiter gehört nicht zu diesen Betriebsferien.": "The employee is not part of this company vacation.",
+		"Betriebsferien nicht gefunden.": "Company vacation not found.",
+		"Bitte mindestens einen Mitarbeiter auswählen.": "Please select at least one employee."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

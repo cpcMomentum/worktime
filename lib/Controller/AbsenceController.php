@@ -17,6 +17,7 @@ use OCA\WorkTime\Service\NotFoundException;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCA\WorkTime\Service\UserTimeZone;
@@ -386,6 +387,62 @@ class AbsenceController extends BaseController {
 
         try {
             return $this->successResponse($this->absenceService->deletePaidReleaseGroup($group, $this->userId));
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * Book further employees into an existing Betriebsferien block.
+     *
+     * @param int[] $employeeIds
+     */
+    #[NoAdminRequired]
+    public function addCompanyVacationEmployees(
+        string $group = '',
+        array $employeeIds = [],
+        string $startDate = '',
+        string $endDate = '',
+        string $overageHandling = AbsenceService::OVERAGE_SKIP
+    ): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        $ids = array_map('intval', array_values(array_filter($employeeIds, 'is_numeric')));
+        if ($ids === []) {
+            return new JSONResponse(
+                ['error' => $this->l10n->t('Bitte mindestens einen Mitarbeiter auswählen.')],
+                Http::STATUS_BAD_REQUEST
+            );
+        }
+
+        try {
+            $result = $this->absenceService->addEmployeesToCompanyVacation($group, $ids, $startDate, $endDate, $this->userId, $overageHandling);
+            return $this->createdResponse($result);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * Take one employee out of an existing Betriebsferien block.
+     */
+    #[NoAdminRequired]
+    public function removeCompanyVacationEmployee(string $group = '', int $employeeId = 0): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        try {
+            $count = $this->absenceService->removeEmployeeFromCompanyVacation($group, $employeeId, $this->userId);
+            return $this->successResponse(['removed' => $count]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

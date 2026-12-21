@@ -164,6 +164,26 @@ export default {
         }
     },
 
+    async addCompanyVacationEmployees(group, data) {
+        try {
+            const response = await api.post(`/absences/company-vacation/${group}/employees`, data)
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+            throw error
+        }
+    },
+
+    async removeCompanyVacationEmployee(group, employeeId) {
+        try {
+            const response = await api.delete(`/absences/company-vacation/${group}/employees/${employeeId}`)
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+            throw error
+        }
+    },
+
     async getCentralAbsences() {
         try {
             const response = await api.get('/absences/central')

@@ -345,6 +345,7 @@ class AbsenceService {
      * listed and removed as a whole even when it splits into several entries.
      *
      * @param int[]|null $employeeIds null/empty = all active employees
+     * @param string|null $existingGroup book into this block instead of opening a new one
      * @return array{group: string, booked: list<array{employeeId:int,name:string,days:float,vacationDays:float,overageDays:float}>, skipped: list<array{employeeId:int,name:string,reason:string}>}
      * @throws ValidationException on invalid dates or overage option
      */
@@ -354,7 +355,8 @@ class AbsenceService {
         ?array $employeeIds,
         ?string $note,
         string $currentUserId = '',
-        string $overageHandling = self::OVERAGE_SKIP
+        string $overageHandling = self::OVERAGE_SKIP,
+        ?string $existingGroup = null
     ): array {
         $startDateObj = $this->parseDateOrFail($startDate, 'startDate');
         $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
@@ -367,7 +369,13 @@ class AbsenceService {
 
         $employees = $this->resolveTargetEmployees($employeeIds);
 
-        $group = $this->newCentralGroup();
+        $group = $existingGroup ?? $this->newCentralGroup();
+        $alreadyInBlock = [];
+        if ($existingGroup !== null) {
+            foreach ($this->absenceMapper->findCentralByGroup($existingGroup) as $entry) {
+                $alreadyInBlock[$entry->getEmployeeId()] = true;
+            }
+        }
         $booked = [];
         $skipped = [];
 
@@ -386,6 +394,11 @@ class AbsenceService {
             $employeeId = $employee->getId();
             $name = trim($employee->getFirstName() . ' ' . $employee->getLastName());
             $federalState = $employee->getFederalState();
+
+            if (isset($alreadyInBlock[$employeeId])) {
+                $skipped[] = ['employeeId' => $employeeId, 'name' => $name, 'reason' => 'already_in_block'];
+                continue;
+            }
 
             // #454: days already covered by the employee's own (non-cancelled)
             // absences are skipped so the central booking never overlaps them —
@@ -866,6 +879,73 @@ class AbsenceService {
      */
     private function withoutPaidReleases(array $entries): array {
         return array_values(array_filter($entries, static fn (Absence $a): bool => $a->getType() !== Absence::TYPE_PAID_RELEASE));
+    }
+
+    /**
+     * Hard delete with audit, so the derived vacation account is restored.
+     *
+     * @return int number of removed entries
+     * @throws NotFoundException when the block does not contain the employee
+     */
+    public function removeEmployeeFromCompanyVacation(string $group, int $employeeId, string $currentUserId = ''): int {
+        $entries = array_values(array_filter(
+            $this->withoutPaidReleases($this->absenceMapper->findCentralByGroup($group)),
+            static fn (Absence $a): bool => $a->getEmployeeId() === $employeeId
+        ));
+        if ($entries === []) {
+            throw new NotFoundException($this->l->t('Der Mitarbeiter gehört nicht zu diesen Betriebsferien.'));
+        }
+        return $this->deleteCentralEntries($entries, $currentUserId);
+    }
+
+    /**
+     * The period comes from the caller because the stored entries may be narrower than the original block.
+     *
+     * @param int[] $employeeIds must not be empty (empty never means "all" here)
+     * @return array{group: string, booked: list<array<string,mixed>>, skipped: list<array<string,mixed>>}
+     * @throws NotFoundException when the block does not exist
+     * @throws ValidationException on an empty employee list, invalid range or overage option
+     */
+    public function addEmployeesToCompanyVacation(
+        string $group,
+        array $employeeIds,
+        string $startDate,
+        string $endDate,
+        string $currentUserId = '',
+        string $overageHandling = self::OVERAGE_SKIP
+    ): array {
+        $entries = $this->withoutPaidReleases($this->absenceMapper->findCentralByGroup($group));
+        if ($entries === []) {
+            throw new NotFoundException($this->l->t('Betriebsferien nicht gefunden.'));
+        }
+        if ($employeeIds === []) {
+            throw new ValidationException(['employeeIds' => [$this->l->t('Bitte mindestens einen Mitarbeiter auswählen.')]]);
+        }
+
+        $startObj = $this->parseDateOrFail($startDate, 'startDate');
+        $endObj = $this->parseDateOrFail($endDate, 'endDate');
+        if ($startObj > $endObj) {
+            throw ValidationException::fromSingleError('endDate', $this->l->t('Das Enddatum darf nicht vor dem Startdatum liegen.'));
+        }
+
+        $note = null;
+        foreach ($entries as $entry) {
+            $note = $entry->getNote();
+            if ($note !== null && $note !== '') {
+                break;
+            }
+            $note = null;
+        }
+
+        return $this->createCompanyVacation(
+            $startObj->format('Y-m-d'),
+            $endObj->format('Y-m-d'),
+            $employeeIds,
+            $note,
+            $currentUserId,
+            $overageHandling,
+            $group
+        );
     }
 
     /**

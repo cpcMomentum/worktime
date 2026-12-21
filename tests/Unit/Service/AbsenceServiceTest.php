@@ -1794,6 +1794,243 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame('2026-08-07', $inserted[2]->getEndDate()->format('Y-m-d'));
     }
 
+    private function cvBlockEntry(int $id, int $employeeId, string $start, string $end, string $group = 'g1'): Absence {
+        $a = new Absence();
+        $a->setId($id);
+        $a->setEmployeeId($employeeId);
+        $a->setType(Absence::TYPE_VACATION);
+        $a->setStartDate(new DateTime($start));
+        $a->setEndDate(new DateTime($end));
+        $a->setNote('Betriebsferien');
+        $a->setIsCentral(1);
+        $a->setCentralGroup($group);
+        $a->setStatus(Absence::STATUS_APPROVED);
+        return $a;
+    }
+
+    public function testRemoveEmployeeFromCompanyVacationDeletesOnlyThatEmployeesEntriesWithAudit(): void {
+        $e1a = $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-05');
+        $e1b = $this->cvBlockEntry(12, 1, '2026-08-06', '2026-08-07');
+        $e2 = $this->cvBlockEntry(13, 2, '2026-08-03', '2026-08-07');
+        $this->absenceMapper->method('findCentralByGroup')->with('g1')->willReturn([$e1a, $e1b, $e2]);
+
+        $deleted = [];
+        $this->absenceMapper->method('delete')->willReturnCallback(
+            static function (Absence $a) use (&$deleted): Absence {
+                $deleted[] = $a->getId();
+                return $a;
+            }
+        );
+        $this->auditLogService->expects($this->exactly(2))->method('logDelete')
+            ->with('admin', 'absence', $this->logicalOr(11, 12), $this->anything());
+
+        $count = $this->service->removeEmployeeFromCompanyVacation('g1', 1, 'admin');
+
+        $this->assertSame(2, $count);
+        $this->assertSame([11, 12], $deleted);
+    }
+
+    public function testRemoveEmployeeFromCompanyVacationThrowsWhenNotInBlock(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$this->cvBlockEntry(13, 2, '2026-08-03', '2026-08-07')]);
+        $this->absenceMapper->expects($this->never())->method('delete');
+
+        $this->expectException(\OCA\WorkTime\Service\NotFoundException::class);
+        $this->service->removeEmployeeFromCompanyVacation('g1', 1, 'admin');
+    }
+
+    public function testRemovedEmployeeGetsVacationAccountBack(): void {
+        $emp = $this->cvEmployee(1, 'Anna', 30);
+        $this->employeeMapper->method('find')->willReturn($emp);
+        $entry = $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07');
+        $entry->setDays('5');
+        $booked = [$entry];
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturnCallback(
+            static function () use (&$booked): array {
+                return $booked;
+            }
+        );
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$entry]);
+        $this->absenceMapper->method('delete')->willReturnCallback(
+            static function (Absence $a) use (&$booked): Absence {
+                $booked = [];
+                return $a;
+            }
+        );
+
+        $before = $this->remaining(2026);
+        $this->service->removeEmployeeFromCompanyVacation('g1', 1, 'admin');
+
+        $this->assertSame(5.0, $this->remaining(2026) - $before);
+    }
+
+    public function testAddEmployeesToCompanyVacationBooksIntoSameGroupAndPeriod(): void {
+        $this->absenceMapper->method('findCentralByGroup')->with('g1')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07'),
+        ]);
+        $emp2 = $this->cvEmployee(2, 'Bea', 30);
+        $this->employeeMapper->method('find')->willReturn($emp2);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->mockWeekdayWorkingDays();
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $inserted = &$this->collectInserts();
+
+        $result = $this->service->addEmployeesToCompanyVacation('g1', [2], '2026-08-03', '2026-08-07', 'admin');
+
+        $this->assertSame('g1', $result['group']);
+        $this->assertCount(1, $result['booked']);
+        $this->assertCount(1, $inserted);
+        $this->assertSame('g1', $inserted[0]->getCentralGroup());
+        $this->assertSame(2, $inserted[0]->getEmployeeId());
+        $this->assertSame('2026-08-03', $inserted[0]->getStartDate()->format('Y-m-d'));
+        $this->assertSame('2026-08-07', $inserted[0]->getEndDate()->format('Y-m-d'));
+        $this->assertSame('Betriebsferien', $inserted[0]->getNote());
+    }
+
+    public function testAddEmployeesToCompanyVacationBooksTheGivenRangeNotTheEntryRange(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-05', '2026-08-07'),
+            $this->cvBlockEntry(12, 3, '2026-08-04', '2026-08-06'),
+        ]);
+        $this->employeeMapper->method('find')->willReturn($this->cvEmployee(2, 'Bea', 30));
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->mockWeekdayWorkingDays();
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $inserted = &$this->collectInserts();
+
+        $this->service->addEmployeesToCompanyVacation('g1', [2], '2026-08-03', '2026-08-07', 'admin');
+
+        $this->assertCount(1, $inserted);
+        $this->assertSame('2026-08-03', $inserted[0]->getStartDate()->format('Y-m-d'));
+        $this->assertSame('2026-08-07', $inserted[0]->getEndDate()->format('Y-m-d'));
+    }
+
+    /**
+     * @dataProvider invalidRangeProvider
+     */
+    public function testAddEmployeesToCompanyVacationRejectsInvalidRange(string $start, string $end): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07'),
+        ]);
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        $this->expectException(ValidationException::class);
+        $this->service->addEmployeesToCompanyVacation('g1', [2], $start, $end, 'admin');
+    }
+
+    public static function invalidRangeProvider(): array {
+        return [
+            'start not a date' => ['nope', '2026-08-07'],
+            'end not a date' => ['2026-08-03', '2026-02-30'],
+            'start after end' => ['2026-08-08', '2026-08-07'],
+        ];
+    }
+
+    public function testAddEmployeesToCompanyVacationTakesNoteFromFirstNonEmptyEntry(): void {
+        $first = $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07');
+        $first->setNote(null);
+        $second = $this->cvBlockEntry(12, 3, '2026-08-03', '2026-08-07');
+        $second->setNote('Sommerpause');
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$first, $second]);
+        $this->employeeMapper->method('find')->willReturn($this->cvEmployee(2, 'Bea', 30));
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->mockWeekdayWorkingDays();
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $inserted = &$this->collectInserts();
+
+        $this->service->addEmployeesToCompanyVacation('g1', [2], '2026-08-03', '2026-08-07', 'admin');
+
+        $this->assertSame('Sommerpause', $inserted[0]->getNote());
+    }
+
+    public function testAddEmployeesToCompanyVacationWritesAuditEntry(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07'),
+        ]);
+        $this->employeeMapper->method('find')->willReturn($this->cvEmployee(2, 'Bea', 30));
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->mockWeekdayWorkingDays();
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->collectInserts();
+        $this->auditLogService->expects($this->once())->method('logCreate')
+            ->with('admin', 'absence', $this->anything(), $this->anything());
+
+        $this->service->addEmployeesToCompanyVacation('g1', [2], '2026-08-03', '2026-08-07', 'admin');
+    }
+
+    public function testAddEmployeesToCompanyVacationAppliesSkipRules(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07'),
+        ]);
+        $emp2 = $this->cvEmployee(2, 'Bea', 3);
+        $this->employeeMapper->method('find')->willReturn($emp2);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->mockWeekdayWorkingDays();
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        $result = $this->service->addEmployeesToCompanyVacation('g1', [2], '2026-08-03', '2026-08-07', 'admin');
+
+        $this->assertCount(0, $result['booked']);
+        $this->assertSame('insufficient_vacation', $result['skipped'][0]['reason']);
+    }
+
+    public function testAddEmployeesToCompanyVacationSkipsEmployeesAlreadyInBlock(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07'),
+        ]);
+        $this->employeeMapper->method('find')->willReturn($this->cvEmployee(1, 'Anna', 30));
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->mockWeekdayWorkingDays();
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        $result = $this->service->addEmployeesToCompanyVacation('g1', [1], '2026-08-03', '2026-08-07', 'admin');
+
+        $this->assertCount(0, $result['booked']);
+        $this->assertSame('already_in_block', $result['skipped'][0]['reason']);
+    }
+
+    public function testAddEmployeesToCompanyVacationNeverMeansAllWhenListEmpty(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([
+            $this->cvBlockEntry(11, 1, '2026-08-03', '2026-08-07'),
+        ]);
+        $this->employeeMapper->expects($this->never())->method('findAllActive');
+
+        $this->expectException(\OCA\WorkTime\Service\ValidationException::class);
+        $this->service->addEmployeesToCompanyVacation('g1', [], '2026-08-03', '2026-08-07', 'admin');
+    }
+
+    public function testAddEmployeesToUnknownCompanyVacationThrowsNotFound(): void {
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([]);
+
+        $this->expectException(\OCA\WorkTime\Service\NotFoundException::class);
+        $this->service->addEmployeesToCompanyVacation('nope', [2], '2026-08-03', '2026-08-07', 'admin');
+    }
+
+    public function testRemovingFromCompanyVacationNeverTouchesPaidRelease(): void {
+        $paid = $this->cvBlockEntry(21, 1, '2026-08-03', '2026-08-03', 'p1');
+        $paid->setType(Absence::TYPE_PAID_RELEASE);
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$paid]);
+        $this->absenceMapper->expects($this->never())->method('delete');
+
+        $this->expectException(\OCA\WorkTime\Service\NotFoundException::class);
+        $this->service->removeEmployeeFromCompanyVacation('p1', 1, 'admin');
+    }
+
+    public function testAddingToAPaidReleaseGroupAsCompanyVacationThrowsNotFound(): void {
+        $paid = $this->cvBlockEntry(21, 1, '2026-08-03', '2026-08-03', 'p1');
+        $paid->setType(Absence::TYPE_PAID_RELEASE);
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$paid]);
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        $this->expectException(\OCA\WorkTime\Service\NotFoundException::class);
+        $this->service->addEmployeesToCompanyVacation('p1', [2], '2026-08-03', '2026-08-03', 'admin');
+    }
+
     public function testCompanyVacationRejectsInvalidOverageOption(): void {
         $this->expectException(ValidationException::class);
         $this->service->createCompanyVacation('2026-08-03', '2026-08-07', [1], null, 'admin', 'whatever');

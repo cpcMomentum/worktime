@@ -20,6 +20,27 @@
                 <NcCheckboxRadioSwitch v-model="form.target" value="selected" name="bf-target" type="radio">
                     {{ t('worktime', 'Ausgewählte Mitarbeiter') }}
                 </NcCheckboxRadioSwitch>
+                <NcCheckboxRadioSwitch v-model="form.target" value="department" name="bf-target" type="radio">
+                    {{ t('worktime', 'Nach Abteilung') }}
+                </NcCheckboxRadioSwitch>
+            </div>
+
+            <div v-if="form.target === 'department'" class="bf-select">
+                <p v-if="!departments.length" class="help-text">
+                    {{ t('worktime', 'Keine Abteilungen vorhanden.') }}
+                </p>
+                <div v-else class="bf-employees bf-departments">
+                    <NcCheckboxRadioSwitch v-for="d in departments" :key="d.id"
+                        v-model="selectedDepartmentIds" :value="String(d.id)" name="bf-dept">
+                        {{ d.name }} ({{ departmentMemberCount(d.id) }})
+                    </NcCheckboxRadioSwitch>
+                </div>
+                <p class="bf-selected-count">
+                    {{ t('worktime', '{count} Mitarbeiter ausgewählt', { count: departmentEmployeeIds.length }) }}
+                </p>
+                <p class="help-text">
+                    {{ t('worktime', 'Die Abteilung wird einmalig beim Eintragen aufgelöst. Später zugeordnete Mitarbeiter kommen nicht automatisch dazu.') }}
+                </p>
             </div>
 
             <div v-if="form.target === 'selected'" class="bf-select">
@@ -107,16 +128,66 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="g in groups" :key="g.key">
-                        <td>{{ g.label }}</td>
-                        <td>{{ g.note || '–' }}</td>
-                        <td>{{ g.count }}</td>
-                        <td class="bf-actions">
-                            <NcButton variant="tertiary" @click="remove(g)">
-                                {{ t('worktime', 'Entfernen') }}
-                            </NcButton>
-                        </td>
-                    </tr>
+                    <template v-for="g in groups" :key="g.key">
+                        <tr>
+                            <td>{{ g.label }}</td>
+                            <td>{{ g.note || '–' }}</td>
+                            <td>
+                                {{ g.count }}
+                                <span class="bf-names">{{ g.members.map(m => m.name).join(', ') }}</span>
+                            </td>
+                            <td class="bf-actions">
+                                <NcButton v-if="g.group" variant="tertiary" @click="toggleEdit(g)">
+                                    {{ t('worktime', 'Bearbeiten') }}
+                                </NcButton>
+                                <NcButton variant="tertiary" @click="remove(g)">
+                                    {{ t('worktime', 'Entfernen') }}
+                                </NcButton>
+                            </td>
+                        </tr>
+                        <tr v-if="g.group && editingKey === g.key" class="bf-edit">
+                            <td colspan="4">
+                                <ul class="bf-members">
+                                    <li v-for="m in g.members" :key="m.id" :data-member="m.id">
+                                        {{ m.name }}
+                                        <NcButton variant="tertiary" :disabled="busy" @click="removeMember(g, m)">
+                                            {{ t('worktime', 'Aus Block entfernen') }}
+                                        </NcButton>
+                                    </li>
+                                </ul>
+                                <div class="bf-add">
+                                    <label>{{ t('worktime', 'Mitarbeiter hinzufügen') }}</label>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>{{ t('worktime', 'Von') }}</label>
+                                            <NcDateTimePicker v-model="addForm.startDate" :aria-label="t('worktime', 'Von')" type="date" format="dd.MM.yyyy" />
+                                        </div>
+                                        <div class="form-group">
+                                            <label>{{ t('worktime', 'Bis') }}</label>
+                                            <NcDateTimePicker v-model="addForm.endDate" :aria-label="t('worktime', 'Bis')" type="date" format="dd.MM.yyyy" />
+                                        </div>
+                                    </div>
+                                    <p v-if="!addableEmployees(g).length" class="help-text">
+                                        {{ t('worktime', 'Alle aktiven Mitarbeiter sind bereits im Block.') }}
+                                    </p>
+                                    <div v-else class="bf-employees">
+                                        <NcCheckboxRadioSwitch v-for="emp in addableEmployees(g)" :key="emp.id"
+                                            v-model="addIds" :value="String(emp.id)" name="bf-add-emp">
+                                            {{ emp.firstName }} {{ emp.lastName }}
+                                        </NcCheckboxRadioSwitch>
+                                    </div>
+                                    <label>{{ t('worktime', 'Wenn der Resturlaub nicht reicht') }}</label>
+                                    <NcCheckboxRadioSwitch v-for="opt in overageOptions" :key="opt.value"
+                                        v-model="addOverage" :value="opt.value" name="bf-add-overage" type="radio">
+                                        {{ opt.label }}
+                                    </NcCheckboxRadioSwitch>
+                                    <NcButton variant="primary" :disabled="!addIds.length || !addForm.startDate || !addForm.endDate || busy" @click="addMembers(g)">
+                                        {{ t('worktime', 'Hinzufügen') }}
+                                    </NcButton>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
                 </tbody>
             </table>
         </div>
@@ -129,6 +200,7 @@ import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AbsenceService from '../services/AbsenceService.js'
+import DepartmentService from '../services/DepartmentService.js'
 import { formatDateISO } from '../utils/dateUtils.js'
 import { showSuccess } from '@nextcloud/dialogs'
 import { showErrorMessage } from '../utils/errorHandler.js'
@@ -162,6 +234,13 @@ export default {
             result: null,
             resultOverageHandling: 'skip',
             central: [],
+            departments: [],
+            selectedDepartmentIds: [],
+            editingKey: null,
+            addIds: [],
+            addOverage: 'skip',
+            addForm: { startDate: null, endDate: null },
+            busy: false,
         }
     },
     computed: {
@@ -192,9 +271,14 @@ export default {
             return this.activeEmployees.filter(e =>
                 `${e.firstName} ${e.lastName}`.toLowerCase().includes(q))
         },
+        departmentEmployeeIds() {
+            const ids = new Set(this.selectedDepartmentIds.map(Number))
+            return this.activeEmployees.filter(e => ids.has(e.departmentId)).map(e => e.id)
+        },
         canSubmit() {
             if (!this.form.startDate || !this.form.endDate) return false
             if (this.form.target === 'selected' && this.selectedEmployeeIds.length === 0) return false
+            if (this.form.target === 'department' && this.departmentEmployeeIds.length === 0) return false
             return true
         },
         groups() {
@@ -224,6 +308,8 @@ export default {
                 .map(g => ({
                     ...g,
                     count: g.employeeIds.size,
+                    members: [...g.employeeIds].map(id => ({ id, name: this.employeeName(id) }))
+                        .sort((a, b) => a.name.localeCompare(b.name)),
                     label: this.rangeLabel(g.startDate, g.endDate),
                 }))
                 .sort((a, b) => b.startDate.localeCompare(a.startDate))
@@ -231,10 +317,67 @@ export default {
     },
     mounted() {
         this.load()
+        this.loadDepartments()
     },
     methods: {
         async load() {
             this.central = (await AbsenceService.getCentralAbsences()) || []
+        },
+        async loadDepartments() {
+            this.departments = (await DepartmentService.getActive()) || []
+        },
+        employeeName(id) {
+            const emp = this.employees.find(e => e.id === id)
+            return emp ? `${emp.firstName} ${emp.lastName}` : `#${id}`
+        },
+        departmentMemberCount(departmentId) {
+            return this.activeEmployees.filter(e => e.departmentId === departmentId).length
+        },
+        addableEmployees(group) {
+            return this.activeEmployees.filter(e => !group.employeeIds.has(e.id))
+        },
+        toggleEdit(group) {
+            this.editingKey = this.editingKey === group.key ? null : group.key
+            this.addIds = []
+            this.addOverage = 'skip'
+            this.addForm = { startDate: this.isoToDate(group.startDate), endDate: this.isoToDate(group.endDate) }
+        },
+        isoToDate(iso) {
+            const [y, m, d] = iso.split('-').map(Number)
+            return new Date(y, m - 1, d)
+        },
+        async removeMember(group, member) {
+            this.busy = true
+            try {
+                await AbsenceService.removeCompanyVacationEmployee(group.group, member.id)
+                showSuccess(this.t('worktime', '{name} aus den Betriebsferien entfernt.', { name: member.name }))
+                await this.load()
+            } catch (error) {
+                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Entfernen'))
+            } finally {
+                this.busy = false
+            }
+        },
+        async addMembers(group) {
+            this.busy = true
+            this.result = null
+            try {
+                const payload = {
+                    employeeIds: this.addIds.map(Number),
+                    startDate: formatDateISO(this.addForm.startDate),
+                    endDate: formatDateISO(this.addForm.endDate),
+                    overageHandling: this.addOverage,
+                }
+                this.result = await AbsenceService.addCompanyVacationEmployees(group.group, payload)
+                this.resultOverageHandling = payload.overageHandling
+                this.addIds = []
+                showSuccess(this.t('worktime', 'Mitarbeiter hinzugefügt.'))
+                await this.load()
+            } catch (error) {
+                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Eintragen'))
+            } finally {
+                this.busy = false
+            }
         },
         rangeLabel(start, end) {
             const de = s => s.split('-').reverse().join('.')
@@ -243,8 +386,14 @@ export default {
         reasonLabel(reason) {
             if (reason === 'insufficient_vacation') return this.t('worktime', 'nicht genug Resturlaub')
             if (reason === 'time_entry_conflict') return this.t('worktime', 'Zeiteinträge im Zeitraum vorhanden')
+            if (reason === 'already_in_block') return this.t('worktime', 'bereits in diesen Betriebsferien')
             if (reason === 'absence_conflict') return this.t('worktime', 'bereits eigene Abwesenheit im gesamten Zeitraum')
             return reason
+        },
+        submitEmployeeIds() {
+            if (this.form.target === 'selected') return this.selectedEmployeeIds.map(Number)
+            if (this.form.target === 'department') return this.departmentEmployeeIds
+            return null
         },
         async submit() {
             this.saving = true
@@ -253,7 +402,7 @@ export default {
                 const payload = {
                     startDate: formatDateISO(this.form.startDate),
                     endDate: formatDateISO(this.form.endDate),
-                    employeeIds: this.form.target === 'all' ? null : this.selectedEmployeeIds.map(Number),
+                    employeeIds: this.submitEmployeeIds(),
                     note: this.form.note || null,
                     overageHandling: this.form.overageHandling,
                 }
@@ -367,6 +516,30 @@ export default {
 }
 .bf-actions {
     text-align: right;
+}
+.bf-names {
+    display: block;
+    color: var(--color-text-maxcontrast);
+    font-size: 0.9em;
+}
+.bf-members {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+.bf-members li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.bf-add {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 480px;
+}
+.bf-add label {
+    font-weight: bold;
 }
 .help-text {
     color: var(--color-text-maxcontrast);

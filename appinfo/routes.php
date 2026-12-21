@@ -72,6 +72,8 @@ return [
         ['name' => 'absence#centralAbsences', 'url' => '/api/absences/central', 'verb' => 'GET'],
         ['name' => 'absence#companyVacation', 'url' => '/api/absences/company-vacation', 'verb' => 'POST'],
         ['name' => 'absence#deleteCompanyVacation', 'url' => '/api/absences/company-vacation/delete', 'verb' => 'POST'],
+        ['name' => 'absence#addCompanyVacationEmployees', 'url' => '/api/absences/company-vacation/{group}/employees', 'verb' => 'POST', 'requirements' => ['group' => '[0-9a-f]{32}']],
+        ['name' => 'absence#removeCompanyVacationEmployee', 'url' => '/api/absences/company-vacation/{group}/employees/{employeeId}', 'verb' => 'DELETE', 'requirements' => ['group' => '[0-9a-f]{32}', 'employeeId' => '\d+']],
         ['name' => 'absence#paidReleases', 'url' => '/api/absences/paid-release', 'verb' => 'GET'],
         ['name' => 'absence#paidRelease', 'url' => '/api/absences/paid-release', 'verb' => 'POST'],
         ['name' => 'absence#deletePaidRelease', 'url' => '/api/absences/paid-release/delete', 'verb' => 'POST'],
