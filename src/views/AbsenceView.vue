@@ -204,6 +204,13 @@
                         </div>
                     </div>
                     <div class="legend-item">
+                        <span class="legend-color type-paid_release" />
+                        <div class="legend-text">
+                            <strong>{{ t('worktime', 'Bezahlte Freistellung') }}</strong>
+                            <span>{{ t('worktime', 'Vom Arbeitgeber eingetragen, ganztags oder stundenweise. Zählt als Arbeitszeit, kein Urlaubs- oder Überstundenabzug.') }}</span>
+                        </div>
+                    </div>
+                    <div class="legend-item">
                         <span class="legend-color type-company_closure" />
                         <div class="legend-text">
                             <strong>{{ t('worktime', 'Betriebsschließung') }}</strong>
@@ -460,7 +467,7 @@ export default {
         },
         async confirmRemove(absence) {
             const shouldCancel = absence.status === 'approved'
-                && absence.type !== 'sick' && absence.type !== 'child_sick'
+                && !['sick', 'child_sick', 'paid_release'].includes(absence.type)
 
             // In HR correction mode, deleting requires a mandatory reason (storno keeps its own flow).
             if (!shouldCancel && this.isCorrectionMode) {
@@ -776,6 +783,7 @@ export default {
 .type-unpaid { background-color: #34495e; }
 .type-compensatory { background-color: #1abc9c; }
 .type-company_closure { background-color: #4a7dbd; }
+.type-paid_release { background-color: #5a6fc0; }
 
 .legend-text {
     display: flex;

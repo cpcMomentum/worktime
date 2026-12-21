@@ -163,6 +163,52 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(480, $r['ist']);
     }
 
+    // Bezahlte Freistellung: 4:45 h gearbeitet, 2:15 h freigestellt ergibt bei 8 h Tagessoll 7:00 h, Rest 1:00 h bleibt offen.
+    public function testPaidReleaseCreditsTheGivenMinutesToActual(): void {
+        $release = $this->paidRelease('2026-06-08', 135);
+
+        $r = $this->june(self::fullTime(), [$this->worked('2026-06-08', 285)], [$release]);
+
+        $this->assertSame(['2026-06-08' => 135], $r['tage']);
+        $this->assertSame(285 + 135, $r['ist']);
+        $this->assertSame(self::FULL_TIME_MONTH, $r['soll']);
+    }
+
+    // Wurde schon mehr als das Tagessoll abzüglich der Freistellung gearbeitet, zählt nur der Rest des Tagessolls.
+    public function testPaidReleaseIsCappedAtTheRemainingDayTarget(): void {
+        $r = $this->june(self::fullTime(), [$this->worked('2026-06-08', 420)], [$this->paidRelease('2026-06-08', 240)]);
+
+        $this->assertSame(['2026-06-08' => 60], $r['tage']);
+        $this->assertSame(480, $r['ist']);
+    }
+
+    public function testWholeDayPaidReleaseCreditsTheDayTargetWithoutChangingTheTarget(): void {
+        $r = $this->june(self::fullTime(), [], [$this->absence(Absence::TYPE_PAID_RELEASE, '2026-06-08', '2026-06-08')]);
+
+        $this->assertSame(self::FULL_TIME_MONTH, $r['soll']);
+        $this->assertSame(self::FULL_TIME_DAY, $r['ist']);
+        $this->assertSame(['2026-06-08' => self::FULL_TIME_DAY], $r['tage']);
+    }
+
+    // 7 h Tagessoll, 4:45 h gearbeitet nach Pause, 2:15 h Freistellung: Tagessaldo 0.
+    public function testPaidReleaseBringsTheDayBalanceToZero(): void {
+        $r = $this->june(self::evenWeek('7'), [$this->worked('2026-06-09', 285)], [$this->paidRelease('2026-06-09', 135)]);
+
+        $this->assertSame(['2026-06-09' => 135], $r['tage']);
+        $this->assertSame(285 + 135, $r['ist']);
+        $this->assertSame(22 * 420, $r['soll']);
+    }
+
+    public function testPaidReleaseDoesNotCountAsVacation(): void {
+        $this->assertFalse($this->paidRelease('2026-06-08', 60)->countsAsVacation());
+    }
+
+    private function paidRelease(string $date, int $minutes): Absence {
+        $release = $this->absence(Absence::TYPE_PAID_RELEASE, $date, $date);
+        $release->setAbsenceMinutes($minutes);
+        return $release;
+    }
+
     // November 2026, 40 h Mo bis Fr: Mi 04.11. ganzer, Do 05.11. halber Feiertag. Das Soll sinkt auf 20 Tage minus 4 h.
     private const NOV_HOLIDAYS = [['2026-11-04', 1.0], ['2026-11-05', 0.5]];
     private const NOV_TARGET = 20 * 480 - 240;

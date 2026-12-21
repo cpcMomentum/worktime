@@ -3188,4 +3188,492 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(0.0, $stats['used']);
         $this->assertSame(30.0, $stats['remaining']);
     }
+
+
+    private function createPaidRelease(string $start, string $end, ?int $minutes, float $scope = 1.0): Absence {
+        return $this->service->create(
+            1, Absence::TYPE_PAID_RELEASE, $start, $end, null, 'BY', 'hr', $scope, null, false, $minutes
+        );
+    }
+
+    public function testPaidReleaseIsApprovedAtOnceAndCentralWithoutNotificationToApprover(): void {
+        $this->primeSuccessfulCreate();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->companySettingsService->method('isHourlySickEnabled')->willReturn(false);
+        $this->notificationService->expects($this->never())->method('notifyAbsenceSubmitted');
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->createPaidRelease($day, $day, null);
+
+        $this->assertSame(Absence::STATUS_APPROVED, $result->getStatus());
+        $this->assertTrue($result->isCentral());
+        $this->assertNull($result->getAbsenceMinutes());
+    }
+
+    public function testHourlyPaidReleaseWorksWithoutTheHourlySickSwitchAndKeepsMinutes(): void {
+        $this->primeSuccessfulCreate();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->companySettingsService->method('isHourlySickEnabled')->willReturn(false);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(420);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->createPaidRelease($day, $day, 135);
+
+        $this->assertSame(135, $result->getAbsenceMinutes());
+        $this->assertEqualsWithDelta(135 / 420, (float)$result->getDays(), 0.0001);
+    }
+
+    public function testHourlyPaidReleaseIsCappedAtTheDayTarget(): void {
+        $this->primeSuccessfulCreate();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(420);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+
+        $this->assertSame(420, $this->createPaidRelease($day, $day, 600)->getAbsenceMinutes());
+    }
+
+    public function testHourlyPaidReleaseCoexistsWithTimeEntries(): void {
+        $this->primeSuccessfulCreate();
+        $entry = new TimeEntry();
+        $entry->setEmployeeId(1);
+        $entry->setDate($this->currentMonthDate('11'));
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$entry]);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(420);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+
+        $this->assertSame(135, $this->createPaidRelease($day, $day, 135)->getAbsenceMinutes());
+    }
+
+    public function testWholeDayPaidReleaseOverTimeEntriesIsRejected(): void {
+        $this->primeSuccessfulCreate();
+        $entry = new TimeEntry();
+        $entry->setEmployeeId(1);
+        $entry->setDate($this->currentMonthDate('11'));
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$entry]);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+
+        $this->expectException(ValidationException::class);
+        $this->createPaidRelease($day, $day, null);
+    }
+
+    public function testPaidReleaseDoesNotDeductVacation(): void {
+        $this->primeSuccessfulCreate();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $release = $this->createPaidRelease($day, $day, null);
+        $year = (int)(new DateTime())->format('Y');
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$release]);
+
+        $stats = $this->service->getVacationStats(1, $year, 30);
+
+        $this->assertSame(0.0, $stats['used']);
+        $this->assertSame(30.0, $stats['remaining']);
+    }
+
+    public function testApprovedPaidReleaseCanBeDeleted(): void {
+        $this->expectActiveEmployee();
+        $release = $this->makeAbsence(
+            Absence::TYPE_PAID_RELEASE,
+            Absence::STATUS_APPROVED,
+            $this->currentMonthDate('11'),
+            $this->currentMonthDate('11')
+        );
+        $this->absenceMapper->method('find')->willReturn($release);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->absenceMapper->expects($this->once())->method('delete');
+        $this->auditLogService->expects($this->once())->method('logDelete')->with('hr', 'absence', 99);
+
+        $this->service->delete(99, 'hr');
+    }
+
+    public function testUpdatingAPaidReleaseKeepsItApprovedAndCentral(): void {
+        $this->expectActiveEmployee();
+        $release = $this->makeAbsence(
+            Absence::TYPE_PAID_RELEASE,
+            Absence::STATUS_APPROVED,
+            $this->currentMonthDate('11'),
+            $this->currentMonthDate('11')
+        );
+        $release->setIsCentral(1);
+        $this->absenceMapper->method('find')->willReturn($release);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(420);
+        $this->auditLogService->expects($this->once())->method('logUpdate')->with('hr', 'absence', 99);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->update(99, Absence::TYPE_PAID_RELEASE, $day, $day, 'neu', 'BY', 'hr', 1.0, null, false, 90);
+
+        $this->assertSame(Absence::STATUS_APPROVED, $result->getStatus());
+        $this->assertTrue($result->isCentral());
+        $this->assertSame(90, $result->getAbsenceMinutes());
+    }
+
+    public function testBetriebsferienListAndGroupRemovalIgnorePaidReleases(): void {
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-07'));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $this->absenceMapper->method('findCentral')->willReturn([$vacation, $release]);
+
+        $this->assertSame([$vacation], $this->service->findCentralAbsences());
+        $this->assertSame([$release], $this->service->findPaidReleases());
+    }
+
+    public function testRemovingABetriebsferienGroupLeavesPaidReleasesAlone(): void {
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-07'));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$vacation, $release]);
+        $this->absenceMapper->expects($this->once())->method('delete')->with($vacation);
+
+        $this->assertSame(1, $this->service->deleteCompanyVacationByGroup('g', 'hr'));
+    }
+
+
+    /** @return Absence[] */
+    private function &primeBulkPaidRelease(array $employees, int $dayTarget = 420): array {
+        $this->employeeMapper->method('find')->willReturnCallback(
+            static fn (int $id) => array_values(array_filter($employees, static fn ($e) => $e->getId() === $id))[0]
+        );
+        $this->employeeMapper->method('findAllActive')->willReturn(array_values(array_filter($employees, static fn ($e) => $e->getIsActive())));
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn($dayTarget);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        return $this->collectInserts();
+    }
+
+    public function testBulkPaidReleaseBooksEveryActiveEmployeeOnceInOneGroup(): void {
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30), $this->cvEmployee(2, 'Bea', 30)]);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->auditLogService->expects($this->exactly(2))->method('logCreate')->with('hr', 'absence');
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->createPaidRelease($day, $day, 135, null, 'Sommerfest', 'hr');
+
+        $this->assertCount(2, $result['booked']);
+        $this->assertSame([], $result['skipped']);
+        $this->assertCount(2, $inserted);
+        foreach ($inserted as $absence) {
+            $this->assertSame(Absence::TYPE_PAID_RELEASE, $absence->getType());
+            $this->assertSame(Absence::STATUS_APPROVED, $absence->getStatus());
+            $this->assertTrue($absence->isCentral());
+            $this->assertSame($result['group'], $absence->getCentralGroup());
+            $this->assertSame(135, $absence->getAbsenceMinutes());
+            $this->assertSame('Sommerfest', $absence->getNote());
+        }
+        $this->assertSame([1, 2], array_map(static fn (Absence $a) => $a->getEmployeeId(), $inserted));
+    }
+
+    public function testBulkPaidReleaseCapsTheMinutesAtEachEmployeesDayTarget(): void {
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30)], 300);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $this->service->createPaidRelease($day, $day, 480, [1], null, 'hr');
+
+        $this->assertSame(300, $inserted[0]->getAbsenceMinutes());
+    }
+
+    public function testBulkPaidReleaseSkipsEmployeesWithAnAbsenceOnThatDay(): void {
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30), $this->cvEmployee(2, 'Bea', 30)]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, $this->currentMonthDate('11'), $this->currentMonthDate('11'));
+        $this->absenceMapper->method('findOverlapping')->willReturnCallback(
+            static fn (int $employeeId) => $employeeId === 1 ? [$vacation] : []
+        );
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->createPaidRelease($day, $day, 120, null, null, 'hr');
+
+        $this->assertSame([2], array_column($result['booked'], 'employeeId'));
+        $this->assertSame([['employeeId' => 1, 'name' => 'Anna Test', 'reason' => 'absence_conflict']], $result['skipped']);
+        $this->assertCount(1, $inserted);
+    }
+
+    public function testBulkWholeDayPaidReleaseSkipsEmployeesWithTimeEntries(): void {
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30)]);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $entry = new TimeEntry();
+        $entry->setEmployeeId(1);
+        $entry->setDate($this->currentMonthDate('11'));
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$entry]);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->createPaidRelease($day, $day, null, null, null, 'hr');
+
+        $this->assertSame('time_entry_conflict', $result['skipped'][0]['reason']);
+        $this->assertSame([], $inserted);
+    }
+
+    public function testBulkPaidReleaseWithDurationDoesNotSkipEmployeesWithTimeEntries(): void {
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30)]);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $entry = new TimeEntry();
+        $entry->setEmployeeId(1);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([$entry]);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->createPaidRelease($day, $day, 135, null, null, 'hr');
+
+        $this->assertCount(1, $result['booked']);
+        $this->assertCount(1, $inserted);
+    }
+
+    public function testBulkPaidReleaseReportsEmployeesWithoutATargetOnThatDay(): void {
+        $this->employeeMapper->method('findAllActive')->willReturn([$this->cvEmployee(1, 'Anna', 30)]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(0.0);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(0);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->createPaidRelease($day, $day, 135, null, null, 'hr');
+
+        $this->assertSame('no_working_day', $result['skipped'][0]['reason']);
+    }
+
+    public function testBulkPaidReleaseSkipsEmployeesInAClosedMonth(): void {
+        $this->monthClosed = true;
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30)]);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->createPaidRelease($day, $day, 135, null, null, 'hr');
+
+        $this->assertSame('month_closed', $result['skipped'][0]['reason']);
+        $this->assertSame([], $inserted);
+    }
+
+    public function testBulkPaidReleaseWithADurationNeedsASingleDay(): void {
+        $this->expectException(ValidationException::class);
+        $this->service->createPaidRelease('2026-08-03', '2026-08-04', 120, null, null, 'hr');
+    }
+
+    public function testBulkPaidReleaseRejectsNonPositiveDurations(): void {
+        $this->expectException(ValidationException::class);
+        $this->service->createPaidRelease('2026-08-03', '2026-08-03', 0, null, null, 'hr');
+    }
+
+    public function testRemovingAPaidReleaseGroupLogsEveryEntryAndLeavesOtherCentralEntries(): void {
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->employeeMapper->method('find')->willReturn($this->cvEmployee(1, 'Anna', 30));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$release, $vacation]);
+        $this->absenceMapper->expects($this->once())->method('delete')->with($release);
+        $this->auditLogService->expects($this->once())->method('logDelete')->with('hr', 'absence', 99);
+
+        $this->assertSame(['removed' => 1, 'skipped' => []], $this->service->deletePaidReleaseGroup('g', 'hr'));
+    }
+
+    public function testRemovingAPaidReleaseGroupSkipsEntriesInAClosedMonth(): void {
+        $this->monthClosed = true;
+        $this->employeeMapper->method('find')->willReturn($this->cvEmployee(1, 'Anna', 30));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, $this->currentMonthDate('11'), $this->currentMonthDate('11'));
+        $this->absenceMapper->method('findCentralByGroup')->willReturn([$release]);
+        $this->absenceMapper->expects($this->never())->method('delete');
+        $this->auditLogService->expects($this->never())->method('logDelete');
+
+        $result = $this->service->deletePaidReleaseGroup('g', 'hr');
+
+        $this->assertSame(0, $result['removed']);
+        $this->assertSame([['employeeId' => 1, 'name' => 'Anna Test', 'reason' => 'month_closed']], $result['skipped']);
+    }
+
+    public function testRangeBasedBetriebsferienRemovalLeavesPaidReleasesAlone(): void {
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-07'));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $this->absenceMapper->method('findCentralByRange')->willReturn([$vacation, $release]);
+        $this->absenceMapper->expects($this->once())->method('delete')->with($vacation);
+
+        $this->assertSame(1, $this->service->deleteCompanyVacation('2026-08-01', '2026-08-31', 'hr'));
+    }
+
+    private function primeUpdate(): void {
+        $this->expectActiveEmployee();
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
+        $this->workScheduleService->method('countWorkingDays')->willReturn(1.0);
+        $this->workScheduleService->method('getDailyMinutesForDate')->willReturn(420);
+    }
+
+    public function testPendingVacationChangedToPaidReleaseBecomesCentralApprovedWithAGroup(): void {
+        $this->primeUpdate();
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_PENDING, $this->currentMonthDate('11'), $this->currentMonthDate('11'));
+        $vacation->setIsCentral(0);
+        $this->absenceMapper->method('find')->willReturn($vacation);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->update(99, Absence::TYPE_PAID_RELEASE, $day, $day, null, 'BY', 'hr');
+
+        $this->assertTrue($result->isCentral());
+        $this->assertSame(Absence::STATUS_APPROVED, $result->getStatus());
+        $this->assertNotNull($result->getCentralGroup());
+    }
+
+    public function testBetriebsferienEntryChangedToPaidReleaseGetsAFreshGroup(): void {
+        $this->primeUpdate();
+        $entry = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, $this->currentMonthDate('11'), $this->currentMonthDate('11'));
+        $entry->setIsCentral(1);
+        $entry->setCentralGroup('betriebsferien');
+        $this->absenceMapper->method('find')->willReturn($entry);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->update(99, Absence::TYPE_PAID_RELEASE, $day, $day, null, 'BY', 'hr');
+
+        $this->assertNotNull($result->getCentralGroup());
+        $this->assertNotSame('betriebsferien', $result->getCentralGroup());
+    }
+
+    public function testCentralPaidReleaseChangedToVacationLosesCentralFlagAndGroup(): void {
+        $this->primeUpdate();
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, $this->currentMonthDate('11'), $this->currentMonthDate('11'));
+        $release->setIsCentral(1);
+        $release->setCentralGroup('g');
+        $this->absenceMapper->method('find')->willReturn($release);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $result = $this->service->update(99, Absence::TYPE_VACATION, $day, $day, null, 'BY', 'hr');
+
+        $this->assertFalse($result->isCentral());
+        $this->assertNull($result->getCentralGroup());
+        $this->assertSame(Absence::STATUS_PENDING, $result->getStatus());
+    }
+
+    public function testRegularPaidReleaseGetsAFreshCentralGroup(): void {
+        $this->primeSuccessfulCreate();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+
+        $result = $this->createPaidRelease($day, $day, null);
+
+        $this->assertNotNull($result->getCentralGroup());
+        $this->assertNotSame('', $result->getCentralGroup());
+    }
+
+    /** @return array<string,array{int}> */
+    public static function nonPositiveMinutes(): array {
+        return ['zero' => [0], 'negative' => [-30]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonPositiveMinutes')]
+    public function testRegularCreateRejectsNonPositivePaidReleaseMinutes(int $minutes): void {
+        $this->primeSuccessfulCreate();
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+
+        try {
+            $this->createPaidRelease($day, $day, $minutes);
+            $this->fail('expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertSame(['absenceMinutes' => ['Die Dauer muss zwischen einer Minute und 24 Stunden liegen.']], $e->getErrors());
+        }
+    }
+
+    public function testRegularUpdateRejectsNonPositivePaidReleaseMinutes(): void {
+        $this->primeUpdate();
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, $this->currentMonthDate('11'), $this->currentMonthDate('11'));
+        $release->setIsCentral(1);
+        $this->absenceMapper->method('find')->willReturn($release);
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+
+        $this->expectException(ValidationException::class);
+        $this->service->update(99, Absence::TYPE_PAID_RELEASE, $day, $day, null, 'BY', 'hr', 1.0, null, false, 0);
+    }
+
+    public function testAbsenceOverviewHidesPaidReleaseNoteFromColleagues(): void {
+        $colleague = $this->ovEmployee(1, 5, 'team');
+        $colleague->setAbsenceDetail('detailed');
+        $this->employeeMapper->method('findAllActive')->willReturn([$colleague]);
+        $this->employeeMapper->method('find')->willReturn($this->ovEmployee(2, 5, 'team'));
+        $release = $this->ovAbsence(1, Absence::STATUS_APPROVED);
+        $release->setType(Absence::TYPE_PAID_RELEASE);
+        $release->setNote('Betriebsratssitzung');
+        $vacation = $this->ovAbsence(1, Absence::STATUS_APPROVED);
+        $vacation->setNote('Arzt');
+        $this->absenceMapper->method('findApprovedByEmployeeAndMonth')->willReturn([$release, $vacation]);
+
+        $result = $this->service->getAbsenceOverview(2026, 6, 'peer', false, 2, []);
+
+        $this->assertSame(Absence::TYPE_PAID_RELEASE, $result[0]['absences'][0]['type']);
+        $this->assertNull($result[0]['absences'][0]['note']);
+        $this->assertSame('Arzt', $result[0]['absences'][1]['note']);
+    }
+
+    public function testAbsenceOverviewKeepsPaidReleaseNoteForHr(): void {
+        $colleague = $this->ovEmployee(1, 5, 'team');
+        $this->employeeMapper->method('findAllActive')->willReturn([$colleague]);
+        $release = $this->ovAbsence(1, Absence::STATUS_APPROVED);
+        $release->setType(Absence::TYPE_PAID_RELEASE);
+        $release->setNote('Betriebsratssitzung');
+        $this->absenceMapper->method('findByEmployeeAndMonth')->willReturn([$release]);
+
+        $result = $this->service->getAbsenceOverview(2026, 6, 'hr', true, null, []);
+
+        $this->assertSame('Betriebsratssitzung', $result[0]['absences'][0]['note']);
+    }
+
+    public function testBulkPaidReleaseRejectsRangesLongerThanAYear(): void {
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->createPaidRelease('2026-01-01', '2027-01-02', null, null, null, 'hr');
+            $this->fail('expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('endDate', $e->getErrors());
+        }
+    }
+
+    /** @return array<string,array{mixed}> */
+    public static function badEmployeeIds(): array {
+        return [
+            'array element' => [[[1]]],
+            'text' => [['abc']],
+            'float' => [[1.5]],
+            'null element' => [[null]],
+            'negative' => [['-3']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('badEmployeeIds')]
+    public function testBulkPaidReleaseRejectsMalformedEmployeeIds(array $ids): void {
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->createPaidRelease('2026-08-03', '2026-08-03', null, $ids, null, 'hr');
+            $this->fail('expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('employeeIds', $e->getErrors());
+        }
+    }
+
+    public function testBulkPaidReleaseAcceptsNumericStringEmployeeIds(): void {
+        $inserted = &$this->primeBulkPaidRelease([$this->cvEmployee(1, 'Anna', 30)]);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+
+        $day = $this->currentMonthDate('11')->format('Y-m-d');
+        $this->service->createPaidRelease($day, $day, 60, ['1'], null, 'hr');
+
+        $this->assertCount(1, $inserted);
+    }
 }
