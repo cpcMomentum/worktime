@@ -1104,6 +1104,20 @@ OC.L10N.register(
     "Ein Satz gilt ab seinem Datum, bis ein neuerer Satz beginnt. Bei einer Gehaltsänderung eine weitere Zeile mit dem neuen Datum anlegen. Buchungen vor dem ersten Satz einer Person zählen nur in Stunden." : "A rate applies from its date until a newer rate starts. For a pay raise, add another row with the new date. Bookings before a person's first rate only count in hours.",
     "Zentral eingetragen" : "Entered centrally",
     "Arbeitszeitprofil" : "Work schedule",
-    "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern." : "Company holidays entered centrally can only be changed by HR or an admin."
+    "Zentral eingetragene Betriebsferien kann nur HR oder Admin ändern." : "Company holidays entered centrally can only be changed by HR or an admin.",
+    "Nach Abteilung" : "By department",
+    "Keine Abteilungen vorhanden." : "No departments available.",
+    "{count} Mitarbeiter ausgewählt" : "{count} employees selected",
+    "Die Abteilung wird einmalig beim Eintragen aufgelöst. Später zugeordnete Mitarbeiter kommen nicht automatisch dazu." : "The department is resolved once when you enter the closure. Employees assigned later are not added automatically.",
+    "Aus Block entfernen" : "Remove from closure",
+    "Mitarbeiter hinzufügen" : "Add employees",
+    "Alle aktiven Mitarbeiter sind bereits im Block." : "All active employees are already part of this closure.",
+    "Hinzufügen" : "Add",
+    "{name} aus den Betriebsferien entfernt." : "{name} removed from the company vacation.",
+    "Mitarbeiter hinzugefügt." : "Employees added.",
+    "bereits in diesen Betriebsferien" : "already part of this company vacation",
+    "Der Mitarbeiter gehört nicht zu diesen Betriebsferien." : "The employee is not part of this company vacation.",
+    "Betriebsferien nicht gefunden." : "Company vacation not found.",
+    "Bitte mindestens einen Mitarbeiter auswählen." : "Please select at least one employee."
 },
 "nplurals=2; plural=(n != 1);");
