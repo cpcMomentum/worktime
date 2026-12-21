@@ -1147,6 +1147,10 @@ OC.L10N.register(
     "bereits in diesen Betriebsferien" : "already part of this company vacation",
     "Der Mitarbeiter gehört nicht zu diesen Betriebsferien." : "The employee is not part of this company vacation.",
     "Betriebsferien nicht gefunden." : "Company vacation not found.",
-    "Bitte mindestens einen Mitarbeiter auswählen." : "Please select at least one employee."
+    "Bitte mindestens einen Mitarbeiter auswählen." : "Please select at least one employee.",
+    "Betroffene Person" : "Affected person",
+    "Betroffene Person: alle" : "Affected person: all",
+    "Geändert von" : "Changed by",
+    "Geändert von: alle" : "Changed by: all"
 },
 "nplurals=2; plural=(n != 1);");

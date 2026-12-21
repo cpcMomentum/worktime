@@ -1147,6 +1147,10 @@ OC.L10N.register(
     "bereits in diesen Betriebsferien" : "bereits in diesen Betriebsferien",
     "Der Mitarbeiter gehört nicht zu diesen Betriebsferien." : "Der Mitarbeiter gehört nicht zu diesen Betriebsferien.",
     "Betriebsferien nicht gefunden." : "Betriebsferien nicht gefunden.",
-    "Bitte mindestens einen Mitarbeiter auswählen." : "Bitte mindestens einen Mitarbeiter auswählen."
+    "Bitte mindestens einen Mitarbeiter auswählen." : "Bitte mindestens einen Mitarbeiter auswählen.",
+    "Betroffene Person" : "Betroffene Person",
+    "Betroffene Person: alle" : "Betroffene Person: alle",
+    "Geändert von" : "Geändert von",
+    "Geändert von: alle" : "Geändert von: alle"
 },
 "nplurals=2; plural=(n != 1);");
