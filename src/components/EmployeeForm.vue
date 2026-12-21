@@ -174,6 +174,10 @@
             </div>
         </div>
 
+        <RestingPeriodEditor v-if="isEdit && restingEmployee"
+            :employee="restingEmployee"
+            @updated="onRestingUpdated" />
+
         <WorkScheduleEditor v-if="isEdit && employee"
             :employee-id="employee.id"
             :entry-date="employee.entryDate || null"
@@ -196,6 +200,7 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import WorkScheduleEditor from './WorkScheduleEditor.vue'
+import RestingPeriodEditor from './RestingPeriodEditor.vue'
 import { mapState, mapActions } from 'pinia'
 import { useDepartmentsStore } from '../stores/departments.ts'
 import { useEmployeesStore } from '../stores/employees.ts'
@@ -211,6 +216,7 @@ export default {
     name: 'EmployeeForm',
     emits: ['cancel', 'saved', 'schedule-updated'],
     components: {
+        RestingPeriodEditor,
         InfoIcon,
         NcButton,
         NcSelect,
@@ -235,6 +241,7 @@ export default {
     data() {
         return {
             form: this.emptyForm(),
+            restingEmployee: this.employee,
             maxDailyHours: 10,
             saving: false,
             defaults: profileDefaults(),
@@ -377,6 +384,7 @@ export default {
         employee: {
             immediate: true,
             handler(employee) {
+                this.restingEmployee = employee
                 if (employee) {
                     this.form = {
                         userId: employee.userId,
@@ -412,6 +420,10 @@ export default {
         }
     },
     methods: {
+        onRestingUpdated(updated) {
+            this.restingEmployee = { ...this.restingEmployee, restingFrom: updated.restingFrom, restingUntil: updated.restingUntil }
+            this.$emit('schedule-updated')
+        },
         ...mapActions(useEmployeesStore, ['createEmployee', 'updateEmployee']),
         emptyForm() {
             return {

@@ -57,6 +57,10 @@
                     <span>{{ t('worktime', 'davon Feiertage ({count})', { count: dayCount(statistics.holidayCount) }) }}</span>
                     <span class="detail-value"></span>
                 </div>
+                <div v-if="statistics.restingDays > 0" class="detail-row info">
+                    <span>{{ t('worktime', 'Ruhend, ohne Soll ({count} Tage)', { count: statistics.restingDays }) }}</span>
+                    <span class="detail-value"></span>
+                </div>
                 <div v-if="statistics.targetReductionDays > 0" class="detail-row subtract">
                     <span>{{ t('worktime', 'Soll-Reduktion ({count} Tage)', { count: statistics.targetReductionDays }) }}</span>
                     <span class="detail-value">-{{ formatMinutes(statistics.monthlyTargetMinutes - statistics.targetMinutes) }}</span>

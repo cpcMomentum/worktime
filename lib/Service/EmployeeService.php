@@ -51,6 +51,7 @@ class EmployeeService {
         private UserTimeZone $dateTimeZone,
         private IDBConnection $db,
         private AbsenceMapper $absenceMapper,
+        private RestingPeriodService $restingPeriodService,
     ) {
     }
 
@@ -399,6 +400,8 @@ class EmployeeService {
             );
         }
 
+        $this->restingPeriodService->assertChangedDaysUnlocked($id, $employee->getRestingFrom(), $employee->getRestingUntil(), $restingFromDate, null);
+
         foreach ($this->employeeMapper->findAllByDeputy($id) as $dependent) {
             $dependentOld = $dependent->jsonSerialize();
             $dependent->setDeputyId(null);
@@ -438,6 +441,7 @@ class EmployeeService {
      * or none, and silently reinstating an old one would be surprising.
      *
      * @throws NotFoundException
+     * @throws ValidationException
      */
     public function reactivate(int $id, string $currentUserId = '', ?string $restingUntil = null): Employee {
         $employee = $this->find($id);
@@ -450,6 +454,7 @@ class EmployeeService {
             if ($until < $employee->getRestingFrom()) {
                 throw ValidationException::fromSingleError('restingUntil', $this->l->t('Das Reaktivierungsdatum darf nicht vor dem Ruhend-ab-Datum liegen.'));
             }
+            $this->restingPeriodService->assertChangedDaysUnlocked($id, $employee->getRestingFrom(), null, $employee->getRestingFrom(), $until);
             $employee->setRestingUntil($until);
         }
 
