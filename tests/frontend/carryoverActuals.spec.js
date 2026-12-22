@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
 
 // Team-year row: 180 min previous carryover, months +960, payout 300 -> balance 840 (14 h).
 const row = {
@@ -124,5 +124,133 @@ describe('wasEmployedInYear', () => {
 
 	it('does not count an employee who left before the year', () => {
 		expect(wasEmployedInYear({ entryDate: '2020-01-01', exitDate: '2025-12-31' }, 2026)).toBe(false)
+	})
+})
+
+describe('carryover breakdown', () => {
+	// Vacation as the team-year report sends it: total = entitlement + carryover, used = approved days.
+	const vacationRow = { ...row, vacationStats: { total: 33, carryover: 3, used: 27, remaining: 6, exitNoRefund: false } }
+
+	it('overtime parts add up to the end balance', () => {
+		const a = carryoverActuals(row)
+		expect(a.overtimeCarryoverHours).toBe(3)
+		expect(a.overtimeEarnedHours).toBe(16)
+		expect(a.overtimeEarnedHours + a.overtimeCarryoverHours - a.overtimePaidOutHours).toBe(a.overtimeEndHours)
+	})
+
+	it('vacation parts add up to the end balance', () => {
+		const a = carryoverActuals(vacationRow)
+		expect(a.vacationEntitlementDays).toBe(30)
+		expect(a.vacationCarryoverDays).toBe(3)
+		expect(a.vacationUsedDays).toBe(27)
+		expect(a.vacationExitAdjustmentDays).toBe(0)
+		expect(a.vacationEntitlementDays + a.vacationCarryoverDays - a.vacationUsedDays).toBe(a.vacationEndDays)
+	})
+
+	it('shows no deduction when days used elsewhere stay below the Teilurlaub cap', () => {
+		// Full year 30, used elsewhere 5, Teilurlaub 10: min(10, 30 - 5) leaves the 10 untouched.
+		const a = carryoverActuals({ ...row, vacationStats: { total: 10, carryover: 0, used: 0, remaining: 10, usedBeforeEntry: 5, baseEntitlement: 10, exitNoRefund: false } })
+		expect(a.vacationEntitlementDays).toBe(10)
+		expect(a.vacationUsedBeforeEntryDays).toBe(0)
+	})
+
+	it('never shows more taken elsewhere than was actually entered', () => {
+		// Legacy rules: base is the full year 30, the total is the prorated Teilurlaub 15, nothing taken elsewhere.
+		const a = carryoverActuals({ ...row, vacationStats: { total: 15, carryover: 0, used: 0, remaining: 15, usedBeforeEntry: 0, baseEntitlement: 30 } })
+		expect(a.vacationUsedBeforeEntryDays).toBe(0)
+		expect(a.vacationEntitlementDays).toBe(15)
+	})
+
+	it('falls back to total minus carryover when the server sends no base entitlement', () => {
+		const a = carryoverActuals({ ...row, vacationStats: { total: 33, carryover: 3, used: 27, remaining: 6 } })
+		expect(a.vacationEntitlementDays).toBe(30)
+		expect(a.vacationUsedBeforeEntryDays).toBe(0)
+	})
+
+	it('uses the months sum as earned value when the parts do not match the server balance', () => {
+		const a = carryoverActuals({ carryoverMinutes: 180, paidOutMinutes: 300, monthsOvertimeMinutes: 960, totalOvertimeMinutes: 720 })
+		expect(a.overtimeEarnedHours).toBe(16)
+	})
+
+	it('shows the exit clamp as its own part so the sum still matches', () => {
+		const a = carryoverActuals({ ...row, vacationStats: { total: 10, carryover: 0, used: 12, remaining: 0, exitNoRefund: true } })
+		expect(a.vacationExitAdjustmentDays).toBe(2)
+		expect(a.vacationEntitlementDays + a.vacationCarryoverDays - a.vacationUsedDays + a.vacationExitAdjustmentDays).toBe(a.vacationEndDays)
+	})
+
+	it('overtime parts still add up after rounding minutes to hours', () => {
+		const a = carryoverActuals({ monthsOvertimeMinutes: 10, carryoverMinutes: 10, paidOutMinutes: 0, totalOvertimeMinutes: 20 })
+		expect(a.overtimeCarryoverHours).toBe(0.17)
+		expect(Math.round((a.overtimeEarnedHours + a.overtimeCarryoverHours - a.overtimePaidOutHours) * 100) / 100).toBe(a.overtimeEndHours)
+	})
+
+	it('shows days taken before entry as their own part instead of hiding them in the entitlement', () => {
+		const a = carryoverActuals({ ...row, vacationStats: { total: 25, carryover: 0, used: 10, remaining: 15, usedBeforeEntry: 5, baseEntitlement: 30, exitNoRefund: false } })
+		expect(a.vacationEntitlementDays).toBe(30)
+		expect(a.vacationUsedBeforeEntryDays).toBe(5)
+		expect(a.vacationEntitlementDays + a.vacationCarryoverDays - a.vacationUsedBeforeEntryDays - a.vacationUsedDays).toBe(a.vacationEndDays)
+	})
+
+	it('has no vacation breakdown when the server sends no vacation figures', () => {
+		const a = carryoverActuals({ totalOvertimeMinutes: 0 })
+		expect(a.vacationEntitlementDays).toBeNull()
+		expect(a.vacationUsedDays).toBeNull()
+	})
+})
+
+describe('carryover formatting', () => {
+	it('formats hours with the locale separator, two decimals and a sign', () => {
+		expect(formatCarryoverHours(12.5, 'de-DE')).toBe('+12,50')
+		expect(formatCarryoverHours(-453.07, 'de-DE')).toBe('-453,07')
+		expect(formatCarryoverHours(12.5, 'en')).toBe('+12.50')
+		expect(formatCarryoverHours(0, 'de-DE')).toBe('0,00')
+	})
+
+	it('formats days with the locale separator and no trailing zeros', () => {
+		expect(formatCarryoverDays(4, 'de-DE')).toBe('4')
+		expect(formatCarryoverDays(12.5, 'de-DE')).toBe('12,5')
+		expect(formatCarryoverDays(12.5, 'en')).toBe('12.5')
+	})
+
+	it('shows a dash for a missing value', () => {
+		expect(formatCarryoverHours(null, 'de-DE')).toBe('–')
+		expect(formatCarryoverDays(undefined, 'de-DE')).toBe('–')
+	})
+})
+
+describe('carryoverDeviation', () => {
+	it('is the entered value minus the balance', () => {
+		expect(carryoverDeviation(10, 5)).toBe(-5)
+		expect(carryoverDeviation(12.5, 14)).toBe(1.5)
+	})
+
+	it('is zero for an unchanged value or a missing balance', () => {
+		expect(carryoverDeviation(10, 10)).toBe(0)
+		expect(carryoverDeviation(null, 5)).toBe(0)
+	})
+
+	it('treats an empty field as 0, because that is what gets saved', () => {
+		expect(carryoverDeviation(10, '')).toBe(-10)
+	})
+})
+
+describe('forfeitedVacationDays', () => {
+	it('counts the days that are not carried over', () => {
+		expect(forfeitedVacationDays(10, 5)).toBe(5)
+		expect(forfeitedVacationDays(4, 3.5)).toBe(0.5)
+	})
+
+	it('is zero when everything or more is carried over', () => {
+		expect(forfeitedVacationDays(10, 10)).toBe(0)
+		expect(forfeitedVacationDays(4, 6)).toBe(0)
+	})
+
+	it('is zero without a positive balance or without a value', () => {
+		expect(forfeitedVacationDays(-2, 0)).toBe(0)
+		expect(forfeitedVacationDays(null, 0)).toBe(0)
+	})
+
+	it('treats an empty field as 0, because that is what gets saved', () => {
+		expect(forfeitedVacationDays(10, '')).toBe(10)
 	})
 })

@@ -80,13 +80,13 @@ const row = {
 	carryoverMinutes: 180,
 	paidOutMinutes: 300,
 	totalOvertimeMinutes: 840,
-	vacationStats: { remaining: 12.5, carryover: 2 },
+	vacationStats: { total: 32, used: 19.5, remaining: 12.5, carryover: 2 },
 	months: [{ month: 1, status: 'approved', overtimeMinutes: 960 }],
 }
 
 const mountView = async () => {
 	const wrapper = mount(SettingsView, {
-		global: { config: { globalProperties: { t, n: t } } },
+		global: { config: { globalProperties: { t, n: (app, one, many, count, vars) => t(app, count === 1 ? one : many, vars) } } },
 	})
 	await flushPromises()
 	return wrapper
@@ -95,6 +95,7 @@ const mountView = async () => {
 describe('SettingsView carryover dialog', () => {
 	beforeEach(() => {
 		setActivePinia(createPinia())
+		document.documentElement.lang = 'de-DE'
 		usePermissionsStore().permissions.canManageEmployees = true
 		calls.length = 0
 		data.teamYear = [row]
@@ -102,7 +103,7 @@ describe('SettingsView carryover dialog', () => {
 		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test' }]
 	})
 
-	it('prefills overtime and vacation with the end balance and shows year value and payout', async () => {
+	it('prefills overtime and vacation with the end balance in the locale format', async () => {
 		data.carryovers = []
 		const wrapper = await mountView()
 		await wrapper.vm.loadCarryovers()
@@ -110,10 +111,9 @@ describe('SettingsView carryover dialog', () => {
 		const emp = wrapper.vm.carryoverEmployees[0]
 		expect(emp.overtimeHours).toBe(14)
 		expect(emp.vacationDays).toBe(12.5)
-		const text = wrapper.get('table.carryover-table tbody tr').text()
-		expect(text).toContain('Jahr: +16.0')
-		expect(text).toContain('Ausgezahlt: -5.0')
-		expect(text).toContain('Jahr: 10.5')
+		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
+		expect(cells[0].text()).toBe('+14,00')
+		expect(cells[1].text()).toBe('12,5')
 		const inputs = wrapper.findAll('table.carryover-table input.carryover-input')
 		expect(inputs[0].element.value).toBe('14')
 		expect(inputs[1].element.value).toBe('12.5')
@@ -134,9 +134,9 @@ describe('SettingsView carryover dialog', () => {
 		const wrapper = await mountView()
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
-		const lockButton = wrapper.findAll('table.carryover-table button').find(b => b.attributes('aria-label') === 'Übertrag durchführen')
+		const lockButton = wrapper.findAll('table.carryover-table button').find(b => b.text() === 'Übertragen')
 		expect(lockButton).toBeTruthy()
-		expect(lockButton.text()).toBe('Durchführen')
+		expect(lockButton.attributes('aria-label')).toBeUndefined()
 
 		await lockButton.trigger('click')
 		await flushPromises()
@@ -154,8 +154,7 @@ describe('SettingsView carryover dialog', () => {
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
 		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
-		expect(cells[0].text()).toContain('Jahr: +16.0')
-		expect(cells[0].text()).not.toContain('Ausgezahlt')
+		expect(cells[0].text()).toBe('+19,00')
 		expect(cells[0].text()).not.toContain('–')
 		expect(cells[1].text()).not.toContain('–')
 	})
@@ -171,7 +170,7 @@ describe('SettingsView carryover dialog', () => {
 		expect(emp.overtimeHours).toBe(14)
 		expect(emp.vacationDays).toBe(12.5)
 		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
-		expect(cells[1].text()).toContain('12.5')
+		expect(cells[1].text()).toBe('12,5')
 		expect(cells[1].text()).not.toBe('–')
 	})
 
@@ -197,5 +196,80 @@ describe('SettingsView carryover dialog', () => {
 		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
 		expect(cells[0].text()).toBe('–')
 		expect(cells[1].text()).toBe('–')
+	})
+
+	it('shows how the balances are made up when the breakdown is opened', async () => {
+		data.carryovers = []
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(wrapper.find('.carryover-breakdown').exists()).toBe(false)
+		const toggle = wrapper.get('button.carryover-toggle')
+		expect(toggle.attributes('aria-expanded')).toBe('false')
+		await toggle.trigger('click')
+		expect(toggle.attributes('aria-expanded')).toBe('true')
+		const text = wrapper.get('.carryover-breakdown').text()
+		expect(text).toContain('Erarbeitet')
+		expect(text).toContain('+16,00')
+		expect(text).toContain('+3,00')
+		expect(text).toContain('-5,00')
+		expect(text).toContain('30')
+		expect(text).toContain('19,5')
+	})
+
+	it('shows the forfeiture hint only while less vacation is carried over than the balance', async () => {
+		data.carryovers = []
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(wrapper.find('.carryover-forfeit').exists()).toBe(false)
+
+		const daysInput = wrapper.findAll('table.carryover-table input.carryover-input')[1]
+		await daysInput.setValue('10')
+		const hint = wrapper.get('.carryover-forfeit')
+		expect(hint.text()).toContain('Hier verfallen 2,5 Urlaubstage')
+		expect(hint.text()).toContain('Lea Test')
+		expect(wrapper.get('.carryover-deviation').text()).toContain('-2,5')
+
+		await daysInput.setValue('12.5')
+		expect(wrapper.find('.carryover-forfeit').exists()).toBe(false)
+		expect(wrapper.find('.carryover-deviation').exists()).toBe(false)
+	})
+
+	it('shows no forfeiture hint on a locked row', async () => {
+		data.carryovers = [{ id: 5, employeeId: 1, overtimeHours: 14, overtimeMinutes: 840, vacationDays: 4, note: '', isLocked: true }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(wrapper.find('.carryover-forfeit').exists()).toBe(false)
+	})
+
+	it('lists days taken before entry and the exit adjustment only when they exist', async () => {
+		data.carryovers = []
+		data.teamYear = [{ ...row, vacationStats: { total: 10, carryover: 0, used: 12, remaining: 0, usedBeforeEntry: 3, baseEntitlement: 13, exitNoRefund: true } }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await wrapper.get('button.carryover-toggle').trigger('click')
+		const text = wrapper.get('.carryover-breakdown').text()
+		expect(text).toContain('Anderswo bereits genommen')
+		expect(text).toContain('Ausgleich bei Austritt')
+
+		data.teamYear = [row]
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await wrapper.get('button.carryover-toggle').trigger('click')
+		const plain = wrapper.get('.carryover-breakdown').text()
+		expect(plain).not.toContain('Anderswo bereits genommen')
+		expect(plain).not.toContain('Ausgleich bei Austritt')
+	})
+
+	it('offers no breakdown for an employee who was not active in the source year', async () => {
+		data.carryovers = []
+		data.teamYear = []
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(wrapper.find('button.carryover-toggle').exists()).toBe(false)
 	})
 })
