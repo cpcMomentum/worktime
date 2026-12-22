@@ -1169,6 +1169,7 @@ OC.L10N.register(
     "Solange der Mitarbeiter ruhend ist, bleibt das Ende offen. Das Ende entsteht beim Reaktivieren." : "Solange der Mitarbeiter ruhend ist, bleibt das Ende offen. Das Ende entsteht beim Reaktivieren.",
     "Bitte ein Ende des Ruhezeitraums angeben." : "Bitte ein Ende des Ruhezeitraums angeben.",
     "Das Ende darf nicht vor dem Beginn liegen." : "Das Ende darf nicht vor dem Beginn liegen.",
-    "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen." : "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen."
+    "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen." : "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.",
+    "Durchführen" : "Provést"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

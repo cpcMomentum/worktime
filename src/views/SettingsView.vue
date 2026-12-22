@@ -726,8 +726,8 @@
                         </span>
                     </div>
                 </div>
-                <div v-if="carryoverEmployees.length > 0" class="settings-table-card">
-                <table class="carryover-table">
+                <div v-if="carryoverEmployees.length > 0" class="settings-table-card settings-table-card--compact">
+                <table class="carryover-table carryover-table--compact">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -736,7 +736,6 @@
                             <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Endstand') }}</th>
                             <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Übertrag') }}</th>
                             <th>{{ t('worktime', 'Bemerkung') }}</th>
-                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -777,34 +776,34 @@
                                     type="number"
                                     step="0.5"
                                     min="0"
-                                    class="input-field input-small carryover-input"
+                                    class="input-field input-small carryover-input carryover-input--days"
                                     @change="autoSaveCarryover(emp)">
                                 <span v-else class="carryover-locked-value">{{ emp.vacationDays }}</span>
                             </td>
                             <td class="carryover-note-cell">
-                                <textarea v-if="!emp.isLocked"
-                                    v-model="emp.note"
-                                    class="input-field carryover-note"
-                                    rows="1"
-                                    @input="resizeTextarea($event)"
-                                    @change="autoSaveCarryover(emp)"></textarea>
-                                <span v-else class="carryover-locked-note">{{ emp.note || '–' }}</span>
-                            </td>
-                            <td class="carryover-actions">
-                                <NcButton v-if="emp.hasValues && !emp.isLocked"
-                                    variant="primary"
-                                    :aria-label="t('worktime', 'Übertrag durchführen')"
-                                    @click="lockCarryover(emp)">
-                                    {{ t('worktime', 'Übertrag durchführen') }}
-                                </NcButton>
-                                <span v-else-if="emp.isLocked" class="carryover-locked-label">
-                                    🔒 {{ t('worktime', 'Durchgeführt') }}
-                                    <NcButton variant="tertiary"
-                                        :aria-label="t('worktime', 'Korrektur')"
-                                        @click="openCancelModal(emp)">
-                                        {{ t('worktime', 'Korrektur') }}
+                                <div class="carryover-note-actions">
+                                    <textarea v-if="!emp.isLocked"
+                                        v-model="emp.note"
+                                        class="input-field carryover-note"
+                                        rows="1"
+                                        @input="resizeTextarea($event)"
+                                        @change="autoSaveCarryover(emp)"></textarea>
+                                    <span v-else class="carryover-locked-note">{{ emp.note || '–' }}</span>
+                                    <NcButton v-if="emp.hasValues && !emp.isLocked"
+                                        variant="primary"
+                                        :aria-label="t('worktime', 'Übertrag durchführen')"
+                                        @click="lockCarryover(emp)">
+                                        {{ t('worktime', 'Durchführen') }}
                                     </NcButton>
-                                </span>
+                                    <span v-else-if="emp.isLocked" class="carryover-locked-label">
+                                        🔒 {{ t('worktime', 'Durchgeführt') }}
+                                        <NcButton variant="tertiary"
+                                            :aria-label="t('worktime', 'Korrektur')"
+                                            @click="openCancelModal(emp)">
+                                            {{ t('worktime', 'Korrektur') }}
+                                        </NcButton>
+                                    </span>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
@@ -2570,14 +2569,48 @@ export default {
 }
 
 .carryover-input {
-    width: 72px !important;
+    width: 84px !important;
     text-align: right;
+    -moz-appearance: textfield;
+    appearance: textfield;
 }
 
-.carryover-note-cell {
-    /* #440: schlanker halten, damit die Korrektur-Eingabefelder ohne
-       horizontalen Scroll erreichbar bleiben; waechst bei mehr Platz mit. */
-    min-width: 120px;
+/* Spinner buttons take the room a value like -453,07 or 12,5 needs. */
+.carryover-input::-webkit-inner-spin-button,
+.carryover-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.settings-table-card--compact {
+    padding: 2px 8px;
+}
+
+.carryover-table--compact th,
+.carryover-table--compact td {
+    padding: 6px 5px;
+}
+
+.carryover-table--compact th {
+    white-space: normal;
+    font-size: 13px;
+}
+
+.carryover-input--days {
+    width: 64px !important;
+}
+
+/* The action moves below the note when the card is narrow, so it never scrolls out of view. */
+.carryover-note-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.carryover-note-actions .carryover-note {
+    flex: 1 1 100px;
+    min-width: 100px;
 }
 
 .carryover-note {
