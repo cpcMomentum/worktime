@@ -1,4 +1,66 @@
 {
+	"0.30.0": [
+		{
+			"title": {
+				"de": "Abo für die Handy-App",
+				"en": "Subscription for the mobile app",
+				"cs": "Předplatné pro mobilní aplikaci"
+			},
+			"text": {
+				"de": "Die App für iPhone und iPad gibt es jetzt auch als Abo für einzelne Personen. Mit WerkPlus oder in der Testphase braucht niemand ein Abo. Im Browser ändert sich nichts.",
+				"en": "The iPhone and iPad app is now also available as a subscription for individuals. With WerkPlus or during the trial nobody needs one. Nothing changes in the browser.",
+				"cs": "Aplikace pro iPhone a iPad je nově dostupná také jako předplatné pro jednotlivce. S WerkPlus nebo během zkušební doby ho nikdo nepotřebuje. V prohlížeči se nic nemění."
+			},
+			"icon": "star",
+			"where": {
+				"de": "In der Handy-App",
+				"en": "In the mobile app",
+				"cs": "V mobilní aplikaci"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Bezahlte Freistellung",
+				"en": "Paid time off",
+				"cs": "Placené volno"
+			},
+			"text": {
+				"de": "HR und Admins können bezahlte Freistellung ganztägig oder minutengenau eintragen, auch für mehrere Personen. Urlaub und Überstunden sinken dadurch nicht.",
+				"en": "HR and admins can enter paid time off for a whole day or to the minute, also for several people. It reduces neither vacation nor overtime.",
+				"cs": "HR a správci mohou zadat placené volno na celý den nebo na minuty, i pro více osob. Dovolená ani přesčasy se tím nesnižují."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Verwaltung",
+				"en": "Management",
+				"cs": "Správa"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Betriebsferien bearbeiten",
+				"en": "Edit company vacation",
+				"cs": "Úprava celozávodní dovolené"
+			},
+			"text": {
+				"de": "Ein eingetragener Block zeigt seine Mitarbeitenden. Einzelne lassen sich entfernen oder hinzufügen, und die Auswahl nach Abteilung ist möglich.",
+				"en": "An existing block shows its employees. Individual people can be removed or added, and selection by department is possible.",
+				"cs": "Zadaný blok zobrazuje své zaměstnance. Jednotlivce lze odebrat nebo přidat a vybírat lze i podle oddělení."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Betriebsferien",
+				"en": "Management › Company holidays",
+				"cs": "Správa › Celozávodní dovolená"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.29.1": [
 		{
 			"title": {

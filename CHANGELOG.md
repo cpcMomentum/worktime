@@ -7,9 +7,30 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.30.0] - unveröffentlicht
+
 ### Added
 - **Abo in der Handy-App**: Die Server-App unterstützt das Abo „WerkPlus für WorkTime“ der iPhone- und iPad-App. Mit einer WerkPlus-Lizenz oder in der Testphase braucht niemand ein Abo, und im Browser ändert sich nichts. Für das Abo speichert WorkTime je Person zufällige Kennungen und ein Zugangs-Token und fragt den WerkPlus-Server; Namen und Arbeitszeiten gehen nicht dorthin. **Die Handy-App ab Version 1.5.1 braucht diese Version der Server-App.**
 - **Befehl `occ worktime:seat:reset <user>`**: setzt den gespeicherten Abo-Zugang einer Person zurück, falls er unlesbar ist.
+- **Bezahlte Freistellung (#1031)**: Neue Abwesenheitsart, die HR und Admins eintragen, ganztägig oder minutengenau. Stundenweise Freistellung wird höchstens bis zum restlichen Tagessoll gutgeschrieben. Urlaub und Überstunden sinken nicht. Einträge sind sofort genehmigt und für Mitarbeitende gesperrt. Unter Verwaltung geht das auch für mehrere Personen auf einmal, auf Wunsch nach Abteilung.
+- **Betriebsferien nachträglich bearbeiten (#1032)**: Ein eingetragener Block zeigt seine Mitarbeitenden. Einzelne lassen sich entfernen oder mit eigenem Zeitraum hinzufügen. Beim Eintragen ist die Auswahl nach Abteilung möglich.
+- **Ruhezeitraum sehen und korrigieren (#1041)**: Der gespeicherte Ruhezeitraum steht jetzt im Mitarbeiterdialog und lässt sich dort ändern oder entfernen, solange kein betroffener Monat abgeschlossen oder genehmigt ist. Beim Reaktivieren wird nach dem letzten ruhenden Tag gefragt. Die Monatsansicht markiert ruhende Tage und warnt, wenn an einem davon Zeit erfasst wurde.
+- **Audit-Log nach betroffener Person filtern (#1042)**: Der neue Filter „Betroffene Person“ zeigt alle Änderungen an einer Person. Der bisherige Filter heißt jetzt „Geändert von“, denn er sucht nach der Person, die geändert hat.
+
+### Fixed
+- **Jahresübertrag ohne Monatsfreigabe (#1026)**: Die Seite zeigt den Endstand jetzt für alle, die im Ausgangsjahr beschäftigt waren. Bisher blieb er leer, wenn kein Monat eingereicht war.
+- **Abwesenheit im nächsten Jahr (#1043)**: Nach dem Speichern wechselt die Liste in das Jahr des Antrags, statt ihn nicht anzuzeigen. Der Hinweis zum Resturlaub rechnet mit dem richtigen Jahr.
+- **Stundensätze in Projekten (#1029)**: Das Datum eines Stundensatzes ist beschriftet und beginnt bei einer neuen Zeile mit der ersten Buchung der Person im Projekt. Bisher stand dort das heutige Datum, und frühere Buchungen blieben ohne Satz.
+- **Zentral eingetragene Abwesenheiten (#1028)**: Mitarbeitende sehen dort „Zentral eingetragen“ statt der Knöpfe zum Bearbeiten und Stornieren, die der Server ohnehin ablehnte.
+- **Audit-Log (#1027)**: Alle Arten von Einträgen haben jetzt eine Bezeichnung und lassen sich filtern.
+- **Farbige Statustexte (#1016)**: Fast unsichtbare Texte, zum Beispiel ein negativer Saldo bei den Auszahlungen, sind wieder lesbar.
+- **SQLite (#1012, #1014)**: Überstunden lassen sich auszahlen, Auszahlungen am 31.12. zählen mit, und ein Arbeitszeitprofil gilt schon ab seinem ersten Tag.
+
+### Changed
+- Wartung: Abhängigkeiten aktualisiert. Monats- und Jahressaldo der Überstunden nutzen dieselbe Regelkette.
+
+### Security
+- **Abwesenheitsübersicht (#1037)**: Kolleginnen und Kollegen ohne Leserecht erhalten Bemerkungen, Genehmigende und Angaben zu zentralen Einträgen anderer nicht mehr. Bisher standen sie in der Antwort der Schnittstelle, auch bei Krankmeldungen. Admins, HR und Vorgesetzte sehen sie weiterhin.
 
 ## [0.29.1] - 2026-12-17
 
