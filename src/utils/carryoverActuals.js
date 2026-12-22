@@ -4,16 +4,60 @@ export function carryoverActuals(row) {
 	const total = row?.totalOvertimeMinutes || 0
 	const carryover = row?.carryoverMinutes || 0
 	const paidOut = row?.paidOutMinutes || 0
-	const remaining = row?.vacationStats?.remaining ?? null
-	const vacationCarryover = row?.vacationStats?.carryover ?? 0
+	const vacation = row?.vacationStats || {}
+	const remaining = vacation.remaining ?? null
+	const vacationCarryover = vacation.carryover ?? 0
+	const hasBreakdown = Number.isFinite(vacation.total) && Number.isFinite(vacation.used) && remaining !== null
+	const ownEntitlement = round2((vacation.total ?? 0) - vacationCarryover)
+	const usedElsewhere = Number.isFinite(vacation.usedBeforeEntry) ? vacation.usedBeforeEntry : 0
+	// Days used elsewhere reduce a Teilurlaub only down to the cap; never show more than was entered.
+	const deductedElsewhere = Number.isFinite(vacation.baseEntitlement)
+		? Math.min(usedElsewhere, Math.max(0, round2(vacation.baseEntitlement - ownEntitlement)))
+		: 0
+	const monthsTotal = Number.isFinite(row?.monthsOvertimeMinutes) ? row.monthsOvertimeMinutes : total - carryover + paidOut
+
+	const overtimeYearHours = round2(monthsTotal / 60)
+	const overtimeCarryoverHours = round2(carryover / 60)
+	const overtimeEndHours = round2(total / 60)
 
 	return {
-		overtimeYearHours: round2((total - carryover + paidOut) / 60),
+		overtimeYearHours,
+		// Carryover and payouts are stored values and show exactly; the rounding remainder goes here so the parts add up.
+		overtimeEarnedHours: monthsTotal + carryover - paidOut === total ? round2(overtimeEndHours - overtimeCarryoverHours + round2(paidOut / 60)) : overtimeYearHours,
+		overtimeCarryoverHours,
 		overtimePaidOutHours: round2(paidOut / 60),
-		overtimeEndHours: round2(total / 60),
+		overtimeEndHours,
 		vacationYearDays: remaining === null ? null : round2(remaining - vacationCarryover),
+		vacationEntitlementDays: hasBreakdown ? round2(ownEntitlement + deductedElsewhere) : null,
+		vacationCarryoverDays: vacationCarryover,
+		vacationUsedBeforeEntryDays: hasBreakdown ? deductedElsewhere : 0,
+		vacationUsedDays: hasBreakdown ? vacation.used : null,
+		// In the exit year the server clamps an overdrawn remainder to 0 (AbsenceService::getVacationStats).
+		vacationExitAdjustmentDays: hasBreakdown ? round2(remaining - (vacation.total - vacation.used)) : 0,
 		vacationEndDays: remaining,
 	}
+}
+
+const toNumber = (value) => (value === '' || value === null || value === undefined ? 0 : Number(value))
+
+export function carryoverDeviation(balance, entered) {
+	if (!Number.isFinite(balance)) return 0
+	return round2(toNumber(entered) - balance)
+}
+
+export function forfeitedVacationDays(balanceDays, enteredDays) {
+	if (!Number.isFinite(balanceDays) || balanceDays <= 0) return 0
+	return Math.max(0, round2(balanceDays - toNumber(enteredDays)))
+}
+
+export function formatCarryoverHours(value, locale) {
+	if (value === null || value === undefined) return '–'
+	return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
+}
+
+export function formatCarryoverDays(value, locale, signed = false) {
+	if (value === null || value === undefined) return '–'
+	return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: signed ? 'exceptZero' : 'auto' }).format(value)
 }
 
 export function prefilledOvertimeHours(existing, actuals, wasActive) {
@@ -26,4 +70,10 @@ export function prefilledVacationDays(existing, actuals, wasActive) {
 	if (existing) return existing.vacationDays
 	if (!wasActive) return 0
 	return Math.max(0, actuals?.vacationEndDays ?? 0)
+}
+
+export function wasEmployedInYear(employee, year) {
+	if (employee?.entryDate && employee.entryDate > `${year}-12-31`) return false
+	if (employee?.exitDate && employee.exitDate < `${year}-01-01`) return false
+	return true
 }

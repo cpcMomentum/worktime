@@ -50,7 +50,7 @@ Ohne Lizenzschlüssel nimmt WorkTime keinen Kontakt zum Lizenzserver auf. Mit Sc
 Behalten Sie den Überblick über Arbeitszeiten, Überstunden und Urlaub.
     ]]></description>
 
-    <version>0.29.1</version>
+    <version>0.30.0</version>
     <licence>AGPL-3.0-or-later</licence>
 
     <author mail="support@werkwolke.de" homepage="https://github.com/cpcMomentum">Axel Deffner</author>

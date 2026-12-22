@@ -28,7 +28,7 @@ function werktageVormonat(anzahl: number): string[] {
 	return tage
 }
 
-async function pruefe(antwort: Awaited<ReturnType<APIRequestContext['get']>>, was: string) {
+async function pruefe(antwort: Awaited<ReturnType<APIRequestContext['get']>>, was: string): Promise<any> {
 	expect(antwort.ok(), `${was}: HTTP ${antwort.status()} ${await antwort.text()}`).toBeTruthy()
 	return antwort.json()
 }

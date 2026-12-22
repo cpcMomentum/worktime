@@ -16,6 +16,7 @@ use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\UserTimeZone;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
+use OCP\IL10N;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +47,7 @@ class AbsenceControllerApprovedTest extends TestCase {
             $this->createMock(WorkScheduleService::class),
             $this->createMock(YearlyCarryoverService::class),
             $timeZone,
+            $this->createMock(IL10N::class),
         );
     }
 

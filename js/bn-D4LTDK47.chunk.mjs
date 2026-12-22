@@ -25,173 +25,8 @@ var i = {
 		"৯": "9",
 		"০": "0"
 	}
-}, a = {
-	narrow: ["খ্রিঃপূঃ", "খ্রিঃ"],
-	abbreviated: ["খ্রিঃপূর্ব", "খ্রিঃ"],
-	wide: ["খ্রিস্টপূর্ব", "খ্রিস্টাব্দ"]
-}, o = {
-	narrow: [
-		"১",
-		"২",
-		"৩",
-		"৪"
-	],
-	abbreviated: [
-		"১ত্রৈ",
-		"২ত্রৈ",
-		"৩ত্রৈ",
-		"৪ত্রৈ"
-	],
-	wide: [
-		"১ম ত্রৈমাসিক",
-		"২য় ত্রৈমাসিক",
-		"৩য় ত্রৈমাসিক",
-		"৪র্থ ত্রৈমাসিক"
-	]
-}, s = {
-	narrow: [
-		"জানু",
-		"ফেব্রু",
-		"মার্চ",
-		"এপ্রিল",
-		"মে",
-		"জুন",
-		"জুলাই",
-		"আগস্ট",
-		"সেপ্ট",
-		"অক্টো",
-		"নভে",
-		"ডিসে"
-	],
-	abbreviated: [
-		"জানু",
-		"ফেব্রু",
-		"মার্চ",
-		"এপ্রিল",
-		"মে",
-		"জুন",
-		"জুলাই",
-		"আগস্ট",
-		"সেপ্ট",
-		"অক্টো",
-		"নভে",
-		"ডিসে"
-	],
-	wide: [
-		"জানুয়ারি",
-		"ফেব্রুয়ারি",
-		"মার্চ",
-		"এপ্রিল",
-		"মে",
-		"জুন",
-		"জুলাই",
-		"আগস্ট",
-		"সেপ্টেম্বর",
-		"অক্টোবর",
-		"নভেম্বর",
-		"ডিসেম্বর"
-	]
-}, c = {
-	narrow: [
-		"র",
-		"সো",
-		"ম",
-		"বু",
-		"বৃ",
-		"শু",
-		"শ"
-	],
-	short: [
-		"রবি",
-		"সোম",
-		"মঙ্গল",
-		"বুধ",
-		"বৃহ",
-		"শুক্র",
-		"শনি"
-	],
-	abbreviated: [
-		"রবি",
-		"সোম",
-		"মঙ্গল",
-		"বুধ",
-		"বৃহ",
-		"শুক্র",
-		"শনি"
-	],
-	wide: [
-		"রবিবার",
-		"সোমবার",
-		"মঙ্গলবার",
-		"বুধবার",
-		"বৃহস্পতিবার ",
-		"শুক্রবার",
-		"শনিবার"
-	]
-}, l = {
-	narrow: {
-		am: "পূ",
-		pm: "অপ",
-		midnight: "মধ্যরাত",
-		noon: "মধ্যাহ্ন",
-		morning: "সকাল",
-		afternoon: "বিকাল",
-		evening: "সন্ধ্যা",
-		night: "রাত"
-	},
-	abbreviated: {
-		am: "পূর্বাহ্ন",
-		pm: "অপরাহ্ন",
-		midnight: "মধ্যরাত",
-		noon: "মধ্যাহ্ন",
-		morning: "সকাল",
-		afternoon: "বিকাল",
-		evening: "সন্ধ্যা",
-		night: "রাত"
-	},
-	wide: {
-		am: "পূর্বাহ্ন",
-		pm: "অপরাহ্ন",
-		midnight: "মধ্যরাত",
-		noon: "মধ্যাহ্ন",
-		morning: "সকাল",
-		afternoon: "বিকাল",
-		evening: "সন্ধ্যা",
-		night: "রাত"
-	}
-}, u = {
-	narrow: {
-		am: "পূ",
-		pm: "অপ",
-		midnight: "মধ্যরাত",
-		noon: "মধ্যাহ্ন",
-		morning: "সকাল",
-		afternoon: "বিকাল",
-		evening: "সন্ধ্যা",
-		night: "রাত"
-	},
-	abbreviated: {
-		am: "পূর্বাহ্ন",
-		pm: "অপরাহ্ন",
-		midnight: "মধ্যরাত",
-		noon: "মধ্যাহ্ন",
-		morning: "সকাল",
-		afternoon: "বিকাল",
-		evening: "সন্ধ্যা",
-		night: "রাত"
-	},
-	wide: {
-		am: "পূর্বাহ্ন",
-		pm: "অপরাহ্ন",
-		midnight: "মধ্যরাত",
-		noon: "মধ্যাহ্ন",
-		morning: "সকাল",
-		afternoon: "বিকাল",
-		evening: "সন্ধ্যা",
-		night: "রাত"
-	}
 };
-function d(e, t) {
+function a(e, t) {
 	if (e > 18 && e <= 31) return t + "শে";
 	switch (e) {
 		case 1: return t + "লা";
@@ -201,49 +36,213 @@ function d(e, t) {
 		default: return t + "ই";
 	}
 }
-var f = (e, t) => {
-	let n = Number(e), r = p(n);
-	if (t?.unit === "date") return d(n, r);
-	if (n > 10 || n === 0) return r + "তম";
-	switch (n % 10) {
-		case 2:
-		case 3: return r + "য়";
-		case 4: return r + "র্থ";
-		case 6: return r + "ষ্ঠ";
-		default: return r + "ম";
-	}
-};
-function p(e) {
+function o(e) {
 	return e.toString().replace(/\d/g, function(e) {
 		return i.locale[e];
 	});
 }
-var m = {
-	ordinalNumber: f,
+var s = {
+	ordinalNumber: (e, t) => {
+		let n = Number(e), r = o(n);
+		if (t?.unit === "date") return a(n, r);
+		if (n > 10 || n === 0) return r + "তম";
+		switch (n % 10) {
+			case 2:
+			case 3: return r + "য়";
+			case 4: return r + "র্থ";
+			case 6: return r + "ষ্ঠ";
+			default: return r + "ম";
+		}
+	},
 	era: n({
-		values: a,
+		values: {
+			narrow: ["খ্রিঃপূঃ", "খ্রিঃ"],
+			abbreviated: ["খ্রিঃপূর্ব", "খ্রিঃ"],
+			wide: ["খ্রিস্টপূর্ব", "খ্রিস্টাব্দ"]
+		},
 		defaultWidth: "wide"
 	}),
 	quarter: n({
-		values: o,
+		values: {
+			narrow: [
+				"১",
+				"২",
+				"৩",
+				"৪"
+			],
+			abbreviated: [
+				"১ত্রৈ",
+				"২ত্রৈ",
+				"৩ত্রৈ",
+				"৪ত্রৈ"
+			],
+			wide: [
+				"১ম ত্রৈমাসিক",
+				"২য় ত্রৈমাসিক",
+				"৩য় ত্রৈমাসিক",
+				"৪র্থ ত্রৈমাসিক"
+			]
+		},
 		defaultWidth: "wide",
 		argumentCallback: (e) => e - 1
 	}),
 	month: n({
-		values: s,
+		values: {
+			narrow: [
+				"জানু",
+				"ফেব্রু",
+				"মার্চ",
+				"এপ্রিল",
+				"মে",
+				"জুন",
+				"জুলাই",
+				"আগস্ট",
+				"সেপ্ট",
+				"অক্টো",
+				"নভে",
+				"ডিসে"
+			],
+			abbreviated: [
+				"জানু",
+				"ফেব্রু",
+				"মার্চ",
+				"এপ্রিল",
+				"মে",
+				"জুন",
+				"জুলাই",
+				"আগস্ট",
+				"সেপ্ট",
+				"অক্টো",
+				"নভে",
+				"ডিসে"
+			],
+			wide: [
+				"জানুয়ারি",
+				"ফেব্রুয়ারি",
+				"মার্চ",
+				"এপ্রিল",
+				"মে",
+				"জুন",
+				"জুলাই",
+				"আগস্ট",
+				"সেপ্টেম্বর",
+				"অক্টোবর",
+				"নভেম্বর",
+				"ডিসেম্বর"
+			]
+		},
 		defaultWidth: "wide"
 	}),
 	day: n({
-		values: c,
+		values: {
+			narrow: [
+				"র",
+				"সো",
+				"ম",
+				"বু",
+				"বৃ",
+				"শু",
+				"শ"
+			],
+			short: [
+				"রবি",
+				"সোম",
+				"মঙ্গল",
+				"বুধ",
+				"বৃহ",
+				"শুক্র",
+				"শনি"
+			],
+			abbreviated: [
+				"রবি",
+				"সোম",
+				"মঙ্গল",
+				"বুধ",
+				"বৃহ",
+				"শুক্র",
+				"শনি"
+			],
+			wide: [
+				"রবিবার",
+				"সোমবার",
+				"মঙ্গলবার",
+				"বুধবার",
+				"বৃহস্পতিবার ",
+				"শুক্রবার",
+				"শনিবার"
+			]
+		},
 		defaultWidth: "wide"
 	}),
 	dayPeriod: n({
-		values: l,
+		values: {
+			narrow: {
+				am: "পূ",
+				pm: "অপ",
+				midnight: "মধ্যরাত",
+				noon: "মধ্যাহ্ন",
+				morning: "সকাল",
+				afternoon: "বিকাল",
+				evening: "সন্ধ্যা",
+				night: "রাত"
+			},
+			abbreviated: {
+				am: "পূর্বাহ্ন",
+				pm: "অপরাহ্ন",
+				midnight: "মধ্যরাত",
+				noon: "মধ্যাহ্ন",
+				morning: "সকাল",
+				afternoon: "বিকাল",
+				evening: "সন্ধ্যা",
+				night: "রাত"
+			},
+			wide: {
+				am: "পূর্বাহ্ন",
+				pm: "অপরাহ্ন",
+				midnight: "মধ্যরাত",
+				noon: "মধ্যাহ্ন",
+				morning: "সকাল",
+				afternoon: "বিকাল",
+				evening: "সন্ধ্যা",
+				night: "রাত"
+			}
+		},
 		defaultWidth: "wide",
-		formattingValues: u,
+		formattingValues: {
+			narrow: {
+				am: "পূ",
+				pm: "অপ",
+				midnight: "মধ্যরাত",
+				noon: "মধ্যাহ্ন",
+				morning: "সকাল",
+				afternoon: "বিকাল",
+				evening: "সন্ধ্যা",
+				night: "রাত"
+			},
+			abbreviated: {
+				am: "পূর্বাহ্ন",
+				pm: "অপরাহ্ন",
+				midnight: "মধ্যরাত",
+				noon: "মধ্যাহ্ন",
+				morning: "সকাল",
+				afternoon: "বিকাল",
+				evening: "সন্ধ্যা",
+				night: "রাত"
+			},
+			wide: {
+				am: "পূর্বাহ্ন",
+				pm: "অপরাহ্ন",
+				midnight: "মধ্যরাত",
+				noon: "মধ্যাহ্ন",
+				morning: "সকাল",
+				afternoon: "বিকাল",
+				evening: "সন্ধ্যা",
+				night: "রাত"
+			}
+		},
 		defaultFormattingWidth: "wide"
 	})
-}, h = {
+}, c = {
 	lessThanXSeconds: {
 		one: "প্রায় ১ সেকেন্ড",
 		other: "প্রায় {{count}} সেকেন্ড"
@@ -305,10 +304,10 @@ var m = {
 		one: "প্রায় ১ বছর",
 		other: "প্রায় {{count}} বছর"
 	}
-}, g = (e, t, n) => {
-	let r, i = h[e];
-	return r = typeof i == "string" ? i : t === 1 ? i.one : i.other.replace("{{count}}", p(t)), n?.addSuffix ? n.comparison && n.comparison > 0 ? r + " এর মধ্যে" : r + " আগে" : r;
-}, _ = {
+}, l = (e, t, n) => {
+	let r, i = c[e];
+	return r = typeof i == "string" ? i : t === 1 ? i.one : i.other.replace("{{count}}", o(t)), n?.addSuffix ? n.comparison && n.comparison > 0 ? r + " এর মধ্যে" : r + " আগে" : r;
+}, u = {
 	date: e({
 		formats: {
 			full: "EEEE, MMMM do, y",
@@ -336,19 +335,19 @@ var m = {
 		},
 		defaultWidth: "full"
 	})
-}, v = {
+}, d = {
 	lastWeek: "'গত' eeee 'সময়' p",
 	yesterday: "'গতকাল' 'সময়' p",
 	today: "'আজ' 'সময়' p",
 	tomorrow: "'আগামীকাল' 'সময়' p",
 	nextWeek: "eeee 'সময়' p",
 	other: "P"
-}, y = {
+}, f = {
 	code: "bn",
-	formatDistance: g,
-	formatLong: _,
-	formatRelative: (e, t, n, r) => v[e],
-	localize: m,
+	formatDistance: l,
+	formatLong: u,
+	formatRelative: (e, t, n, r) => d[e],
+	localize: s,
 	match: {
 		ordinalNumber: r({
 			matchPattern: /^(\d+)(ম|য়|র্থ|ষ্ঠ|শে|ই|তম)?/i,
@@ -481,4 +480,4 @@ var m = {
 		firstWeekContainsDate: 1
 	}
 };
-export { y as bn, y as default };
+export { f as bn, f as default };

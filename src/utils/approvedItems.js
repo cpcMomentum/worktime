@@ -51,6 +51,5 @@ export function buildApprovedItems(months, absences, fmt) {
 export function filterApprovedItems(items, kind, departmentId, departmentOf) {
     return items.filter(i =>
         (kind !== 'absence' && kind !== 'month' ? true : i.kind === kind)
-        && matchesDepartment(departmentOf(i), departmentId),
-    )
+        && matchesDepartment(departmentOf(i), departmentId),)
 }

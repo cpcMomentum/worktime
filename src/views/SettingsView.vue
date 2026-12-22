@@ -457,6 +457,13 @@
                 <BetriebsferienSettings :employees="employees" />
             </SettingsCard>
 
+            <SettingsCard v-if="canManageEmployees"
+                v-show="activeSection === 'sec-freistellung'"
+                id="sec-freistellung" :name="t('worktime', 'Bezahlte Freistellung')"
+                :description="t('worktime', 'Trage eine bezahlte Freistellung ganztags oder stundenweise für alle oder ausgewählte Mitarbeiter ein.')">
+                <PaidReleaseSettings :employees="employees" />
+            </SettingsCard>
+
             <SettingsCard v-if="canManageSettings"
                 v-show="activeSection === 'sec-sondertage'"
                 id="sec-sondertage" :name="t('worktime', 'Sondertage')"
@@ -699,11 +706,12 @@
             <SettingsCard v-if="canManageEmployees"
                 v-show="activeSection === 'sec-jahresuebertrag'"
                 id="sec-jahresuebertrag" :name="t('worktime', 'Jahresübertrag')"
-                :description="t('worktime', 'Überstunden und Resturlaub aus dem Vorjahr händisch übertragen. Durchgeführte Überträge sind verbindlich und unveränderbar.')">
+                :description="t('worktime', '„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.', { year: carryoverYear - 1, next: carryoverYear })">
                 <div class="form-row">
                     <div class="form-group">
                         <select v-model.number="carryoverYear"
                             class="input-field"
+                            :disabled="transferringCarryovers"
                             @change="loadCarryovers">
                             <option v-for="y in carryoverYearOptions" :key="y" :value="y">
                                 {{ y - 1 }} → {{ y }}
@@ -718,91 +726,217 @@
                             ⚠ {{ t('worktime', '{year}: Noch offene Monate', { year: carryoverYear - 1 }) }}
                         </span>
                     </div>
+                    <div v-if="carryoverEmployees.length > 0" class="carryover-bulk">
+                        <span v-if="selectedCarryovers.length > 0" class="carryover-bulk-count">
+                            {{ t('worktime', '{selected} von {total} ausgewählt', { selected: selectedCarryovers.length, total: selectableCarryovers.length }) }}
+                        </span>
+                        <NcButton variant="primary"
+                            class="carryover-bulk-button"
+                            :disabled="selectedCarryovers.length === 0 || transferringCarryovers"
+                            @click="openTransferDialog">
+                            {{ selectedCarryovers.length > 0 ? t('worktime', '{count} übertragen', { count: selectedCarryovers.length }) : t('worktime', 'Übertragen') }}
+                        </NcButton>
+                    </div>
                 </div>
-                <div v-if="carryoverEmployees.length > 0" class="settings-table-card">
-                <table class="carryover-table">
+                <div v-if="carryoverEmployees.length > 0" class="settings-table-card settings-table-card--compact">
+                <table class="carryover-table carryover-table--compact">
                     <thead>
+                        <tr class="carryover-group-row">
+                            <th />
+                            <th />
+                            <th colspan="2" class="carryover-group">{{ t('worktime', 'Überstunden (Std.)') }}</th>
+                            <th colspan="2" class="carryover-group">{{ t('worktime', 'Urlaub (Tage)') }}</th>
+                            <th />
+                        </tr>
                         <tr>
+                            <th class="carryover-select">
+                                <NcCheckboxRadioSwitch :model-value="allCarryoversSelected"
+                                    :indeterminate="selectedCarryovers.length > 0 && !allCarryoversSelected"
+                                    :disabled="selectableCarryovers.length === 0"
+                                    :aria-label="t('worktime', 'Alle auswählen')"
+                                    @update:model-value="selectAllCarryovers" />
+                            </th>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
-                            <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Endstand') }}</th>
-                            <th>{{ t('worktime', 'Überstunden') }}<br>{{ t('worktime', 'Übertrag') }}</th>
-                            <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Endstand') }}</th>
-                            <th>{{ t('worktime', 'Resturlaub') }}<br>{{ t('worktime', 'Übertrag') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Stand 31.12.') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Übertrag') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Stand 31.12.') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Übertrag') }}</th>
                             <th>{{ t('worktime', 'Bemerkung') }}</th>
-                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="emp in carryoverEmployees" :key="emp.employeeId"
-                            :class="{ 'carryover-row--locked': emp.isLocked }">
-                            <td>{{ emp.fullName }}</td>
-                            <td class="text-right carryover-actual">
-                                <span v-if="emp.wasActive" :class="emp.actualOvertimeHours >= 0 ? 'value-positive' : 'value-negative'">
-                                    {{ formatHours(emp.actualOvertimeHours) }}
-                                </span>
-                                <span v-if="emp.wasActive" class="carryover-year-value">
-                                    {{ t('worktime', 'Jahr: {value}', { value: formatHours(emp.yearOvertimeHours) }) }}
-                                </span>
-                                <span v-if="emp.wasActive && emp.paidOutOvertimeHours > 0" class="carryover-year-value">
-                                    {{ t('worktime', 'Ausgezahlt: {value}', { value: formatHours(-emp.paidOutOvertimeHours) }) }}
-                                </span>
-                                <span v-if="!emp.wasActive" class="value-na">–</span>
+                        <template v-for="emp in carryoverEmployees" :key="emp.employeeId">
+                        <tr :class="['carryover-row', { 'carryover-row--selected': emp.selected && isCarryoverSelectable(emp) }]">
+                            <td class="carryover-select">
+                                <NcCheckboxRadioSwitch v-if="isCarryoverSelectable(emp)"
+                                    v-model="emp.selected"
+                                    :aria-label="t('worktime', '{name} auswählen', { name: emp.fullName })" />
                             </td>
-                            <td class="text-right">
-                                <input v-if="!emp.isLocked"
-                                    v-model.number="emp.overtimeHours"
-                                    type="number"
-                                    step="any"
-                                    class="input-field input-small carryover-input"
-                                    @change="autoSaveCarryover(emp)">
-                                <span v-else class="carryover-locked-value">{{ formatHours(emp.overtimeHours) }}</span>
+                            <td>
+                                <button v-if="emp.wasActive"
+                                    type="button"
+                                    class="carryover-toggle"
+                                    :title="t('worktime', 'Zusammensetzung anzeigen')"
+                                    :aria-label="t('worktime', 'Zusammensetzung für {name} anzeigen', { name: emp.fullName })"
+                                    :aria-expanded="String(emp.expanded)"
+                                    @click="emp.expanded = !emp.expanded">
+                                    <ChevronDown v-if="emp.expanded" :size="20" />
+                                    <ChevronRight v-else :size="20" />
+                                    <span>{{ emp.fullName }}</span>
+                                </button>
+                                <span v-else class="carryover-name">{{ emp.fullName }}</span>
                             </td>
                             <td class="text-right carryover-actual">
-                                <span v-if="emp.wasActive">{{ emp.actualVacationRemaining }}</span>
-                                <span v-if="emp.wasActive && emp.yearVacationDays !== null" class="carryover-year-value">
-                                    {{ t('worktime', 'Jahr: {value}', { value: emp.yearVacationDays }) }}
+                                <span v-if="emp.wasActive" :class="emp.actualOvertimeHours < 0 ? 'value-negative' : ''">
+                                    {{ carryoverHours(emp.actualOvertimeHours) }}
                                 </span>
-                                <span v-if="!emp.wasActive" class="value-na">–</span>
+                                <span v-else class="value-na">–</span>
                             </td>
                             <td class="text-right">
-                                <input v-if="!emp.isLocked"
-                                    v-model.number="emp.vacationDays"
-                                    type="number"
-                                    step="0.5"
-                                    min="0"
-                                    class="input-field input-small carryover-input"
-                                    @change="autoSaveCarryover(emp)">
-                                <span v-else class="carryover-locked-value">{{ emp.vacationDays }}</span>
+                                <template v-if="!emp.isLocked">
+                                    <input v-model.number="emp.overtimeHours"
+                                        type="number"
+                                        step="any"
+                                        class="input-field input-small carryover-input"
+                                        :class="{ 'carryover-input--changed': overtimeDeviation(emp) !== 0 }"
+                                        :aria-label="t('worktime', 'Überstunden-Übertrag für {name}', { name: emp.fullName })"
+                                        @change="autoSaveCarryover(emp)">
+                                    <span v-if="overtimeDeviation(emp) !== 0" class="carryover-deviation">
+                                        {{ t('worktime', '{value} ggü. Stand', { value: carryoverHours(overtimeDeviation(emp)) }) }}
+                                    </span>
+                                </template>
+                                <span v-else class="carryover-locked-value">{{ carryoverHours(emp.overtimeHours) }}</span>
+                            </td>
+                            <td class="text-right carryover-actual">
+                                <span v-if="emp.wasActive">{{ carryoverDays(emp.actualVacationRemaining) }}</span>
+                                <span v-else class="value-na">–</span>
+                            </td>
+                            <td class="text-right">
+                                <template v-if="!emp.isLocked">
+                                    <input v-model.number="emp.vacationDays"
+                                        type="number"
+                                        step="0.5"
+                                        min="0"
+                                        class="input-field input-small carryover-input carryover-input--days"
+                                        :class="{ 'carryover-input--changed': vacationDeviation(emp) !== 0 }"
+                                        :aria-label="t('worktime', 'Urlaubs-Übertrag für {name}', { name: emp.fullName })"
+                                        @change="autoSaveCarryover(emp)">
+                                    <span v-if="vacationDeviation(emp) !== 0" class="carryover-deviation">
+                                        {{ t('worktime', '{value} ggü. Stand', { value: carryoverDays(vacationDeviation(emp), true) }) }}
+                                    </span>
+                                </template>
+                                <span v-else class="carryover-locked-value">{{ carryoverDays(emp.vacationDays) }}</span>
                             </td>
                             <td class="carryover-note-cell">
-                                <textarea v-if="!emp.isLocked"
+                                <input v-if="!emp.isLocked"
                                     v-model="emp.note"
+                                    type="text"
                                     class="input-field carryover-note"
-                                    rows="1"
-                                    @input="resizeTextarea($event)"
-                                    @change="autoSaveCarryover(emp)"></textarea>
-                                <span v-else class="carryover-locked-note">{{ emp.note || '–' }}</span>
-                            </td>
-                            <td class="carryover-actions">
-                                <NcButton v-if="emp.hasValues && !emp.isLocked"
-                                    variant="primary"
-                                    :aria-label="t('worktime', 'Übertrag durchführen')"
-                                    @click="lockCarryover(emp)">
-                                    {{ t('worktime', 'Übertrag durchführen') }}
-                                </NcButton>
-                                <span v-else-if="emp.isLocked" class="carryover-locked-label">
-                                    🔒 {{ t('worktime', 'Durchgeführt') }}
-                                    <NcButton variant="tertiary"
-                                        :aria-label="t('worktime', 'Korrektur')"
-                                        @click="openCancelModal(emp)">
+                                    :title="emp.note"
+                                    :aria-label="t('worktime', 'Bemerkung für {name}', { name: emp.fullName })"
+                                    @change="autoSaveCarryover(emp)">
+                                <div v-else class="carryover-note-actions">
+                                    <span class="carryover-locked-note" :title="emp.note">{{ emp.note || '–' }}</span>
+                                    <span class="carryover-locked-label">
+                                        <LockOutline :size="16" />
+                                        {{ t('worktime', 'Übertragen') }}
+                                    </span>
+                                    <NcButton variant="tertiary" @click="openCancelModal(emp)">
                                         {{ t('worktime', 'Korrektur') }}
                                     </NcButton>
-                                </span>
+                                </div>
                             </td>
                         </tr>
+                        <tr v-if="emp.wasActive && emp.expanded" class="carryover-detail-row">
+                            <td colspan="7">
+                                <div class="carryover-breakdown">
+                                    <table>
+                                        <caption>{{ t('worktime', 'Überstunden') }}</caption>
+                                        <tbody>
+                                            <tr>
+                                                <td>{{ t('worktime', 'Erarbeitet {year}', { year: carryoverYear - 1 }) }}</td>
+                                                <td class="text-right">{{ carryoverHours(emp.breakdown.overtimeEarnedHours) }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>{{ t('worktime', 'Übertrag aus {year}', { year: carryoverYear - 2 }) }}</td>
+                                                <td class="text-right">{{ carryoverHours(emp.breakdown.overtimeCarryoverHours) }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>{{ t('worktime', 'Ausgezahlt {year}', { year: carryoverYear - 1 }) }}</td>
+                                                <td class="text-right">{{ carryoverHours(-emp.breakdown.overtimePaidOutHours) }}</td>
+                                            </tr>
+                                            <tr class="carryover-breakdown-sum">
+                                                <td>{{ t('worktime', 'Stand 31.12.{year}', { year: carryoverYear - 1 }) }}</td>
+                                                <td class="text-right">{{ carryoverHours(emp.actualOvertimeHours) }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <table v-if="emp.breakdown.vacationEntitlementDays !== null">
+                                        <caption>{{ t('worktime', 'Urlaub') }}</caption>
+                                        <tbody>
+                                            <tr>
+                                                <td>{{ t('worktime', 'Anspruch {year}', { year: carryoverYear - 1 }) }}</td>
+                                                <td class="text-right">{{ carryoverDays(emp.breakdown.vacationEntitlementDays) }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>{{ t('worktime', 'Übertrag aus {year}', { year: carryoverYear - 2 }) }}</td>
+                                                <td class="text-right">{{ carryoverDays(emp.breakdown.vacationCarryoverDays, true) }}</td>
+                                            </tr>
+                                            <tr v-if="emp.breakdown.vacationUsedBeforeEntryDays !== 0">
+                                                <td>{{ t('worktime', 'Anderswo bereits genommen') }}</td>
+                                                <td class="text-right">{{ carryoverDays(-emp.breakdown.vacationUsedBeforeEntryDays, true) }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td>{{ t('worktime', 'Genehmigter Urlaub') }}</td>
+                                                <td class="text-right">{{ carryoverDays(-emp.breakdown.vacationUsedDays, true) }}</td>
+                                            </tr>
+                                            <tr v-if="emp.breakdown.vacationExitAdjustmentDays !== 0">
+                                                <td>{{ t('worktime', 'Ausgleich bei Austritt') }}</td>
+                                                <td class="text-right">{{ carryoverDays(emp.breakdown.vacationExitAdjustmentDays, true) }}</td>
+                                            </tr>
+                                            <tr class="carryover-breakdown-sum">
+                                                <td>{{ t('worktime', 'Stand 31.12.{year}', { year: carryoverYear - 1 }) }}</td>
+                                                <td class="text-right">{{ carryoverDays(emp.actualVacationRemaining) }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr v-if="!emp.isLocked && forfeitedDays(emp) > 0" class="carryover-hint-row">
+                            <td colspan="7">
+                                <NcNoteCard type="warning" class="carryover-forfeit">
+                                    {{ n('worktime', 'Hier verfällt {days} Urlaubstag. Das ist nur zulässig, wenn {name} im Lauf des Jahres rechtzeitig auf den Verfall hingewiesen wurde.', 'Hier verfallen {days} Urlaubstage. Das ist nur zulässig, wenn {name} im Lauf des Jahres rechtzeitig auf den Verfall hingewiesen wurde.', forfeitedDays(emp), { days: carryoverDays(forfeitedDays(emp)), name: emp.fullName }) }}
+                                </NcNoteCard>
+                            </td>
+                        </tr>
+                        </template>
                     </tbody>
                 </table>
                 </div>
+
+                <NcDialog v-if="showTransferDialog"
+                    :name="n('worktime', '{count} Übertrag durchführen?', '{count} Überträge durchführen?', transferQueue.length, { count: transferQueue.length })"
+                    :no-close="transferringCarryovers"
+                    @update:open="closeTransferDialog">
+                    <p>{{ t('worktime', 'Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.', { year: carryoverYear }) }}</p>
+                    <ul class="carryover-transfer-list">
+                        <li v-for="emp in transferQueue" :key="emp.employeeId">{{ emp.fullName }}</li>
+                    </ul>
+                    <NcNoteCard v-if="transferForfeits.length > 0" type="warning">
+                        <p v-for="emp in transferForfeits" :key="emp.employeeId">
+                            {{ n('worktime', '{name}: {days} Urlaubstag verfällt', '{name}: {days} Urlaubstage verfallen', forfeitedDays(emp), { name: emp.fullName, days: carryoverDays(forfeitedDays(emp)) }) }}
+                        </p>
+                    </NcNoteCard>
+                    <template #actions>
+                        <NcButton variant="tertiary" :disabled="transferringCarryovers" @click="closeTransferDialog">
+                            {{ t('worktime', 'Abbrechen') }}
+                        </NcButton>
+                        <NcButton variant="primary" :disabled="transferringCarryovers" @click="transferSelectedCarryovers">
+                            {{ t('worktime', 'Übertragen') }}
+                        </NcButton>
+                    </template>
+                </NcDialog>
 
                 <!-- Cancel/Correction Modal -->
                 <NcModal v-if="showCancelModal"
@@ -981,6 +1115,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcModal from '@nextcloud/vue/components/NcModal'
+import NcDialog from '@nextcloud/vue/components/NcDialog'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import SettingsCard from '../components/SettingsCard.vue'
 import SettingsNav from '../components/SettingsNav.vue'
 import { pickSection, sectionFromHash, writeSectionToUrl } from '../utils/settingsSection.js'
@@ -995,6 +1131,7 @@ import Close from 'vue-material-design-icons/Close.vue'
 import CalendarBlank from 'vue-material-design-icons/CalendarBlank.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import KeyVariant from 'vue-material-design-icons/KeyVariant.vue'
 import KeyOutline from 'vue-material-design-icons/KeyOutline.vue'
 import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue'
@@ -1005,6 +1142,7 @@ import FilePdfBox from 'vue-material-design-icons/FilePdfBox.vue'
 import StarOutline from 'vue-material-design-icons/StarOutline.vue'
 import CalendarStar from 'vue-material-design-icons/CalendarStar.vue'
 import Beach from 'vue-material-design-icons/Beach.vue'
+import AccountClock from 'vue-material-design-icons/AccountClock.vue'
 import SwapHorizontalBold from 'vue-material-design-icons/SwapHorizontalBold.vue'
 import CashMultiple from 'vue-material-design-icons/CashMultiple.vue'
 import MedicalBag from 'vue-material-design-icons/MedicalBag.vue'
@@ -1022,6 +1160,7 @@ import EmployeeService from '../services/EmployeeService.js'
 import EmployeeForm from '../components/EmployeeForm.vue'
 import EmployeeList from '../components/EmployeeList.vue'
 import BetriebsferienSettings from '../components/BetriebsferienSettings.vue'
+import PaidReleaseSettings from '../components/PaidReleaseSettings.vue'
 import ProjectForm from '../components/ProjectForm.vue'
 import ProjectList from '../components/ProjectList.vue'
 import DepartmentForm from '../components/DepartmentForm.vue'
@@ -1037,7 +1176,7 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
 const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
@@ -1051,6 +1190,8 @@ export default {
         NcSelect,
         NcCheckboxRadioSwitch,
         NcModal,
+        NcDialog,
+        NcNoteCard,
         SettingsCard,
         SettingsNav,
         NcDateTimePicker,
@@ -1064,11 +1205,13 @@ export default {
         CalendarBlank,
         ChevronRight,
         ChevronDown,
+        LockOutline,
         WerkPlusSettings,
         CashMultiple,
         EmployeeForm,
         EmployeeList,
         BetriebsferienSettings,
+        PaidReleaseSettings,
         ProjectForm,
         ProjectList,
         DepartmentForm,
@@ -1116,6 +1259,11 @@ export default {
             carryoverYear: getCurrentYear(),
             carryoverEmployees: [],
             carryoverSourceYearStatus: null,
+            carryoverLoadedYear: null,
+            showTransferDialog: false,
+            transferringCarryovers: false,
+            transferQueue: [],
+            transferYear: null,
             showCancelModal: false,
             cancellingEmployee: null,
             cancelForm: {
@@ -1154,6 +1302,18 @@ export default {
         ...mapState(useEmployeesStore, { employees: 'employees' }),
         ...mapState(useProjectsStore, { allProjects: 'projects' }),
         ...mapState(useDepartmentsStore, { allDepartments: 'departments' }),
+        selectableCarryovers() {
+            return this.carryoverEmployees.filter(emp => this.isCarryoverSelectable(emp))
+        },
+        selectedCarryovers() {
+            return this.selectableCarryovers.filter(emp => emp.selected)
+        },
+        allCarryoversSelected() {
+            return this.selectableCarryovers.length > 0 && this.selectedCarryovers.length === this.selectableCarryovers.length
+        },
+        transferForfeits() {
+            return this.transferQueue.filter(emp => this.forfeitedDays(emp) > 0)
+        },
         carryoverYearOptions() {
             const current = getCurrentYear()
             const years = []
@@ -1287,6 +1447,7 @@ export default {
                 ]),
                 group(this.t('worktime', 'Kalender'), [
                     { id: 'sec-betriebsferien', label: this.t('worktime', 'Betriebsferien'), icon: Beach, visible: this.canManageEmployees },
+                    { id: 'sec-freistellung', label: this.t('worktime', 'Bezahlte Freistellung'), icon: AccountClock, visible: this.canManageEmployees },
                     { id: 'sec-sondertage', label: this.t('worktime', 'Sondertage'), icon: StarOutline, visible: this.canManageSettings },
                     { id: 'sec-feiertage', label: this.t('worktime', 'Feiertage'), icon: CalendarStar, visible: this.canManageHolidays },
                 ]),
@@ -1609,9 +1770,9 @@ export default {
                 showErrorMessage(error.message)
             }
         },
-        async handleReactivate(employee) {
+        async handleReactivate({ employee, restingUntil }) {
             try {
-                const result = await EmployeeService.setResting(employee.id, false)
+                const result = await EmployeeService.setResting(employee.id, false, null, null, restingUntil || null)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
                 showRestingAbsencesNotice(result?.restingAbsences)
@@ -1939,28 +2100,11 @@ export default {
                 const carryoverMap = {}
                 ;(carryovers || []).forEach(c => { carryoverMap[c.employeeId] = c })
 
-                // wasActive: must have schedule in source year AND real time entries
-                // Schedule check comes from backend (wasActiveInSourceYear)
-                // Real data check: at least one month with submitted/approved/rejected status
-                const scheduleMap = {}
-                ;(carryovers || []).forEach(c => { scheduleMap[c.employeeId] = c.wasActiveInSourceYear || false })
-
                 const realDataMap = {}
                 ;(teamYearData || []).forEach(r => {
-                    const hasRealData = r.months?.some(m =>
-                        m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected'
-                    ) || false
-                    realDataMap[r.employee.id] = hasRealData
-                    // If has real data, also counts as having schedule
-                    if (hasRealData && !(r.employee.id in scheduleMap)) {
-                        scheduleMap[r.employee.id] = true
-                    }
+                    realDataMap[r.employee.id] = r.months?.some(m =>
+                        m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected') || false
                 })
-
-                const activityMap = {}
-                for (const empId of Object.keys({ ...scheduleMap, ...realDataMap })) {
-                    activityMap[empId] = (scheduleMap[empId] || false) && (realDataMap[empId] || false)
-                }
 
                 // Build actuals from team-year report
                 const actualsMap = {}
@@ -1983,9 +2127,14 @@ export default {
                 })
                 this.carryoverSourceYearStatus = hasAnyRealData ? (allClosed ? 'closed' : 'open') : null
 
+                const keepSelection = this.carryoverLoadedYear === this.carryoverYear
+                const previouslySelected = new Set(keepSelection
+                    ? this.carryoverEmployees.filter(e => e.selected).map(e => e.employeeId)
+                    : [])
+                this.carryoverLoadedYear = this.carryoverYear
                 this.carryoverEmployees = this.employees.map(emp => {
                     const existing = carryoverMap[emp.id]
-                    const wasActive = activityMap[emp.id] || false
+                    const wasActive = wasEmployedInYear(emp, sourceYear) && emp.id in actualsMap
                     const actuals = actualsMap[emp.id] || {}
                     const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
                     const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
@@ -2000,10 +2149,10 @@ export default {
                         isLocked: existing ? existing.isLocked : false,
                         wasActive,
                         actualOvertimeHours: wasActive ? (actuals.overtimeEndHours ?? null) : null,
-                        yearOvertimeHours: wasActive ? (actuals.overtimeYearHours ?? null) : null,
-                        paidOutOvertimeHours: wasActive ? (actuals.overtimePaidOutHours ?? 0) : 0,
                         actualVacationRemaining: wasActive ? (actuals.vacationEndDays ?? null) : null,
-                        yearVacationDays: wasActive ? (actuals.vacationYearDays ?? null) : null,
+                        breakdown: actuals,
+                        expanded: false,
+                        selected: previouslySelected.has(emp.id),
                         hasValues: existing
                             ? !!(existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)
                             : overtimeHours !== 0 || vacationDays !== 0,
@@ -2024,19 +2173,64 @@ export default {
                 )
                 emp.carryoverId = result.id
                 emp.hasValues = !!(result.overtimeMinutes !== 0 || result.vacationDays !== 0 || result.note)
+                if (!emp.hasValues) emp.selected = false
             } catch (error) {
                 showErrorMessage(error.message)
             }
         },
-        async lockCarryover(emp) {
-            if (!emp.carryoverId) await this.autoSaveCarryover(emp)
-            if (!emp.carryoverId) return
+        isCarryoverSelectable(emp) {
+            return !emp.isLocked && emp.hasValues
+        },
+        selectAllCarryovers(value) {
+            this.selectableCarryovers.forEach(emp => { emp.selected = value })
+        },
+        openTransferDialog() {
+            this.transferQueue = [...this.selectedCarryovers]
+            this.transferYear = this.carryoverYear
+            this.showTransferDialog = true
+        },
+        closeTransferDialog() {
+            if (!this.transferringCarryovers) this.showTransferDialog = false
+        },
+        async transferCarryover(emp, year) {
             try {
-                await YearlyCarryoverService.lock(emp.carryoverId)
+                const saved = await YearlyCarryoverService.upsert(
+                    emp.employeeId,
+                    year,
+                    Math.round((emp.overtimeHours || 0) * 60),
+                    emp.vacationDays || 0,
+                    emp.note || null,
+                )
+                emp.carryoverId = saved.id
+                await YearlyCarryoverService.lock(saved.id)
                 emp.isLocked = true
-                showSuccessMessage(this.t('worktime', 'Übertrag durchgeführt'))
+                emp.selected = false
+                return null
             } catch (error) {
-                showErrorMessage(error.message)
+                console.error('Failed to transfer carryover:', error)
+                return error.message || String(error)
+            }
+        },
+        async transferSelectedCarryovers() {
+            if (this.transferringCarryovers) return
+            this.transferringCarryovers = true
+            const queue = this.transferQueue
+            const failed = []
+            try {
+                for (const emp of queue) {
+                    const reason = await this.transferCarryover(emp, this.transferYear)
+                    if (reason !== null) failed.push(`${emp.fullName} (${reason})`)
+                }
+            } finally {
+                this.transferringCarryovers = false
+            }
+            this.showTransferDialog = false
+            const done = queue.length - failed.length
+            if (done > 0) {
+                showSuccessMessage(this.n('worktime', '{count} Übertrag durchgeführt', '{count} Überträge durchgeführt', done, { count: done }))
+            }
+            if (failed.length > 0) {
+                showErrorMessage(this.t('worktime', 'Nicht übertragen: {names}', { names: failed.join(', ') }))
             }
         },
         openCancelModal(emp) {
@@ -2068,15 +2262,20 @@ export default {
                 showErrorMessage(error.message)
             }
         },
-        resizeTextarea(event) {
-            const el = event.target
-            el.style.height = 'auto'
-            el.style.height = el.scrollHeight + 'px'
+        carryoverHours(value) {
+            return formatCarryoverHours(value, getLocale())
         },
-        formatHours(value) {
-            if (value === null || value === undefined) return '–'
-            const sign = value >= 0 ? '+' : ''
-            return `${sign}${value.toFixed(1)}`
+        carryoverDays(value, signed = false) {
+            return formatCarryoverDays(value, getLocale(), signed)
+        },
+        overtimeDeviation(emp) {
+            return carryoverDeviation(emp.actualOvertimeHours, emp.overtimeHours)
+        },
+        vacationDeviation(emp) {
+            return carryoverDeviation(emp.actualVacationRemaining, emp.vacationDays)
+        },
+        forfeitedDays(emp) {
+            return forfeitedVacationDays(emp.actualVacationRemaining, emp.vacationDays)
         },
         // ---- Überstunden-Auszahlung (#401) ----
         async loadPayouts() {
@@ -2384,7 +2583,7 @@ export default {
 }
 
 .archive-done-check {
-    color: var(--color-success, #46ba61);
+    color: var(--color-success-text);
     font-weight: 700;
 }
 
@@ -2576,41 +2775,186 @@ export default {
 }
 
 .carryover-input {
-    width: 72px !important;
+    width: 84px !important;
     text-align: right;
+    -moz-appearance: textfield;
+    appearance: textfield;
 }
 
-.carryover-note-cell {
-    /* #440: schlanker halten, damit die Korrektur-Eingabefelder ohne
-       horizontalen Scroll erreichbar bleiben; waechst bei mehr Platz mit. */
-    min-width: 120px;
+/* Spinner buttons take the room a value like -453,07 or 12,5 needs. */
+.carryover-input::-webkit-inner-spin-button,
+.carryover-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.settings-table-card--compact {
+    padding: 2px 8px;
+}
+
+.carryover-table--compact th,
+.carryover-table--compact td {
+    padding: 6px 4px;
+}
+
+.carryover-table--compact th {
+    white-space: normal;
+    font-size: inherit;
+}
+
+.carryover-table--compact .carryover-group-row th {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.carryover-table--compact th.carryover-group {
+    text-align: center;
+    border-bottom: 1px solid var(--color-border-dark, var(--color-border));
+}
+
+.carryover-table--compact .carryover-detail-row > td,
+.carryover-table--compact .carryover-hint-row > td {
+    padding-top: 0;
+    white-space: normal;
+}
+
+.carryover-table--compact tr:has(+ .carryover-detail-row) > td,
+.carryover-table--compact tr:has(+ .carryover-hint-row) > td,
+.carryover-table--compact .carryover-detail-row:has(+ .carryover-hint-row) > td {
+    border-bottom: 0;
+}
+
+.carryover-name {
+    white-space: nowrap;
+}
+
+.carryover-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    padding: 0 8px 0 2px;
+    min-height: var(--default-clickable-area, 34px);
+    border: 0;
+    border-radius: var(--border-radius-element, 8px);
+    background: none;
+    color: var(--color-main-text);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.carryover-toggle:hover {
+    background: var(--color-background-hover);
+}
+
+.carryover-toggle .material-design-icon {
+    color: var(--color-primary-element);
+}
+
+.carryover-table--compact .carryover-select {
+    width: 1%;
+    padding-inline: 0;
+}
+
+.carryover-row--selected > td {
+    background: var(--color-primary-element-light);
+}
+
+.carryover-bulk {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-inline-start: auto;
+}
+
+.carryover-bulk-count {
+    color: var(--color-text-maxcontrast);
+}
+
+.carryover-transfer-list {
+    margin: 0 0 12px;
+    padding-inline-start: 20px;
+    list-style: disc;
+}
+
+.carryover-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 40px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border-dark, var(--color-border));
+    border-radius: var(--border-radius-large, 12px);
+}
+
+.carryover-breakdown table {
+    border-collapse: collapse;
+}
+
+.carryover-breakdown caption {
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 2px;
+}
+
+.carryover-breakdown td {
+    border: 0;
+    padding: 1px 24px 1px 0;
+}
+
+.carryover-breakdown td.text-right {
+    padding-right: 0;
+    white-space: nowrap;
+}
+
+.carryover-breakdown .carryover-breakdown-sum td {
+    border-top: 1px solid var(--color-border-dark, var(--color-border));
+    font-weight: 600;
+    padding-top: 3px;
+}
+
+.carryover-input--changed {
+    border-color: var(--color-warning) !important;
+}
+
+.carryover-deviation {
+    display: block;
+    white-space: normal;
+    font-size: 13px;
+    color: var(--color-warning-text);
+}
+
+.carryover-forfeit {
+    margin: 0;
+}
+
+.carryover-input--days {
+    width: 64px !important;
+}
+
+.carryover-note-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .carryover-note {
     width: 100% !important;
-    resize: none;
+    min-width: 100px;
+    text-overflow: ellipsis;
+}
+
+.carryover-locked-note {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
-    font-family: inherit;
-    font-size: inherit;
+    text-overflow: ellipsis;
 }
 
-.carryover-saved {
-    color: var(--color-success);
-    font-weight: 600;
-}
-
-.carryover-year-value {
-    display: block;
-    font-size: 0.85em;
-    color: var(--color-text-maxcontrast);
-}
 
 .carryover-actual {
     color: var(--color-text-maxcontrast);
-}
-
-.carryover-row--locked {
-    background: var(--color-background-hover);
 }
 
 .carryover-locked-value,
@@ -2641,19 +2985,19 @@ export default {
 }
 
 .year-status--closed {
-    color: var(--color-success);
+    color: var(--color-success-text);
 }
 
 .year-status--open {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
 }
 
 .value-positive {
-    color: var(--color-success);
+    color: var(--color-success-text);
 }
 
 .value-negative {
-    color: var(--color-error);
+    color: var(--color-error-text);
 }
 
 .value-na {
@@ -2676,7 +3020,7 @@ export default {
 }
 
 .payout-error {
-    color: var(--color-error);
+    color: var(--color-error-text);
     font-size: 13px;
     margin: 0;
 }

@@ -23,7 +23,6 @@ use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\LocalDate;
 use OCA\WorkTime\Service\OvertimeCalculationService;
-use OCA\WorkTime\Service\OvertimePayoutService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
@@ -58,7 +57,6 @@ class ReportController extends BaseController {
         private PdfService $pdfService,
         private WorkScheduleService $workScheduleService,
         private YearlyCarryoverService $carryoverService,
-        private OvertimePayoutService $payoutService,
         private OvertimeCalculationService $overtimeCalc,
         private ProjectService $projectService,
         private IL10N $l,
@@ -1005,12 +1003,9 @@ class ReportController extends BaseController {
             );
             $vacationStats['carryover'] = $vacationCarryover;
             $vacationStats['usedBeforeEntry'] = $this->absenceService->vacationDaysUsedInYear($empId, $year);
+            $vacationStats['baseEntitlement'] = $this->absenceService->baseVacationEntitlement($empId, $year);
 
-            // Overtime carryover
-            $overtimeCarryover = $this->carryoverService->getOvertimeCarryoverMinutes($empId, $year);
-
-            // Overtime paid out in money reduces the balance (#401)
-            $paidOutMinutes = $this->payoutService->getPaidOutMinutes($empId, $year);
+            $balance = $this->overtimeCalc->getYearOvertimeBalance($empId, $year, $totalOvertimeMinutes);
 
             $report[] = [
                 'employee' => [
@@ -1025,9 +1020,10 @@ class ReportController extends BaseController {
                 ],
                 'vacationStats' => $vacationStats,
                 'months' => $months,
-                'carryoverMinutes' => $overtimeCarryover,
-                'paidOutMinutes' => $paidOutMinutes,
-                'totalOvertimeMinutes' => $totalOvertimeMinutes + $overtimeCarryover - $paidOutMinutes,
+                'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
+                'carryoverMinutes' => $balance['carryoverMinutes'],
+                'paidOutMinutes' => $balance['paidOutMinutes'],
+                'totalOvertimeMinutes' => $balance['totalOvertimeMinutes'],
             ];
         }
 
@@ -1077,18 +1073,16 @@ class ReportController extends BaseController {
                 $totalOvertime += $stats['overtimeMinutes'];
             }
 
-            $carryoverMinutes = $this->carryoverService->getOvertimeCarryoverMinutes($employeeId, $year);
-
-            // Overtime paid out in money reduces the balance (#401)
-            $paidOutMinutes = $this->payoutService->getPaidOutMinutes($employeeId, $year);
-            $netOvertime = $totalOvertime + $carryoverMinutes - $paidOutMinutes;
+            $balance = $this->overtimeCalc->getYearOvertimeBalance($employeeId, $year, $totalOvertime);
+            $netOvertime = $balance['totalOvertimeMinutes'];
 
             return $this->successResponse([
                 'employee' => $employee,
                 'year' => $year,
                 'monthly' => $monthlyData,
-                'carryoverMinutes' => $carryoverMinutes,
-                'paidOutMinutes' => $paidOutMinutes,
+                'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
+                'carryoverMinutes' => $balance['carryoverMinutes'],
+                'paidOutMinutes' => $balance['paidOutMinutes'],
                 'totalOvertimeMinutes' => $netOvertime,
                 'totalOvertimeHours' => round($netOvertime / 60, 2),
                 // Average daily target (weekly hours / working days per week),

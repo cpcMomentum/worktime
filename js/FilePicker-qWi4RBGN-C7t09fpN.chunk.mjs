@@ -1,7 +1,7 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { a as n, g as r, h as i, i as a, m as o, n as s, o as c, r as l, s as u, t as d, u as f, v as p } from "./NcTextField-DbcWY6LA.chunk.mjs";
-import { $ as m, $n as h, $r as g, Bn as _, Er as v, G as y, Ir as ee, Jn as b, Jr as x, L as te, Lr as ne, Mr as re, Pr as ie, Qn as S, R as ae, Rn as oe, Rr as C, Sr as w, Tr as se, U as ce, W as le, Xn as ue, Yn as de, Zr as fe, _n as pe, ar as me, br as he, c as ge, cr as _e, d as ve, dn as ye, dr as be, er as T, f as xe, gn as Se, gr as Ce, hr as E, i as we, ii as Te, in as Ee, ir as De, jr as Oe, kr as ke, l as Ae, mr as je, n as Me, nr as D, nt as Ne, oi as Pe, or as O, r as Fe, ri as k, rn as Ie, rr as A, si as j, t as Le, ti as Re, tr as M, u as ze, un as Be, vn as Ve, wr as He, xr as Ue, z as We, zn as Ge } from "./NcActionRouter-BHz_9m1K.chunk.mjs";
-import { n as Ke, t as qe } from "./public-BU8xRh_k.chunk.mjs";
+import { a as n, g as r, h as i, i as a, m as o, n as s, o as c, r as l, s as u, t as d, u as f, v as p } from "./NcTextField-DY-ENwiu.chunk.mjs";
+import { $n as m, $r as h, Bn as g, Er as _, F as v, H as y, I as b, Ir as x, Jn as ee, Jr as S, L as te, Lr as ne, Mr as re, Pr as C, Qn as ie, Qt as ae, Rn as oe, Rr as w, Sr as T, Tr as se, U as ce, V as le, Xn as ue, Yn as de, Z as fe, Zr as pe, _n as me, ar as he, br as ge, c as _e, cn as ve, cr as ye, dr as be, er as E, et as xe, fn as Se, gn as Ce, gr as we, hr as Te, i as Ee, ii as De, ir as Oe, jr as ke, kr as Ae, l as je, ln as Me, mr as Ne, n as Pe, nn as Fe, nr as D, oi as Ie, or as O, pn as Le, r as Re, ri as k, rr as A, si as j, t as ze, ti as Be, tr as M, u as Ve, vn as He, wr as Ue, xr as We, zn as Ge } from "./NcActionRouter-BFY-pi_O.chunk.mjs";
+import { n as Ke, t as qe } from "./public-rlwWEgBh.chunk.mjs";
 // node_modules/@nextcloud/dialogs/dist/chunks/_plugin-vue_export-helper-BOaGB7Aw.js
 var N = (e, t) => {
 	let n = e.__vccOpts || e;
@@ -223,7 +223,7 @@ function rt(e) {
 }
 function it(e, t, n) {
 	t ??= [(e) => e], n ??= [];
-	let r = t.map((e, t) => (n[t] ?? "asc") === "asc" ? 1 : -1), i = Intl.Collator([Ee(), Ie()], {
+	let r = t.map((e, t) => (n[t] ?? "asc") === "asc" ? 1 : -1), i = Intl.Collator([Fe(), ae()], {
 		numeric: !0,
 		usage: "sort"
 	});
@@ -302,7 +302,7 @@ var st = class extends tt {
 	}
 };
 function ut(e) {
-	let t = ve().files, n = t.forbidden_filename_characters ?? ["/", "\\"];
+	let t = Se().files, n = t.forbidden_filename_characters ?? ["/", "\\"];
 	for (let t of n) if (e.includes(t)) throw new lt({
 		segment: t,
 		reason: ct.Character,
@@ -347,7 +347,7 @@ function pt(e, t = !1, n = !1, r = !1) {
 	let i = e > 0 ? Math.floor(Math.log(e) / Math.log(r ? 1e3 : 1024)) : 0;
 	i = Math.min((n ? ft.length : dt.length) - 1, i);
 	let a = n ? ft[i] : dt[i], o = (e / (r ? 1e3 : 1024) ** i).toFixed(1);
-	return t === !0 && i === 0 ? (o === "0.0" ? "0 " : "< 1 ") + (n ? ft[1] : dt[1]) : (o = i < 2 ? parseFloat(o).toFixed(0) : parseFloat(o).toLocaleString(Ie()), o + " " + a);
+	return t === !0 && i === 0 ? (o === "0.0" ? "0 " : "< 1 ") + (n ? ft[1] : dt[1]) : (o = i < 2 ? parseFloat(o).toFixed(0) : parseFloat(o).toLocaleString(ae()), o + " " + a);
 }
 // node_modules/eventemitter3/index.mjs
 var mt = /* @__PURE__ */ e((/* @__PURE__ */ t(((e, t) => {
@@ -855,7 +855,7 @@ function Ct(e, t = {}) {
 		size: kt(t.size ?? At())
 	};
 	try {
-		let n = e.attributes?.previewUrl || ye("/core/preview?fileId={fileid}", { fileid: e.fileid }), r;
+		let n = e.attributes?.previewUrl || Me("/core/preview?fileId={fileid}", { fileid: e.fileid }), r;
 		try {
 			r = new URL(n);
 		} catch {
@@ -867,9 +867,9 @@ function Ct(e, t = {}) {
 	}
 }
 function wt(e, t) {
-	let n = x(null), r = x(!1);
+	let n = S(null), r = S(!1);
 	return ne(() => {
-		r.value = !1, n.value = Ct(Re(e), Re(t || {})), n.value && Re(e).type === Ye.File && St(n.value.href).then((e) => {
+		r.value = !1, n.value = Ct(Be(e), Be(t || {})), n.value && Be(e).type === Ye.File && St(n.value.href).then((e) => {
 			r.value = e;
 		});
 	}), {
@@ -884,14 +884,14 @@ function kt(e) {
 function At() {
 	if (Ot !== void 0) return Ot;
 	let e = getComputedStyle(document.documentElement).getPropertyValue(Tt).trim(), t = Number.parseFloat(e);
-	return Ot = kt(Number.isFinite(t) && t > 0 ? Math.round(t) : Et), Ot;
+	return Ot = kt(Number.isFinite(t) && t > 0 ? Math.round(t) : Et);
 }
 // node_modules/@mdi/js/mdi.js
 var jt = "M12,5A3.5,3.5 0 0,0 8.5,8.5A3.5,3.5 0 0,0 12,12A3.5,3.5 0 0,0 15.5,8.5A3.5,3.5 0 0,0 12,5M12,7A1.5,1.5 0 0,1 13.5,8.5A1.5,1.5 0 0,1 12,10A1.5,1.5 0 0,1 10.5,8.5A1.5,1.5 0 0,1 12,7M5.5,8A2.5,2.5 0 0,0 3,10.5C3,11.44 3.53,12.25 4.29,12.68C4.65,12.88 5.06,13 5.5,13C5.94,13 6.35,12.88 6.71,12.68C7.08,12.47 7.39,12.17 7.62,11.81C6.89,10.86 6.5,9.7 6.5,8.5C6.5,8.41 6.5,8.31 6.5,8.22C6.2,8.08 5.86,8 5.5,8M18.5,8C18.14,8 17.8,8.08 17.5,8.22C17.5,8.31 17.5,8.41 17.5,8.5C17.5,9.7 17.11,10.86 16.38,11.81C16.5,12 16.63,12.15 16.78,12.3C16.94,12.45 17.1,12.58 17.29,12.68C17.65,12.88 18.06,13 18.5,13C18.94,13 19.35,12.88 19.71,12.68C20.47,12.25 21,11.44 21,10.5A2.5,2.5 0 0,0 18.5,8M12,14C9.66,14 5,15.17 5,17.5V19H19V17.5C19,15.17 14.34,14 12,14M4.71,14.55C2.78,14.78 0,15.76 0,17.5V19H3V17.07C3,16.06 3.69,15.22 4.71,14.55M19.29,14.55C20.31,15.22 21,16.06 21,17.07V19H24V17.5C24,15.76 21.22,14.78 19.29,14.55M12,16C13.53,16 15.24,16.5 16.23,17H7.77C8.76,16.5 10.47,16 12,16Z", Mt = "M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z", Nt = "M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M16.2,16.2L11,13V7H12.5V12.2L17,14.9L16.2,16.2Z", Pt = "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z", Ft = "M7 14C5.9 14 5 13.1 5 12S5.9 10 7 10 9 10.9 9 12 8.1 14 7 14M12.6 10C11.8 7.7 9.6 6 7 6C3.7 6 1 8.7 1 12S3.7 18 7 18C9.6 18 11.8 16.3 12.6 14H16V18H20V14H23V10H12.6Z", It = "M3.9,12C3.9,10.29 5.29,8.9 7,8.9H11V7H7A5,5 0 0,0 2,12A5,5 0 0,0 7,17H11V15.1H7C5.29,15.1 3.9,13.71 3.9,12M8,13H16V11H8V13M17,7H13V8.9H17C18.71,8.9 20.1,10.29 20.1,12C20.1,13.71 18.71,15.1 17,15.1H13V17H17A5,5 0 0,0 22,12A5,5 0 0,0 17,7Z", Lt = "M15,20A1,1 0 0,0 14,19H13V17H17A2,2 0 0,0 19,15V5A2,2 0 0,0 17,3H7A2,2 0 0,0 5,5V15A2,2 0 0,0 7,17H11V19H10A1,1 0 0,0 9,20H2V22H9A1,1 0 0,0 10,23H14A1,1 0 0,0 15,22H22V20H15M7,15V5H17V15H7Z", Rt = "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z", zt = "M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z", Bt = [
 	"data-timestamp",
 	"title",
 	"textContent"
-], Vt = /* @__PURE__ */ _e({
+], Vt = /* @__PURE__ */ ye({
 	__name: "NcDateTime",
 	props: {
 		timestamp: {},
@@ -906,12 +906,12 @@ var jt = "M12,5A3.5,3.5 0 0,0 8.5,8.5A3.5,3.5 0 0,0 12,12A3.5,3.5 0 0,0 15.5,8.5
 		ignoreSeconds: { type: Boolean }
 	},
 	setup(e) {
-		let t = e, n = h(() => ({ format: t.format })), r = h(() => ({
+		let t = e, n = m(() => ({ format: t.format })), r = m(() => ({
 			ignoreSeconds: t.ignoreSeconds,
 			relativeTime: t.relativeTime || "long",
 			update: t.relativeTime !== !1
-		})), i = Ae(g(() => t.timestamp), n), a = ge(g(() => t.timestamp), r), o = h(() => t.relativeTime ? a.value : i.value);
-		return (t, n) => (w(), A("span", {
+		})), i = je(h(() => t.timestamp), n), a = _e(h(() => t.timestamp), r), o = m(() => t.relativeTime ? a.value : i.value);
+		return (t, n) => (T(), A("span", {
 			class: "nc-datetime",
 			dir: "auto",
 			"data-timestamp": e.timestamp,
@@ -944,26 +944,26 @@ var Ut = {
 	"height"
 ], Kt = { key: 0 };
 function qt(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon chevron-right-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Kt, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" }, null, -1)], 8, Gt))], 16, Wt);
+	}, [n.title ? (T(), A("title", Kt, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" }, null, -1)], 8, Gt))], 16, Wt);
 }
 var Jt = {
 	name: "NcBreadcrumb",
 	components: {
-		NcActions: te,
-		ChevronRight: /* @__PURE__ */ Ve(Ut, [["render", qt]]),
-		NcButton: pe
+		NcActions: v,
+		ChevronRight: /* @__PURE__ */ He(Ut, [["render", qt]]),
+		NcButton: me
 	},
 	inheritAttrs: !1,
 	props: {
@@ -1019,7 +1019,7 @@ var Jt = {
 		"update:open"
 	],
 	setup() {
-		let e = Ne();
+		let e = xe();
 		return {
 			actionsContainer: `.vue-crumb[data-crumb-id="${e}"]`,
 			crumbId: e
@@ -1053,10 +1053,10 @@ var Jt = {
 	}
 }, Yt = ["data-crumb-id"];
 function Xt(e, t, n, r, i, a) {
-	let o = v("NcButton"), s = v("NcActions"), c = v("ChevronRight");
-	return w(), A("li", {
+	let o = _("NcButton"), s = _("NcActions"), c = _("ChevronRight");
+	return T(), A("li", {
 		ref: "crumb",
-		class: Te(["vue-crumb", [{ "vue-crumb--hovered": i.hovering }, e.$props.class]]),
+		class: De(["vue-crumb", [{ "vue-crumb--hovered": i.hovering }, e.$props.class]]),
 		"data-crumb-id": r.crumbId,
 		draggable: "false",
 		onDragstart: de(() => {}, ["prevent"]),
@@ -1065,20 +1065,20 @@ function Xt(e, t, n, r, i, a) {
 		onDragenter: t[1] ||= (...e) => a.dragEnter && a.dragEnter(...e),
 		onDragleave: t[2] ||= (...e) => a.dragLeave && a.dragLeave(...e)
 	}, [
-		(n.name || n.icon || e.$slots.icon) && !e.$slots.default ? (w(), M(o, E({
+		(n.name || n.icon || e.$slots.icon) && !e.$slots.default ? (T(), M(o, Te({
 			key: 0,
 			"aria-label": n.icon ? n.name : void 0,
 			variant: "tertiary"
-		}, a.linkAttributes), De({ _: 2 }, [e.$slots.icon || n.icon ? {
+		}, a.linkAttributes), Oe({ _: 2 }, [e.$slots.icon || n.icon ? {
 			name: "icon",
-			fn: C(() => [se(e.$slots, "icon", {}, () => [T("span", { class: Te([n.icon, "icon"]) }, null, 2)], !0)]),
+			fn: w(() => [se(e.$slots, "icon", {}, () => [E("span", { class: De([n.icon, "icon"]) }, null, 2)], !0)]),
 			key: "0"
 		} : void 0, !(e.$slots.icon || n.icon) || n.forceIconText ? {
 			name: "default",
-			fn: C(() => [me(j(n.name), 1)]),
+			fn: w(() => [he(j(n.name), 1)]),
 			key: "1"
 		} : void 0]), 1040, ["aria-label"])) : D("", !0),
-		e.$slots.default ? (w(), M(s, {
+		e.$slots.default ? (T(), M(s, {
 			key: 1,
 			ref: "actions",
 			container: r.actionsContainer,
@@ -1090,8 +1090,8 @@ function Xt(e, t, n, r, i, a) {
 			variant: "tertiary",
 			"onUpdate:open": a.onOpenChange
 		}, {
-			icon: C(() => [se(e.$slots, "menu-icon", {}, void 0, !0)]),
-			default: C(() => [se(e.$slots, "default", {}, void 0, !0)]),
+			icon: w(() => [se(e.$slots, "menu-icon", {}, void 0, !0)]),
+			default: w(() => [se(e.$slots, "default", {}, void 0, !0)]),
 			_: 3
 		}, 8, [
 			"container",
@@ -1107,7 +1107,7 @@ function Xt(e, t, n, r, i, a) {
 		})
 	], 42, Yt);
 }
-var Zt = /* @__PURE__ */ Ve(Jt, [["render", Xt], ["__scopeId", "data-v-9a9ed58d"]]), Qt = {
+var Zt = /* @__PURE__ */ He(Jt, [["render", Xt], ["__scopeId", "data-v-9a9ed58d"]]), Qt = {
 	name: "FolderIcon",
 	emits: ["click"],
 	props: {
@@ -1127,27 +1127,27 @@ var Zt = /* @__PURE__ */ Ve(Jt, [["render", Xt], ["__scopeId", "data-v-9a9ed58d"
 	"height"
 ], tn = { key: 0 };
 function nn(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon folder-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", tn, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, en))], 16, $t);
+	}, [n.title ? (T(), A("title", tn, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, en))], 16, $t);
 }
-var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__PURE__ */ Ve({
+var rn = /* @__PURE__ */ He(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__PURE__ */ He({
 	name: "NcBreadcrumbs",
 	components: {
-		NcActions: te,
-		NcActionButton: m,
-		NcActionRouter: Le,
-		NcActionLink: Me,
+		NcActions: v,
+		NcActionButton: fe,
+		NcActionRouter: ze,
+		NcActionLink: Pe,
 		NcBreadcrumb: Zt,
 		IconFolder: rn
 	},
@@ -1175,7 +1175,7 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 		};
 	},
 	created() {
-		window.addEventListener("resize", Fe(() => {
+		window.addEventListener("resize", Re(() => {
 			this.handleWindowResize();
 		}, 100)), Ge("navigation-toggled", this.delayedResize);
 	},
@@ -1188,7 +1188,7 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 		});
 	},
 	beforeUnmount() {
-		window.removeEventListener("resize", this.handleWindowResize), _("navigation-toggled", this.delayedResize);
+		window.removeEventListener("resize", this.handleWindowResize), g("navigation-toggled", this.delayedResize);
 	},
 	methods: {
 		closeActions(e) {
@@ -1275,12 +1275,12 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 				this.isBreadcrumb(t) && e.push(t);
 			});
 		}), e.length === 0) return;
-		e[0] = S(e[0], {
+		e[0] = ie(e[0], {
 			icon: this.rootIcon,
 			ref: "breadcrumbs"
 		});
 		let t = [];
-		e = e.map((e, n) => S(e, { ref: (e) => {
+		e = e.map((e, n) => ie(e, { ref: (e) => {
 			t[n] = e;
 		} }));
 		let n = [...e];
@@ -1300,8 +1300,8 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 		}, { default: () => this.hiddenIndices.filter((t) => t <= e.length - 1).map((t) => {
 			let { to: n, href: r, disableDrop: i, name: a, ...o } = e[t].props;
 			delete o.ref;
-			let s = m, c = "";
-			r && (s = Me, c = r), n && (s = Le, c = n);
+			let s = fe, c = "";
+			r && (s = Pe, c = r), n && (s = ze, c = n);
 			let l = be(rn, { size: 20 });
 			return be(s, {
 				...o,
@@ -1320,7 +1320,7 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 			});
 		}) }));
 		let r = [be("nav", { "aria-label": this.ariaLabel }, [be("ul", { class: "breadcrumb__crumbs" }, [n])])];
-		return ae(this.$slots.actions?.()) && r.push(be("div", {
+		return b(this.$slots.actions?.()) && r.push(be("div", {
 			class: "breadcrumb__actions",
 			ref: "breadcrumb__actions"
 		}, this.$slots.actions?.())), this.breadcrumbsRefs = t, be("div", {
@@ -1481,8 +1481,8 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 				s[c >>> 5] |= 128 << c % 32, s[14 + (c + 64 >>> 9 << 4)] = c;
 				var m = o._ff, h = o._gg, g = o._hh, _ = o._ii;
 				for (p = 0; p < s.length; p += 16) {
-					var v = l, y = u, ee = d, b = f;
-					l = m(l, u, d, f, s[p + 0], 7, -680876936), f = m(f, l, u, d, s[p + 1], 12, -389564586), d = m(d, f, l, u, s[p + 2], 17, 606105819), u = m(u, d, f, l, s[p + 3], 22, -0x3e423112), l = m(l, u, d, f, s[p + 4], 7, -0xa83f051), f = m(f, l, u, d, s[p + 5], 12, 0x4787c62a), d = m(d, f, l, u, s[p + 6], 17, -0x57cfb9ed), u = m(u, d, f, l, s[p + 7], 22, -45705983), l = m(l, u, d, f, s[p + 8], 7, 0x698098d8), f = m(f, l, u, d, s[p + 9], 12, -0x74bb0851), d = m(d, f, l, u, s[p + 10], 17, -42063), u = m(u, d, f, l, s[p + 11], 22, -0x76a32842), l = m(l, u, d, f, s[p + 12], 7, 0x6b901122), f = m(f, l, u, d, s[p + 13], 12, -40341101), d = m(d, f, l, u, s[p + 14], 17, -0x5986bc72), l = h(l, u = m(u, d, f, l, s[p + 15], 22, 0x49b40821), d, f, s[p + 1], 5, -0x9e1da9e), f = h(f, l, u, d, s[p + 6], 9, -0x3fbf4cc0), d = h(d, f, l, u, s[p + 11], 14, 643717713), u = h(u, d, f, l, s[p + 0], 20, -373897302), l = h(l, u, d, f, s[p + 5], 5, -701558691), f = h(f, l, u, d, s[p + 10], 9, 38016083), d = h(d, f, l, u, s[p + 15], 14, -660478335), u = h(u, d, f, l, s[p + 4], 20, -405537848), l = h(l, u, d, f, s[p + 9], 5, 568446438), f = h(f, l, u, d, s[p + 14], 9, -0x3cc8f82a), d = h(d, f, l, u, s[p + 3], 14, -0xb2af279), u = h(u, d, f, l, s[p + 8], 20, 0x455a14ed), l = h(l, u, d, f, s[p + 13], 5, -0x561c16fb), f = h(f, l, u, d, s[p + 2], 9, -51403784), d = h(d, f, l, u, s[p + 7], 14, 0x676f02d9), l = g(l, u = h(u, d, f, l, s[p + 12], 20, -0x72d5b376), d, f, s[p + 5], 4, -378558), f = g(f, l, u, d, s[p + 8], 11, -0x788e097f), d = g(d, f, l, u, s[p + 11], 16, 0x6d9d6122), u = g(u, d, f, l, s[p + 14], 23, -35309556), l = g(l, u, d, f, s[p + 1], 4, -0x5b4115bc), f = g(f, l, u, d, s[p + 4], 11, 0x4bdecfa9), d = g(d, f, l, u, s[p + 7], 16, -0x944b4a0), u = g(u, d, f, l, s[p + 10], 23, -0x41404390), l = g(l, u, d, f, s[p + 13], 4, 681279174), f = g(f, l, u, d, s[p + 0], 11, -358537222), d = g(d, f, l, u, s[p + 3], 16, -722521979), u = g(u, d, f, l, s[p + 6], 23, 76029189), l = g(l, u, d, f, s[p + 9], 4, -640364487), f = g(f, l, u, d, s[p + 12], 11, -421815835), d = g(d, f, l, u, s[p + 15], 16, 530742520), l = _(l, u = g(u, d, f, l, s[p + 2], 23, -995338651), d, f, s[p + 0], 6, -0xbd6ddbc), f = _(f, l, u, d, s[p + 7], 10, 0x432aff97), d = _(d, f, l, u, s[p + 14], 15, -0x546bdc59), u = _(u, d, f, l, s[p + 5], 21, -57434055), l = _(l, u, d, f, s[p + 12], 6, 0x655b59c3), f = _(f, l, u, d, s[p + 3], 10, -0x70f3336e), d = _(d, f, l, u, s[p + 10], 15, -1051523), u = _(u, d, f, l, s[p + 1], 21, -0x7a7ba22f), l = _(l, u, d, f, s[p + 8], 6, 0x6fa87e4f), f = _(f, l, u, d, s[p + 15], 10, -30611744), d = _(d, f, l, u, s[p + 6], 15, -0x5cfebcec), u = _(u, d, f, l, s[p + 13], 21, 0x4e0811a1), l = _(l, u, d, f, s[p + 4], 6, -0x8ac817e), f = _(f, l, u, d, s[p + 11], 10, -0x42c50dcb), d = _(d, f, l, u, s[p + 2], 15, 718787259), u = _(u, d, f, l, s[p + 9], 21, -343485551), l = l + v >>> 0, u = u + y >>> 0, d = d + ee >>> 0, f = f + b >>> 0;
+					var v = l, y = u, b = d, x = f;
+					l = m(l, u, d, f, s[p + 0], 7, -680876936), f = m(f, l, u, d, s[p + 1], 12, -389564586), d = m(d, f, l, u, s[p + 2], 17, 606105819), u = m(u, d, f, l, s[p + 3], 22, -0x3e423112), l = m(l, u, d, f, s[p + 4], 7, -0xa83f051), f = m(f, l, u, d, s[p + 5], 12, 0x4787c62a), d = m(d, f, l, u, s[p + 6], 17, -0x57cfb9ed), u = m(u, d, f, l, s[p + 7], 22, -45705983), l = m(l, u, d, f, s[p + 8], 7, 0x698098d8), f = m(f, l, u, d, s[p + 9], 12, -0x74bb0851), d = m(d, f, l, u, s[p + 10], 17, -42063), u = m(u, d, f, l, s[p + 11], 22, -0x76a32842), l = m(l, u, d, f, s[p + 12], 7, 0x6b901122), f = m(f, l, u, d, s[p + 13], 12, -40341101), d = m(d, f, l, u, s[p + 14], 17, -0x5986bc72), l = h(l, u = m(u, d, f, l, s[p + 15], 22, 0x49b40821), d, f, s[p + 1], 5, -0x9e1da9e), f = h(f, l, u, d, s[p + 6], 9, -0x3fbf4cc0), d = h(d, f, l, u, s[p + 11], 14, 643717713), u = h(u, d, f, l, s[p + 0], 20, -373897302), l = h(l, u, d, f, s[p + 5], 5, -701558691), f = h(f, l, u, d, s[p + 10], 9, 38016083), d = h(d, f, l, u, s[p + 15], 14, -660478335), u = h(u, d, f, l, s[p + 4], 20, -405537848), l = h(l, u, d, f, s[p + 9], 5, 568446438), f = h(f, l, u, d, s[p + 14], 9, -0x3cc8f82a), d = h(d, f, l, u, s[p + 3], 14, -0xb2af279), u = h(u, d, f, l, s[p + 8], 20, 0x455a14ed), l = h(l, u, d, f, s[p + 13], 5, -0x561c16fb), f = h(f, l, u, d, s[p + 2], 9, -51403784), d = h(d, f, l, u, s[p + 7], 14, 0x676f02d9), l = g(l, u = h(u, d, f, l, s[p + 12], 20, -0x72d5b376), d, f, s[p + 5], 4, -378558), f = g(f, l, u, d, s[p + 8], 11, -0x788e097f), d = g(d, f, l, u, s[p + 11], 16, 0x6d9d6122), u = g(u, d, f, l, s[p + 14], 23, -35309556), l = g(l, u, d, f, s[p + 1], 4, -0x5b4115bc), f = g(f, l, u, d, s[p + 4], 11, 0x4bdecfa9), d = g(d, f, l, u, s[p + 7], 16, -0x944b4a0), u = g(u, d, f, l, s[p + 10], 23, -0x41404390), l = g(l, u, d, f, s[p + 13], 4, 681279174), f = g(f, l, u, d, s[p + 0], 11, -358537222), d = g(d, f, l, u, s[p + 3], 16, -722521979), u = g(u, d, f, l, s[p + 6], 23, 76029189), l = g(l, u, d, f, s[p + 9], 4, -640364487), f = g(f, l, u, d, s[p + 12], 11, -421815835), d = g(d, f, l, u, s[p + 15], 16, 530742520), l = _(l, u = g(u, d, f, l, s[p + 2], 23, -995338651), d, f, s[p + 0], 6, -0xbd6ddbc), f = _(f, l, u, d, s[p + 7], 10, 0x432aff97), d = _(d, f, l, u, s[p + 14], 15, -0x546bdc59), u = _(u, d, f, l, s[p + 5], 21, -57434055), l = _(l, u, d, f, s[p + 12], 6, 0x655b59c3), f = _(f, l, u, d, s[p + 3], 10, -0x70f3336e), d = _(d, f, l, u, s[p + 10], 15, -1051523), u = _(u, d, f, l, s[p + 1], 21, -0x7a7ba22f), l = _(l, u, d, f, s[p + 8], 6, 0x6fa87e4f), f = _(f, l, u, d, s[p + 15], 10, -30611744), d = _(d, f, l, u, s[p + 6], 15, -0x5cfebcec), u = _(u, d, f, l, s[p + 13], 21, 0x4e0811a1), l = _(l, u, d, f, s[p + 4], 6, -0x8ac817e), f = _(f, l, u, d, s[p + 11], 10, -0x42c50dcb), d = _(d, f, l, u, s[p + 2], 15, 718787259), u = _(u, d, f, l, s[p + 9], 21, -343485551), l = l + v >>> 0, u = u + y >>> 0, d = d + b >>> 0, f = f + x >>> 0;
 				}
 				return t.endian([
 					l,
@@ -1569,8 +1569,8 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 				else if (v = String(_), f) {
 					var y = c - v.length;
 					if (y > 0) {
-						var ee = Array(y + 1).join("0");
-						v = _ < 0 ? "-" + ee + v.slice(1) : ee + v;
+						var b = Array(y + 1).join("0");
+						v = _ < 0 ? "-" + b + v.slice(1) : b + v;
 					}
 				}
 				if (g + v.length > r) break;
@@ -1580,42 +1580,42 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 		}
 		function v(e, t, n, i) {
 			for (var a = [""], s = !1, c = !0;;) {
-				let S = r("{", "}", e);
-				if (!S) return g(a, e, [""], t, n, s);
-				let ae = S.pre;
-				if (/\$$/.test(ae)) {
-					if (a = g(a, ae + "{" + S.body + "}", [""], t, n, s && !S.post.length), c = !1, !S.post.length) break;
-					e = S.post;
+				let C = r("{", "}", e);
+				if (!C) return g(a, e, [""], t, n, s);
+				let ie = C.pre;
+				if (/\$$/.test(ie)) {
+					if (a = g(a, ie + "{" + C.body + "}", [""], t, n, s && !C.post.length), c = !1, !C.post.length) break;
+					e = C.post;
 				} else {
-					var l, u = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(S.body), p = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(S.body), m = u || p, h = S.body.indexOf(",") >= 0;
+					var l, u = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(C.body), p = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(C.body), m = u || p, h = C.body.indexOf(",") >= 0;
 					if (!m && !h) {
-						if (S.post.match(/,(?!,).*\}/)) {
-							e = S.pre + "{" + S.body + o + S.post, i = !0;
+						if (C.post.match(/,(?!,).*\}/)) {
+							e = C.pre + "{" + C.body + o + C.post, i = !0;
 							continue;
 						}
-						return g(a, ae + "{" + S.body + "}" + S.post, [""], t, n, s);
+						return g(a, ie + "{" + C.body + "}" + C.post, [""], t, n, s);
 					}
-					if (c &&= (s = i && !m, !1), m) l = _(S.body, p, t, n);
+					if (c &&= (s = i && !m, !1), m) l = _(C.body, p, t, n);
 					else {
-						var y = d(S.body);
+						var y = d(C.body);
 						if (y.length === 1 && y[0] !== void 0 && (y = v(y[0], t, n, !1).map(f)).length === 1) {
-							if (a = g(a, ae + y[0], [""], t, n, s && !S.post.length), !S.post.length) break;
-							e = S.post;
+							if (a = g(a, ie + y[0], [""], t, n, s && !C.post.length), !C.post.length) break;
+							e = C.post;
 							continue;
 						}
-						for (var ee = s && !S.post.length && !ae, b = 0; ee && b < a.length; b++) a[b] && (ee = !1);
+						for (var b = s && !C.post.length && !ie, x = 0; b && x < a.length; x++) a[x] && (b = !1);
 						l = [];
-						var x = 0;
-						e: for (var te = 0; te < y.length; te++) for (var ne = v(y[te], t, n, !1), re = 0; re < ne.length; re++) {
-							var ie = ne[re];
-							if (!ee || ie) {
-								if (l.length >= t || x + ie.length > n) break e;
-								l.push(ie), x += ie.length;
+						var ee = 0;
+						e: for (var S = 0; S < y.length; S++) for (var te = v(y[S], t, n, !1), ne = 0; ne < te.length; ne++) {
+							var re = te[ne];
+							if (!b || re) {
+								if (l.length >= t || ee + re.length > n) break e;
+								l.push(re), ee += re.length;
 							}
 						}
 					}
-					if (a = g(a, ae, l, t, n, s && !S.post.length), !S.post.length) break;
-					e = S.post;
+					if (a = g(a, ie, l, t, n, s && !C.post.length), !C.post.length) break;
+					e = C.post;
 				}
 			}
 			return a;
@@ -1968,13 +1968,13 @@ var rn = /* @__PURE__ */ Ve(Qt, [["render", nn]]), F = "vue-crumb", an = /* @__P
 		}
 		function _(e, t, n) {
 			if (e = (e = d(e)).replace(o, ""), !(this instanceof _)) return new _(e, t, n);
-			var a, s, c, l, p, v, y = f.slice(), ee = typeof t, b = this, x = 0;
-			for (ee !== "object" && ee !== "string" && (n = t, t = null), n && typeof n != "function" && (n = i.parse), a = !(s = g(e || "", t = m(t))).protocol && !s.slashes, b.slashes = s.slashes || a && t.slashes, b.protocol = s.protocol || t.protocol || "", e = s.rest, (s.protocol === "file:" && (s.slashesCount !== 2 || u.test(e)) || !s.slashes && (s.protocol || s.slashesCount < 2 || !h(b.protocol))) && (y[3] = [/(.*)/, "pathname"]); x < y.length; x++) typeof (l = y[x]) == "function" ? e = l(e, b) : (c = l[0], v = l[1], c == c ? typeof c == "string" ? ~(p = c === "@" ? e.lastIndexOf(c) : e.indexOf(c)) && (typeof l[2] == "number" ? (b[v] = e.slice(0, p), e = e.slice(p + l[2])) : (b[v] = e.slice(p), e = e.slice(0, p))) : (p = c.exec(e)) && (b[v] = p[1], e = e.slice(0, p.index)) : b[v] = e, b[v] = b[v] || a && l[3] && t[v] || "", l[4] && (b[v] = b[v].toLowerCase()));
-			n && (b.query = n(b.query)), a && t.slashes && b.pathname.charAt(0) !== "/" && (b.pathname !== "" || t.pathname !== "") && (b.pathname = function(e, t) {
+			var a, s, c, l, p, v, y = f.slice(), b = typeof t, x = this, ee = 0;
+			for (b !== "object" && b !== "string" && (n = t, t = null), n && typeof n != "function" && (n = i.parse), a = !(s = g(e || "", t = m(t))).protocol && !s.slashes, x.slashes = s.slashes || a && t.slashes, x.protocol = s.protocol || t.protocol || "", e = s.rest, (s.protocol === "file:" && (s.slashesCount !== 2 || u.test(e)) || !s.slashes && (s.protocol || s.slashesCount < 2 || !h(x.protocol))) && (y[3] = [/(.*)/, "pathname"]); ee < y.length; ee++) typeof (l = y[ee]) == "function" ? e = l(e, x) : (c = l[0], v = l[1], c == c ? typeof c == "string" ? ~(p = c === "@" ? e.lastIndexOf(c) : e.indexOf(c)) && (typeof l[2] == "number" ? (x[v] = e.slice(0, p), e = e.slice(p + l[2])) : (x[v] = e.slice(p), e = e.slice(0, p))) : (p = c.exec(e)) && (x[v] = p[1], e = e.slice(0, p.index)) : x[v] = e, x[v] = x[v] || a && l[3] && t[v] || "", l[4] && (x[v] = x[v].toLowerCase()));
+			n && (x.query = n(x.query)), a && t.slashes && x.pathname.charAt(0) !== "/" && (x.pathname !== "" || t.pathname !== "") && (x.pathname = function(e, t) {
 				if (e === "") return t;
 				for (var n = (t || "/").split("/").slice(0, -1).concat(e.split("/")), r = n.length, i = n[r - 1], a = !1, o = 0; r--;) n[r] === "." ? n.splice(r, 1) : n[r] === ".." ? (n.splice(r, 1), o++) : o && (r === 0 && (a = !0), n.splice(r, 1), o--);
 				return a && n.unshift(""), i !== "." && i !== ".." || n.push(""), n.join("/");
-			}(b.pathname, t.pathname)), b.pathname.charAt(0) !== "/" && h(b.protocol) && (b.pathname = "/" + b.pathname), r(b.port, b.protocol) || (b.host = b.hostname, b.port = ""), b.username = b.password = "", b.auth &&= (~(p = b.auth.indexOf(":")) ? (b.username = b.auth.slice(0, p), b.username = encodeURIComponent(decodeURIComponent(b.username)), b.password = b.auth.slice(p + 1), b.password = encodeURIComponent(decodeURIComponent(b.password))) : b.username = encodeURIComponent(decodeURIComponent(b.auth)), b.password ? b.username + ":" + b.password : b.username), b.origin = b.protocol !== "file:" && h(b.protocol) && b.host ? b.protocol + "//" + b.host : "null", b.href = b.toString();
+			}(x.pathname, t.pathname)), x.pathname.charAt(0) !== "/" && h(x.protocol) && (x.pathname = "/" + x.pathname), r(x.port, x.protocol) || (x.host = x.hostname, x.port = ""), x.username = x.password = "", x.auth &&= (~(p = x.auth.indexOf(":")) ? (x.username = x.auth.slice(0, p), x.username = encodeURIComponent(decodeURIComponent(x.username)), x.password = x.auth.slice(p + 1), x.password = encodeURIComponent(decodeURIComponent(x.password))) : x.username = encodeURIComponent(decodeURIComponent(x.auth)), x.password ? x.username + ":" + x.password : x.username), x.origin = x.protocol !== "file:" && h(x.protocol) && x.host ? x.protocol + "//" + x.host : "null", x.href = x.toString();
 		}
 		_.prototype = {
 			set: function(e, t, n) {
@@ -2085,7 +2085,8 @@ var fn = class e extends Error {
 	static fullStack(t) {
 		un(t);
 		let n = e.cause(t);
-		return n ? `${t.stack}\ncaused by: ${e.fullStack(n)}` : t.stack ?? "";
+		return n ? `${t.stack}
+caused by: ${e.fullStack(n)}` : t.stack ?? "";
 	}
 	static info(t) {
 		un(t);
@@ -6074,7 +6075,7 @@ function Po(e, t, n, r, i, a) {
 			continue;
 		}
 		if (d === t.commentPropName) {
-			o += n + `\x3c!--${ko(l[u][0][t.textNodeName])}--\x3e`, s = !0, r.pop();
+			o += n + `<!--${ko(l[u][0][t.textNodeName])}-->`, s = !0, r.pop();
 			continue;
 		}
 		if (d[0] === "?") {
@@ -6376,7 +6377,7 @@ Uo.prototype.build = function(e) {
 	if (t[0] === "?") return this.indentate(r) + "<" + t + n + "?" + this.tagEndChar;
 	{
 		let i = "</" + t + this.tagEndChar, a = "";
-		return t[0] === "?" && (a = "?", i = ""), !n && n !== "" || e.indexOf("<") !== -1 ? !1 !== this.options.commentPropName && t === this.options.commentPropName && a.length === 0 ? this.indentate(r) + `\x3c!--${ko(e)}--\x3e` + this.newLine : this.indentate(r) + "<" + t + n + a + this.tagEndChar + e + this.indentate(r) + i : this.indentate(r) + "<" + t + n + a + ">" + e + i;
+		return t[0] === "?" && (a = "?", i = ""), !n && n !== "" || e.indexOf("<") !== -1 ? !1 !== this.options.commentPropName && t === this.options.commentPropName && a.length === 0 ? this.indentate(r) + `<!--${ko(e)}-->` + this.newLine : this.indentate(r) + "<" + t + n + a + this.tagEndChar + e + this.indentate(r) + i : this.indentate(r) + "<" + t + n + a + ">" + e + i;
 	}
 }, Uo.prototype.closeTag = function(e) {
 	let t = "";
@@ -6392,7 +6393,7 @@ Uo.prototype.build = function(e) {
 	}
 	if (!1 !== this.options.commentPropName && t === this.options.commentPropName) {
 		let t = ko(e);
-		return this.indentate(r) + `\x3c!--${t}--\x3e` + this.newLine;
+		return this.indentate(r) + `<!--${t}-->` + this.newLine;
 	}
 	if (t[0] === "?") return this.indentate(r) + "<" + t + n + "?" + this.tagEndChar;
 	{
@@ -6864,7 +6865,7 @@ function Ts() {
 		</oc:filter-files>`;
 }
 function Es(e, t = 100) {
-	let n = ve(), r = n.dav?.search_supports_upload_time, i = n.dav?.search_supports_last_activity ? "<nc:last_activity/>" : "<d:getlastmodified/>";
+	let n = Se(), r = n.dav?.search_supports_upload_time, i = n.dav?.search_supports_last_activity ? "<nc:last_activity/>" : "<d:getlastmodified/>";
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <d:searchrequest ${Cs()}
 	xmlns:ns="https://github.com/icewind1991/SearchDAV/ns">
@@ -6876,7 +6877,7 @@ function Es(e, t = 100) {
 		</d:select>
 		<d:from>
 			<d:scope>
-				<d:href>/files/${ce()?.uid}/</d:href>
+				<d:href>/files/${le()?.uid}/</d:href>
 				<d:depth>infinity</d:depth>
 			</d:scope>
 		</d:from>
@@ -6940,11 +6941,11 @@ function Es(e, t = 100) {
 }
 // node_modules/@nextcloud/files/dist/dav/dav.mjs
 function Ds() {
-	return Ke() ? `/files/${qe()}` : `/files/${ce()?.uid}`;
+	return Ke() ? `/files/${qe()}` : `/files/${le()?.uid}`;
 }
 var Os = Ds();
 function ks() {
-	let e = Be("dav");
+	let e = ve("dav");
 	return Ke() ? e.replace("remote.php", "public.php") : e;
 }
 var As = ks();
@@ -6957,7 +6958,7 @@ function js(e = As, t = {}) {
 			requesttoken: e ?? ""
 		});
 	}
-	return y(r), r(le()), Ln().patch("fetch", (e, t) => {
+	return ce(r), r(y()), Ln().patch("fetch", (e, t) => {
 		let n = t.headers;
 		return n?.method && (t.method = n.method, delete n.method), fetch(e, t);
 	}), n;
@@ -6973,7 +6974,7 @@ async function Ms(e = {}) {
 	})).data.filter((e) => e.filename !== n).map((e) => Ns(e, r));
 }
 function Ns(e, t = Os, n = As) {
-	let r = ce()?.uid;
+	let r = le()?.uid;
 	if (Ke()) r ??= "anonymous";
 	else if (!r) throw Error("No user id found");
 	let i = e.props, a = ys(i?.permissions), o = String(i?.["owner-id"] || r), s = i.fileid || 0, c = new Date(Date.parse(e.lastmod)), l = new Date(Date.parse(i.creationdate)), u = new URL(n).pathname.replace(/\/$/, ""), d = {
@@ -7017,19 +7018,19 @@ var Ps = {
 	"height"
 ], Ls = { key: 0 };
 function Rs(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon file-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Ls, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z" }, null, -1)], 8, Is))], 16, Fs);
+	}, [n.title ? (T(), A("title", Ls, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z" }, null, -1)], 8, Is))], 16, Fs);
 }
 var zs = /*#__PURE__*/ N(Ps, [["render", Rs]]), Bs = {
 	name: "MenuDownIcon",
@@ -7051,19 +7052,19 @@ var zs = /*#__PURE__*/ N(Ps, [["render", Rs]]), Bs = {
 	"height"
 ], Us = { key: 0 };
 function Ws(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon menu-down-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Us, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M7,10L12,15L17,10H7Z" }, null, -1)], 8, Hs))], 16, Vs);
+	}, [n.title ? (T(), A("title", Us, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M7,10L12,15L17,10H7Z" }, null, -1)], 8, Hs))], 16, Vs);
 }
 var Gs = /*#__PURE__*/ N(Bs, [["render", Ws]]), Ks = {
 	name: "MenuUpIcon",
@@ -7085,19 +7086,19 @@ var Gs = /*#__PURE__*/ N(Bs, [["render", Ws]]), Ks = {
 	"height"
 ], Ys = { key: 0 };
 function Xs(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon menu-up-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Ys, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M7,15L12,10L17,15H7Z" }, null, -1)], 8, Js))], 16, qs);
+	}, [n.title ? (T(), A("title", Ys, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M7,15L12,10L17,15H7Z" }, null, -1)], 8, Js))], 16, qs);
 }
 var Zs = /*#__PURE__*/ N(Ks, [["render", Xs]]), Qs = {
 	name: "FolderIcon",
@@ -7119,32 +7120,32 @@ var Zs = /*#__PURE__*/ N(Ks, [["render", Xs]]), Qs = {
 	"height"
 ], tc = { key: 0 };
 function nc(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon folder-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", tc, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, ec))], 16, $s);
+	}, [n.title ? (T(), A("title", tc, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z" }, null, -1)], 8, ec))], 16, $s);
 }
 var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 	"file-picker__file-icon": "_file-picker__file-icon_1hpi8_12",
 	"file-picker__file-icon-overlay": "_file-picker__file-icon-overlay_1hpi8_29",
 	"file-picker__file-icon--primary": "_file-picker__file-icon--primary_1hpi8_41"
-}, ac = /* @__PURE__ */ _e({
+}, ac = /* @__PURE__ */ ye({
 	__name: "FilePreview",
 	props: {
 		node: {},
 		cropImagePreviews: { type: Boolean }
 	},
 	setup(e) {
-		let t = e, n = x(ic), { previewURL: r, previewLoaded: i } = wt(g(t, "node"), h(() => ({ cropPreview: t.cropImagePreviews }))), a = h(() => t.node.type === Ye.File), o = h(() => {
+		let t = e, n = S(ic), { previewURL: r, previewLoaded: i } = wt(h(t, "node"), m(() => ({ cropPreview: t.cropImagePreviews }))), a = m(() => t.node.type === Ye.File), o = m(() => {
 			if (t.node.type !== Ye.Folder) return null;
 			if (t.node.attributes?.["is-encrypted"] === 1) return Ft;
 			if (t.node.attributes?.["is-tag"]) return zt;
@@ -7159,16 +7160,16 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 			}
 			return null;
 		});
-		return (e, t) => (w(), A("div", {
-			style: Pe(k(i) ? { backgroundImage: `url(${k(r)})` } : void 0),
-			class: Te(n.value["file-picker__file-icon"])
-		}, [k(i) ? D("", !0) : (w(), A(ue, { key: 0 }, [a.value ? (w(), M(zs, { key: 0 })) : (w(), A(ue, { key: 1 }, [o.value ? (w(), M(k(Se), {
+		return (e, t) => (T(), A("div", {
+			style: Ie(k(i) ? { backgroundImage: `url(${k(r)})` } : void 0),
+			class: De(n.value["file-picker__file-icon"])
+		}, [k(i) ? D("", !0) : (T(), A(ue, { key: 0 }, [a.value ? (T(), M(zs, { key: 0 })) : (T(), A(ue, { key: 1 }, [o.value ? (T(), M(k(Ce), {
 			key: 0,
-			class: Te(n.value["file-picker__file-icon-overlay"]),
+			class: De(n.value["file-picker__file-icon-overlay"]),
 			inline: "",
 			path: o.value,
 			size: "auto"
-		}, null, 8, ["class", "path"])) : D("", !0), O(rc, { class: Te(n.value["file-picker__file-icon--primary"]) }, null, 8, ["class"])], 64))], 64))], 6));
+		}, null, 8, ["class", "path"])) : D("", !0), O(rc, { class: De(n.value["file-picker__file-icon--primary"]) }, null, 8, ["class"])], 64))], 64))], 6));
 	}
 }), oc = [
 	"tabindex",
@@ -7177,7 +7178,7 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 ], sc = { class: "row-name" }, cc = {
 	class: "file-picker__name-container",
 	"data-testid": "row-name"
-}, lc = ["title", "textContent"], uc = ["textContent"], dc = { class: "row-size" }, fc = { class: "row-modified" }, pc = /*#__PURE__*/ N(/* @__PURE__ */ _e({
+}, lc = ["title", "textContent"], uc = ["textContent"], dc = { class: "row-size" }, fc = { class: "row-modified" }, pc = /*#__PURE__*/ N(/* @__PURE__ */ ye({
 	__name: "FileListRow",
 	props: {
 		allowPickDirectory: { type: Boolean },
@@ -7189,17 +7190,17 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 	},
 	emits: ["update:selected", "enterDirectory"],
 	setup(e, { emit: t }) {
-		let r = e, i = t, a = h(() => r.node.mtime ?? 0), s = h(() => n(r.node.displayname)), c = h(() => r.node.displayname.slice(0, s.value ? -s.value.length : void 0)), l = h(() => r.node.type === Ye.Folder), u = h(() => r.canPick && (r.allowPickDirectory || !l.value)), d = h(() => (r.node.permissions & P.READ) === P.READ);
+		let r = e, i = t, a = m(() => r.node.mtime ?? 0), s = m(() => n(r.node.displayname)), c = m(() => r.node.displayname.slice(0, s.value ? -s.value.length : void 0)), l = m(() => r.node.type === Ye.Folder), u = m(() => r.canPick && (r.allowPickDirectory || !l.value)), d = m(() => (r.node.permissions & P.READ) === P.READ);
 		function f() {
 			u.value && i("update:selected", !r.selected);
 		}
 		function p() {
 			l.value ? d.value && i("enterDirectory", r.node) : f();
 		}
-		function m(e) {
+		function h(e) {
 			e.key === "Enter" && p();
 		}
-		return (t, n) => (w(), A("tr", E({
+		return (t, n) => (T(), A("tr", Te({
 			tabindex: e.showCheckbox && !l.value ? void 0 : 0,
 			"aria-selected": u.value ? e.selected : void 0,
 			class: ["file-picker__row", [{
@@ -7209,15 +7210,15 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 			}]],
 			"data-filename": e.node.basename,
 			"data-testid": "file-list-row"
-		}, ke({
+		}, Ae({
 			click: p,
-			...!e.showCheckbox || l.value ? { keydown: m } : {}
+			...!e.showCheckbox || l.value ? { keydown: h } : {}
 		}, !0)), [
-			e.showCheckbox ? (w(), A("td", {
+			e.showCheckbox ? (T(), A("td", {
 				key: 0,
 				class: "row-checkbox",
 				onClick: de(() => {}, ["stop"])
-			}, [O(k(we), {
+			}, [O(k(Ee), {
 				"aria-label": k(o)("Select the row for {nodename}", { nodename: c.value }),
 				disabled: !u.value,
 				"data-testid": "row-checkbox",
@@ -7228,23 +7229,23 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 				"disabled",
 				"modelValue"
 			])])) : D("", !0),
-			T("td", sc, [T("div", cc, [
+			E("td", sc, [E("div", cc, [
 				O(ac, {
 					node: e.node,
 					cropImagePreviews: e.cropImagePreviews
 				}, null, 8, ["node", "cropImagePreviews"]),
-				T("div", {
+				E("div", {
 					class: "file-picker__file-name",
 					title: c.value,
 					textContent: j(c.value)
 				}, null, 8, lc),
-				T("div", {
+				E("div", {
 					class: "file-picker__file-extension",
 					textContent: j(s.value)
 				}, null, 8, uc)
 			])]),
-			T("td", dc, j(k(pt)(e.node.size || 0)), 1),
-			T("td", fc, [O(k(Vt), {
+			E("td", dc, j(k(pt)(e.node.size || 0)), 1),
+			E("td", fc, [O(k(Vt), {
 				timestamp: a.value,
 				ignoreSeconds: ""
 			}, null, 8, ["timestamp"])])
@@ -7256,24 +7257,24 @@ var rc = /*#__PURE__*/ N(Qs, [["render", nc]]), ic = {
 }, hc = {
 	key: 0,
 	class: "row-checkbox"
-}, gc = { class: "row-name" }, _c = { class: "row-wrapper" }, vc = /*#__PURE__*/ N(/* @__PURE__ */ _e({
+}, gc = { class: "row-name" }, _c = { class: "row-wrapper" }, vc = /*#__PURE__*/ N(/* @__PURE__ */ ye({
 	__name: "LoadingTableRow",
 	props: { showCheckbox: { type: Boolean } },
 	setup(e) {
-		return (t, n) => (w(), A("tr", mc, [
-			e.showCheckbox ? (w(), A("td", hc, [...n[0] ||= [T("span", null, null, -1)]])) : D("", !0),
-			T("td", gc, [T("div", _c, [T("span", { class: Te(k(ic)["file-picker__file-icon"]) }, null, 2), n[1] ||= T("span", null, null, -1)])]),
-			n[2] ||= T("td", { class: "row-size" }, [T("span")], -1),
-			n[3] ||= T("td", { class: "row-modified" }, [T("span")], -1)
+		return (t, n) => (T(), A("tr", mc, [
+			e.showCheckbox ? (T(), A("td", hc, [...n[0] ||= [E("span", null, null, -1)]])) : D("", !0),
+			E("td", gc, [E("div", _c, [E("span", { class: De(k(ic)["file-picker__file-icon"]) }, null, 2), n[1] ||= E("span", null, null, -1)])]),
+			n[2] ||= E("td", { class: "row-size" }, [E("span")], -1),
+			n[3] ||= E("td", { class: "row-modified" }, [E("span")], -1)
 		]));
 	}
 }), [["__scopeId", "data-v-1f96131b"]]);
 function yc() {
-	let e = xe("files", "config", null), t = x(e?.show_hidden ?? !0), n = x(e?.sort_favorites_first ?? !0), r = x(e?.crop_image_previews ?? !0);
-	return he(async () => {
+	let e = Le("files", "config", null), t = S(e?.show_hidden ?? !0), n = S(e?.sort_favorites_first ?? !0), r = S(e?.crop_image_previews ?? !0);
+	return ge(async () => {
 		if (Ke()) u.debug("Skip loading files settings - currently on public share");
 		else try {
-			let { data: e } = await ze.get(ye("/apps/files/api/v1/configs"));
+			let { data: e } = await Ve.get(Me("/apps/files/api/v1/configs"));
 			t.value = e?.data?.show_hidden ?? !1, n.value = e?.data?.sort_favorites_first ?? !0, r.value = e?.data?.crop_image_previews ?? !0;
 		} catch (e) {
 			u.error("Could not load files settings", { error: e }), f(o("Could not load files settings"));
@@ -7285,20 +7286,20 @@ function yc() {
 	};
 }
 function bc(e) {
-	let t = (e) => e === "asc" ? "ascending" : e === "desc" ? "descending" : "none", n = xe("files", "viewConfigs", null), r = x({
+	let t = (e) => e === "asc" ? "ascending" : e === "desc" ? "descending" : "none", n = Le("files", "viewConfigs", null), r = S({
 		sortBy: n?.files?.sorting_mode ?? "basename",
 		order: t(n?.files?.sorting_direction ?? "asc")
-	}), i = x({
+	}), i = S({
 		sortBy: n?.recent?.sorting_mode ?? "basename",
 		order: t(n?.recent?.sorting_direction ?? "asc")
-	}), a = x({
+	}), a = S({
 		sortBy: n?.favorites?.sorting_mode ?? "basename",
 		order: t(n?.favorites?.sorting_direction ?? "asc")
 	});
-	he(async () => {
+	ge(async () => {
 		if (Ke()) u.debug("Skip loading files views - currently on public share");
 		else try {
-			let { data: e } = await ze.get(ye("/apps/files/api/v1/views"));
+			let { data: e } = await Ve.get(Me("/apps/files/api/v1/views"));
 			r.value = {
 				sortBy: e?.data?.files?.sorting_mode ?? "basename",
 				order: t(e?.data?.files?.sorting_direction)
@@ -7313,14 +7314,14 @@ function bc(e) {
 			u.error("Could not load files views", { error: e }), f(o("Could not load files views"));
 		}
 	});
-	let s = h(() => Re(e || "files") === "files" ? r.value : Re(e) === "recent" ? i.value : a.value);
+	let s = m(() => Be(e || "files") === "files" ? r.value : Be(e) === "recent" ? i.value : a.value);
 	return {
 		filesViewConfig: r,
 		favoritesViewConfig: a,
 		recentViewConfig: i,
 		currentConfig: s,
-		sortBy: h(() => s.value.sortBy),
-		order: h(() => s.value.order)
+		sortBy: m(() => s.value.sortBy),
+		order: m(() => s.value.order)
 	};
 }
 var xc = {
@@ -7335,9 +7336,9 @@ var xc = {
 }, Oc = ["aria-sort"], kc = {
 	key: 2,
 	style: { width: "44px" }
-}, Ac = /*#__PURE__*/ N(/* @__PURE__ */ _e({
+}, Ac = /*#__PURE__*/ N(/* @__PURE__ */ ye({
 	__name: "FileList",
-	props: /*@__PURE__*/ je({
+	props: /*@__PURE__*/ Ne({
 		currentView: {},
 		multiselect: { type: Boolean },
 		allowPickDirectory: { type: Boolean },
@@ -7352,7 +7353,7 @@ var xc = {
 	}),
 	emits: ["update:path", "update:selectedFiles"],
 	setup(e) {
-		let t = re(e, "path"), n = re(e, "selectedFiles"), r = e, i = x(), { currentConfig: a } = bc(r.currentView), s = h(() => i.value ?? a.value), c = h(() => s.value.sortBy === "basename" ? s.value.order === "none" ? void 0 : s.value.order : void 0), l = h(() => s.value.sortBy === "size" ? s.value.order === "none" ? void 0 : s.value.order : void 0), u = h(() => s.value.sortBy === "mtime" ? s.value.order === "none" ? void 0 : s.value.order : void 0);
+		let t = re(e, "path"), n = re(e, "selectedFiles"), r = e, i = S(), { currentConfig: a } = bc(r.currentView), s = m(() => i.value ?? a.value), c = m(() => s.value.sortBy === "basename" ? s.value.order === "none" ? void 0 : s.value.order : void 0), l = m(() => s.value.sortBy === "size" ? s.value.order === "none" ? void 0 : s.value.order : void 0), u = m(() => s.value.sortBy === "mtime" ? s.value.order === "none" ? void 0 : s.value.order : void 0);
 		function d(e) {
 			s.value.sortBy === e ? s.value.order === "ascending" ? i.value = {
 				sortBy: s.value.sortBy,
@@ -7365,105 +7366,105 @@ var xc = {
 				order: "ascending"
 			};
 		}
-		let { sortFavoritesFirst: f, cropImagePreviews: p } = yc(), m = h(() => ot(r.files, {
+		let { sortFavoritesFirst: f, cropImagePreviews: p } = yc(), h = m(() => ot(r.files, {
 			sortFoldersFirst: !0,
 			sortFavoritesFirst: f.value,
 			sortingOrder: s.value.order === "descending" ? "desc" : "asc",
 			sortingMode: s.value.sortBy
-		})), g = h(() => r.files.filter((e) => r.allowPickDirectory || e.type !== Ye.Folder)), _ = h(() => !r.loading && n.value.length > 0 && n.value.length >= g.value.length);
+		})), g = m(() => r.files.filter((e) => r.allowPickDirectory || e.type !== Ye.Folder)), _ = m(() => !r.loading && n.value.length > 0 && n.value.length >= g.value.length);
 		function v() {
 			n.value.length < g.value.length ? n.value = [...g.value] : n.value = [];
 		}
 		function y(e) {
 			n.value.includes(e) ? n.value = n.value.filter((t) => t.path !== e.path) : r.multiselect ? n.value = [...n.value, e] : n.value = [e];
 		}
-		function ee(e) {
+		function b(e) {
 			t.value = e.path;
 		}
-		let b = x(4), te = x();
+		let x = S(4), ee = S();
 		{
-			let e = () => Ce(() => {
-				let e = te.value?.parentElement?.children || [], t = te.value?.parentElement?.clientHeight || 450;
-				for (let n = 0; n < e.length; n++) te.value?.isSameNode(e[n]) || (t -= e[n].clientHeight);
-				b.value = Math.max(1, Math.floor((t - 50) / 50));
+			let e = () => we(() => {
+				let e = ee.value?.parentElement?.children || [], t = ee.value?.parentElement?.clientHeight || 450;
+				for (let n = 0; n < e.length; n++) ee.value?.isSameNode(e[n]) || (t -= e[n].clientHeight);
+				x.value = Math.max(1, Math.floor((t - 50) / 50));
 			});
-			he(() => {
+			ge(() => {
 				window.addEventListener("resize", e), e();
-			}), Ue(() => {
+			}), We(() => {
 				window.removeEventListener("resize", e);
 			});
 		}
-		return (t, r) => (w(), A("div", {
+		return (t, r) => (T(), A("div", {
 			ref_key: "fileContainer",
-			ref: te,
+			ref: ee,
 			class: "file-picker__files"
-		}, [T("table", null, [T("thead", null, [T("tr", null, [
-			e.multiselect ? (w(), A("th", xc, [T("span", Sc, j(k(o)("Select entry")), 1), e.multiselect ? (w(), M(k(we), {
+		}, [E("table", null, [E("thead", null, [E("tr", null, [
+			e.multiselect ? (T(), A("th", xc, [E("span", Sc, j(k(o)("Select entry")), 1), e.multiselect ? (T(), M(k(Ee), {
 				key: 0,
 				"aria-label": k(o)("Select all entries"),
 				"data-testid": "select-all-checkbox",
 				modelValue: _.value,
 				"onUpdate:modelValue": v
 			}, null, 8, ["aria-label", "modelValue"])) : D("", !0)])) : D("", !0),
-			T("th", {
+			E("th", {
 				"aria-sort": c.value,
 				class: "row-name"
-			}, [T("div", wc, [r[3] ||= T("span", { class: "file-picker__header-preview" }, null, -1), O(k(pe), {
+			}, [E("div", wc, [r[3] ||= E("span", { class: "file-picker__header-preview" }, null, -1), O(k(me), {
 				"data-test": "file-picker_sort-name",
 				variant: "tertiary",
 				wide: "",
 				onClick: r[0] ||= (e) => d("basename")
 			}, {
-				icon: C(() => [c.value === "ascending" ? (w(), M(Zs, {
+				icon: w(() => [c.value === "ascending" ? (T(), M(Zs, {
 					key: 0,
 					size: 20
-				})) : c.value === "descending" ? (w(), M(Gs, {
+				})) : c.value === "descending" ? (T(), M(Gs, {
 					key: 1,
 					size: 20
-				})) : (w(), A("span", Tc))]),
-				default: C(() => [me(" " + j(k(o)("Name")), 1)]),
+				})) : (T(), A("span", Tc))]),
+				default: w(() => [he(" " + j(k(o)("Name")), 1)]),
 				_: 1
 			})])], 8, Cc),
-			T("th", {
+			E("th", {
 				"aria-sort": l.value,
 				class: "row-size"
-			}, [O(k(pe), {
+			}, [O(k(me), {
 				variant: "tertiary",
 				wide: "",
 				onClick: r[1] ||= (e) => d("size")
 			}, {
-				icon: C(() => [l.value === "ascending" ? (w(), M(Zs, {
+				icon: w(() => [l.value === "ascending" ? (T(), M(Zs, {
 					key: 0,
 					size: 20
-				})) : l.value === "descending" ? (w(), M(Gs, {
+				})) : l.value === "descending" ? (T(), M(Gs, {
 					key: 1,
 					size: 20
-				})) : (w(), A("span", Dc))]),
-				default: C(() => [me(" " + j(k(o)("Size")), 1)]),
+				})) : (T(), A("span", Dc))]),
+				default: w(() => [he(" " + j(k(o)("Size")), 1)]),
 				_: 1
 			})], 8, Ec),
-			T("th", {
+			E("th", {
 				"aria-sort": u.value,
 				class: "row-modified"
-			}, [O(k(pe), {
+			}, [O(k(me), {
 				variant: "tertiary",
 				wide: "",
 				onClick: r[2] ||= (e) => d("mtime")
 			}, {
-				icon: C(() => [u.value === "ascending" ? (w(), M(Zs, {
+				icon: w(() => [u.value === "ascending" ? (T(), M(Zs, {
 					key: 0,
 					size: 20
-				})) : u.value === "descending" ? (w(), M(Gs, {
+				})) : u.value === "descending" ? (T(), M(Gs, {
 					key: 1,
 					size: 20
-				})) : (w(), A("span", kc))]),
-				default: C(() => [me(" " + j(k(o)("Modified")), 1)]),
+				})) : (T(), A("span", kc))]),
+				default: w(() => [he(" " + j(k(o)("Modified")), 1)]),
 				_: 1
 			})], 8, Oc)
-		])]), T("tbody", null, [e.loading ? (w(!0), A(ue, { key: 0 }, He(b.value, (t) => (w(), M(vc, {
+		])]), E("tbody", null, [e.loading ? (T(!0), A(ue, { key: 0 }, Ue(x.value, (t) => (T(), M(vc, {
 			key: t,
 			showCheckbox: e.multiselect
-		}, null, 8, ["showCheckbox"]))), 128)) : (w(!0), A(ue, { key: 1 }, He(m.value, (t) => (w(), M(pc, {
+		}, null, 8, ["showCheckbox"]))), 128)) : (T(!0), A(ue, { key: 1 }, Ue(h.value, (t) => (T(), M(pc, {
 			key: t.fileid || t.path,
 			allowPickDirectory: e.allowPickDirectory,
 			showCheckbox: e.multiselect,
@@ -7472,7 +7473,7 @@ var xc = {
 			node: t,
 			cropImagePreviews: k(p),
 			"onUpdate:selected": (e) => y(t),
-			onEnterDirectory: ee
+			onEnterDirectory: b
 		}, null, 8, [
 			"allowPickDirectory",
 			"showCheckbox",
@@ -7503,19 +7504,19 @@ var xc = {
 	"height"
 ], Pc = { key: 0 };
 function Fc(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon home-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Pc, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" }, null, -1)], 8, Nc))], 16, Mc);
+	}, [n.title ? (T(), A("title", Pc, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" }, null, -1)], 8, Nc))], 16, Mc);
 }
 var Ic = /*#__PURE__*/ N(jc, [["render", Fc]]), Lc = {
 	name: "PlusIcon",
@@ -7537,29 +7538,29 @@ var Ic = /*#__PURE__*/ N(jc, [["render", Fc]]), Lc = {
 	"height"
 ], Bc = { key: 0 };
 function Vc(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon plus-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Bc, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" }, null, -1)], 8, zc))], 16, Rc);
+	}, [n.title ? (T(), A("title", Bc, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" }, null, -1)], 8, zc))], 16, Rc);
 }
-var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"], Gc = /*#__PURE__*/ N(/* @__PURE__ */ _e({
+var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"], Gc = /*#__PURE__*/ N(/* @__PURE__ */ ye({
 	__name: "FilePickerBreadcrumbs",
-	props: /*@__PURE__*/ je({ showMenu: { type: Boolean } }, {
+	props: /*@__PURE__*/ Ne({ showMenu: { type: Boolean } }, {
 		path: { required: !0 },
 		pathModifiers: {}
 	}),
-	emits: /*@__PURE__*/ je(["createNode"], ["update:path"]),
+	emits: /*@__PURE__*/ Ne(["createNode"], ["update:path"]),
 	setup(e, { emit: t }) {
-		let n = re(e, "path"), i = t, a = x(!1), s = x(""), c = Oe(), l = ie("nameInput");
+		let n = re(e, "path"), i = t, a = S(!1), s = S(""), c = ke(), l = C("nameInput");
 		function u() {
 			let e = s.value.trim(), t = l.value?.$el?.querySelector("input"), n = "";
 			try {
@@ -7585,19 +7586,19 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 			let e = s.value.trim();
 			u() ? (a.value = !1, i("createNode", e), s.value = "") : l.value?.$el?.querySelector("input")?.reportValidity();
 		}
-		let f = h(() => n.value.split("/").filter((e) => e !== "").map((e, t, n) => ({
+		let f = m(() => n.value.split("/").filter((e) => e !== "").map((e, t, n) => ({
 			name: e,
 			path: "/" + n.slice(0, t + 1).join("/")
 		})));
-		return (t, i) => (w(), M(k(an), { class: "file-picker__breadcrumbs" }, De({
-			default: C(() => [O(k(Zt), {
+		return (t, i) => (T(), M(k(an), { class: "file-picker__breadcrumbs" }, Oe({
+			default: w(() => [O(k(Zt), {
 				name: k(o)("All files"),
 				title: k(o)("Home"),
 				onClick: i[0] ||= (e) => n.value = "/"
 			}, {
-				icon: C(() => [O(Ic, { size: 20 })]),
+				icon: w(() => [O(Ic, { size: 20 })]),
 				_: 1
-			}, 8, ["name", "title"]), (w(!0), A(ue, null, He(f.value, (e) => (w(), M(k(Zt), {
+			}, 8, ["name", "title"]), (T(!0), A(ue, null, Ue(f.value, (e) => (T(), M(k(Zt), {
 				key: e.path,
 				name: e.name,
 				title: e.path,
@@ -7610,29 +7611,29 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 			_: 2
 		}, [e.showMenu ? {
 			name: "actions",
-			fn: C(() => [O(k(We), {
+			fn: w(() => [O(k(te), {
 				shown: a.value,
 				"onUpdate:shown": i[3] ||= (e) => a.value = e,
 				popupRole: "dialog",
 				onAfterHide: i[4] ||= (e) => s.value = ""
 			}, {
-				trigger: C(() => [O(k(pe), {
+				trigger: w(() => [O(k(me), {
 					"aria-label": k(o)("Create directory"),
 					variant: "secondary"
 				}, {
-					icon: C(() => [O(Hc, { size: 20 })]),
-					default: C(() => [me(" " + j(k(o)("New")), 1)]),
+					icon: w(() => [O(Hc, { size: 20 })]),
+					default: w(() => [he(" " + j(k(o)("New")), 1)]),
 					_: 1
 				}, 8, ["aria-label"])]),
-				default: C(() => [T("form", {
+				default: w(() => [E("form", {
 					class: "file-picker__new-folder",
 					role: "dialog",
 					"aria-label": k(o)("Create directory"),
 					onSubmit: de(d, ["prevent"]),
-					onKeydown: i[2] ||= b((e) => a.value = !1, ["esc"])
+					onKeydown: i[2] ||= ee((e) => a.value = !1, ["esc"])
 				}, [
 					O(rc, { size: 20 }),
-					T("label", {
+					E("label", {
 						class: "file-picker__new-folder-label",
 						for: k(c)
 					}, j(k(o)("New folder")), 9, Wc),
@@ -7681,19 +7682,19 @@ var Hc = /*#__PURE__*/ N(Lc, [["render", Vc]]), Uc = ["aria-label"], Wc = ["for"
 	"height"
 ], Yc = { key: 0 };
 function Xc(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon close-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", Yc, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, Jc))], 16, qc);
+	}, [n.title ? (T(), A("title", Yc, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, Jc))], 16, qc);
 }
 var Zc = /*#__PURE__*/ N(Kc, [["render", Xc]]), Qc = {
 	name: "MagnifyIcon",
@@ -7715,19 +7716,19 @@ var Zc = /*#__PURE__*/ N(Kc, [["render", Xc]]), Qc = {
 	"height"
 ], tl = { key: 0 };
 function nl(e, t, n, r, i, a) {
-	return w(), A("span", E(e.$attrs, {
+	return T(), A("span", Te(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon magnify-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(w(), A("svg", {
+	}), [(T(), A("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (w(), A("title", tl, j(n.title), 1)) : D("", !0), t[1] ||= T("path", { d: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" }, null, -1)], 8, el))], 16, $c);
+	}, [n.title ? (T(), A("title", tl, j(n.title), 1)) : D("", !0), t[1] ||= E("path", { d: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" }, null, -1)], 8, el))], 16, $c);
 }
 var rl = /*#__PURE__*/ N(Qc, [["render", nl]]);
 function il(e) {
@@ -7756,7 +7757,7 @@ function il(e) {
 var al = {
 	key: 0,
 	class: "file-picker__side"
-}, ol = /*#__PURE__*/ N(/* @__PURE__ */ _e({
+}, ol = /*#__PURE__*/ N(/* @__PURE__ */ ye({
 	__name: "FilePickerNavigation",
 	props: {
 		currentView: {},
@@ -7766,8 +7767,8 @@ var al = {
 	},
 	emits: ["update:currentView", "update:filterString"],
 	setup(e, { emit: t }) {
-		let n = e, a = t, { availableViews: s } = il(x(ce() === null)), c = h(() => s.filter((e) => e.id === n.currentView)[0] ?? s[0]), l = (e) => a("update:filterString", e.toString());
-		return (t, n) => (w(), A(ue, null, [O(k(r), {
+		let n = e, a = t, { availableViews: s } = il(S(le() === null)), c = m(() => s.filter((e) => e.id === n.currentView)[0] ?? s[0]), l = (e) => a("update:filterString", e.toString());
+		return (t, n) => (T(), A(ue, null, [O(k(r), {
 			class: "file-picker__filter-input",
 			label: k(o)("Filter file list"),
 			showTrailingButton: !!e.filterString,
@@ -7775,14 +7776,14 @@ var al = {
 			"onUpdate:modelValue": l,
 			onTrailingButtonClick: n[0] ||= (e) => l("")
 		}, {
-			"trailing-button-icon": C(() => [O(Zc, { size: 16 })]),
-			default: C(() => [O(rl, { size: 16 })]),
+			"trailing-button-icon": w(() => [O(Zc, { size: 16 })]),
+			default: w(() => [O(rl, { size: 16 })]),
 			_: 1
 		}, 8, [
 			"label",
 			"showTrailingButton",
 			"modelValue"
-		]), k(s).length > 1 && !e.disabledNavigation ? (w(), A(ue, { key: 0 }, [e.isCollapsed ? (w(), M(k(i), {
+		]), k(s).length > 1 && !e.disabledNavigation ? (T(), A(ue, { key: 0 }, [e.isCollapsed ? (T(), M(k(i), {
 			key: 1,
 			"aria-label": k(o)("Current view selector"),
 			clearable: !1,
@@ -7794,16 +7795,16 @@ var al = {
 			"aria-label",
 			"options",
 			"modelValue"
-		])) : (w(), A("ul", al, [(w(!0), A(ue, null, He(k(s), (n) => (w(), A("li", { key: n.id }, [O(k(pe), {
+		])) : (T(), A("ul", al, [(T(!0), A(ue, null, Ue(k(s), (n) => (T(), A("li", { key: n.id }, [O(k(me), {
 			variant: e.currentView === n.id ? "primary" : "tertiary",
 			wide: !0,
 			onClick: (e) => t.$emit("update:currentView", n.id)
 		}, {
-			icon: C(() => [O(k(Se), {
+			icon: w(() => [O(k(Ce), {
 				path: n.icon,
 				size: 20
 			}, null, 8, ["path"])]),
-			default: C(() => [me(" " + j(n.label), 1)]),
+			default: w(() => [he(" " + j(n.label), 1)]),
 			_: 2
 		}, 1032, ["variant", "onClick"])]))), 128))]))], 64)) : D("", !0)], 64));
 	}
@@ -7836,7 +7837,7 @@ async function ll(e, t) {
 	return Ns(n);
 }
 function ul(e, t) {
-	let n = js(), r = fe([]), i = fe(null), a = x(!0), o;
+	let n = js(), r = pe([]), i = pe(null), a = S(!0), o;
 	async function s(e) {
 		let i = c(t.value, e);
 		await n.createDirectory(c(Os, i));
@@ -7872,7 +7873,7 @@ function ul(e, t) {
 			o === s && (o = void 0, a.value = !1);
 		}
 	}
-	return ee([e, t], () => l()), he(() => l()), {
+	return x([e, t], () => l()), ge(() => l()), {
 		isLoading: a,
 		files: r,
 		folder: i,
@@ -7881,7 +7882,7 @@ function ul(e, t) {
 	};
 }
 function dl(e) {
-	let t = h(() => e.value.map((e) => e.split("/")));
+	let t = m(() => e.value.map((e) => e.split("/")));
 	return { isSupportedMimeType: (e) => {
 		let n = e.split("/");
 		return t.value.some(([e, t]) => (n[0] === e || e === "*") && (n[1] === t || t === "*"));
@@ -7890,7 +7891,7 @@ function dl(e) {
 var fl = { class: "file-picker__main" }, pl = {
 	key: 1,
 	class: "file-picker__view"
-}, ml = /*#__PURE__*/ N(/* @__PURE__ */ _e({
+}, ml = /*#__PURE__*/ N(/* @__PURE__ */ ye({
 	__name: "FilePicker",
 	props: {
 		buttons: {},
@@ -7924,37 +7925,37 @@ var fl = { class: "file-picker__main" }, pl = {
 	},
 	emits: ["close"],
 	setup(e, { emit: t }) {
-		let n = e, r = t, i = x(!0), a = x("files"), s = x(window?.sessionStorage.getItem("NC.FilePicker.LastPath") || "/"), c = x(""), l = h({
+		let n = e, r = t, i = S(!0), a = S("files"), s = S(window?.sessionStorage.getItem("NC.FilePicker.LastPath") || "/"), c = S(""), l = m({
 			get: () => a.value === "files" ? c.value || n.path || s.value : "/",
 			set: (e) => {
 				c.value = e;
 			}
-		}), m = fe([]), _ = x(""), { files: v, folder: y, isLoading: b, loadFiles: te, createDirectory: ne } = ul(a, l);
-		ee([c], () => {
-			n.path === void 0 && c.value && window.sessionStorage.setItem("NC.FilePicker.LastPath", c.value), m.value = [], _.value = "";
+		}), g = pe([]), _ = S(""), { files: v, folder: y, isLoading: b, loadFiles: ee, createDirectory: te } = ul(a, l);
+		x([c], () => {
+			n.path === void 0 && c.value && window.sessionStorage.setItem("NC.FilePicker.LastPath", c.value), g.value = [], _.value = "";
 		});
-		let re = !1, ie = h(() => {
-			let e = m.value.length === 0 && n.allowPickDirectory && y.value && (!n.canPickFn || n.canPickFn(y.value)) ? [y.value] : m.value;
+		let ne = !1, re = m(() => {
+			let e = g.value.length === 0 && n.allowPickDirectory && y.value && (!n.canPickFn || n.canPickFn(y.value)) ? [y.value] : g.value;
 			return (typeof n.buttons == "function" ? n.buttons(e, l.value, a.value) : n.buttons).map((t) => ({
 				...t,
 				disabled: t.disabled || b.value,
 				callback: () => {
-					re = !0, S(t.callback, e);
+					ne = !0, C(t.callback, e);
 				}
 			}));
 		});
-		async function S(e, t) {
-			await e(t), r("close", t), re = !1;
+		async function C(e, t) {
+			await e(t), r("close", t), ne = !1;
 		}
-		let ae = h(() => a.value === "favorites" ? o("Favorites") : a.value === "recent" ? o("Recent") : ""), { isSupportedMimeType: se } = dl(g(n, "mimetypeFilter"));
-		he(() => te());
-		let { showHiddenFiles: ce } = yc(), le = h(() => {
+		let ie = m(() => a.value === "favorites" ? o("Favorites") : a.value === "recent" ? o("Recent") : ""), { isSupportedMimeType: ae } = dl(h(n, "mimetypeFilter"));
+		ge(() => ee());
+		let { showHiddenFiles: se } = yc(), ce = m(() => {
 			let e = v.value;
-			return ce.value || (e = e.filter((e) => !e.basename.startsWith("."))), n.mimetypeFilter.length > 0 && (e = e.filter((e) => e.type === "folder" || e.mime && se(e.mime))), _.value && (e = e.filter((e) => e.basename.toLowerCase().includes(_.value.toLowerCase()))), n.filterFn && (e = e.filter((e) => n.filterFn(e))), e;
-		}), ue = h(() => a.value === "files" ? o("Upload some content or sync with your devices!") : a.value === "recent" ? o("Files and folders you recently modified will show up here.") : o("Files and folders you mark as favorite will show up here."));
-		async function de(e) {
+			return se.value || (e = e.filter((e) => !e.basename.startsWith("."))), n.mimetypeFilter.length > 0 && (e = e.filter((e) => e.type === "folder" || e.mime && ae(e.mime))), _.value && (e = e.filter((e) => e.basename.toLowerCase().includes(_.value.toLowerCase()))), n.filterFn && (e = e.filter((e) => n.filterFn(e))), e;
+		}), le = m(() => a.value === "files" ? o("Upload some content or sync with your devices!") : a.value === "recent" ? o("Files and folders you recently modified will show up here.") : o("Files and folders you mark as favorite will show up here."));
+		async function ue(e) {
 			try {
-				let t = await ne(e);
+				let t = await te(e);
 				c.value = t.path, oe("files:node:created", v.value.filter((t) => t.basename === e)[0]);
 			} catch (t) {
 				u.warn("Could not create new folder", {
@@ -7963,20 +7964,20 @@ var fl = { class: "file-picker__main" }, pl = {
 				}), f(o("Could not create the new folder"));
 			}
 		}
-		function pe(e) {
-			!e && !re && r("close");
+		function de(e) {
+			!e && !ne && r("close");
 		}
-		return (t, n) => (w(), M(k(d), {
+		return (t, n) => (T(), M(k(d), {
 			open: i.value,
-			"onUpdate:open": [n[6] ||= (e) => i.value = e, pe],
-			buttons: ie.value,
+			"onUpdate:open": [n[6] ||= (e) => i.value = e, de],
+			buttons: re.value,
 			name: e.name,
 			size: "large",
 			contentClasses: "file-picker__content",
 			dialogClasses: "file-picker",
 			navigationClasses: "file-picker__navigation"
 		}, {
-			navigation: C(({ isCollapsed: t }) => [O(ol, {
+			navigation: w(({ isCollapsed: t }) => [O(ol, {
 				currentView: a.value,
 				"onUpdate:currentView": n[0] ||= (e) => a.value = e,
 				filterString: _.value,
@@ -7989,24 +7990,24 @@ var fl = { class: "file-picker__main" }, pl = {
 				"isCollapsed",
 				"disabledNavigation"
 			])]),
-			default: C(() => [T("div", fl, [a.value === "files" ? (w(), M(Gc, {
+			default: w(() => [E("div", fl, [a.value === "files" ? (T(), M(Gc, {
 				key: 0,
 				path: l.value,
 				"onUpdate:path": n[2] ||= (e) => l.value = e,
 				showMenu: !e.noMenu,
-				onCreateNode: de
-			}, null, 8, ["path", "showMenu"])) : (w(), A("div", pl, [T("h3", null, j(ae.value), 1)])), k(b) || le.value.length > 0 ? (w(), M(Ac, {
+				onCreateNode: ue
+			}, null, 8, ["path", "showMenu"])) : (T(), A("div", pl, [E("h3", null, j(ie.value), 1)])), k(b) || ce.value.length > 0 ? (T(), M(Ac, {
 				key: 2,
 				path: l.value,
 				"onUpdate:path": [n[3] ||= (e) => l.value = e, n[5] ||= (e) => a.value = "files"],
-				selectedFiles: m.value,
-				"onUpdate:selectedFiles": n[4] ||= (e) => m.value = e,
+				selectedFiles: g.value,
+				"onUpdate:selectedFiles": n[4] ||= (e) => g.value = e,
 				allowPickDirectory: e.allowPickDirectory,
 				currentView: a.value,
-				files: le.value,
+				files: ce.value,
 				multiselect: e.multiselect,
 				loading: k(b),
-				name: ae.value,
+				name: ie.value,
 				canPick: e.canPickFn
 			}, null, 8, [
 				"path",
@@ -8018,19 +8019,19 @@ var fl = { class: "file-picker__main" }, pl = {
 				"loading",
 				"name",
 				"canPick"
-			])) : _.value ? (w(), M(k(p), {
+			])) : _.value ? (T(), M(k(p), {
 				key: 3,
 				name: k(o)("No matching files"),
 				description: k(o)("No files matching your filter were found.")
 			}, {
-				icon: C(() => [O(zs)]),
+				icon: w(() => [O(zs)]),
 				_: 1
-			}, 8, ["name", "description"])) : (w(), M(k(p), {
+			}, 8, ["name", "description"])) : (T(), M(k(p), {
 				key: 4,
 				name: k(o)("No files in here"),
-				description: ue.value
+				description: le.value
 			}, {
-				icon: C(() => [O(zs)]),
+				icon: w(() => [O(zs)]),
 				_: 1
 			}, 8, ["name", "description"]))])]),
 			_: 1

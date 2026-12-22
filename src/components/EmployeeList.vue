@@ -54,7 +54,7 @@
                         <NcButton variant="tertiary"
                             :aria-label="employee.isActive ? t('worktime', 'Ruhend setzen') : t('worktime', 'Reaktivieren')"
                             :title="employee.isActive ? t('worktime', 'Mitarbeiter ruhend setzen: keine neue Erfassung mehr, Daten bleiben einsehbar') : t('worktime', 'Mitarbeiter wieder aktiv setzen')"
-                            @click="employee.isActive ? confirmResting(employee) : $emit('reactivate', employee)">
+                            @click="employee.isActive ? confirmResting(employee) : confirmReactivate(employee)">
                             <template #icon>
                                 <SleepIcon v-if="employee.isActive" :size="20" />
                                 <SleepOffIcon v-else :size="20" />
@@ -133,6 +133,24 @@
                 </NcButton>
                 <NcButton variant="primary" @click="restingConfirmed">
                     {{ t('worktime', 'Ruhend setzen') }}
+                </NcButton>
+            </template>
+        </NcDialog>
+
+        <NcDialog v-if="employeeToReactivate"
+            :name="t('worktime', 'Mitarbeiter reaktivieren?')"
+            @update:open="closeReactivateDialog">
+            <div class="resting-from">
+                <label for="resting-until">{{ t('worktime', 'Ruhend bis einschließlich') }}</label>
+                <input id="resting-until" v-model="restingUntil" name="restingUntil" type="date" class="resting-from__input">
+                <p class="resting-from__hint">{{ t('worktime', 'Bis zu diesem Tag zählt kein Soll, danach gilt wieder das Arbeitszeitprofil. Standard: heute.') }}</p>
+            </div>
+            <template #actions>
+                <NcButton variant="tertiary" @click="closeReactivateDialog">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary" @click="reactivateConfirmed">
+                    {{ t('worktime', 'Reaktivieren') }}
                 </NcButton>
             </template>
         </NcDialog>
@@ -245,6 +263,8 @@ export default {
             employeeToRest: null,
             restingReason: '',
             restingFrom: '',
+            employeeToReactivate: null,
+            restingUntil: '',
             impact: null,
             impactLoading: false,
             filterDepartmentId: null,
@@ -368,6 +388,18 @@ export default {
         restingConfirmed() {
             this.$emit('rest', { employee: this.employeeToRest, reason: this.restingReason, restingFrom: this.restingFrom || null })
             this.closeRestingDialog()
+        },
+        confirmReactivate(employee) {
+            this.employeeToReactivate = employee
+            this.restingUntil = new Date().toLocaleDateString('en-CA')
+        },
+        closeReactivateDialog() {
+            this.employeeToReactivate = null
+            this.restingUntil = ''
+        },
+        reactivateConfirmed() {
+            this.$emit('reactivate', { employee: this.employeeToReactivate, restingUntil: this.restingUntil || null })
+            this.closeReactivateDialog()
         },
         async confirmDelete(employee) {
             this.employeeToDelete = employee

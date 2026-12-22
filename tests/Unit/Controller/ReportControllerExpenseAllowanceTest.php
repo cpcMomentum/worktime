@@ -15,7 +15,6 @@ use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
-use OCA\WorkTime\Service\OvertimePayoutService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
@@ -77,7 +76,6 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
             $this->pdf,
             $this->workSchedules,
             $this->createMock(YearlyCarryoverService::class),
-            $this->createMock(OvertimePayoutService::class),
             $this->overtime,
             $this->createMock(ProjectService::class),
             $l,

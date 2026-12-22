@@ -129,6 +129,30 @@ class OvertimeCalculationServiceTest extends TestCase {
         $this->assertSame(-240, $service->getNetOvertimeMinutes(1, 2026));
     }
 
+    public function testYearBalanceReturnsCarryoverPaidOutAndTotal(): void {
+        $service = $this->makeService(perMonthOvertime: 0, today: '2026-03-15');
+        $this->carryoverService->method('getOvertimeCarryoverMinutes')->with(7, 2025)->willReturn(50);
+        $this->payoutMapper->method('sumMinutesByEmployeeAndYear')->with(7, 2025)->willReturn(120);
+
+        $this->assertSame([
+            'monthsOvertimeMinutes' => 300,
+            'carryoverMinutes' => 50,
+            'paidOutMinutes' => 120,
+            'totalOvertimeMinutes' => 230,
+        ], $service->getYearOvertimeBalance(7, 2025, 300));
+    }
+
+    public function testNetBalanceEqualsYearBalanceTotal(): void {
+        $service = $this->makeService(perMonthOvertime: -45, today: '2026-05-31');
+        $this->carryoverService->method('getOvertimeCarryoverMinutes')->willReturn(600);
+        $this->payoutMapper->method('sumMinutesByEmployeeAndYear')->willReturn(30);
+
+        $this->assertSame(
+            $service->getYearOvertimeBalance(1, 2026, 5 * -45)['totalOvertimeMinutes'],
+            $service->getNetOvertimeMinutes(1, 2026),
+        );
+    }
+
     // ---------------------------------------------------------------------
     // #443 C: paid-absence credit must honour half-day holidays
     // ---------------------------------------------------------------------
@@ -179,15 +203,18 @@ class OvertimeCalculationServiceTest extends TestCase {
     // #443 G: future-month display must weight absence days by scope
     // ---------------------------------------------------------------------
 
-    private function futureMonthService(string $pinnedToday): OvertimeCalculationService {
-        $ws = $this->createMock(WorkScheduleService::class);
-        // Single-day ranges → 1 working day; whole-month call is irrelevant here.
-        $ws->method('countWorkingDays')->willReturn(1.0);
-        $ws->method('calculateTargetMinutes')->willReturn(480);
-        // One holiday on a working day, 2026-06-04; the count follows the range it is asked for.
-        $ws->method('countHolidayDays')->willReturnCallback(
-            static fn (int $id, DateTime $start, DateTime $end) => ($start <= new DateTime('2026-06-04') && $end >= new DateTime('2026-06-04')) ? 1.0 : 0.0
-        );
+    private function futureMonthService(string $pinnedToday, ?WorkScheduleService $schedule = null): OvertimeCalculationService {
+        $ws = $schedule;
+        if ($ws === null) {
+            $ws = $this->createMock(WorkScheduleService::class);
+            // Single-day ranges → 1 working day; whole-month call is irrelevant here.
+            $ws->method('countWorkingDays')->willReturn(1.0);
+            $ws->method('calculateTargetMinutes')->willReturn(480);
+            // One holiday on a working day, 2026-06-04; the count follows the range it is asked for.
+            $ws->method('countHolidayDays')->willReturnCallback(
+                static fn (int $id, DateTime $start, DateTime $end) => ($start <= new DateTime('2026-06-04') && $end >= new DateTime('2026-06-04')) ? 1.0 : 0.0
+            );
+        }
 
         return new class(
             $ws,
@@ -258,6 +285,84 @@ class OvertimeCalculationServiceTest extends TestCase {
         $this->assertSame(0, $stats['monthlyTargetMinutes']);
         $this->assertSame(0, $stats['targetMinutes']);
         $this->assertSame(0, $stats['overtimeMinutes']);
+    }
+
+    private function tueToFriSchedule(): WorkScheduleService {
+        $ws = $this->createMock(WorkScheduleService::class);
+        $workingDays = static function (int $id, DateTime $start, DateTime $end): array {
+            $days = [];
+            for ($d = clone $start; $d <= $end; $d->modify('+1 day')) {
+                if ((int)$d->format('N') >= 2 && (int)$d->format('N') <= 5) {
+                    $days[$d->format('Y-m-d')] = 1.0;
+                }
+            }
+            return $days;
+        };
+        $ws->method('getWorkingDayValues')->willReturnCallback($workingDays);
+        $ws->method('countWorkingDays')->willReturnCallback(static fn (...$a) => (float)count($workingDays(...$a)));
+        $ws->method('calculateTargetMinutes')->willReturnCallback(static fn (...$a) => count($workingDays(...$a)) * 474);
+        return $ws;
+    }
+
+    private function restingEmployee(?string $from, ?string $until): Employee {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setEntryDate(new DateTime('2026-11-01'));
+        $employee->setRestingFrom($from !== null ? new DateTime($from) : null);
+        $employee->setRestingUntil($until !== null ? new DateTime($until) : null);
+        return $employee;
+    }
+
+    public function testRestingDaysOfAnOpenSpellAreLimitedToTheMonth(): void {
+        $service = $this->futureMonthService('2026-12-08', $this->tueToFriSchedule());
+
+        $stats = $service->getMonthlyStats($this->restingEmployee('2026-10-27', null), 2026, 11, [], [], []);
+
+        $this->assertSame(16, $stats['restingDays']);
+        $this->assertSame('2026-11-03', $stats['restingDates'][0]);
+        $this->assertSame('2026-11-27', end($stats['restingDates']));
+        $this->assertSame(0, $stats['monthlyTargetMinutes']);
+    }
+
+    public function testRestingDaysAreReportedForAFutureMonth(): void {
+        $service = $this->futureMonthService('2026-10-15', $this->tueToFriSchedule());
+
+        $stats = $service->getMonthlyStats($this->restingEmployee('2026-11-24', '2026-12-04'), 2026, 11, [], [], []);
+
+        $this->assertTrue($stats['isFutureMonth']);
+        $this->assertSame(['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'], $stats['restingDates']);
+    }
+
+    public function testNoRestingDaysBeforeTheEntryDate(): void {
+        $service = $this->futureMonthService('2026-12-08', $this->tueToFriSchedule());
+
+        $stats = $service->getMonthlyStats($this->restingEmployee('2026-10-01', '2026-11-06'), 2026, 10, [], [], []);
+
+        $this->assertSame(0, $stats['restingDays']);
+        $this->assertSame([], $stats['restingDates']);
+    }
+
+    public function testRestingDaysOfAPastSpellAreReported(): void {
+        $service = $this->futureMonthService('2026-12-08', $this->tueToFriSchedule());
+        $employee = $this->restingEmployee('2026-11-03', '2026-11-06');
+
+        $stats = $service->getMonthlyStats($employee, 2026, 11, [], [], []);
+
+        $this->assertSame(12.0, $stats['workingDays']);
+        $this->assertSame(5688, $stats['monthlyTargetMinutes']);
+        $this->assertSame(4, $stats['restingDays']);
+        $this->assertSame(['2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'], $stats['restingDates']);
+    }
+
+    public function testNoRestingDaysWithoutSpell(): void {
+        $service = $this->futureMonthService('2026-07-15');
+        $employee = new Employee();
+        $employee->setId(1);
+
+        $stats = $service->getMonthlyStats($employee, 2026, 6, [], [], []);
+
+        $this->assertSame(0, $stats['restingDays']);
+        $this->assertSame([], $stats['restingDates']);
     }
 
     public function testWithoutRestingMonthlyTargetIsCharged(): void {

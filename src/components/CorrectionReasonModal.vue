@@ -92,7 +92,7 @@ export default {
 }
 
 .correction-reason .charcount.bad {
-	color: var(--color-error);
+	color: var(--color-error-text);
 }
 
 .correction-reason .form-actions {

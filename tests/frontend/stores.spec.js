@@ -2,13 +2,21 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('../../src/services/AbsenceService.js', () => ({ default: {
-	update: vi.fn(), delete: vi.fn(), getByEmployee: vi.fn(), create: vi.fn(),
+	update: vi.fn(),
+delete: vi.fn(),
+getByEmployee: vi.fn(),
+create: vi.fn(),
 } }))
 vi.mock('../../src/services/TimeEntryService.js', () => ({ default: {
-	getByEmployee: vi.fn(), create: vi.fn(), delete: vi.fn(), update: vi.fn(),
+	getByEmployee: vi.fn(),
+create: vi.fn(),
+delete: vi.fn(),
+update: vi.fn(),
 } }))
 vi.mock('../../src/services/WorkScheduleService.js', () => ({ default: {
-	create: vi.fn(), update: vi.fn(), delete: vi.fn(),
+	create: vi.fn(),
+update: vi.fn(),
+delete: vi.fn(),
 } }))
 vi.mock('../../src/services/SettingsService.js', () => ({ default: { getPermissions: vi.fn() } }))
 

@@ -45,6 +45,9 @@
                         </template>
                         <span v-else class="dl-mut">–</span>
                     </div>
+                    <div v-if="day.resting" class="dl-resting">
+                        {{ t('worktime', 'Ruhend, kein Soll') }}
+                    </div>
                     <div v-if="entryLines(day).length" class="dl-entries">
                         <div v-for="line in entryLines(day)" :key="line.id" class="dl-entry-line">
                             {{ line.text }}
@@ -368,6 +371,11 @@ export default {
 
 .dot.sick {
     background: var(--wt-sick);
+}
+
+.dl-resting {
+    font-size: 12px;
+    color: var(--color-text-maxcontrast);
 }
 
 .dot.holiday {

@@ -23,7 +23,6 @@ use OCA\WorkTime\Service\ProjectService;
 use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
-use OCA\WorkTime\Service\OvertimePayoutService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\UserTimeZone;
 use OCP\IL10N;
@@ -63,21 +62,20 @@ class ReportControllerTest extends TestCase {
         $this->controller = $this->controllerWith($this->l10n('de', 'de_DE'));
     }
 
-    private function controllerWith(IL10N $l): ReportController {
+    private function controllerWith(IL10N $l, ?AbsenceService $absenceService = null): ReportController {
         return new ReportController(
             $this->createMock(IRequest::class),
             'admin',
             $this->createMock(TimeEntryService::class),
             $this->timeEntryMapper,
             $this->absenceMapper,
-            $this->createMock(AbsenceService::class),
+            $absenceService ?? $this->createMock(AbsenceService::class),
             $this->employeeService,
             $this->createMock(HolidayService::class),
             $this->permissionService,
             $this->createMock(PdfService::class),
             $this->createMock(WorkScheduleService::class),
             $this->createMock(YearlyCarryoverService::class),
-            $this->createMock(OvertimePayoutService::class),
             $this->overtimeCalc,
             $this->projectService,
             $l,
@@ -209,7 +207,7 @@ class ReportControllerTest extends TestCase {
             $this->createMock(AbsenceMapper::class), $this->createMock(AbsenceService::class),
             $this->employeeService, $this->createMock(HolidayService::class), $perm,
             $this->createMock(PdfService::class), $this->createMock(WorkScheduleService::class),
-            $this->createMock(YearlyCarryoverService::class), $this->createMock(OvertimePayoutService::class),
+            $this->createMock(YearlyCarryoverService::class),
             $this->createMock(OvertimeCalculationService::class), $this->projectService,
             $this->createMock(IL10N::class),
             $this->dtzMock(),
@@ -358,7 +356,6 @@ class ReportControllerTest extends TestCase {
             $this->createMock(PdfService::class),
             $ws,
             $this->createMock(YearlyCarryoverService::class),
-            $this->createMock(OvertimePayoutService::class),
             $this->createMock(OvertimeCalculationService::class),
             $this->createMock(ProjectService::class),
             $this->createMock(IL10N::class),
@@ -431,10 +428,7 @@ class ReportControllerTest extends TestCase {
         $permissionService = $this->createMock(PermissionService::class);
         $permissionService->method('canViewEmployee')->willReturn(true);
 
-        $carryover = $this->createMock(YearlyCarryoverService::class);
-        $carryover->method('getOvertimeCarryoverMinutes')->willReturn(0);
-        $payout = $this->createMock(OvertimePayoutService::class);
-        $payout->method('getPaidOutMinutes')->willReturn(0);
+        $calc = $this->yearBalanceCalc(employeeId: 1, year: 2099, months: 0, carryover: 0, paidOut: 0);
 
         $controller = new ReportController(
             $this->createMock(IRequest::class),
@@ -448,9 +442,8 @@ class ReportControllerTest extends TestCase {
             $permissionService,
             $this->createMock(PdfService::class),
             $this->createMock(WorkScheduleService::class),
-            $carryover,
-            $payout,
-            $this->createMock(OvertimeCalculationService::class),
+            $this->createMock(YearlyCarryoverService::class),
+            $calc,
             $this->createMock(ProjectService::class),
             $this->createMock(IL10N::class),
             $this->dtzMock(),
@@ -475,11 +468,7 @@ class ReportControllerTest extends TestCase {
         $employeeService->method('find')->willReturn($employee);
         $permissionService = $this->createMock(PermissionService::class);
         $permissionService->method('canViewEmployee')->willReturn(true);
-        $carryover = $this->createMock(YearlyCarryoverService::class);
-        $carryover->method('getOvertimeCarryoverMinutes')->willReturn(120);
-        $payout = $this->createMock(OvertimePayoutService::class);
-        $payout->method('getPaidOutMinutes')->willReturn(300);
-        $calc = $this->createMock(OvertimeCalculationService::class);
+        $calc = $this->yearBalanceCalc(employeeId: 1, year: 2025, months: 720, carryover: 120, paidOut: 300);
         $calc->method('getMonthlyStats')->willReturn([
             'targetMinutes' => 9600, 'actualMinutes' => 9660, 'overtimeMinutes' => 60,
         ]);
@@ -496,8 +485,7 @@ class ReportControllerTest extends TestCase {
             $permissionService,
             $this->createMock(PdfService::class),
             $this->createMock(WorkScheduleService::class),
-            $carryover,
-            $payout,
+            $this->createMock(YearlyCarryoverService::class),
             $calc,
             $this->createMock(ProjectService::class),
             $this->createMock(IL10N::class),
@@ -511,7 +499,64 @@ class ReportControllerTest extends TestCase {
         $this->assertCount(12, $data['monthly']);
         $this->assertSame(120, $data['carryoverMinutes']);
         $this->assertSame(300, $data['paidOutMinutes']);
+        $this->assertSame(720, $data['monthsOvertimeMinutes']);
         // 12 x 60 + 120 - 300
         $this->assertSame(540, $data['totalOvertimeMinutes']);
+    }
+
+    public function testTeamYearTotalUsesTheCentralYearBalance(): void {
+        $employee = $this->employee(5, 'Test', 'Jahr');
+        $employee->setWeeklyHours('40');
+        $this->permissionService->method('getVisibleTeamMembers')->willReturn([$employee]);
+        $this->permissionService->method('getTeamMembers')->willReturn([$employee]);
+        $this->timeEntryMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
+        $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: -180, carryover: 90, paidOut: 30);
+        $calc->method('getMonthlyStats')->willReturn(['overtimeMinutes' => -15]);
+        $this->overtimeCalc = $calc;
+
+        $row = $this->controllerWith($this->l10n('de', 'de_DE'))->teamYear(2025)->getData()[0];
+
+        $this->assertSame(-180, $row['monthsOvertimeMinutes']);
+        $this->assertSame(90, $row['carryoverMinutes']);
+        $this->assertSame(30, $row['paidOutMinutes']);
+        // 12 x -15 + 90 - 30
+        $this->assertSame(-120, $row['totalOvertimeMinutes']);
+    }
+
+    public function testTeamYearSendsTheBaseVacationEntitlement(): void {
+        $employee = $this->employee(5, 'Neu', 'Eintritt');
+        $employee->setWeeklyHours('40');
+        $this->permissionService->method('getVisibleTeamMembers')->willReturn([$employee]);
+        $this->permissionService->method('getTeamMembers')->willReturn([$employee]);
+        $this->timeEntryMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
+        $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: 0, carryover: 0, paidOut: 0);
+        $calc->method('getMonthlyStats')->willReturn(['overtimeMinutes' => 0]);
+        $this->overtimeCalc = $calc;
+        $absence = $this->createMock(AbsenceService::class);
+        $absence->method('getVacationStats')->willReturn(['total' => 10.0, 'used' => 0.0, 'remaining' => 10.0]);
+        $absence->method('vacationDaysUsedInYear')->willReturn(5.0);
+        $absence->expects($this->once())->method('baseVacationEntitlement')->with(5, 2025)->willReturn(10.0);
+
+        $row = $this->controllerWith($this->l10n('de', 'de_DE'), $absence)->teamYear(2025)->getData()[0];
+
+        // Teilurlaub 10 is below the cap of 30 - 5, so nothing was deducted although 5 days were used elsewhere.
+        $this->assertSame(10.0, $row['vacationStats']['baseEntitlement']);
+        $this->assertSame(5.0, $row['vacationStats']['usedBeforeEntry']);
+    }
+
+    /** Pins the arguments the controller passes and answers with the real chain arithmetic. */
+    private function yearBalanceCalc(int $employeeId, int $year, int $months, int $carryover, int $paidOut): OvertimeCalculationService&\PHPUnit\Framework\MockObject\MockObject {
+        $calc = $this->createMock(OvertimeCalculationService::class);
+        $calc->expects($this->once())->method('getYearOvertimeBalance')->with($employeeId, $year, $months)->willReturn([
+            'monthsOvertimeMinutes' => $months,
+            'carryoverMinutes' => $carryover,
+            'paidOutMinutes' => $paidOut,
+            'totalOvertimeMinutes' => \OCA\WorkTime\Service\OvertimeRuleChain::yearBalance($months, $carryover, $paidOut),
+        ]);
+        return $calc;
     }
 }

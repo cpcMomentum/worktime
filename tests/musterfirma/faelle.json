@@ -1,0 +1,457 @@
+[
+	{
+		"kennung": "mf01",
+		"fall": "Vollzeit in Sachsen, Buß- und Bettag",
+		"land": "SN",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"arbeit","datum":"2025-11-18","von":"08:00","bis":"17:00","pause":60},
+			{"tu":"arbeit","datum":"2025-11-20","von":"08:00","bis":"18:00","pause":45}
+		],
+		"rechenweg": "Werktage Mo-Fr minus Feiertage: 22, 20, 21, 20, 20, 20, 23, 21, 22, 21, 19, 20 Tage x 8 h. November: 20 Werktage minus Buß- und Bettag (Mi 19.11.). Dezember: 23 minus 25. und 26.12. minus zwei halbe Tage. Ist November: 8 h + 9,25 h.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,160,184,168,176,168,152,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,17.25,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -1974.75,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
+	},
+	{
+		"kennung": "mf02",
+		"fall": "Teilzeit Mo, Mi, Do; Feiertage auf freien und auf Arbeitstagen",
+		"land": "BY",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,0,8,8,0,0,0],"urlaub":18},
+		"schritte": [
+			{"tu":"arbeit","datum":"2025-01-08","von":"08:00","bis":"16:30","pause":30},
+			{"tu":"abwesend","art":"vacation","von":"2025-05-28","bis":"2025-05-30"}
+		],
+		"rechenweg": "Mo, Mi, Do minus Feiertage auf diesen Tagen: 12, 12, 13, 12, 11, 11, 14, 12, 13, 14, 12, 12 Tage x 8 h. Karfreitag, 15.08., 03.10. und 26.12. liegen auf freien Tagen. Urlaub 28.-30.05.: nur der Mittwoch zählt, Donnerstag ist Himmelfahrt, Freitag frei.",
+		"erwartet": {
+			"soll": [96,96,104,96,88,88,112,96,104,112,96,96],
+			"ist": [8,0,0,0,8,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,1,0,0,0,0,0,0,0],
+			"jahressaldo": -1168,
+			"urlaub": {"anspruch":18,"genommen":1,"rest":17}
+		}
+	},
+	{
+		"kennung": "mf03",
+		"fall": "Ungleiche Tagesstunden; jede Abwesenheit zählt die Stunden ihres Wochentags",
+		"land": "NW",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[10,8,6,8,4,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"sick","von":"2025-03-14","bis":"2025-03-14"},
+			{"tu":"abwesend","art":"child_sick","von":"2025-03-17","bis":"2025-03-17"},
+			{"tu":"abwesend","art":"vacation","von":"2025-07-07","bis":"2025-07-11"},
+			{"tu":"abwesend","art":"training","von":"2025-09-10","bis":"2025-09-10"},
+			{"tu":"abwesend","art":"special","von":"2025-09-12","bis":"2025-09-12"}
+		],
+		"rechenweg": "Monatssumme der Wochentagsstunden minus Stunden der Feiertage, z. B. April 158 - 4 (Karfreitag) - 10 (Ostermontag) = 144. Krank am Freitag 4 h, Kind krank am Montag 10 h, Urlaubswoche 36 h, Fortbildung am Mittwoch 6 h, Sonderurlaub am Freitag 4 h.",
+		"erwartet": {
+			"soll": [156,144,154,144,140,136,166,148,162,158,144,150],
+			"ist": [0,0,14,0,0,0,36,0,10,0,0,0],
+			"fehltage": [0,0,2,0,0,0,5,0,2,0,0,0],
+			"jahressaldo": -1742,
+			"urlaub": {"anspruch":30,"genommen":5,"rest":25}
+		}
+	},
+	{
+		"kennung": "mf04",
+		"fall": "Sechs-Tage-Woche, Feiertag am Samstag",
+		"land": "NW",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[6.5,6.5,6.5,6.5,6.5,6.5,0],"urlaub":36},
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-10-27","bis":"2025-11-01"}
+		],
+		"rechenweg": "Mo-Sa minus Feiertage: 26, 24, 26, 24, 25, 23, 27, 26, 26, 26, 24, 24 Tage x 6,5 h. Allerheiligen liegt auf einem Samstag und senkt das Soll. Urlaub 27.10.-01.11.: fünf Tage, der Samstag ist Feiertag.",
+		"erwartet": {
+			"soll": [169,156,169,156,162.5,149.5,175.5,169,169,169,156,156],
+			"ist": [0,0,0,0,0,0,0,0,0,32.5,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,5,0,0],
+			"jahressaldo": -1924,
+			"urlaub": {"anspruch":36,"genommen":5,"rest":31}
+		}
+	},
+	{
+		"kennung": "mf05",
+		"fall": "Profilwechsel mitten im Monat",
+		"land": "HE",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"profil","ab":"2025-06-16","tage":[8,8,8,8,0,0,0],"urlaub":24},
+			{"tu":"abwesend","art":"vacation","von":"2025-06-12","bis":"2025-06-20"}
+		],
+		"rechenweg": "Bis 15.06. Mo-Fr, danach Mo-Do, Juni 9 + 8 = 17 Tage. Urlaub 12.-20.06.: 2 Tage altes Profil, 3 Tage neues, Fronleichnam und der freie Freitag zählen nicht. Anspruch 30 x 118/261 + 24 x 115/209 = 26,77, aufgerundet 27.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,136,152,128,144,144,128,136],
+			"ist": [0,0,0,0,0,40,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,5,0,0,0,0,0,0],
+			"jahressaldo": -1752,
+			"urlaub": {"anspruch":27,"genommen":5,"rest":22},
+			"wochenstunden": {"5":[40],"6":[40,32],"7":[32]}
+		}
+	},
+	{
+		"kennung": "mf06",
+		"fall": "Eintritt mitten im Monat in der zweiten Jahreshälfte",
+		"land": "BE",
+		"eintritt": "2025-08-18",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"arbeit","datum":"2025-08-18","von":"09:00","bis":"17:30","pause":30}
+		],
+		"rechenweg": "Soll ab 18.08.: 10, 22, 22, 20, 20 Tage x 8 h. Anspruch: 30 x 98/261 = 11,26 ist mehr als 4 volle Monate x 2,5 = 10, aufgerundet 12.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,80,176,176,160,160],
+			"ist": [0,0,0,0,0,0,0,8,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -744,
+			"urlaub": {"anspruch":12,"genommen":0,"rest":12}
+		}
+	},
+	{
+		"kennung": "mf07",
+		"fall": "Austritt in der ersten Jahreshälfte",
+		"land": "BW",
+		"eintritt": "2020-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"austritt","datum":"2025-04-30"}
+		],
+		"rechenweg": "Soll bis 30.04.: 21, 20, 21, 20 Tage x 8 h (06.01. ist in BW Feiertag). Anspruch 4/12 von 30 = 10.",
+		"erwartet": {
+			"soll": [168,160,168,160,0,0,0,0,0,0,0,0],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -656,
+			"urlaub": {"anspruch":10,"genommen":0,"rest":10}
+		}
+	},
+	{
+		"kennung": "mf08",
+		"fall": "Austritt in der zweiten Jahreshälfte; Frauentag am Samstag und einmaliger Feiertag 08.05.2025 in Berlin",
+		"land": "BE",
+		"eintritt": "2020-01-01",
+		"profil": {"tage":[8,8,8,8,8,8,0],"urlaub":36},
+		"schritte": [
+			{"tu":"austritt","datum":"2025-09-30"}
+		],
+		"rechenweg": "Mo-Sa bis 30.09.: 26, 24, 25, 24, 24, 24, 27, 26, 26 Tage x 8 h. März ohne Frauentag (Sa 08.03.), Mai ohne 01., 08. und 29.05. Austritt nach dem 30.06. und mehr als sechs Monate beschäftigt: voller Anspruch.",
+		"erwartet": {
+			"soll": [208,192,200,192,192,192,216,208,208,0,0,0],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -1808,
+			"urlaub": {"anspruch":36,"genommen":0,"rest":36}
+		}
+	},
+	{
+		"kennung": "mf09",
+		"fall": "Ruhendes Arbeitsverhältnis mit Krankmeldung darin; Weltkindertag am Samstag",
+		"land": "TH",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[5,5,5,5,5,5,0],"urlaub":36},
+		"schritte": [
+			{"tu":"ruhend","von":"2025-03-10","bis":"2025-08-31"},
+			{"tu":"abwesend","art":"sick","von":"2025-05-05","bis":"2025-05-09"}
+		],
+		"rechenweg": "Mo-Sa x 5 h, vom 10.03. bis 31.08. kein Soll: 26, 24, 7, 0, 0, 0, 0, 0, 25, 25, 25, 24 Tage. September ohne Weltkindertag (Sa 20.09.). Die Krankmeldung im Mai zählt nicht.",
+		"erwartet": {
+			"soll": [130,120,35,0,0,0,0,0,125,125,125,120],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -780,
+			"urlaub": {"anspruch":36,"genommen":0,"rest":36}
+		}
+	},
+	{
+		"kennung": "mf10",
+		"fall": "Urlaub über Feiertag, halber Urlaubstag mit Arbeit, Urlaub über den Jahreswechsel",
+		"land": "BY",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-06-16","bis":"2025-06-20"},
+			{"tu":"abwesend","art":"vacation","von":"2025-07-04","bis":"2025-07-04","anteil":0.5},
+			{"tu":"arbeit","datum":"2025-07-04","von":"08:00","bis":"12:00","pause":0},
+			{"tu":"abwesend","art":"vacation","von":"2025-12-22","bis":"2026-01-09"}
+		],
+		"rechenweg": "Mo-Fr in Bayern: 21, 20, 21, 20, 20, 19, 23, 20, 22, 22, 20, 20 Tage x 8 h. Urlaub: 4 Tage (Fronleichnam frei) + 0,5 + 5 Tage im Dezember (22., 23., 29., 30. und zwei halbe) = 9,5. Januar 2026: 5 Tage (ohne 01. und 06.01.).",
+		"erwartet": {
+			"soll": [168,160,168,160,160,152,184,160,176,176,160,160],
+			"ist": [0,0,0,0,0,32,8,0,0,0,0,40],
+			"fehltage": [0,0,0,0,0,4,0.5,0,0,0,0,5],
+			"jahressaldo": -1904,
+			"urlaub": {"anspruch":30,"genommen":9.5,"rest":20.5},
+			"urlaub2026": {"anspruch":30,"genommen":5,"rest":25}
+		}
+	},
+	{
+		"kennung": "mf11",
+		"fall": "Krank im Urlaub, stundenweise krank mit Arbeit, stundenweise krank am halben Feiertag",
+		"land": "HH",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-08-04","bis":"2025-08-15"},
+			{"tu":"abwesend","art":"sick","von":"2025-08-06","bis":"2025-08-08"},
+			{"tu":"arbeit","datum":"2025-09-02","von":"08:00","bis":"13:00","pause":0},
+			{"tu":"abwesend","art":"sick","von":"2025-09-02","bis":"2025-09-02","minuten":240},
+			{"tu":"abwesend","art":"sick","von":"2025-12-24","bis":"2025-12-24","minuten":300}
+		],
+		"rechenweg": "Soll wie Mo-Fr in Hamburg. August: 7 Tage Urlaub + 3 Tage krank = 80 h. 02.09.: 5 h Arbeit, krank höchstens bis 8 h, also 3 h = 0,375 Tage. 24.12.: halber Feiertag, höchstens 4 h = 0,5 Tage.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,160,184,168,176,168,160,160],
+			"ist": [0,0,0,0,0,0,0,80,8,0,0,4],
+			"fehltage": [0,0,0,0,0,0,0,10,0.375,0,0,0.5],
+			"jahressaldo": -1908,
+			"urlaub": {"anspruch":30,"genommen":7,"rest":23}
+		}
+	},
+	{
+		"kennung": "mf12",
+		"fall": "Unbezahlt frei, Überstundenausgleich, Betriebsferien über den Resturlaub hinaus",
+		"land": "NI",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":3},
+		"schritte": [
+			{"tu":"abwesend","art":"unpaid","von":"2025-02-10","bis":"2025-02-14"},
+			{"tu":"abwesend","art":"compensatory","von":"2025-02-17","bis":"2025-02-17"},
+			{"tu":"betriebsferien","von":"2025-12-15","bis":"2025-12-19","rest":"closure"}
+		],
+		"rechenweg": "Februar: 20 - 5 unbezahlte Tage = 15 Tage x 8 h. Der Überstundenausgleich ändert weder Soll noch Ist. Betriebsferien: 3 Tage Resturlaub, 2 Tage bezahlte Betriebsschließung, zusammen 40 h.",
+		"erwartet": {
+			"soll": [176,120,168,160,160,160,184,168,176,168,160,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,40],
+			"fehltage": [0,6,0,0,0,0,0,0,0,0,0,5],
+			"jahressaldo": -1920,
+			"urlaub": {"anspruch":3,"genommen":3,"rest":0}
+		}
+	},
+	{
+		"kennung": "mf13",
+		"fall": "Eigener ganzer und halber Feiertag, Arbeit am halben Heiligabend",
+		"land": "HB",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"feiertag","datum":"2025-02-03","anteil":0.5},
+			{"tu":"feiertag","datum":"2025-09-15","anteil":1},
+			{"tu":"abwesend","art":"vacation","von":"2025-09-15","bis":"2025-09-16"},
+			{"tu":"arbeit","datum":"2025-12-24","von":"08:00","bis":"12:00","pause":0}
+		],
+		"rechenweg": "Februar 19,5 Tage (halber Betriebsfeiertag), September 21 Tage (ganzer). Urlaub 15.-16.09.: nur der 16. zählt. 24.12.: 4 h Arbeit decken das halbe Soll.",
+		"erwartet": {
+			"soll": [176,156,168,160,160,160,184,168,168,168,160,160],
+			"ist": [0,0,0,0,0,0,0,0,8,0,0,4],
+			"fehltage": [0,0,0,0,0,0,0,0,1,0,0,0],
+			"jahressaldo": -1976,
+			"urlaub": {"anspruch":30,"genommen":1,"rest":29}
+		}
+	},
+	{
+		"kennung": "mf14",
+		"fall": "Übertrag und vor dem Eintritt genommener Urlaub bei Übernahme",
+		"land": "RP",
+		"eintritt": "2025-12-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"uebernommen": true,
+		"urlaubVorher": 20,
+		"schritte": [
+			{"tu":"uebertrag","jahr":2025,"stunden":200,"urlaub":2.5},
+			{"tu":"arbeit","datum":"2025-12-01","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-02","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-03","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-04","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-05","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"uebertrag","jahr":2026,"stunden":90,"urlaub":12.5}
+		],
+		"rechenweg": "Dezember 20 Tage x 8 h = 160 h Soll, 5 x 10 h Ist. Jahressaldo 200 + 50 - 160 = 90 h. Urlaub bei Übernahme: 30 + 2,5 Übertrag - 20 vorher genommen = 12,5.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,0,0,0,0,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,50],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": 90,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":12.5}
+		}
+	},
+	{
+		"kennung": "mf15",
+		"fall": "Nachtschicht über den Monatswechsel, Notarbeit im Urlaub mit und ohne Freigabe",
+		"land": "ST",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"arbeit","datum":"2025-03-31","von":"22:00","bis":"06:00","pause":30},
+			{"tu":"abwesend","art":"vacation","von":"2025-04-14","bis":"2025-04-17"},
+			{"tu":"arbeit","datum":"2025-04-15","von":"10:00","bis":"12:00","pause":0,"notarbeit":"offen"},
+			{"tu":"arbeit","datum":"2025-04-16","von":"10:00","bis":"11:00","pause":0,"notarbeit":"freigegeben"}
+		],
+		"rechenweg": "Nachtschicht 22:00-06:00 minus 30 Min. = 7,5 h, zählt zum 31.03. April: 4 Urlaubstage 32 h + 1 h freigegebene Notarbeit, die offenen 2 h zählen nicht.",
+		"erwartet": {
+			"soll": [168,160,168,160,160,160,184,168,176,168,160,160],
+			"ist": [0,0,7.5,33,0,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,4,0,0,0,0,0,0,0,0],
+			"jahressaldo": -1951.5,
+			"urlaub": {"anspruch":30,"genommen":4,"rest":26}
+		}
+	},
+	{
+		"kennung": "mf16",
+		"fall": "Korrektur im genehmigten Monat, Profil rückwirkend auf vier Tage berichtigt",
+		"land": "MV",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"arbeit","datum":"2025-05-05","von":"08:00","bis":"16:30","pause":30},
+			{"tu":"arbeit","datum":"2025-05-06","von":"08:00","bis":"16:30","pause":30,"merke":"falsch"},
+			{"tu":"genehmigen","monat":"2025-05"},
+			{"tu":"loeschen","eintrag":"falsch"},
+			{"tu":"abwesend","art":"vacation","von":"2025-10-06","bis":"2025-10-10"},
+			{"tu":"profilBerichtigen","tage":[8,8,8,8,0,0,0],"urlaub":24}
+		],
+		"rechenweg": "Nach der Berichtigung gilt Mo-Do für das ganze Jahr: 17, 16, 17, 17, 15, 16, 19, 16, 18, 18, 16, 17 Tage x 8 h. Urlaub 06.-10.10. wird von 5 auf 4 Tage neu gezählt. Mai: nach dem Löschen bleiben 8 h.",
+		"erwartet": {
+			"soll": [136,128,136,136,120,128,152,128,144,144,128,136],
+			"ist": [0,0,0,0,8,0,0,0,0,32,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,4,0,0],
+			"jahressaldo": -1576,
+			"urlaub": {"anspruch":24,"genommen":4,"rest":20}
+		}
+	},
+	{
+		"kennung": "mf17",
+		"fall": "38-Stunden-Woche mit krummen Minuten, halber Urlaubstag",
+		"land": "BB",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[7.6,7.6,7.6,7.6,7.6,0,0],"urlaub":28},
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-10-30","bis":"2025-10-30","anteil":0.5},
+			{"tu":"abwesend","art":"vacation","von":"2025-12-24","bis":"2025-12-24"}
+		],
+		"rechenweg": "Tage wie Mo-Fr in Brandenburg x 7,6 h. Halber Urlaubstag und Urlaub am halben Feiertag: je 3,8 h und 0,5 Tage.",
+		"erwartet": {
+			"soll": [167.2,152,159.6,152,152,152,174.8,159.6,167.2,159.6,152,152],
+			"ist": [0,0,0,0,0,0,0,0,0,3.8,0,3.8],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0.5,0,0.5],
+			"jahressaldo": -1892.4,
+			"urlaub": {"anspruch":28,"genommen":1,"rest":27}
+		}
+	},
+	{
+		"kennung": "mf18",
+		"fall": "Wie mf14, dazu eine Überstunden-Auszahlung",
+		"land": "RP",
+		"eintritt": "2025-12-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"uebernommen": true,
+		"urlaubVorher": 20,
+		"schritte": [
+			{"tu":"uebertrag","jahr":2025,"stunden":200,"urlaub":2.5},
+			{"tu":"arbeit","datum":"2025-12-01","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-02","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-03","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-04","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"arbeit","datum":"2025-12-05","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"auszahlung","datum":"2025-12-31","stunden":10},
+			{"tu":"uebertrag","jahr":2026,"stunden":80,"urlaub":12.5}
+		],
+		"rechenweg": "Wie mf14, abzüglich 10 h Auszahlung: 80 h.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,0,0,0,0,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,50],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": 80,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":12.5}
+		}
+	},
+	{
+		"kennung": "mf19",
+		"fall": "Arbeit am Wochenende: Mi bis So, Ostersonntag und Pfingstsonntag in Brandenburg",
+		"land": "BB",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[0,0,8,8,8,8,8],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-06-07","bis":"2025-06-11"},
+			{"tu":"abwesend","art":"sick","von":"2025-11-16","bis":"2025-11-16"}
+		],
+		"rechenweg": "Mi-So minus Feiertage: 22, 20, 22, 19, 21, 20, 22, 23, 20, 21, 22, 18 Tage x 8 h. Oster- und Pfingstsonntag sind in Brandenburg gesetzliche Feiertage, die Montage danach sind frei. Urlaub 07.-11.06.: nur Samstag und Mittwoch zählen. Krank am Sonntag 8 h.",
+		"erwartet": {
+			"soll": [176,160,176,152,168,160,176,184,160,168,176,144],
+			"ist": [0,0,0,0,0,16,0,0,0,0,8,0],
+			"fehltage": [0,0,0,0,0,2,0,0,0,0,1,0],
+			"jahressaldo": -1976,
+			"urlaub": {"anspruch":30,"genommen":2,"rest":28}
+		}
+	},
+	{
+		"kennung": "mf20",
+		"fall": "Profil ab einem Tag mit anderen Stunden: krank am ersten Tag, Wechsel am Monatsletzten",
+		"land": "NI",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"profil","ab":"2025-06-02","tage":[4,8,8,8,8,0,0],"urlaub":30},
+			{"tu":"profil","ab":"2025-09-30","tage":[6,6,6,6,6,0,0],"urlaub":30},
+			{"tu":"abwesend","art":"sick","von":"2025-06-02","bis":"2025-06-02"}
+		],
+		"rechenweg": "Bis 01.06. Mo-Fr 8 h, ab Mo 02.06. Mo 4 h und Di-Fr 8 h, ab Di 30.09. Mo-Fr 6 h. Juni: 4 Montage x 4 h (09.06. Pfingstmontag) + 16 Tage x 8 h = 144. Krank am 02.06. zählt mit den 4 h des neuen Profils. September: 5 Montage x 4 h + 16 Tage x 8 h + 30.09. mit 6 h = 154. Oktober 21 Tage x 6 h = 126 (03.10. und Reformationstag 31.10. frei), November 20 Tage x 6 h = 120, Dezember 19 Tage x 6 h + 24. und 31.12. je 3 h = 120. Alle Profile 5 Tage und 30 Urlaubstage, Anspruch 30.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,144,168,152,154,126,120,120],
+			"ist": [0,0,0,0,0,4,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,1,0,0,0,0,0,0],
+			"jahressaldo": -1804,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
+	},
+	{
+		"kennung": "mf21",
+		"fall": "Eintritt im Herbst mit vor dem Eintritt genommenem Urlaub, Urlaub über den Jahreswechsel, Übertrag ins Folgejahr",
+		"land": "HB",
+		"eintritt": "2025-10-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"uebernommen": true,
+		"urlaubVorher": 15,
+		"schritte": [
+			{"tu":"abwesend","art":"vacation","von":"2025-12-24","bis":"2026-01-08"},
+			{"tu":"uebertrag","jahr":2026,"stunden":-464,"urlaub":12}
+		],
+		"rechenweg": "Mo-Fr in Bremen ab 01.10.: Oktober 23 Tage minus 03.10. und 31.10. (Reformationstag) = 21 x 8 = 168 h, November 20 x 8 = 160 h, Dezember 23 Tage minus 25. und 26. = 21, davon 24. und 31. halb: 19 x 8 + 2 x 4 = 160 h. Urlaub Dezember: 24. halb, 29., 30., 31. halb = 3 Tage, 24 h Ist. Jahressaldo 24 - 488 = -464 h. Urlaub 2025 bei Übernahme: 30 - 15 vorher genommen - 3 = 12. Januar 2026: 02., 05. bis 08.01. = 5 Tage (01.01. Feiertag). Urlaub 2026: 30 + 12 Übertrag - 5 = 37.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,0,0,168,160,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,24],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,3],
+			"jahressaldo": -464,
+			"urlaub": {"anspruch":30,"genommen":3,"rest":12},
+			"urlaub2026": {"anspruch":30,"genommen":5,"rest":37}
+		}
+	},
+	{
+		"kennung": "mf22",
+		"fall": "Bezahlte Freistellung: stundenweise nach der Arbeit, gedeckelt auf das Resttagessoll, ganzer Brückentag, kein Abzug von Urlaub",
+		"land": "BB",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[7,7,7,7,7,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"paid_release","von":"2025-05-30","bis":"2025-05-30"},
+			{"tu":"arbeit","datum":"2025-09-02","von":"07:45","bis":"13:00","pause":30},
+			{"tu":"abwesend","art":"paid_release","von":"2025-09-02","bis":"2025-09-02","minuten":135},
+			{"tu":"arbeit","datum":"2025-10-15","von":"08:00","bis":"14:30","pause":30},
+			{"tu":"abwesend","art":"paid_release","von":"2025-10-15","bis":"2025-10-15","minuten":120}
+		],
+		"rechenweg": "Werktage Mo-Fr in Brandenburg minus Feiertage: 22, 20, 21, 20, 20, 20, 23, 21, 22, 21, 20, 20 Tage x 7 h (Dezember: 23 minus 25. und 26.12. minus zwei halbe Tage). Freitag 30.05. nach Himmelfahrt ganzer Tag freigestellt: 7 h Gutschrift, 1 Tag. Di 02.09.: Soll 7 h, gearbeitet 07:45-13:00 = 5:15 minus 0:30 Pause = 4:45 h, Freistellung 2:15 h, zusammen 7:00 h, Tagessaldo 0, 135 / 420 = 0,3214 Tage. Mi 15.10.: gearbeitet 08:00-14:30 minus 0:30 = 6:00 h, 2:00 h eingetragen, aber nur 1:00 h bis zum Tagessoll offen, also 7:00 h und 60 / 420 Tage. Jahressoll 250 x 7 = 1750 h, Ist 21 h, Saldo -1729 h. Kein Urlaub genommen.",
+		"erwartet": {
+			"soll": [154,140,147,140,140,140,161,147,154,147,140,140],
+			"ist": [0,0,0,0,7,0,0,0,7,7,0,0],
+			"fehltage": [0,0,0,0,1,0,0,0,0.32142857142857145,0.14285714285714285,0,0],
+			"jahressaldo": -1729,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
+	}
+]

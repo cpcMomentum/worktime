@@ -10,19 +10,14 @@ use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
 use OCA\WorkTime\Service\OvertimePayoutService;
+use OCP\DB\IResult;
+use OCP\DB\QueryBuilder\IExpressionBuilder;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Covers the overtime payout creation/validation logic (#401, #426, #428).
- *
- * The employee-row FOR UPDATE lock (#428) is stubbed via a protected seam:
- * mocking IQueryBuilder would require Doctrine DBAL types that are not present in
- * the ocp-only test environment. There is no automated integration test exercising
- * the real lock against a live database; here we only assert the transaction
- * wrapping and that the lock method is invoked with the right id.
- */
+// Most tests stub the employee lock; the database-specific lock has its own tests.
 class OvertimePayoutServiceTest extends TestCase {
 
     private OvertimePayoutMapper $mapper;
@@ -158,6 +153,50 @@ class OvertimePayoutServiceTest extends TestCase {
         $service->create(7, new DateTime('2026-06-30'), 60, 'Auszahlung mit Juni-Gehalt', 'admin');
 
         $this->assertSame([7], $service->lockedIds);
+    }
+
+    public function testCreateOnSqliteSkipsRowLock(): void {
+        $db = $this->createMock(IDBConnection::class);
+        $db->method('getDatabaseProvider')->willReturn(IDBConnection::PLATFORM_SQLITE);
+        $db->expects($this->never())->method('getQueryBuilder');
+        $db->expects($this->once())->method('beginTransaction');
+        $db->expects($this->once())->method('commit');
+        $db->expects($this->never())->method('rollBack');
+        $this->mapper->expects($this->once())->method('insert')->willReturnArgument(0);
+
+        $service = new OvertimePayoutService($this->mapper, $this->auditLogService, $this->overtimeCalc, $db, $this->l10nStub());
+        $service->create(7, new DateTime('2025-12-31'), 600, 'Auszahlung zum Jahresende', 'admin');
+    }
+
+    /**
+     * @dataProvider rowLockingProviders
+     */
+    public function testCreateLocksEmployeeRowOnServerDatabases(string $provider): void {
+        $expr = $this->createMock(IExpressionBuilder::class);
+        $qb = $this->createMock(IQueryBuilder::class);
+        $qb->method('expr')->willReturn($expr);
+        $qb->method('select')->willReturnSelf();
+        $qb->method('from')->willReturnSelf();
+        $qb->method('where')->willReturnSelf();
+        $qb->expects($this->once())->method('forUpdate')->willReturnSelf();
+        $qb->method('executeQuery')->willReturn($this->createMock(IResult::class));
+
+        $db = $this->createMock(IDBConnection::class);
+        $db->method('getDatabaseProvider')->willReturn($provider);
+        $db->expects($this->once())->method('getQueryBuilder')->willReturn($qb);
+        $this->mapper->method('insert')->willReturnArgument(0);
+
+        $service = new OvertimePayoutService($this->mapper, $this->auditLogService, $this->overtimeCalc, $db, $this->l10nStub());
+        $service->create(7, new DateTime('2025-12-31'), 600, 'Auszahlung zum Jahresende', 'admin');
+    }
+
+    public static function rowLockingProviders(): array {
+        return [
+            'mysql' => [IDBConnection::PLATFORM_MYSQL],
+            'mariadb' => [IDBConnection::PLATFORM_MARIADB],
+            'postgres' => [IDBConnection::PLATFORM_POSTGRES],
+            'oracle' => [IDBConnection::PLATFORM_ORACLE],
+        ];
     }
 
     public function testGetPaidOutMinutesDelegatesToMapper(): void {

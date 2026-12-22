@@ -597,8 +597,7 @@ export default {
         filteredItems() {
             return this.inboxItems.filter(i =>
                 (this.kindFilter === 'all' || i.kind === this.kindFilter)
-                && matchesDepartment(this.itemDepartmentId(i), this.filterDepartmentId),
-            )
+                && matchesDepartment(this.itemDepartmentId(i), this.filterDepartmentId),)
         },
         closeDepartmentOptions() {
             return departmentFilterOptions(
@@ -670,10 +669,18 @@ export default {
         formatDate,
         getMonthName(month) {
             const names = [
-                t('worktime', 'Januar'), t('worktime', 'Februar'), t('worktime', 'März'),
-                t('worktime', 'April'), t('worktime', 'Mai'), t('worktime', 'Juni'),
-                t('worktime', 'Juli'), t('worktime', 'August'), t('worktime', 'September'),
-                t('worktime', 'Oktober'), t('worktime', 'November'), t('worktime', 'Dezember'),
+                t('worktime', 'Januar'),
+t('worktime', 'Februar'),
+t('worktime', 'März'),
+                t('worktime', 'April'),
+t('worktime', 'Mai'),
+t('worktime', 'Juni'),
+                t('worktime', 'Juli'),
+t('worktime', 'August'),
+t('worktime', 'September'),
+                t('worktime', 'Oktober'),
+t('worktime', 'November'),
+t('worktime', 'Dezember'),
             ]
             return names[month - 1] || String(month)
         },

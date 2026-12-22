@@ -476,8 +476,7 @@ export default {
                 return this.teamReport
             }
             return this.teamReport.filter(m =>
-                matchesDepartment(m.employee?.departmentId ?? null, this.teamFilterDepartmentId),
-            )
+                matchesDepartment(m.employee?.departmentId ?? null, this.teamFilterDepartmentId),)
         },
         teamDepartmentOptions() {
             return departmentFilterOptions(
@@ -588,8 +587,7 @@ export default {
         employeeChips() {
             // Narrow the employee chips to the selected department (subset only).
             return this.employeeChipsRaw.filter(e =>
-                matchesDepartment(this.employeeDepartmentById[e.id] ?? null, this.projectFilterDepartmentId),
-            )
+                matchesDepartment(this.employeeDepartmentById[e.id] ?? null, this.projectFilterDepartmentId),)
         },
         projectMinutes() {
             const m = {}
@@ -611,8 +609,7 @@ export default {
             return this.rows.filter(r =>
                 (!this.selectedProjects.size || this.selectedProjects.has(r.projectId))
                 && (!this.selectedEmployees.size || this.selectedEmployees.has(r.employeeId))
-                && matchesDepartment(this.employeeDepartmentById[r.employeeId] ?? null, this.projectFilterDepartmentId),
-            )
+                && matchesDepartment(this.employeeDepartmentById[r.employeeId] ?? null, this.projectFilterDepartmentId),)
         },
         totals() {
             const fr = this.filteredRows
@@ -652,8 +649,7 @@ export default {
             const filtered = this.entries.filter(e =>
                 (!this.selectedProjects.size || this.selectedProjects.has(e.projectId))
                 && (!this.selectedEmployees.size || this.selectedEmployees.has(e.employeeId))
-                && matchesDepartment(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId),
-            )
+                && matchesDepartment(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId),)
             const s = this.sort
             return filtered.slice().sort((a, b) => {
                 if (s.key === 'name') return s.dir * (a.employeeName || '').localeCompare(b.employeeName || '')
@@ -841,7 +837,9 @@ export default {
             this.loading = true
             try {
                 const data = await ReportService.getProjectEvaluation({
-                    year: this.year, month: this.month, period: this.period,
+                    year: this.year,
+month: this.month,
+period: this.period,
                 })
                 this.rows = data?.rows || []
             } catch (error) {
@@ -855,7 +853,9 @@ export default {
             this.entriesLoading = true
             try {
                 const data = await ReportService.getProjectEntries({
-                    year: this.year, month: this.month, period: this.period,
+                    year: this.year,
+month: this.month,
+period: this.period,
                 })
                 this.entries = data?.entries || []
                 this.entriesLoadedKey = this.periodKey()

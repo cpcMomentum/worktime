@@ -1,0 +1,121 @@
+{
+	"abwesenheitsarten": {
+		"geprueft": {
+			"vacation": ["mf02", "mf05", "mf10"],
+			"sick": ["mf03", "mf11"],
+			"child_sick": ["mf03"],
+			"training": ["mf03"],
+			"special": ["mf03"],
+			"unpaid": ["mf12"],
+			"compensatory": ["mf12"],
+			"company_closure": ["mf12"],
+			"paid_release": ["mf22"]
+		}
+	},
+	"einstellungen": {
+		"geprueft": {
+			"hourly_sick_enabled": ["mf11"],
+			"emergency_work_enabled": ["mf15"],
+			"emergency_work_requires_approval": ["mf15"],
+			"approval_required": ["mf16"],
+			"christmas_eve_half_day": ["mf10", "mf13"],
+			"new_years_eve_half_day": ["mf10"],
+			"bavaria_assumption_day": ["mf10"]
+		},
+		"andereTests": {
+			"tests/Unit/Service/VacationEntitlementTest.php": ["vacation_rounding", "vacation_burlg"],
+			"tests/Unit/Service/VacationRulesProtectionServiceTest.php": ["vacation_rules_from_year"],
+			"tests/Unit/Service/UserTimeZoneTest.php": ["timezone"],
+			"tests/Unit/Service/TimeEntryServiceTest.php": ["min_break_minutes_6h", "min_break_minutes_9h"]
+		},
+		"ohneEinfluss": {
+			"Vorbelegung neuer Personen, gespeichert wird das Profil": ["default_federal_state", "default_weekly_hours", "default_vacation_days", "default_working_days"],
+			"Prüft oder sperrt Eingaben, ändert keine gespeicherte Zeit": ["require_project", "require_description", "allow_future_entries", "max_daily_hours", "max_pause_minutes", "punch_only", "month_self_close", "working_time_check_level"],
+			"Beträge in Euro, keine Arbeitszeit": ["expense_allowance"],
+			"Anzeige oder Ablageort": ["company_name", "pdf_archive_path", "pdf_archive_user"]
+		}
+	},
+	"felder": {
+		"geprueft": {
+			"Employee.vacationDaysUsed": ["mf14", "mf21"],
+			"Employee.federalState": ["mf01", "mf08", "mf09"],
+			"Employee.entryDate": ["mf06", "mf14", "mf21"],
+			"Employee.exitDate": ["mf07", "mf08"],
+			"Employee.restingFrom": ["mf09"],
+			"Employee.restingUntil": ["mf09"],
+			"Employee.vacationTransferred": ["mf14", "mf21"],
+			"WorkSchedule.validFrom": ["mf05", "mf20"],
+			"WorkSchedule.monHours": ["mf03"],
+			"WorkSchedule.tueHours": ["mf03"],
+			"WorkSchedule.wedHours": ["mf03"],
+			"WorkSchedule.thuHours": ["mf03"],
+			"WorkSchedule.friHours": ["mf03"],
+			"WorkSchedule.satHours": ["mf04"],
+			"WorkSchedule.vacationDays": ["mf02", "mf05"],
+			"Absence.type": ["mf03", "mf12", "mf22"],
+			"Absence.startDate": ["mf10"],
+			"Absence.endDate": ["mf10"],
+			"Absence.days": ["mf16"],
+			"Absence.scope": ["mf10", "mf17"],
+			"Absence.absenceMinutes": ["mf11", "mf22"],
+			"Holiday.date": ["mf13"],
+			"Holiday.federalState": ["mf01", "mf13"],
+			"Holiday.scope": ["mf13"],
+			"TimeEntry.date": ["mf15"],
+			"TimeEntry.startTime": ["mf15"],
+			"TimeEntry.endTime": ["mf15"],
+			"TimeEntry.breakMinutes": ["mf01", "mf15"],
+			"TimeEntry.workMinutes": ["mf01"],
+			"TimeEntry.isEmergency": ["mf15"],
+			"TimeEntry.emergencyApproved": ["mf15"],
+			"YearlyCarryover.year": ["mf14"],
+			"YearlyCarryover.overtimeMinutes": ["mf14"],
+			"YearlyCarryover.vacationDays": ["mf14"],
+			"WorkSchedule.sunHours": ["mf19"],
+			"OvertimePayout.payoutDate": ["mf18"],
+			"OvertimePayout.minutes": ["mf18"]
+		},
+		"andereTests": {
+			"tests/Unit/Service/AbsenceServiceVacationRulesTest.php": ["Employee.vacationExitLegacy"],
+			"tests/Unit/Service/RechenregelnTest.php": ["Absence.status"],
+			"tests/Unit/Service/YearlyCarryoverServiceTest.php": ["YearlyCarryover.activeKey"]
+		},
+		"ohneEinfluss": {
+			"Kennung, Name, Anzeige oder Rechte": ["Employee.userId", "Employee.personnelNumber", "Employee.firstName", "Employee.lastName", "Employee.email", "Employee.supervisorId", "Employee.deputyId", "Employee.departmentId", "Employee.isActive", "Employee.lockedReason", "Employee.absenceVisibility", "Employee.absenceDetail", "WorkSchedule.employeeId", "Absence.employeeId", "Absence.note", "Absence.isCentral", "Absence.centralGroup", "Holiday.name", "Holiday.year", "TimeEntry.employeeId", "TimeEntry.projectId", "TimeEntry.description", "YearlyCarryover.employeeId", "YearlyCarryover.note", "OvertimePayout.employeeId", "OvertimePayout.note"],
+			"Zeitstempel, Protokoll oder Bearbeitungsstand": ["Employee.createdAt", "Employee.updatedAt", "WorkSchedule.createdAt", "WorkSchedule.updatedAt", "Absence.approvedBy", "Absence.approvedAt", "Absence.createdAt", "Absence.updatedAt", "Holiday.isManual", "Holiday.autoOriginDate", "Holiday.createdAt", "TimeEntry.status", "TimeEntry.createdAt", "TimeEntry.updatedAt", "TimeEntry.submittedAt", "TimeEntry.submittedBy", "TimeEntry.approvedAt", "TimeEntry.approvedBy", "YearlyCarryover.createdBy", "YearlyCarryover.createdAt", "YearlyCarryover.updatedAt", "YearlyCarryover.lockedAt", "YearlyCarryover.cancelledBy", "YearlyCarryover.replacesId", "OvertimePayout.createdBy", "OvertimePayout.createdAt", "OvertimePayout.updatedAt"],
+			"Vorbelegung der Eingabe": ["Employee.defaultStartTime", "Employee.defaultEndTime", "Employee.defaultBreakMinutes"],
+			"Zwischenspeicher oder Altbestand, gerechnet wird mit Profil und Anteil": ["Employee.weeklyHours", "Employee.vacationDays", "Employee.workingDaysPerWeek", "Absence.isHalfDay", "Holiday.isHalfDay"],
+			"Beträge in Euro, keine Arbeitszeit": ["TimeEntry.isOffSite", "TimeEntry.offSiteAllowanceCents"]
+		},
+		"offen": {
+			"Stornierter Übertrag darf nicht zählen, dafür gibt es noch keinen Fall": ["YearlyCarryover.cancelledAt"]
+		}
+	},
+	"ausgaben": {
+		"geprueft": {
+			"ReportController::monthly": "reports/monthly",
+			"ReportController::overtime": "reports/overtime",
+			"ReportController::team": "reports/team?",
+			"ReportController::teamYear": "reports/team-year",
+			"ReportController::pdf": "reports/pdf?",
+			"ReportController::pdfRange": "reports/pdf-range",
+			"TimeEntryController::monthlyStats": "time-entries/stats/monthly",
+			"AbsenceController::vacationStats": "absences/vacation-stats",
+			"ArchiveService::archiveMonth": "time-entries/archive-now",
+			"AbsenceController::previewDays": "absences/preview-days"
+		},
+		"andereTests": {
+			"tests/Unit/Service/OvertimePayoutServiceTest.php": ["OvertimePayoutService::create"],
+			"tests/Unit/Service/OvertimeCalculationServiceTest.php": ["OvertimeCalculationService::getNetOvertimeMinutes"],
+			"tests/Unit/Controller/ReportControllerAbsenceExportRealServiceTest.php": ["ReportController::projectsCsv"],
+			"tests/Unit/Controller/ReportControllerTest.php": ["ReportController::projectEntries"],
+			"tests/Unit/Controller/ReportControllerAbsenceExportTest.php": ["ReportController::projectsPdf"]
+		},
+		"ohneEinfluss": {
+			"Nur der Bearbeitungsstand, keine Stunden": ["ReportController::allEmployeesStatus"],
+			"Soll des heutigen Tages, in einem vergangenen Jahr nicht prüfbar": ["EmployeeController::me"],
+			"Summe der gebuchten Minuten je Projekt, ohne Soll und Abwesenheit": ["ReportController::projects"],
+			"Hilfsmethode der Projekt-Exporte, gibt gespeicherte Abwesenheiten ohne eigene Rechnung aus": ["ReportController::absenceExportRows"]
+		}
+	}
+}

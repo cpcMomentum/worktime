@@ -59,6 +59,8 @@ class Absence extends Entity implements JsonSerializable {
     public const TYPE_COMPENSATORY = 'compensatory';
     /** #15 Stufe 2: bezahlte Freistellung bei Betriebsschließung — nur zentral setzbar. */
     public const TYPE_COMPANY_CLOSURE = 'company_closure';
+    /** Paid release set by HR/Admin, whole day or minutes; credited to the target, no vacation or overtime deduction. */
+    public const TYPE_PAID_RELEASE = 'paid_release';
 
     /** Type shown instead of the real one when the viewer may not see absence details. */
     public const TYPE_MASKED = 'absent';
@@ -86,6 +88,7 @@ class Absence extends Entity implements JsonSerializable {
         self::TYPE_TRAINING => 'Weiterbildung',
         self::TYPE_COMPENSATORY => 'Freizeitausgleich',
         self::TYPE_COMPANY_CLOSURE => 'Betriebsschließung',
+        self::TYPE_PAID_RELEASE => 'Bezahlte Freistellung',
     ];
 
     protected int $employeeId = 0;
@@ -155,6 +158,7 @@ class Absence extends Entity implements JsonSerializable {
             self::TYPE_TRAINING => $l->t('Fortbildung'),
             self::TYPE_COMPENSATORY => $l->t('Freizeitausgleich'),
             self::TYPE_COMPANY_CLOSURE => $l->t('Betriebsschließung'),
+            self::TYPE_PAID_RELEASE => $l->t('Bezahlte Freistellung'),
             self::TYPE_MASKED => $l->t('Abwesend'),
             default => $type,
         };

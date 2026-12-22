@@ -250,6 +250,7 @@ class AbsenceService {
         }
 
         $isInformational = in_array($type, [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true);
+        $isPaidRelease = $type === Absence::TYPE_PAID_RELEASE;
 
         $absence = new Absence();
         $absence->setEmployeeId($employeeId);
@@ -262,8 +263,12 @@ class AbsenceService {
         $absence->setNote($note);
         $absence->setCreatedAt(new DateTime());
         $absence->setUpdatedAt(new DateTime());
+        if ($isPaidRelease) {
+            $absence->setIsCentral(1);
+            $absence->setCentralGroup($this->newCentralGroup());
+        }
 
-        if ($isInformational) {
+        if ($isInformational || $isPaidRelease) {
             // #665: informational absences (Krank/Kind krank) are approved on the
             // spot, so a full day of one would trap a running punch immediately —
             // the same trap approve() guards against for pending absences. A pending
@@ -307,7 +312,7 @@ class AbsenceService {
         try {
             if ($isInformational) {
                 $this->notificationService->notifyAbsenceInformational($absence);
-            } else {
+            } elseif (!$isPaidRelease) {
                 $this->notificationService->notifyAbsenceSubmitted($absence);
             }
         } catch (\Throwable $e) {
@@ -340,6 +345,7 @@ class AbsenceService {
      * listed and removed as a whole even when it splits into several entries.
      *
      * @param int[]|null $employeeIds null/empty = all active employees
+     * @param string|null $existingGroup book into this block instead of opening a new one
      * @return array{group: string, booked: list<array{employeeId:int,name:string,days:float,vacationDays:float,overageDays:float}>, skipped: list<array{employeeId:int,name:string,reason:string}>}
      * @throws ValidationException on invalid dates or overage option
      */
@@ -349,7 +355,8 @@ class AbsenceService {
         ?array $employeeIds,
         ?string $note,
         string $currentUserId = '',
-        string $overageHandling = self::OVERAGE_SKIP
+        string $overageHandling = self::OVERAGE_SKIP,
+        ?string $existingGroup = null
     ): array {
         $startDateObj = $this->parseDateOrFail($startDate, 'startDate');
         $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
@@ -360,20 +367,15 @@ class AbsenceService {
             throw new ValidationException(['overageHandling' => [$this->l->t('Ungültige Option für den Umgang mit fehlendem Resturlaub')]]);
         }
 
-        $employees = [];
-        if ($employeeIds === null || $employeeIds === []) {
-            $employees = $this->employeeMapper->findAllActive();
-        } else {
-            foreach ($employeeIds as $id) {
-                try {
-                    $employees[] = $this->employeeMapper->find((int)$id);
-                } catch (\Exception) {
-                    // Unknown/removed employee id — silently ignore.
-                }
+        $employees = $this->resolveTargetEmployees($employeeIds);
+
+        $group = $existingGroup ?? $this->newCentralGroup();
+        $alreadyInBlock = [];
+        if ($existingGroup !== null) {
+            foreach ($this->absenceMapper->findCentralByGroup($existingGroup) as $entry) {
+                $alreadyInBlock[$entry->getEmployeeId()] = true;
             }
         }
-
-        $group = bin2hex(random_bytes(16));
         $booked = [];
         $skipped = [];
 
@@ -392,6 +394,11 @@ class AbsenceService {
             $employeeId = $employee->getId();
             $name = trim($employee->getFirstName() . ' ' . $employee->getLastName());
             $federalState = $employee->getFederalState();
+
+            if (isset($alreadyInBlock[$employeeId])) {
+                $skipped[] = ['employeeId' => $employeeId, 'name' => $name, 'reason' => 'already_in_block'];
+                continue;
+            }
 
             // #454: days already covered by the employee's own (non-cancelled)
             // absences are skipped so the central booking never overlaps them —
@@ -595,6 +602,34 @@ class AbsenceService {
         return [$segments, $vacationDays, $overageDays, $bookableWorkingDays, $rawWorkingDays];
     }
 
+    private function newCentralGroup(): string {
+        return bin2hex(random_bytes(16));
+    }
+
+    private function paidReleaseMinutesError(): ValidationException {
+        return new ValidationException(['absenceMinutes' => [$this->l->t('Die Dauer muss zwischen einer Minute und 24 Stunden liegen.')]]);
+    }
+
+    /**
+     * @param int[]|null $employeeIds null/empty = all active employees
+     * @return Employee[]
+     */
+    private function resolveTargetEmployees(?array $employeeIds): array {
+        if ($employeeIds === null || $employeeIds === []) {
+            return $this->employeeMapper->findAllActive();
+        }
+
+        $employees = [];
+        foreach ($employeeIds as $id) {
+            try {
+                $employees[] = $this->employeeMapper->find((int)$id);
+            } catch (\Exception) {
+                // Unknown/removed employee id — silently ignore.
+            }
+        }
+        return $employees;
+    }
+
     private function insertCentralAbsence(
         int $employeeId,
         string $type,
@@ -603,23 +638,10 @@ class AbsenceService {
         float $days,
         ?string $note,
         string $group,
-        string $currentUserId
+        string $currentUserId,
+        ?int $minutes = null
     ): Absence {
-        $absence = new Absence();
-        $absence->setEmployeeId($employeeId);
-        $absence->setType($type);
-        $absence->setStartDate($startDate);
-        $absence->setEndDate($endDate);
-        $absence->setDays((string)$days);
-        $absence->setScopeValue(1.0);
-        $absence->setNote($note);
-        $absence->setIsCentral(1);
-        $absence->setCentralGroup($group);
-        $absence->setStatus(Absence::STATUS_APPROVED);
-        $absence->setApprovedAt(new DateTime());
-        $absence->setApprovedBy(null);
-        $absence->setCreatedAt(new DateTime());
-        $absence->setUpdatedAt(new DateTime());
+        $absence = $this->buildCentralAbsence($employeeId, $type, $startDate, $endDate, $days, $note, $group, $minutes);
         $absence = $this->absenceMapper->insert($absence);
 
         if ($currentUserId) {
@@ -629,11 +651,205 @@ class AbsenceService {
         return $absence;
     }
 
+    private function buildCentralAbsence(
+        int $employeeId,
+        string $type,
+        DateTime $startDate,
+        DateTime $endDate,
+        float $days,
+        ?string $note,
+        string $group,
+        ?int $minutes = null
+    ): Absence {
+        $absence = new Absence();
+        $absence->setEmployeeId($employeeId);
+        $absence->setType($type);
+        $absence->setStartDate($startDate);
+        $absence->setEndDate($endDate);
+        $absence->setDays((string)$days);
+        $absence->setScopeValue(1.0);
+        $absence->setAbsenceMinutes($minutes);
+        $absence->setNote($note);
+        $absence->setIsCentral(1);
+        $absence->setCentralGroup($group);
+        $absence->setStatus(Absence::STATUS_APPROVED);
+        $absence->setApprovedAt(new DateTime());
+        $absence->setApprovedBy(null);
+        $absence->setCreatedAt(new DateTime());
+        $absence->setUpdatedAt(new DateTime());
+
+        return $absence;
+    }
+
     /**
      * @return Absence[]
      */
     public function findCentralAbsences(): array {
-        return $this->absenceMapper->findCentral();
+        return array_values(array_filter(
+            $this->absenceMapper->findCentral(),
+            static fn (Absence $a): bool => $a->getType() !== Absence::TYPE_PAID_RELEASE
+        ));
+    }
+
+    /**
+     * @return Absence[]
+     */
+    public function findPaidReleases(): array {
+        return array_values(array_filter(
+            $this->absenceMapper->findCentral(),
+            static fn (Absence $a): bool => $a->getType() === Absence::TYPE_PAID_RELEASE
+        ));
+    }
+
+    /**
+     * @param int[]|null $employeeIds null/empty = all active employees
+     * @return array{group: string, booked: list<array{employeeId:int,name:string,days:float,minutes:int|null}>, skipped: list<array{employeeId:int,name:string,reason:string}>}
+     * @throws ValidationException
+     */
+    public function createPaidRelease(
+        string $startDate,
+        string $endDate,
+        ?int $minutes,
+        ?array $employeeIds,
+        ?string $note,
+        string $currentUserId = ''
+    ): array {
+        $startDateObj = $this->parseDateOrFail($startDate, 'startDate');
+        $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
+        if ($startDateObj > $endDateObj) {
+            throw new ValidationException(['endDate' => [$this->l->t('Enddatum muss nach dem Startdatum liegen')]]);
+        }
+        if ($startDateObj->diff($endDateObj)->days + 1 > 366) {
+            throw new ValidationException(['endDate' => [$this->l->t('Der Zeitraum darf höchstens 366 Tage umfassen.')]]);
+        }
+        foreach ($employeeIds ?? [] as $id) {
+            if (!is_int($id) && !(is_string($id) && preg_match('/^\d+$/', $id) === 1)) {
+                throw new ValidationException(['employeeIds' => [$this->l->t('Ungültige Mitarbeiterauswahl.')]]);
+            }
+        }
+        if ($minutes !== null) {
+            if ($minutes <= 0 || $minutes > 24 * 60) {
+                throw $this->paidReleaseMinutesError();
+            }
+            if ($startDateObj->format('Y-m-d') !== $endDateObj->format('Y-m-d')) {
+                throw new ValidationException(['absenceMinutes' => [$this->l->t('Eine Dauer ist nur für einen einzelnen Tag möglich.')]]);
+            }
+        }
+
+        $group = $this->newCentralGroup();
+        $booked = [];
+        $skipped = [];
+
+        foreach ($this->resolveTargetEmployees($employeeIds) as $employee) {
+            $employeeId = $employee->getId();
+            $name = trim($employee->getFirstName() . ' ' . $employee->getLastName());
+            $skip = static fn (string $reason): array => ['employeeId' => $employeeId, 'name' => $name, 'reason' => $reason];
+
+            if (!$employee->getIsActive()) {
+                $skipped[] = $skip('resting');
+                continue;
+            }
+
+            $built = $this->buildPaidRelease($employee, $startDateObj, $endDateObj, $minutes, $note, $group);
+            if ($built['absence'] === null) {
+                $skipped[] = $skip((string)$built['reason']);
+                continue;
+            }
+
+            $absence = $this->absenceMapper->insert($built['absence']);
+            if ($currentUserId) {
+                $this->auditLogService->logCreate($currentUserId, 'absence', $absence->getId(), $absence->jsonSerialize());
+            }
+            $booked[] = [
+                'employeeId' => $employeeId,
+                'name' => $name,
+                'days' => (float)$absence->getDays(),
+                'minutes' => $absence->getAbsenceMinutes(),
+            ];
+        }
+
+        return ['group' => $group, 'booked' => $booked, 'skipped' => $skipped];
+    }
+
+    /**
+     * @return array{absence: ?Absence, reason: ?string}
+     */
+    private function buildPaidRelease(Employee $employee, DateTime $start, DateTime $end, ?int $minutes, ?string $note, string $group): array {
+        $fail = static fn (string $reason): array => ['absence' => null, 'reason' => $reason];
+        $employeeId = $employee->getId();
+        $federalState = $employee->getFederalState();
+
+        if ($minutes !== null) {
+            $dayTarget = $this->workScheduleService->getDailyMinutesForDate($employeeId, $start);
+            try {
+                $cap = $this->holidayCap($dayTarget, $start, $federalState);
+            } catch (ValidationException) {
+                return $fail('no_working_day');
+            }
+            if ($cap <= 0) {
+                return $fail('no_working_day');
+            }
+            $bookedMinutes = min($minutes, $cap);
+            $days = $bookedMinutes / $dayTarget;
+        } else {
+            $bookedMinutes = null;
+            $days = $this->calculateWorkingDays($start, $end, $federalState, $employeeId);
+            if ($days <= 0) {
+                return $fail('no_working_day');
+            }
+        }
+
+        if ($this->blockedDatesInPeriod($employeeId, $start, $end) !== []) {
+            return $fail('absence_conflict');
+        }
+
+        if ($this->timeEntryService->lockedMonthsInRange($employeeId, $start, $end) !== []) {
+            return $fail('month_closed');
+        }
+        try {
+            $this->timeEntryService->assertNoSubmittedMonthTouched($employeeId, $start, $end, false);
+            $this->checkTimeEntryConflict($employeeId, $start, $end, 1.0, $bookedMinutes);
+        } catch (ValidationException $e) {
+            return $fail(isset($e->getErrors()['timeEntryConflict']) ? 'time_entry_conflict' : 'month_closed');
+        }
+
+        $absence = $this->buildCentralAbsence($employeeId, Absence::TYPE_PAID_RELEASE, $start, $end, $days, $note, $group, $bookedMinutes);
+        try {
+            $this->checkActivePunchConflict($absence);
+        } catch (ValidationException) {
+            return $fail('active_punch');
+        }
+
+        return ['absence' => $absence, 'reason' => null];
+    }
+
+    /**
+     * @return array{removed: int, skipped: list<array{employeeId:int,name:string,reason:string}>}
+     */
+    public function deletePaidReleaseGroup(string $group, string $currentUserId = ''): array {
+        $removable = [];
+        $skipped = [];
+        foreach ($this->absenceMapper->findCentralByGroup($group) as $absence) {
+            if ($absence->getType() !== Absence::TYPE_PAID_RELEASE) {
+                continue;
+            }
+            if ($this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate()) !== []) {
+                $skipped[] = ['employeeId' => $absence->getEmployeeId(), 'name' => $this->employeeName($absence->getEmployeeId()), 'reason' => 'month_closed'];
+                continue;
+            }
+            $removable[] = $absence;
+        }
+
+        return ['removed' => $this->deleteCentralEntries($removable, $currentUserId), 'skipped' => $skipped];
+    }
+
+    private function employeeName(int $employeeId): string {
+        try {
+            $employee = $this->employeeMapper->find($employeeId);
+            return trim($employee->getFirstName() . ' ' . $employee->getLastName());
+        } catch (\Exception) {
+            return '';
+        }
     }
 
     /**
@@ -645,7 +861,7 @@ class AbsenceService {
             $this->parseDateOrFail($startDate, 'startDate'),
             $this->parseDateOrFail($endDate, 'endDate')
         );
-        return $this->deleteCentralEntries($entries, $currentUserId);
+        return $this->deleteCentralEntries($this->withoutPaidReleases($entries), $currentUserId);
     }
 
     /**
@@ -654,7 +870,82 @@ class AbsenceService {
      */
     public function deleteCompanyVacationByGroup(string $group, string $currentUserId = ''): int {
         $entries = $this->absenceMapper->findCentralByGroup($group);
+        return $this->deleteCentralEntries($this->withoutPaidReleases($entries), $currentUserId);
+    }
+
+    /**
+     * @param Absence[] $entries
+     * @return Absence[]
+     */
+    private function withoutPaidReleases(array $entries): array {
+        return array_values(array_filter($entries, static fn (Absence $a): bool => $a->getType() !== Absence::TYPE_PAID_RELEASE));
+    }
+
+    /**
+     * Hard delete with audit, so the derived vacation account is restored.
+     *
+     * @return int number of removed entries
+     * @throws NotFoundException when the block does not contain the employee
+     */
+    public function removeEmployeeFromCompanyVacation(string $group, int $employeeId, string $currentUserId = ''): int {
+        $entries = array_values(array_filter(
+            $this->withoutPaidReleases($this->absenceMapper->findCentralByGroup($group)),
+            static fn (Absence $a): bool => $a->getEmployeeId() === $employeeId
+        ));
+        if ($entries === []) {
+            throw new NotFoundException($this->l->t('Der Mitarbeiter gehört nicht zu diesen Betriebsferien.'));
+        }
         return $this->deleteCentralEntries($entries, $currentUserId);
+    }
+
+    /**
+     * The period comes from the caller because the stored entries may be narrower than the original block.
+     *
+     * @param int[] $employeeIds must not be empty (empty never means "all" here)
+     * @return array{group: string, booked: list<array<string,mixed>>, skipped: list<array<string,mixed>>}
+     * @throws NotFoundException when the block does not exist
+     * @throws ValidationException on an empty employee list, invalid range or overage option
+     */
+    public function addEmployeesToCompanyVacation(
+        string $group,
+        array $employeeIds,
+        string $startDate,
+        string $endDate,
+        string $currentUserId = '',
+        string $overageHandling = self::OVERAGE_SKIP
+    ): array {
+        $entries = $this->withoutPaidReleases($this->absenceMapper->findCentralByGroup($group));
+        if ($entries === []) {
+            throw new NotFoundException($this->l->t('Betriebsferien nicht gefunden.'));
+        }
+        if ($employeeIds === []) {
+            throw new ValidationException(['employeeIds' => [$this->l->t('Bitte mindestens einen Mitarbeiter auswählen.')]]);
+        }
+
+        $startObj = $this->parseDateOrFail($startDate, 'startDate');
+        $endObj = $this->parseDateOrFail($endDate, 'endDate');
+        if ($startObj > $endObj) {
+            throw ValidationException::fromSingleError('endDate', $this->l->t('Das Enddatum darf nicht vor dem Startdatum liegen.'));
+        }
+
+        $note = null;
+        foreach ($entries as $entry) {
+            $note = $entry->getNote();
+            if ($note !== null && $note !== '') {
+                break;
+            }
+            $note = null;
+        }
+
+        return $this->createCompanyVacation(
+            $startObj->format('Y-m-d'),
+            $endObj->format('Y-m-d'),
+            $employeeIds,
+            $note,
+            $currentUserId,
+            $overageHandling,
+            $group
+        );
     }
 
     /**
@@ -710,14 +1001,14 @@ class AbsenceService {
 
         // Validate basic rules
         $storedMinutes = $absence->getAbsenceMinutes();
-        $featureEnabled = $this->companySettingsService->isHourlySickEnabled();
+        $featureEnabled = $type === Absence::TYPE_PAID_RELEASE || $this->companySettingsService->isHourlySickEnabled();
         $singleDay = $startDateObj->format('Y-m-d') === $endDateObj->format('Y-m-d');
         $holidayRelevantChange = $startDateObj->format('Y-m-d') !== $oldStart->format('Y-m-d')
             || $endDateObj->format('Y-m-d') !== $oldEnd->format('Y-m-d')
             || $type !== $absence->getType()
             || ($featureEnabled && $absenceMinutes !== $storedMinutes);
 
-        if (!$holidayRelevantChange && $storedMinutes !== null && $type === Absence::TYPE_SICK && $singleDay) {
+        if (!$holidayRelevantChange && $storedMinutes !== null && in_array($type, [Absence::TYPE_SICK, Absence::TYPE_PAID_RELEASE], true) && $singleDay) {
             $hourlySick = ['minutes' => $storedMinutes, 'dayTarget' => $this->workScheduleService->getDailyMinutesForDate($absence->getEmployeeId(), $startDateObj)];
             $effectiveAbsenceMinutes = $storedMinutes;
         } else {
@@ -773,6 +1064,17 @@ class AbsenceService {
         }
 
         $isInformational = in_array($type, [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true);
+        $isPaidRelease = $type === Absence::TYPE_PAID_RELEASE;
+
+        if ($isPaidRelease) {
+            if ($absence->getType() !== Absence::TYPE_PAID_RELEASE || $absence->getCentralGroup() === null) {
+                $absence->setCentralGroup($this->newCentralGroup());
+            }
+            $absence->setIsCentral(1);
+        } elseif ($absence->getType() === Absence::TYPE_PAID_RELEASE) {
+            $absence->setIsCentral(0);
+            $absence->setCentralGroup(null);
+        }
 
         $absence->setType($type);
         $absence->setStartDate($startDateObj);
@@ -783,7 +1085,7 @@ class AbsenceService {
         $absence->setNote($note);
         $absence->setUpdatedAt(new DateTime());
 
-        if ($isInformational) {
+        if ($isInformational || $isPaidRelease) {
             // #665: stays approved without a re-approval step, so re-check the
             // running punch here too (same trap as create/approve).
             $this->checkActivePunchConflict($absence);
@@ -846,7 +1148,7 @@ class AbsenceService {
         // everyone, regardless of role.
         if (!($allowLockedOverride && !empty($lockedMonths))
             && $absence->getStatus() === Absence::STATUS_APPROVED
-            && !in_array($absence->getType(), [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true)) {
+            && !in_array($absence->getType(), [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK, Absence::TYPE_PAID_RELEASE], true)) {
             throw new ForbiddenException($this->l->t('Genehmigte Abwesenheiten können nicht gelöscht werden.'));
         }
 
@@ -1314,16 +1616,23 @@ class AbsenceService {
      * @throws ValidationException
      */
     private function resolveHourlySickMinutes(string $type, DateTime $startDate, DateTime $endDate, int $employeeId, ?int $absenceMinutes, string $federalState): ?array {
+        $paidRelease = $type === Absence::TYPE_PAID_RELEASE;
+        if ($paidRelease && $absenceMinutes !== null && $absenceMinutes <= 0) {
+            throw $this->paidReleaseMinutesError();
+        }
         if ($absenceMinutes === null || $absenceMinutes <= 0) {
             return null;
         }
-        if (!$this->companySettingsService->isHourlySickEnabled()) {
+        if (!$paidRelease && !$this->companySettingsService->isHourlySickEnabled()) {
             return null;
         }
-        if ($type !== Absence::TYPE_SICK) {
+        if ($type !== Absence::TYPE_SICK && !$paidRelease) {
             return null;
         }
         if ($startDate->format('Y-m-d') !== $endDate->format('Y-m-d')) {
+            if ($paidRelease) {
+                throw new ValidationException(['absenceMinutes' => [$this->l->t('Eine Dauer ist nur für einen einzelnen Tag möglich.')]]);
+            }
             return null;
         }
         $scheduled = $this->workScheduleService->getDailyMinutesForDate($employeeId, $startDate);
@@ -1817,6 +2126,13 @@ class AbsenceService {
             foreach ($absences as $absence) {
                 $data = $absence->jsonSerialize();
 
+                if (!$unmasked) {
+                    // Notes are free text and may hold health details; colleagues only get the dates.
+                    $data['note'] = null;
+                    $data['approvedBy'] = null;
+                    $data['centralGroup'] = null;
+                    $data['isCentral'] = false;
+                }
                 if (!$unmasked && $detail !== 'detailed') {
                     $data['type'] = Absence::TYPE_MASKED;
                 }

@@ -120,6 +120,7 @@
                         mode="create"
                         :absence-types="absenceTypes"
                         :vacation-stats="vacationStats"
+                        :stats-year="currentYear"
                         :employee-absences="absences"
                         :employee-id="activeEmployeeId"
                         :hourly-sick-enabled="hourlySickEnabled"
@@ -132,6 +133,7 @@
                         :mode="editingId === absence.id ? 'edit' : 'view'"
                         :absence-types="absenceTypes"
                         :vacation-stats="vacationStats"
+                        :stats-year="currentYear"
                         :employee-absences="absences"
                         :employee-id="activeEmployeeId"
                         :hourly-sick-enabled="hourlySickEnabled"
@@ -201,6 +203,13 @@
                         <div class="legend-text">
                             <strong>{{ t('worktime', 'Freizeitausgleich') }}</strong>
                             <span>{{ t('worktime', 'Überstunden als Freizeit nehmen. Reduziert die Überstunden.') }}</span>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color type-paid_release" />
+                        <div class="legend-text">
+                            <strong>{{ t('worktime', 'Bezahlte Freistellung') }}</strong>
+                            <span>{{ t('worktime', 'Vom Arbeitgeber eingetragen, ganztags oder stundenweise. Zählt als Arbeitszeit, kein Urlaubs- oder Überstundenabzug.') }}</span>
                         </div>
                     </div>
                     <div class="legend-item">
@@ -436,11 +445,19 @@ export default {
                 showErrorMessage(error.message || this.t('worktime', 'Fehler beim Entfernen'))
             }
         },
+        // The list shows one year; jump to the saved absence's year so it does not vanish.
+        showYearOf(data) {
+            const year = parseInt(String(data?.startDate || '').slice(0, 4), 10)
+            if (year && year !== this.currentYear) {
+                this.currentYear = year
+            }
+        },
         async doCreate(data) {
             try {
                 await this.createAbsence(data)
                 this.isCreating = false
                 showSuccessMessage(this.t('worktime', 'Abwesenheit erstellt'))
+                this.showYearOf(data)
                 this.loadData()
             } catch (error) {
                 console.error('Failed to create absence:', error)
@@ -452,6 +469,7 @@ export default {
                 await this.updateAbsence({ id, data })
                 this.editingId = null
                 showSuccessMessage(this.t('worktime', 'Abwesenheit aktualisiert'))
+                this.showYearOf(data)
                 this.loadData()
             } catch (error) {
                 console.error('Failed to update absence:', error)
@@ -460,7 +478,7 @@ export default {
         },
         async confirmRemove(absence) {
             const shouldCancel = absence.status === 'approved'
-                && absence.type !== 'sick' && absence.type !== 'child_sick'
+                && !['sick', 'child_sick', 'paid_release'].includes(absence.type)
 
             // In HR correction mode, deleting requires a mandatory reason (storno keeps its own flow).
             if (!shouldCancel && this.isCorrectionMode) {
@@ -776,6 +794,7 @@ export default {
 .type-unpaid { background-color: #34495e; }
 .type-compensatory { background-color: #1abc9c; }
 .type-company_closure { background-color: #4a7dbd; }
+.type-paid_release { background-color: #5a6fc0; }
 
 .legend-text {
     display: flex;

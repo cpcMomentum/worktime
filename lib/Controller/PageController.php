@@ -17,6 +17,7 @@ use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\PunchOnlyService;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
@@ -35,6 +36,7 @@ class PageController extends Controller {
         private EntitlementService $entitlementService,
         private MonthCloseService $monthCloseService,
         private ProjectBudgetService $projectBudgetService,
+        private IAppManager $appManager,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -71,7 +73,7 @@ class PageController extends Controller {
         // #626: whether emergency work during an approved vacation day is offered.
         $this->initialState->provideInitialState('emergencyWorkEnabled', $this->settingsService->isEmergencyWorkEnabled());
 
-        $this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
+        $this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::forPage($this->appManager->getAppVersion(Application::APP_ID)));
 
         return new TemplateResponse(
             Application::APP_ID,

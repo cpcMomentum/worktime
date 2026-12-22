@@ -16,7 +16,6 @@ use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
-use OCA\WorkTime\Service\OvertimePayoutService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
@@ -80,7 +79,6 @@ class ReportControllerAbsenceExportTest extends TestCase {
             $this->pdfService,
             $this->createMock(WorkScheduleService::class),
             $this->createMock(YearlyCarryoverService::class),
-            $this->createMock(OvertimePayoutService::class),
             $this->overtimeCalc,
             $this->createMock(ProjectService::class),
             $l,

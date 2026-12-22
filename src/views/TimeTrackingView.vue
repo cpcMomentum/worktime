@@ -278,6 +278,7 @@ import YearPicker from '../components/YearPicker.vue'
 import OvertimeSummary from '../components/OvertimeSummary.vue'
 import YearOverviewTable from '../components/YearOverviewTable.vue'
 import DayList from '../components/DayList.vue'
+import { markRestingDays } from '../utils/restingDays.js'
 import MonthCalendar from '../components/MonthCalendar.vue'
 import { panelTargetAfterSave } from '../utils/entryDate.js'
 import DayDetailPanel from '../components/DayDetailPanel.vue'
@@ -491,7 +492,7 @@ export default {
             const todayStr = getToday()
             // #833: die Gutschrift je Tag rechnet der Server, damit die Spalte zum Ist passt.
             const creditByDate = this.statistics?.paidAbsenceByDay || {}
-            return skeleton.map(s => {
+            const days = skeleton.map(s => {
                 const entries = (entriesByDate[s.date] || [])
                     .slice()
                     .sort((a, b) => a.startTime.localeCompare(b.startTime))
@@ -510,6 +511,7 @@ export default {
                     isFuture: s.date > todayStr,
                 }
             })
+            return markRestingDays(days, this.statistics?.restingDates, this.t)
         },
         selectedDay() {
             if (!this.days.length) return null
@@ -971,7 +973,7 @@ export default {
 }
 
 .range-error {
-    color: var(--color-error, #dc2626);
+    color: var(--color-error-text);
     font-size: 0.9em;
     margin: 12px 0 0 0;
 }

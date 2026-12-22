@@ -2,9 +2,9 @@
   'root' => 
   array (
     'name' => 'cpcmomentum/worktime',
-    'pretty_version' => 'dev-develop',
-    'version' => 'dev-develop',
-    'reference' => '1ad2663ef3e5b7c03d587f193bbb6199ca36768a',
+    'pretty_version' => '1.0.0+no-version-set',
+    'version' => '1.0.0.0',
+    'reference' => NULL,
     'type' => 'project',
     'install_path' => __DIR__ . '/../',
     'aliases' => 
@@ -52,9 +52,9 @@
     ),
     'tecnickcom/tc-lib-pdf' => 
     array (
-      'pretty_version' => '8.92.1',
-      'version' => '8.92.1.0',
-      'reference' => '0ea2128476149086755d16ab396d53e1e86e7323',
+      'pretty_version' => '8.93.0',
+      'version' => '8.93.0.0',
+      'reference' => '48dff6febb7e23a09a0bae5714a4722b37da4a2d',
       'type' => 'library',
       'install_path' => __DIR__ . '/../tecnickcom/tc-lib-pdf',
       'aliases' => 
@@ -88,9 +88,9 @@
     ),
     'tecnickcom/tc-lib-pdf-font' => 
     array (
-      'pretty_version' => '4.12.1',
-      'version' => '4.12.1.0',
-      'reference' => 'e63d2dc55970b475ccd4db833ff40c4f6ee9efc0',
+      'pretty_version' => '4.13.0',
+      'version' => '4.13.0.0',
+      'reference' => '73be09b66632098f7d3e58c36a929e2d62cdc39b',
       'type' => 'library',
       'install_path' => __DIR__ . '/../tecnickcom/tc-lib-pdf-font',
       'aliases' => 
@@ -112,9 +112,9 @@
     ),
     'tecnickcom/tc-lib-pdf-image' => 
     array (
-      'pretty_version' => '3.15.8',
-      'version' => '3.15.8.0',
-      'reference' => '866f0302b1645f4a116778f17ff9bc6382296a3d',
+      'pretty_version' => '3.16.0',
+      'version' => '3.16.0.0',
+      'reference' => 'd4fe8aaa748afb7b4058a290a9d640ca375299c9',
       'type' => 'library',
       'install_path' => __DIR__ . '/../tecnickcom/tc-lib-pdf-image',
       'aliases' => 
@@ -160,9 +160,9 @@
     ),
     'tecnickcom/tc-lib-unicode' => 
     array (
-      'pretty_version' => '3.3.4',
-      'version' => '3.3.4.0',
-      'reference' => '93e98d3eedd3f11353b82938cd45f6e61acfe4e0',
+      'pretty_version' => '3.4.0',
+      'version' => '3.4.0.0',
+      'reference' => 'a80292a7361fb3a691c7571e86dd43abcd24da04',
       'type' => 'library',
       'install_path' => __DIR__ . '/../tecnickcom/tc-lib-unicode',
       'aliases' => 
@@ -184,9 +184,9 @@
     ),
     'tecnickcom/tcpdf' => 
     array (
-      'pretty_version' => '7.0.31',
-      'version' => '7.0.31.0',
-      'reference' => 'c632580ec7362bd0a0b5034986886700fb57de61',
+      'pretty_version' => '7.0.33',
+      'version' => '7.0.33.0',
+      'reference' => '670a665e7a25e0bb719546ec8762c4fd16eb7b3d',
       'type' => 'library',
       'install_path' => __DIR__ . '/../tecnickcom/tcpdf',
       'aliases' => 
