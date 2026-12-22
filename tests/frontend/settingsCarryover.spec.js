@@ -134,8 +134,9 @@ describe('SettingsView carryover dialog', () => {
 		const wrapper = await mountView()
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
-		const lockButton = wrapper.findAll('table.carryover-table button').find(b => b.text() === 'Übertrag durchführen')
+		const lockButton = wrapper.findAll('table.carryover-table button').find(b => b.attributes('aria-label') === 'Übertrag durchführen')
 		expect(lockButton).toBeTruthy()
+		expect(lockButton.text()).toBe('Durchführen')
 
 		await lockButton.trigger('click')
 		await flushPromises()
