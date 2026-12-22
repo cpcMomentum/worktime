@@ -16,7 +16,6 @@ use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
-use OCA\WorkTime\Service\OvertimePayoutService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\ProjectService;
@@ -67,7 +66,6 @@ class ReportControllerCsvFormulaTest extends TestCase {
             $this->createMock(PdfService::class),
             $this->createMock(WorkScheduleService::class),
             $this->createMock(YearlyCarryoverService::class),
-            $this->createMock(OvertimePayoutService::class),
             $this->createMock(OvertimeCalculationService::class),
             $this->createMock(ProjectService::class),
             $l,

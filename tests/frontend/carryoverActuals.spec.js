@@ -43,6 +43,18 @@ describe('carryoverActuals', () => {
 		expect(a.vacationYearDays).toBeNull()
 	})
 
+	it('takes the year value from the server when it sends the month sum', () => {
+		// Server total also contains a deduction the back-calculation cannot see (here 120 min).
+		const a = carryoverActuals({ carryoverMinutes: 180, paidOutMinutes: 300, monthsOvertimeMinutes: 960, totalOvertimeMinutes: 720, vacationStats: {} })
+		expect(a.overtimeYearHours).toBe(16)
+		expect(a.overtimeEndHours).toBe(12)
+	})
+
+	it('falls back to the back-calculation when the server sends no month sum', () => {
+		const a = carryoverActuals({ ...row, monthsOvertimeMinutes: null })
+		expect(a.overtimeYearHours).toBe(16)
+	})
+
 	it('treats missing overtime fields as zero', () => {
 		const a = carryoverActuals({})
 		expect(a.overtimeEndHours).toBe(0)

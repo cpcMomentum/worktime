@@ -6,9 +6,10 @@ export function carryoverActuals(row) {
 	const paidOut = row?.paidOutMinutes || 0
 	const remaining = row?.vacationStats?.remaining ?? null
 	const vacationCarryover = row?.vacationStats?.carryover ?? 0
+	const monthsTotal = Number.isFinite(row?.monthsOvertimeMinutes) ? row.monthsOvertimeMinutes : total - carryover + paidOut
 
 	return {
-		overtimeYearHours: round2((total - carryover + paidOut) / 60),
+		overtimeYearHours: round2(monthsTotal / 60),
 		overtimePaidOutHours: round2(paidOut / 60),
 		overtimeEndHours: round2(total / 60),
 		vacationYearDays: remaining === null ? null : round2(remaining - vacationCarryover),
