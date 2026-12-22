@@ -7,6 +7,32 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-22
+
+### Added
+- **Bezahlte Freistellung (#1031)**: HR und Admins können Mitarbeitende bezahlt freistellen, ganztägig oder für eine bestimmte Dauer. Stundenweise Einträge werden bis zum Rest des Tagessolls angerechnet, wie stundenweise Krankheit; Urlaub und Überstunden werden nicht abgezogen. Die Freistellung gilt sofort als genehmigt und ist für Mitarbeitende gesperrt. Unter Verwaltung › Bezahlte Freistellung lässt sie sich für mehrere Mitarbeitende auf einmal eintragen, auch nach Abteilung ausgewählt.
+- **Betriebsferien nachträglich bearbeiten (#1032)**: Ein Betriebsferien-Block zeigt jetzt, wer darin steht. Einzelne Mitarbeitende lassen sich entfernen oder mit eigenem Zeitraum hinzufügen. Beim Eintragen lassen sich Mitarbeitende nach Abteilung auswählen.
+- **Ruhezeitraum sichtbar und korrigierbar (#1041)**: Ein gespeicherter Ruhezeitraum war nach der Reaktivierung weder zu sehen noch zu ändern, das Soll fehlte ohne Hinweis. Der Mitarbeiter-Dialog zeigt ihn jetzt und erlaubt Ändern und Entfernen. Beim Reaktivieren wird der letzte Ruhetag abgefragt. Die Monatsansicht markiert Ruhetage, nennt sie in der Soll-Berechnung und warnt, wenn an einem Ruhetag Zeit erfasst ist. Änderungen sind gesperrt, soweit sie abgeschlossene oder genehmigte Monate betreffen, und stehen im Protokoll.
+- **Audit-Log: Filter nach betroffener Person (#1042)**: Der bisherige Personenfilter filterte nach dem Bearbeiter und heißt jetzt „Geändert von“. Der neue Filter „Betroffene Person“ zeigt alle Änderungen, die eine Person betreffen, auch solche von HR und an später gelöschten Einträgen.
+- **Jahresübertrag erklärt und für mehrere auf einmal**: Die Tabelle trennt „Stand 31.12.“ und „Übertrag“ und zeigt aufgeklappt, wie sich der Stand zusammensetzt (erarbeitet, Übertrag aus dem Vorjahr, ausgezahlt; Anspruch, Übertrag, anderswo bereits genommen, genehmigter Urlaub, Ausgleich bei Austritt). Weicht der Übertrag vom Stand ab, steht die Differenz darunter; verfällt dabei Urlaub, erscheint ein Hinweis. Mitarbeitende lassen sich per Kästchen auswählen und nach einer Rückfrage gemeinsam übertragen.
+- **Quellcode-Link (#1047)**: Unten in der Navigation führt „Quellcode (AGPL)“ zum Quellcode genau der installierten Version.
+
+### Fixed
+- **Jahresübertrag ohne Monatsfreigabe (#1026)**: Der Jahresübertrag zeigte nur dann einen Endstand und einen Vorschlag, wenn mindestens ein Monat eingereicht war. Ohne Monatsfreigabe (Standard) bekam niemand einen Wert. Jetzt zählt jeder, der im Ausgangsjahr beschäftigt war. Die Tabelle passt außerdem in ihre Karte, Werte wie -453,07 werden nicht mehr abgeschnitten.
+- **Abwesenheiten im Folgejahr (#1043)**: Ein Antrag für das nächste Jahr verschwand direkt nach dem Speichern aus der Liste. Die Liste springt jetzt in das Jahr des Antrags, und der Hinweis zum Urlaubsstand nutzt das Jahr des Antrags.
+- **Betriebsferien für Mitarbeitende (#1027, #1028)**: Mitarbeitende sahen bei zentral eingetragenen Betriebsferien Knöpfe zum Bearbeiten und Stornieren, die der Server ablehnte. Dort steht jetzt „Zentral eingetragen“. Das Audit-Log kennt alle Arten von Einträgen, auch Jahresübertrag, Auszahlung, Feiertag, Arbeitszeitprofil, Projektbudget und Abteilung.
+- **Stundensätze im Projekt (#1029)**: „Gültig ab“ hat eine sichtbare Überschrift und wird mit dem ersten Buchungstag des Mitarbeiters im Projekt vorbelegt statt mit heute, damit frühere Buchungen nicht ohne Satz bleiben. Gespeicherte Daten ändern sich nicht.
+- **SQLite: Arbeitszeitprofil ab dem ersten Tag (#1014)**: Auf SQLite galt ein Arbeitszeitprofil erst ab dem Tag nach seinem Beginn. Eine Abwesenheit am Starttag wurde mit dem alten Profil angerechnet, ein Profil ab dem Monatsletzten fehlte im Soll dieses Monats.
+- **SQLite: Überstunden-Auszahlung (#1012)**: Auf SQLite ließ sich keine Auszahlung anlegen, und eine Auszahlung am 31.12. wurde nicht mitgezählt.
+- **Farbige Texte lesbar (#1016)**: Zwölf Textstellen nutzten die hellen Hintergrundfarben von Nextcloud als Schriftfarbe, ein negativer Saldo in der Auszahlungsübersicht war fast weiß. Sie nutzen jetzt die Textfarben.
+
+### Security
+- **Notizen in der Abwesenheitsübersicht (#1037)**: Für Kolleginnen und Kollegen ohne Leserecht war nur die Art der Abwesenheit verborgen, die Notiz wurde aber mitgeliefert. Notizen können Gesundheitsangaben enthalten. Sie werden jetzt für alle maskierten Ansichten entfernt; Admins, HR und Vorgesetzte sehen sie weiter.
+
+### Changed
+- **Tschechisch**: Die neuen Texte zu Betriebsferien, Ruhezeitraum, Abteilungsauswahl, Stundensätzen und Audit-Filter sind übersetzt.
+- Wartung: Überstunden des Monats und Jahressaldo laufen durch eine gemeinsame Rechenkette (keine Änderung am Ergebnis). Eine Musterfirma mit von Hand gerechneten Sollwerten prüft die Berechnung. Abhängigkeiten aktualisiert.
+
 ## [0.29.1] - 2026-12-17
 
 ### Added

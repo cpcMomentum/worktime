@@ -1,4 +1,106 @@
 {
+	"0.30.0": [
+		{
+			"title": {
+				"de": "Bezahlte Freistellung",
+				"en": "Paid time off",
+				"cs": "Placené uvolnění"
+			},
+			"text": {
+				"de": "HR und Admins können ganztägig oder stundenweise bezahlt freistellen, ohne Abzug von Urlaub oder Überstunden. Mehrere Mitarbeitende lassen sich auf einmal eintragen, auch nach Abteilung.",
+				"en": "HR and admins can grant paid time off for whole days or hours, without deducting vacation or overtime. Several employees can be entered at once, also by department.",
+				"cs": "HR a administrátoři mohou udělit placené uvolnění na celé dny nebo hodiny, bez odečtu dovolené nebo přesčasů. Více zaměstnanců lze zadat najednou, i podle oddělení."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Verwaltung › Bezahlte Freistellung",
+				"en": "Management › Paid time off",
+				"cs": "Správa › Placené uvolnění"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Betriebsferien bearbeiten",
+				"en": "Edit company holidays",
+				"cs": "Úprava celozávodní dovolené"
+			},
+			"text": {
+				"de": "Ein Betriebsferien-Block zeigt, wer darin steht. Einzelne Mitarbeitende lassen sich nachträglich entfernen oder hinzufügen.",
+				"en": "A company holiday block shows who is in it. Single employees can be removed or added afterwards.",
+				"cs": "Blok celozávodní dovolené ukazuje, kdo do něj patří. Jednotlivé zaměstnance lze dodatečně odebrat nebo přidat."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Betriebsferien",
+				"en": "Management › Company holidays",
+				"cs": "Správa › Celozávodní dovolená"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Jahresübertrag",
+				"en": "Yearly carryover",
+				"cs": "Roční převod"
+			},
+			"text": {
+				"de": "Der Stand zum 31.12. erscheint jetzt für alle, die im Jahr beschäftigt waren, auch ohne Monatsfreigabe. Aufgeklappt zeigt er seine Zusammensetzung. Mehrere Mitarbeitende lassen sich auswählen und gemeinsam übertragen.",
+				"en": "The balance on 31 Dec now appears for everyone employed in that year, also without monthly approval. Expanded, it shows how it is made up. Several employees can be selected and carried over together.",
+				"cs": "Stav k 31. 12. se nyní zobrazuje u všech, kdo byli v daném roce zaměstnáni, i bez schvalování měsíců. Po rozbalení ukazuje své složení. Více zaměstnanců lze vybrat a převést společně."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Verwaltung › Jahresübertrag",
+				"en": "Management › Yearly Carryover",
+				"cs": "Správa › Roční převod"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Ruhezeitraum korrigieren",
+				"en": "Correct a resting period",
+				"cs": "Oprava období pozastavení"
+			},
+			"text": {
+				"de": "Ein gespeicherter Ruhezeitraum ist im Mitarbeiter-Dialog sichtbar und lässt sich ändern oder entfernen. Die Monatsansicht markiert Ruhetage.",
+				"en": "A stored resting period is visible in the employee dialog and can be changed or removed. The month view marks resting days.",
+				"cs": "Uložené období pozastavení je vidět v dialogu zaměstnance a lze je změnit nebo odstranit. Měsíční přehled označuje dny pozastavení."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Verwaltung › Mitarbeiter",
+				"en": "Management › Employee",
+				"cs": "Správa › Zaměstnanec"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Audit-Log nach Person",
+				"en": "Audit log by person",
+				"cs": "Auditní protokol podle osoby"
+			},
+			"text": {
+				"de": "Der neue Filter „Betroffene Person“ zeigt alle Änderungen, die eine Person betreffen. Der bisherige Filter heißt jetzt „Geändert von“.",
+				"en": "The new filter \"Affected person\" shows all changes that concern a person. The previous filter is now called \"Changed by\".",
+				"cs": "Nový filtr „Dotčená osoba“ ukazuje všechny změny, které se osoby týkají. Dosavadní filtr se nyní jmenuje „Změnil(a)“."
+			},
+			"icon": "magnify",
+			"where": {
+				"de": "Audit-Log",
+				"en": "Audit Log",
+				"cs": "Auditní protokol"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.29.1": [
 		{
 			"title": {
