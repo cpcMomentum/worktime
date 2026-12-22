@@ -154,6 +154,35 @@ class CompanySettingsService {
     }
 
     /**
+     * Start values for new work schedules. A value counts as set once an admin saved it, not while the built-in default applies.
+     *
+     * @return array{vacationDays: int, weeklyHours: float, workingDays: int, vacationDaysSet: bool, workingDaysSet: bool}
+     */
+    public function getProfileDefaults(): array {
+        $vacationDays = $this->storedWholeNumber(CompanySetting::KEY_DEFAULT_VACATION_DAYS, 0, 365);
+        $workingDays = $this->storedWholeNumber(CompanySetting::KEY_DEFAULT_WORKING_DAYS, 1, 7);
+        $weeklyHours = $this->getDefaultWeeklyHours();
+
+        return [
+            'vacationDays' => $vacationDays ?? (int)CompanySetting::DEFAULTS[CompanySetting::KEY_DEFAULT_VACATION_DAYS],
+            'weeklyHours' => $weeklyHours > 0.0 ? $weeklyHours : (float)CompanySetting::DEFAULTS[CompanySetting::KEY_DEFAULT_WEEKLY_HOURS],
+            'workingDays' => $workingDays ?? (int)CompanySetting::DEFAULTS[CompanySetting::KEY_DEFAULT_WORKING_DAYS],
+            'vacationDaysSet' => $vacationDays !== null,
+            'workingDaysSet' => $workingDays !== null,
+        ];
+    }
+
+    private function storedWholeNumber(string $key, int $min, int $max): ?int {
+        try {
+            $value = $this->settingMapper->findByKey($key)->getSettingValue();
+        } catch (DoesNotExistException) {
+            return null;
+        }
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+        return $number === false ? null : $number;
+    }
+
+    /**
      * Check if project is required for time entries
      */
     public function isProjectRequired(): bool {

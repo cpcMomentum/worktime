@@ -107,9 +107,18 @@ export default {
         }
     },
 
-    async setResting(id, resting, reason = null, restingFrom = null) {
+    async setResting(id, resting, reason = null, restingFrom = null, restingUntil = null) {
         try {
-            const response = await api.put(`/employees/${id}/resting`, { resting, reason, restingFrom })
+            const response = await api.put(`/employees/${id}/resting`, { resting, reason, restingFrom, restingUntil })
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
+    async updateRestingPeriod(id, restingFrom, restingUntil) {
+        try {
+            const response = await api.put(`/employees/${id}/resting-period`, { restingFrom, restingUntil })
             return response.data
         } catch (error) {
             handleApiError(error)

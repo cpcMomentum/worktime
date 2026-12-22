@@ -32,7 +32,8 @@
     "tecnickcom/tc-lib-pdf-encrypt": "^2.12"
   },
   "suggest": {
-    "ext-gd": "Required to import the images that need a conversion: resizing, alpha channel extraction, and the formats other than JPEG and PNG"
+    "ext-gd": "Required to import the images that need a conversion: resizing, interlaced PNG images, and the formats other than JPEG and PNG; also splits the alpha channel",
+    "ext-imagick": "Splits the alpha channel when gd is not loaded"
   },
   "minimum-stability": "stable",
   "prefer-stable": true,

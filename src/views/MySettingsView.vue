@@ -463,7 +463,7 @@ export default {
 }
 
 .saved-hint {
-    color: var(--color-success);
+    color: var(--color-success-text);
     font-size: 13px;
 }
 

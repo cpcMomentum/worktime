@@ -115,8 +115,10 @@ trait Shape
             $out .= $this->getSVGPath($soid, $ptd, $obstyle);
         }
 
-        $segments = $this->getSVGPathMarkerSegments($soid, $ptd);
-        $out .= $this->renderSVGMarkersForSegments($parser, $soid, $svgstyle, $segments);
+        if ($this->hasSVGMarker($svgstyle)) {
+            $segments = $this->getSVGPathMarkerSegments($soid, $ptd);
+            $out .= $this->renderSVGMarkersForSegments($parser, $soid, $svgstyle, $segments);
+        }
 
         $out .= $this->graph->getStopTransform();
 
@@ -802,7 +804,7 @@ trait Shape
             $renderY,
             $renderW,
             $renderH,
-            $this->page->getPage()['height'],
+            $this->svgobjs[$soid]['pageheight'] ?? $this->page->getPage()['height'],
         );
         $out .= $this->graph->getStopTransform();
         return $out;

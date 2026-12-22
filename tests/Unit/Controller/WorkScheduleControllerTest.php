@@ -6,8 +6,8 @@ namespace OCA\WorkTime\Tests\Unit\Controller;
 
 use OCA\WorkTime\Controller\WorkScheduleController;
 use OCA\WorkTime\Db\WorkSchedule;
-use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
@@ -22,12 +22,12 @@ class WorkScheduleControllerTest extends TestCase {
 
     private WorkScheduleService $workScheduleService;
     private PermissionService $permissionService;
-    private AbsenceService $absenceService;
+    private VacationRecountService $vacationRecount;
 
     protected function setUp(): void {
         $this->workScheduleService = $this->createMock(WorkScheduleService::class);
         $this->permissionService = $this->createMock(PermissionService::class);
-        $this->absenceService = $this->createMock(AbsenceService::class);
+        $this->vacationRecount = $this->createMock(VacationRecountService::class);
     }
 
     private function makeController(string $userId = 'employee'): WorkScheduleController {
@@ -36,7 +36,7 @@ class WorkScheduleControllerTest extends TestCase {
             $userId,
             $this->workScheduleService,
             $this->permissionService,
-            $this->absenceService,
+            $this->vacationRecount,
         );
     }
 
@@ -102,38 +102,38 @@ class WorkScheduleControllerTest extends TestCase {
     }
 
     /**
-     * #717: eine Profiländerung muss die Neuberechnung zukünftiger Urlaube für
+     * #717: eine Profiländerung muss die Neuzählung der Urlaube für
      * genau den betroffenen Mitarbeiter anstoßen.
      */
-    public function testCreateScheduleRecomputesFutureVacationDays(): void {
+    public function testCreateScheduleRecountsVacation(): void {
         $this->permissionService->method('canManageEmployees')->willReturn(true);
         $schedule = $this->createMock(WorkSchedule::class);
         $schedule->method('jsonSerialize')->willReturn(['id' => 5]);
         $this->workScheduleService->method('create')->willReturn($schedule);
-        $this->absenceService->expects($this->once())
-            ->method('recomputeFutureVacationDays')->with(3)
-            ->willReturn(['updated' => 0, 'quotaWarnings' => []]);
+        $this->vacationRecount->expects($this->once())
+            ->method('aroundScheduleChange')->with(3, 'admin')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
 
         $this->assertSame(201, $this->makeController('admin')->create(3, '2026-01-01')->getStatus());
     }
 
-    public function testUpdateScheduleRecomputesFutureVacationDays(): void {
+    public function testUpdateScheduleRecountsVacation(): void {
         $this->permissionService->method('canManageEmployees')->willReturn(true);
         $schedule = $this->createMock(WorkSchedule::class);
         $schedule->method('jsonSerialize')->willReturn(['id' => 5]);
         $this->workScheduleService->method('update')->willReturn($schedule);
-        $this->absenceService->expects($this->once())
-            ->method('recomputeFutureVacationDays')->with(3)
-            ->willReturn(['updated' => 0, 'quotaWarnings' => []]);
+        $this->vacationRecount->expects($this->once())
+            ->method('aroundScheduleChange')->with(3, 'admin')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
 
         $this->assertSame(200, $this->makeController('admin')->update(3, 5)->getStatus());
     }
 
-    public function testDeleteScheduleRecomputesFutureVacationDays(): void {
+    public function testDeleteScheduleRecountsVacation(): void {
         $this->permissionService->method('canManageEmployees')->willReturn(true);
-        $this->absenceService->expects($this->once())
-            ->method('recomputeFutureVacationDays')->with(3)
-            ->willReturn(['updated' => 0, 'quotaWarnings' => []]);
+        $this->vacationRecount->expects($this->once())
+            ->method('aroundScheduleChange')->with(3, 'admin')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
 
         $this->assertSame(200, $this->makeController('admin')->destroy(3, 5)->getStatus());
     }
@@ -147,13 +147,31 @@ class WorkScheduleControllerTest extends TestCase {
         $schedule = $this->createMock(WorkSchedule::class);
         $schedule->method('jsonSerialize')->willReturn(['id' => 5]);
         $this->workScheduleService->method('create')->willReturn($schedule);
-        $this->absenceService->method('recomputeFutureVacationDays')->with(3)
-            ->willReturn(['updated' => 1, 'quotaWarnings' => [['year' => 2099, 'over' => 5.0]]]);
+        $this->vacationRecount->method('aroundScheduleChange')->with(3, 'admin')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), [['year' => 2099, 'over' => 5.0]]]);
 
         $response = $this->makeController('admin')->create(3, '2026-01-01');
         $data = $response->getData();
 
         $this->assertSame(5, $data['id']);
         $this->assertSame([['year' => 2099, 'over' => 5.0]], $data['quotaWarnings']);
+    }
+
+    public function testUpdateWithoutVacationDaysPassesNoDefaultOn(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->vacationRecount->method('aroundScheduleChange')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
+        $this->workScheduleService->expects($this->once())->method('update')
+            ->with(5, 3, ['mon' => 4], null, 'hr')
+            ->willReturn(new WorkSchedule());
+
+        $this->assertSame(200, $this->makeController('hr')->update(3, 5, ['mon' => 4])->getStatus());
+    }
+
+    /** Nextcloud casts parameters declared as int, "abc" would arrive in the service as 0. */
+    public function testVacationDaysAreNotCastBeforeTheyAreValidated(): void {
+        $parameter = new \ReflectionParameter([WorkScheduleController::class, 'update'], 'vacationDays');
+
+        $this->assertSame('mixed', (string)$parameter->getType());
     }
 }

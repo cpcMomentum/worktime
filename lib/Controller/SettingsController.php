@@ -11,13 +11,13 @@ namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
-use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\PunchOnlyService;
+use OCA\WorkTime\Service\VacationRecountService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -58,7 +58,7 @@ class SettingsController extends BaseController {
         private MonthCloseService $monthCloseService,
         private ProjectBudgetService $projectBudgetService,
         private ExpenseAllowanceService $expenseAllowanceService,
-        private AbsenceService $absenceService,
+        private VacationRecountService $vacationRecount,
     ) {
         parent::__construct($request, $userId);
     }
@@ -77,6 +77,19 @@ class SettingsController extends BaseController {
         }
 
         return $this->successResponse($this->settingsService->getAll());
+    }
+
+    #[NoAdminRequired]
+    public function profileDefaults(): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        return $this->successResponse($this->settingsService->getProfileDefaults());
     }
 
     #[NoAdminRequired]
@@ -308,7 +321,7 @@ class SettingsController extends BaseController {
         $after = $this->specialDayValues();
         $changed = array_values(array_filter($touched, static fn (string $key): bool => ($before[$key] ?? null) !== ($after[$key] ?? null)));
         try {
-            $this->absenceService->applySpecialDaySettings($changed);
+            $this->vacationRecount->applySpecialDaySettings($changed, $this->userId);
         } catch (\Exception $e) {
             return $this->handleException($e, 'apply special days');
         }
@@ -387,6 +400,18 @@ class SettingsController extends BaseController {
         if (array_key_exists(CompanySetting::KEY_MAX_DAILY_HOURS, $settings)
             && !$this->isNumberInRange($settings[CompanySetting::KEY_MAX_DAILY_HOURS], 1, 24, false)) {
             return $this->badRequest($this->l10n->t('Die maximale tägliche Arbeitszeit muss zwischen 1 und 24 Stunden liegen.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_DEFAULT_VACATION_DAYS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_VACATION_DAYS], 0, 365, true)) {
+            return $this->badRequest($this->l10n->t('Die Standard-Urlaubstage müssen eine ganze Zahl zwischen 0 und 365 sein.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_DEFAULT_WORKING_DAYS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_WORKING_DAYS], 1, 7, true)) {
+            return $this->badRequest($this->l10n->t('Die Arbeitstage der Standardwoche müssen eine ganze Zahl zwischen 1 und 7 sein.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_DEFAULT_WEEKLY_HOURS, $settings)
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_WEEKLY_HOURS], 1, 168, false)) {
+            return $this->badRequest($this->l10n->t('Die Standard-Wochenstunden müssen zwischen 1 und 168 liegen.'));
         }
         if (array_key_exists(CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL, $settings)
             && !in_array($settings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL], ['off', 'warning', 'block'], true)) {

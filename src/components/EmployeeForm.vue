@@ -51,7 +51,7 @@
 
         <div v-if="!isEdit" class="form-group">
             <label>{{ t('worktime', 'Arbeitszeit pro Tag') }} <InfoIcon>{{ t('worktime', 'Stunden je Wochentag laut Vertrag. Daraus berechnet WorkTime das tägliche Soll, die Wochenstunden und die Arbeitstage. Spätere Änderungen im Arbeitszeitprofil des Mitarbeiters.') }}</InfoIcon> *</label>
-            <DayHoursInput v-model="form.dayHours" :max-daily-hours="maxDailyHours" />
+            <DayHoursInput v-model="form.dayHours" :max-daily-hours="maxDailyHours" @update:model-value="dayHoursTouched = true" />
             <p v-if="!hasWorkingHours" class="field-hint field-hint--error">
                 {{ t('worktime', 'Mindestens ein Wochentag braucht Arbeitsstunden. Für eine vorübergehende Auszeit (z. B. Elternzeit) eine Abwesenheit erfassen statt 0 Stunden.') }}
             </p>
@@ -64,9 +64,13 @@
                     v-model.number="form.vacationDays"
                     type="number"
                     min="0"
-                    max="60"
+                    max="365"
                     class="input-field input-small"
-                    required>
+                    required
+                    @input="vacationTouched = true">
+                <p v-if="!vacationTouched" class="field-hint field-hint--below">
+                    {{ t('worktime', 'Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.', { days: suggestedVacationDays, base: defaults.vacationDays, count: workingDaysInForm, standard: defaults.workingDays }) }}
+                </p>
             </div>
         </div>
 
@@ -170,6 +174,10 @@
             </div>
         </div>
 
+        <RestingPeriodEditor v-if="isEdit && restingEmployee"
+            :employee="restingEmployee"
+            @updated="onRestingUpdated" />
+
         <WorkScheduleEditor v-if="isEdit && employee"
             :employee-id="employee.id"
             :entry-date="employee.entryDate || null"
@@ -192,11 +200,13 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import WorkScheduleEditor from './WorkScheduleEditor.vue'
+import RestingPeriodEditor from './RestingPeriodEditor.vue'
 import { mapState, mapActions } from 'pinia'
 import { useDepartmentsStore } from '../stores/departments.ts'
 import { useEmployeesStore } from '../stores/employees.ts'
 import { formatDateISO, parseISODate } from '../utils/dateUtils.js'
-import { sum } from '../utils/dayHours.js'
+import { countWorkingDays, sum } from '../utils/dayHours.js'
+import { defaultDayHours, profileDefaults, suggestVacationDays } from '../utils/vacationSuggestion.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
 import SettingsService from '../services/SettingsService.js'
 import InfoIcon from '../components/InfoIcon.vue'
@@ -206,6 +216,7 @@ export default {
     name: 'EmployeeForm',
     emits: ['cancel', 'saved', 'schedule-updated'],
     components: {
+        RestingPeriodEditor,
         InfoIcon,
         NcButton,
         NcSelect,
@@ -230,8 +241,12 @@ export default {
     data() {
         return {
             form: this.emptyForm(),
+            restingEmployee: this.employee,
             maxDailyHours: 10,
             saving: false,
+            defaults: profileDefaults(),
+            vacationTouched: false,
+            dayHoursTouched: false,
         }
     },
     computed: {
@@ -337,6 +352,12 @@ export default {
                 this.form.departmentId = value?.id || null
             },
         },
+        workingDaysInForm() {
+            return this.isEdit ? 0 : countWorkingDays(this.form.dayHours)
+        },
+        suggestedVacationDays() {
+            return suggestVacationDays(this.defaults.vacationDays, this.workingDaysInForm, this.defaults.workingDays)
+        },
         hasWorkingHours() {
             return sum(this.form.dayHours) > 0
         },
@@ -351,13 +372,19 @@ export default {
             // Same rules as the server: every day 0..max, at least one working hour.
             const daysValid = Object.values(this.form.dayHours).every(h => h >= 0 && h <= this.maxDailyHours)
             return baseValid && daysValid && this.hasWorkingHours
-                && this.form.vacationDays >= 0 && this.form.vacationDays <= 365
+                && Number.isInteger(this.form.vacationDays) && this.form.vacationDays >= 0 && this.form.vacationDays <= 365
         },
     },
     watch: {
+        suggestedVacationDays(days) {
+            if (!this.isEdit && !this.vacationTouched) {
+                this.form.vacationDays = days
+            }
+        },
         employee: {
             immediate: true,
             handler(employee) {
+                this.restingEmployee = employee
                 if (employee) {
                     this.form = {
                         userId: employee.userId,
@@ -389,9 +416,14 @@ export default {
         if (!this.isEdit) {
             useEmployeesStore().fetchAvailableUsers()
             this.loadMaxDailyHours()
+            this.loadProfileDefaults()
         }
     },
     methods: {
+        onRestingUpdated(updated) {
+            this.restingEmployee = { ...this.restingEmployee, restingFrom: updated.restingFrom, restingUntil: updated.restingUntil }
+            this.$emit('schedule-updated')
+        },
         ...mapActions(useEmployeesStore, ['createEmployee', 'updateEmployee']),
         emptyForm() {
             return {
@@ -424,6 +456,16 @@ export default {
                 }
             } catch {
                 // keep the default of 10
+            }
+        },
+        async loadProfileDefaults() {
+            try {
+                this.defaults = profileDefaults(await SettingsService.getProfileDefaults())
+            } catch {
+                return
+            }
+            if (!this.dayHoursTouched) {
+                this.form.dayHours = defaultDayHours(this.defaults)
             }
         },
         cancel() {
@@ -524,8 +566,12 @@ export default {
     font-size: 0.9em;
 }
 
+.field-hint--below {
+    margin: 4px 0 0 0;
+}
+
 .field-hint--error {
-    color: var(--color-error, #dc2626);
+    color: var(--color-error-text);
 }
 
 .input-error {

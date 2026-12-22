@@ -156,18 +156,29 @@
                         <input id="weeklyHours"
                             v-model.number="settings.default_weekly_hours"
                             type="number"
-                            min="0"
-                            max="60"
+                            min="1"
+                            max="168"
+                            step="0.25"
                             class="input-field input-small"
                             @change="saveSetting('default_weekly_hours')">
                     </div>
                     <div class="form-group">
-                        <label for="vacationDays">{{ t('worktime', 'Standard-Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Neue Mitarbeiter bekommen diesen Urlaubsanspruch voreingestellt. Der tatsächliche Anspruch wird im Mitarbeiterprofil festgelegt.') }}</InfoIcon></label>
+                        <label for="defaultWorkingDays">{{ t('worktime', 'Arbeitstage der Standardwoche') }} <InfoIcon>{{ t('worktime', 'Auf so viele Arbeitstage pro Woche beziehen sich Standard-Wochenstunden und Standard-Urlaubstage. Üblich sind 5, bei einer Sechs-Tage-Woche 6.') }}</InfoIcon></label>
+                        <input id="defaultWorkingDays"
+                            v-model.number="settings.default_working_days"
+                            type="number"
+                            min="1"
+                            max="7"
+                            class="input-field input-small"
+                            @change="saveSetting('default_working_days')">
+                    </div>
+                    <div class="form-group">
+                        <label for="vacationDays">{{ t('worktime', 'Standard-Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Urlaubsanspruch bei voller Standardwoche. Bei neuen Mitarbeitern rechnet WorkTime ihn auf deren Arbeitstage um und rundet auf: 22 Tage bei 5 Arbeitstagen ergeben 18 Tage bei 4. Der Vorschlag lässt sich im Mitarbeiterprofil ändern.') }}</InfoIcon></label>
                         <input id="vacationDays"
                             v-model.number="settings.default_vacation_days"
                             type="number"
                             min="0"
-                            max="60"
+                            max="365"
                             class="input-field input-small"
                             @change="saveSetting('default_vacation_days')">
                     </div>
@@ -444,6 +455,13 @@
                 id="sec-betriebsferien" :name="t('worktime', 'Betriebsferien')"
                 :description="t('worktime', 'Trage Betriebsferien zentral für alle oder ausgewählte Mitarbeiter als Urlaub ein.')">
                 <BetriebsferienSettings :employees="employees" />
+            </SettingsCard>
+
+            <SettingsCard v-if="canManageEmployees"
+                v-show="activeSection === 'sec-freistellung'"
+                id="sec-freistellung" :name="t('worktime', 'Bezahlte Freistellung')"
+                :description="t('worktime', 'Trage eine bezahlte Freistellung ganztags oder stundenweise für alle oder ausgewählte Mitarbeiter ein.')">
+                <PaidReleaseSettings :employees="employees" />
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
@@ -994,6 +1012,7 @@ import FilePdfBox from 'vue-material-design-icons/FilePdfBox.vue'
 import StarOutline from 'vue-material-design-icons/StarOutline.vue'
 import CalendarStar from 'vue-material-design-icons/CalendarStar.vue'
 import Beach from 'vue-material-design-icons/Beach.vue'
+import AccountClock from 'vue-material-design-icons/AccountClock.vue'
 import SwapHorizontalBold from 'vue-material-design-icons/SwapHorizontalBold.vue'
 import CashMultiple from 'vue-material-design-icons/CashMultiple.vue'
 import MedicalBag from 'vue-material-design-icons/MedicalBag.vue'
@@ -1011,6 +1030,7 @@ import EmployeeService from '../services/EmployeeService.js'
 import EmployeeForm from '../components/EmployeeForm.vue'
 import EmployeeList from '../components/EmployeeList.vue'
 import BetriebsferienSettings from '../components/BetriebsferienSettings.vue'
+import PaidReleaseSettings from '../components/PaidReleaseSettings.vue'
 import ProjectForm from '../components/ProjectForm.vue'
 import ProjectList from '../components/ProjectList.vue'
 import DepartmentForm from '../components/DepartmentForm.vue'
@@ -1026,9 +1046,9 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays } from '../utils/carryoverActuals.js'
+import { carryoverActuals, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
-const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level']
+const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
 export default {
     name: 'SettingsView',
@@ -1058,6 +1078,7 @@ export default {
         EmployeeForm,
         EmployeeList,
         BetriebsferienSettings,
+        PaidReleaseSettings,
         ProjectForm,
         ProjectList,
         DepartmentForm,
@@ -1276,6 +1297,7 @@ export default {
                 ]),
                 group(this.t('worktime', 'Kalender'), [
                     { id: 'sec-betriebsferien', label: this.t('worktime', 'Betriebsferien'), icon: Beach, visible: this.canManageEmployees },
+                    { id: 'sec-freistellung', label: this.t('worktime', 'Bezahlte Freistellung'), icon: AccountClock, visible: this.canManageEmployees },
                     { id: 'sec-sondertage', label: this.t('worktime', 'Sondertage'), icon: StarOutline, visible: this.canManageSettings },
                     { id: 'sec-feiertage', label: this.t('worktime', 'Feiertage'), icon: CalendarStar, visible: this.canManageHolidays },
                 ]),
@@ -1598,9 +1620,9 @@ export default {
                 showErrorMessage(error.message)
             }
         },
-        async handleReactivate(employee) {
+        async handleReactivate({ employee, restingUntil }) {
             try {
-                const result = await EmployeeService.setResting(employee.id, false)
+                const result = await EmployeeService.setResting(employee.id, false, null, null, restingUntil || null)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
                 showRestingAbsencesNotice(result?.restingAbsences)
@@ -1928,28 +1950,11 @@ export default {
                 const carryoverMap = {}
                 ;(carryovers || []).forEach(c => { carryoverMap[c.employeeId] = c })
 
-                // wasActive: must have schedule in source year AND real time entries
-                // Schedule check comes from backend (wasActiveInSourceYear)
-                // Real data check: at least one month with submitted/approved/rejected status
-                const scheduleMap = {}
-                ;(carryovers || []).forEach(c => { scheduleMap[c.employeeId] = c.wasActiveInSourceYear || false })
-
                 const realDataMap = {}
                 ;(teamYearData || []).forEach(r => {
-                    const hasRealData = r.months?.some(m =>
-                        m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected'
-                    ) || false
-                    realDataMap[r.employee.id] = hasRealData
-                    // If has real data, also counts as having schedule
-                    if (hasRealData && !(r.employee.id in scheduleMap)) {
-                        scheduleMap[r.employee.id] = true
-                    }
+                    realDataMap[r.employee.id] = r.months?.some(m =>
+                        m.status === 'submitted' || m.status === 'approved' || m.status === 'rejected') || false
                 })
-
-                const activityMap = {}
-                for (const empId of Object.keys({ ...scheduleMap, ...realDataMap })) {
-                    activityMap[empId] = (scheduleMap[empId] || false) && (realDataMap[empId] || false)
-                }
 
                 // Build actuals from team-year report
                 const actualsMap = {}
@@ -1974,7 +1979,7 @@ export default {
 
                 this.carryoverEmployees = this.employees.map(emp => {
                     const existing = carryoverMap[emp.id]
-                    const wasActive = activityMap[emp.id] || false
+                    const wasActive = wasEmployedInYear(emp, sourceYear) && emp.id in actualsMap
                     const actuals = actualsMap[emp.id] || {}
                     const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
                     const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
@@ -2373,7 +2378,7 @@ export default {
 }
 
 .archive-done-check {
-    color: var(--color-success, #46ba61);
+    color: var(--color-success-text);
     font-weight: 700;
 }
 
@@ -2584,7 +2589,7 @@ export default {
 }
 
 .carryover-saved {
-    color: var(--color-success);
+    color: var(--color-success-text);
     font-weight: 600;
 }
 
@@ -2630,19 +2635,19 @@ export default {
 }
 
 .year-status--closed {
-    color: var(--color-success);
+    color: var(--color-success-text);
 }
 
 .year-status--open {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
 }
 
 .value-positive {
-    color: var(--color-success);
+    color: var(--color-success-text);
 }
 
 .value-negative {
-    color: var(--color-error);
+    color: var(--color-error-text);
 }
 
 .value-na {
@@ -2665,7 +2670,7 @@ export default {
 }
 
 .payout-error {
-    color: var(--color-error);
+    color: var(--color-error-text);
     font-size: 13px;
     margin: 0;
 }

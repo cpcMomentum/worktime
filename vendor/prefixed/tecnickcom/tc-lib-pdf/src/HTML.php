@@ -653,6 +653,18 @@ abstract class HTML extends \OCA\WorkTime\Vendor\Com\Tecnick\Pdf\JavaScript
     protected array $htmlSelectorParseCache = [];
 
     /**
+     * Property maps by CSS declaration list (see parseHTMLStyleDeclarationMap()).
+     *
+     * @var array<string, array<string, string>>
+     */
+    protected array $htmlStyleDeclarationCache = [];
+
+    /**
+     * Total length, in bytes, of the declaration lists in the declaration list cache.
+     */
+    protected int $htmlStyleDeclarationBytes = 0;
+
+    /**
      * Rule index of the last stylesheet (see getHTMLCSSRuleIndex()).
      *
      * @var ?THTMLCSSRuleIndex
@@ -664,6 +676,14 @@ abstract class HTML extends \OCA\WorkTime\Vendor\Com\Tecnick\Pdf\JavaScript
      * only for stylesheets with selectors that depend on the content after an element.
      */
     protected bool $htmlAlwaysRecomputeCSS = false;
+
+    /**
+     * DOM arrays built by getHTMLDOM(), by markup and build context
+     * (see getHTMLDOMCacheKey()); false for markup parsed once.
+     *
+     * @var array<string, false|array<int, array<string, mixed>>>
+     */
+    protected array $htmlDOMCache = [];
 
     /**
      * Page and ordinate (user units) of the bottom of the last block rendered by
@@ -717,6 +737,36 @@ abstract class HTML extends \OCA\WorkTime\Vendor\Com\Tecnick\Pdf\JavaScript
      * @var int
      */
     protected const LIST_COUNTER_MAX = PHP_INT_MAX - 1;
+
+    /**
+     * Maximum number of entries of the DOM cache (see getHTMLDOM()).
+     */
+    protected const HTML_DOM_CACHE_SIZE = 32;
+
+    /**
+     * Maximum markup length, in bytes, of a DOM stored in the DOM cache.
+     */
+    protected const HTML_DOM_CACHE_MAX_LENGTH = 4096;
+
+    /**
+     * Maximum total number of DOM nodes stored in the DOM cache.
+     */
+    protected const HTML_DOM_CACHE_NODES = 2048;
+
+    /**
+     * Maximum number of entries of the declaration list cache (see parseHTMLStyleDeclarationMap()).
+     */
+    protected const HTML_STYLE_DECLARATION_CACHE_SIZE = 256;
+
+    /**
+     * Maximum length, in bytes, of a declaration list stored in the declaration list cache.
+     */
+    protected const HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH = 1024;
+
+    /**
+     * Maximum total length, in bytes, of the declaration lists in the declaration list cache.
+     */
+    protected const HTML_STYLE_DECLARATION_CACHE_BYTES = 16_384;
 
     /**
      * Lowest list counter value: two above the integer limit,

@@ -7,10 +7,17 @@
         <div class="view-toolbar">
             <div class="view-header__controls">
                 <NcSelect label-outside
-                    :aria-label-combobox="t('worktime', 'Alle Mitarbeiter')"
+                    :aria-label-combobox="t('worktime', 'Betroffene Person')"
+                    v-model="filterAffected"
+                    :options="affectedOptions"
+                    :placeholder="t('worktime', 'Betroffene Person: alle')"
+                    :clearable="true"
+                    label="label" />
+                <NcSelect label-outside
+                    :aria-label-combobox="t('worktime', 'Geändert von')"
                     v-model="filterEmployee"
                     :options="employeeOptions"
-                    :placeholder="t('worktime', 'Alle Mitarbeiter')"
+                    :placeholder="t('worktime', 'Geändert von: alle')"
                     :clearable="true"
                     label="label" />
                 <NcSelect label-outside
@@ -59,7 +66,7 @@
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Zeitpunkt') }}</th>
-                        <th>{{ t('worktime', 'Benutzer') }}</th>
+                        <th>{{ t('worktime', 'Geändert von') }}</th>
                         <th>{{ t('worktime', 'Aktion') }}</th>
                         <th>{{ t('worktime', 'Typ') }}</th>
                         <th>{{ t('worktime', 'ID') }}</th>
@@ -84,7 +91,12 @@
                             </span>
                         </td>
                         <td>{{ translateEntityType(entry.entityType) }}</td>
-                        <td>{{ entry.entityId || '-' }}</td>
+                        <td>
+                            {{ entry.entityId || '-' }}
+                            <div v-if="affectedName(entry)" class="affected-name">
+                                {{ affectedName(entry) }}
+                            </div>
+                        </td>
                         <td class="diff-cell">
                             <template v-if="entry.action === 'update'">
                                 <div v-for="d in updateDiff(entry)" :key="d.key" class="diff-item">
@@ -130,6 +142,7 @@ import AuditService from '../services/AuditService.js'
 import AuditDetailModal from '../components/AuditDetailModal.vue'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
 import { auditActionLabel, auditActionOptions } from '../utils/auditActions.js'
+import { auditEntityTypeLabel, auditEntityTypeOptions } from '../utils/auditEntityTypes.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
 
@@ -148,6 +161,7 @@ export default {
             entries: [],
             loading: false,
             filterEmployee: null,
+            filterAffected: null,
             filterAction: null,
             filterEntityType: null,
             filterFrom: null,
@@ -160,20 +174,20 @@ export default {
         employeeOptions() {
             return this.employees.map((e) => ({
                 id: e.userId,
-                label: e.displayName || (e.firstName + ' ' + e.lastName).trim() || e.userId,
+                label: this.employeeLabel(e),
             }))
+        },
+        affectedOptions() {
+            return this.employees.map((e) => ({ id: e.id, label: this.employeeLabel(e) }))
+        },
+        employeeNames() {
+            return new Map(this.employees.map((e) => [e.id, this.employeeLabel(e)]))
         },
         actionOptions() {
             return auditActionOptions(this.t)
         },
         entityTypeOptions() {
-            return [
-                { id: 'time_entry', label: this.t('worktime', 'Zeiteintrag') },
-                { id: 'absence', label: this.t('worktime', 'Abwesenheit') },
-                { id: 'employee', label: this.t('worktime', 'Mitarbeiter') },
-                { id: 'project', label: this.t('worktime', 'Projekt') },
-                { id: 'setting', label: this.t('worktime', 'Einstellung') },
-            ]
+            return auditEntityTypeOptions(this.t)
         },
     },
     created() {
@@ -182,6 +196,15 @@ export default {
     },
     methods: {
         ...mapActions(useEmployeesStore, ['fetchEmployees']),
+        employeeLabel(e) {
+            return e.displayName || (e.firstName + ' ' + e.lastName).trim() || e.userId
+        },
+        affectedName(entry) {
+            const id = entry.entityType === 'employee'
+                ? entry.entityId
+                : (entry.newValues?.employeeId ?? entry.oldValues?.employeeId)
+            return this.employeeNames.get(id) || ''
+        },
         openDetail(entry) {
             this.selectedEntry = entry
         },
@@ -193,6 +216,7 @@ export default {
                 from: this.filterFrom ? formatDateISO(this.filterFrom) : '',
                 to: this.filterTo ? formatDateISO(this.filterTo) : '',
                 userId: this.filterEmployee?.id || '',
+                employeeId: this.filterAffected?.id || 0,
             }) || []
             this.loading = false
         },
@@ -200,14 +224,7 @@ export default {
             return auditActionLabel(action, this.t)
         },
         translateEntityType(type) {
-            const map = {
-                time_entry: this.t('worktime', 'Zeiteintrag'),
-                absence: this.t('worktime', 'Abwesenheit'),
-                employee: this.t('worktime', 'Mitarbeiter'),
-                project: this.t('worktime', 'Projekt'),
-                setting: this.t('worktime', 'Einstellung'),
-            }
-            return map[type] || type
+            return auditEntityTypeLabel(type, this.t)
         },
         formatDateTime(iso) {
             if (!iso) return '-'
@@ -236,6 +253,12 @@ export default {
 </script>
 
 <style scoped>
+.affected-name {
+    color: var(--color-text-maxcontrast);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+}
+
 .audit-view {
     padding: 20px;
     padding-left: 50px;
@@ -283,10 +306,10 @@ export default {
 }
 
 .audit-table th:nth-child(1) { width: 160px; } /* Zeitpunkt */
-.audit-table th:nth-child(2) { width: 130px; } /* Benutzer */
+.audit-table th:nth-child(2) { width: 130px; } /* Geändert von */
 .audit-table th:nth-child(3) { width: 110px; } /* Aktion */
 .audit-table th:nth-child(4) { width: 120px; } /* Typ */
-.audit-table th:nth-child(5) { width: 60px; }  /* ID */
+.audit-table th:nth-child(5) { width: 150px; } /* ID und betroffene Person */
 /* Spalte 6 (Änderung) nimmt die Restbreite und bricht um */
 
 .audit-table th {

@@ -1,5 +1,5 @@
 import { r as e, t } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { $n as n, $r as r, $t as i, Ar as a, B as o, D as s, Dr as c, Dt as l, Er as u, Et as d, F as f, Fr as p, Ft as m, H as h, Ir as ee, It as g, J as _, Jn as v, Jr as te, Jt as y, L as ne, Lr as re, Mr as b, Nr as ie, Or as x, Ot as S, P as ae, Pr as C, Q as oe, Rr as w, Rt as se, Sr as T, Tr as E, Tt as ce, Vn as D, Wn as le, X as ue, Xn as O, Y as de, Yn as fe, Yt as pe, Z as me, Zn as he, Zt as k, _n as A, _t as ge, ai as j, ar as M, at as N, br as _e, cr as P, ct as ve, dr as F, er as I, gn as L, gr as ye, hr as R, ii as z, ir as be, kr as xe, kt as B, lr as Se, mr as V, mt as Ce, nr as H, nt as U, or as W, pt as we, q as Te, qn as G, ri as K, rr as q, rt as Ee, s as De, si as J, tr as Y, ur as X, ut as Oe, vn as Z, wr as ke, wt as Ae, xr as je, y as Me, yn as Ne, zr as Q } from "./NcActionRouter-BHz_9m1K.chunk.mjs";
+import { $n as n, $r as r, Ar as i, B as a, Ct as o, Dr as s, Dt as c, Er as l, Et as u, F as d, Fr as f, G as p, Ir as m, It as h, J as g, Jn as _, Jr as ee, K as v, Kt as y, Lr as te, M as ne, Mr as b, N as x, Nr as re, Nt as ie, Or as S, Pr as C, Pt as ae, R as oe, Rr as w, Sr as T, St as se, T as ce, Tr as E, Tt as le, Vn as D, Wn as ue, X as de, Xn as O, Y as k, Yn as fe, Yt as pe, Zn as me, Zt as he, _ as ge, _n as A, ai as j, ar as M, br as _e, cr as N, ct as P, dr as F, dt as ve, er as I, et as L, ft as ye, gn as R, gr as be, hr as z, ht as xe, ii as B, ir as Se, kr as Ce, lr as we, mr as V, nr as H, or as U, ot as Te, q as Ee, qn as W, qt as De, ri as G, rr as K, rt as Oe, s as ke, si as q, tr as J, tt as Ae, ur as Y, vn as X, wr as Z, wt as je, xr as Me, yn as Ne, zr as Q } from "./NcActionRouter-BFY-pi_O.chunk.mjs";
 // node_modules/@nextcloud/vue/dist/chunks/ChevronDown.mjs
 var Pe = {
 	name: "ChevronDownIcon",
@@ -21,21 +21,21 @@ var Pe = {
 	"height"
 ], Le = { key: 0 };
 function Re(e, t, n, r, i, a) {
-	return T(), q("span", R(e.$attrs, {
+	return T(), K("span", z(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon chevron-down-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(T(), q("svg", {
+	}), [(T(), K("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (T(), q("title", Le, J(n.title), 1)) : H("", !0), t[1] ||= I("path", { d: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" }, null, -1)], 8, Ie))], 16, Fe);
+	}, [n.title ? (T(), K("title", Le, q(n.title), 1)) : H("", !0), t[1] ||= I("path", { d: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" }, null, -1)], 8, Ie))], 16, Fe);
 }
-var ze = /* @__PURE__ */ Z(Pe, [["render", Re]]), Be = {
+var ze = /* @__PURE__ */ X(Pe, [["render", Re]]), Be = {
 	name: "CloseIcon",
 	emits: ["click"],
 	props: {
@@ -55,21 +55,21 @@ var ze = /* @__PURE__ */ Z(Pe, [["render", Re]]), Be = {
 	"height"
 ], Ue = { key: 0 };
 function We(e, t, n, r, i, a) {
-	return T(), q("span", R(e.$attrs, {
+	return T(), K("span", z(e.$attrs, {
 		"aria-hidden": n.title ? null : "true",
 		"aria-label": n.title,
 		class: "material-design-icon close-icon",
 		role: "img",
 		onClick: t[0] ||= (t) => e.$emit("click", t)
-	}), [(T(), q("svg", {
+	}), [(T(), K("svg", {
 		fill: n.fillColor,
 		class: "material-design-icon__svg",
 		width: n.size,
 		height: n.size,
 		viewBox: "0 0 24 24"
-	}, [n.title ? (T(), q("title", Ue, J(n.title), 1)) : H("", !0), t[1] ||= I("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, He))], 16, Ve);
+	}, [n.title ? (T(), K("title", Ue, q(n.title), 1)) : H("", !0), t[1] ||= I("path", { d: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" }, null, -1)], 8, He))], 16, Ve);
 }
-var Ge = /* @__PURE__ */ Z(Be, [["render", We]]), Ke = ["aria-labelledby"], qe = {
+var Ge = /* @__PURE__ */ X(Be, [["render", We]]), Ke = ["aria-labelledby"], qe = {
 	key: 0,
 	class: "empty-content__icon",
 	"aria-hidden": "true"
@@ -79,33 +79,33 @@ var Ge = /* @__PURE__ */ Z(Be, [["render", We]]), Ke = ["aria-labelledby"], qe =
 }, Xe = {
 	key: 3,
 	class: "empty-content__action"
-}, Ze = /* @__PURE__ */ Z(/* @__PURE__ */ P({
+}, Ze = /* @__PURE__ */ X(/* @__PURE__ */ N({
 	__name: "NcEmptyContent",
 	props: {
 		description: { default: "" },
 		name: { default: "" }
 	},
 	setup(e) {
-		let t = U();
-		return (n, r) => (T(), q("div", {
-			"aria-labelledby": K(t),
+		let t = L();
+		return (n, r) => (T(), K("div", {
+			"aria-labelledby": G(t),
 			class: "empty-content",
 			role: "note"
 		}, [
-			n.$slots.icon ? (T(), q("div", qe, [E(n.$slots, "icon", {}, void 0, !0)])) : H("", !0),
-			e.name !== "" || n.$slots.name ? (T(), q("div", {
+			n.$slots.icon ? (T(), K("div", qe, [E(n.$slots, "icon", {}, void 0, !0)])) : H("", !0),
+			e.name !== "" || n.$slots.name ? (T(), K("div", {
 				key: 1,
-				id: K(t),
+				id: G(t),
 				class: "empty-content__name"
-			}, [E(n.$slots, "name", {}, () => [M(J(e.name), 1)], !0)], 8, Je)) : H("", !0),
-			e.description !== "" || n.$slots.description ? (T(), q("p", Ye, [E(n.$slots, "description", {}, () => [M(J(e.description), 1)], !0)])) : H("", !0),
-			n.$slots.action ? (T(), q("div", Xe, [E(n.$slots, "action", {}, void 0, !0)])) : H("", !0)
+			}, [E(n.$slots, "name", {}, () => [M(q(e.name), 1)], !0)], 8, Je)) : H("", !0),
+			e.description !== "" || n.$slots.description ? (T(), K("p", Ye, [E(n.$slots, "description", {}, () => [M(q(e.description), 1)], !0)])) : H("", !0),
+			n.$slots.action ? (T(), K("div", Xe, [E(n.$slots, "action", {}, void 0, !0)])) : H("", !0)
 		], 8, Ke));
 	}
 }), [["__scopeId", "data-v-53782678"]]);
 // node_modules/@nextcloud/vue/dist/chunks/NcModal.mjs
 function Qe(e) {
-	return e.parent ? "vapor" in e || "vapor" in e.parent ? (p("Vapor instances are not supported in useScopeIdAttrs :("), null) : e.parent.subTree === e.vnode ? e.parent : null : null;
+	return e.parent ? "vapor" in e || "vapor" in e.parent ? (f("Vapor instances are not supported in useScopeIdAttrs :("), null) : e.parent.subTree === e.vnode ? e.parent : null : null;
 }
 function $e(e) {
 	let t = [e], n = Qe(e);
@@ -113,13 +113,13 @@ function $e(e) {
 	return t;
 }
 function et() {
-	let e = Se();
+	let e = we();
 	if (!e) throw Error("useScopeId must be called within a setup context");
 	let t = $e(e).map((e) => e.vnode.scopeId).filter(Boolean);
 	return Object.fromEntries(t.map((e) => [e, ""]));
 }
-S(se, pe);
-var tt = ["aria-labelledby", "aria-describedby"], nt = ["data-theme-light", "data-theme-dark"], rt = ["id"], it = { class: "icons-menu" }, at = ["title"], ot = ["id"], st = { class: "modal-container__content" }, ct = /* @__PURE__ */ Z(/* @__PURE__ */ P({
+u(h, De);
+var tt = ["aria-labelledby", "aria-describedby"], nt = ["data-theme-light", "data-theme-dark"], rt = ["id"], it = { class: "icons-menu" }, at = ["title"], ot = ["id"], st = { class: "modal-container__content" }, ct = /* @__PURE__ */ X(/* @__PURE__ */ N({
 	inheritAttrs: !1,
 	__name: "NcModal",
 	props: /* @__PURE__ */ V({
@@ -162,82 +162,82 @@ var tt = ["aria-labelledby", "aria-describedby"], nt = ["data-theme-light", "dat
 		"update:show"
 	], ["update:show", "update:slideshowRunning"]),
 	setup(e, { emit: t }) {
-		le((e) => ({
-			v44e3b60a: se.value,
-			v12024fc7: x.value
+		ue((e) => ({
+			v44e3b60a: de.value,
+			v12024fc7: ie.value
 		}));
-		let i = b(e, "show"), a = b(e, "slideshowRunning"), c = e, u = t, d = et(), f = U(), m = C("mask"), h;
-		je(() => N()), ee(() => c.additionalTrapElements, (e) => {
-			h && h.updateContainerElements([m.value, ...e]);
+		let i = b(e, "show"), a = b(e, "slideshowRunning"), s = e, l = t, u = et(), p = L(), h = C("mask"), g;
+		Me(() => P()), m(() => s.additionalTrapElements, (e) => {
+			g && g.updateContainerElements([h.value, ...e]);
 		});
-		let { isActive: g, pause: _, resume: v } = ae(O, r(() => c.slideshowDelay), { immediate: !1 }), y = te(0);
-		re(() => {
-			a.value && !c.slideshowPaused ? v() : g.value && _();
+		let { isActive: _, pause: v, resume: y } = ne(k, r(() => s.slideshowDelay), { immediate: !1 }), x = ee(0);
+		te(() => {
+			a.value && !s.slideshowPaused ? y() : _.value && v();
 		});
-		let x = n(() => `${c.slideshowDelay}ms`), { stop: S } = s(m, { onSwipeEnd: pe });
-		je(S), De("Escape", () => {
-			Ee().at(-1) === h && k();
-		}, { allowInModal: !0 }), De(["ArrowLeft", "ArrowRight"], (e) => {
-			(!document.activeElement || m.value.contains(document.activeElement)) && (e.key === "ArrowLeft" === o ? O() : de());
+		let ie = n(() => `${s.slideshowDelay}ms`), { stop: S } = ce(h, { onSwipeEnd: he });
+		Me(S), ke("Escape", () => {
+			Ae().at(-1) === g && j();
+		}, { allowInModal: !0 }), ke(["ArrowLeft", "ArrowRight"], (e) => {
+			(!document.activeElement || h.value.contains(document.activeElement)) && (e.key === "ArrowLeft" === oe ? k() : pe());
 		}, { allowInModal: !0 });
-		let oe = ie(), se = n(() => {
+		let ae = re(), de = n(() => {
 			let e = 0;
-			return c.hasNext && c.enableSlideshow && e++, !c.noClose && c.closeButtonOutside && e++, oe.actions && e++, e;
-		}), ue = n(() => c.name.trim() !== "" || se.value > 0);
+			return s.hasNext && s.enableSlideshow && e++, !s.noClose && s.closeButtonOutside && e++, ae.actions && e++, e;
+		}), O = n(() => s.name.trim() !== "" || de.value > 0);
 		_e(() => {
-			!c.name && !c.labelId && p("[NcModal] You need either set the name or set a `labelId` for accessibility.");
+			!s.name && !s.labelId && f("[NcModal] You need either set the name or set a `labelId` for accessibility.");
 		});
-		function O(e) {
-			c.hasNext ? (e && g.value && me(), u("next", e)) : a.value = !1;
+		function k(e) {
+			s.hasNext ? (e && _.value && ge(), l("next", e)) : a.value = !1;
 		}
-		function de(e) {
-			c.hasPrevious && (e && g.value && me(), u("previous", e));
+		function pe(e) {
+			s.hasPrevious && (e && _.value && ge(), l("previous", e));
 		}
-		function pe(e, t) {
-			if (!c.disableSwipe) {
+		function he(e, t) {
+			if (!s.disableSwipe) {
 				if (t !== "left" && t !== "right") return;
-				t === "left" === o ? de(e) : O(e);
+				t === "left" === oe ? pe(e) : k(e);
 			}
 		}
-		function me() {
-			_(), v(), y.value++;
-		}
-		function k(e) {
-			c.noClose || (i.value = !1, setTimeout(() => {
-				u("close", e);
-			}, 300));
+		function ge() {
+			v(), y(), x.value++;
 		}
 		function j(e) {
-			c.closeOnClickOutside && k(e);
+			s.noClose || (i.value = !1, setTimeout(() => {
+				l("close", e);
+			}, 300));
 		}
-		async function M() {
-			if (h || !i.value) return;
-			await ye();
+		function M(e) {
+			s.closeOnClickOutside && j(e);
+		}
+		async function N() {
+			if (g || !i.value) return;
+			await be();
 			let e = {
 				allowOutsideClick: !0,
-				fallbackFocus: m.value,
-				trapStack: Ee(),
+				fallbackFocus: h.value,
+				trapStack: Ae(),
 				escapeDeactivates: !1,
-				setReturnFocus: c.setReturnFocus
+				setReturnFocus: s.setReturnFocus
 			};
-			h = l([m.value, ...c.additionalTrapElements], e), h.activate();
+			g = le([h.value, ...s.additionalTrapElements], e), g.activate();
 		}
-		function N() {
-			h &&= (h?.deactivate(), void 0);
+		function P() {
+			g &&= (g?.deactivate(), void 0);
 		}
-		return (t, n) => (T(), Y(he, {
+		return (t, n) => (T(), J(me, {
 			disabled: e.container === null,
 			to: e.container
-		}, [W(D, {
+		}, [U(D, {
 			name: "fade",
 			appear: "",
-			onAfterEnter: M,
-			onBeforeLeave: N,
+			onAfterEnter: N,
+			onBeforeLeave: P,
 			persisted: ""
 		}, {
-			default: w(() => [Q(I("div", R({
+			default: w(() => [Q(I("div", z({
 				...t.$attrs,
-				...K(d)
+				...G(u)
 			}, {
 				ref: "mask",
 				class: ["modal-mask", {
@@ -246,36 +246,36 @@ var tt = ["aria-labelledby", "aria-describedby"], nt = ["data-theme-light", "dat
 				}],
 				role: "dialog",
 				"aria-modal": "true",
-				"aria-labelledby": e.labelId || `modal-name-${K(f)}`,
-				"aria-describedby": "modal-description-" + K(f),
+				"aria-labelledby": e.labelId || `modal-name-${G(p)}`,
+				"aria-describedby": "modal-description-" + G(p),
 				tabindex: "-1"
-			}), [W(D, {
+			}), [U(D, {
 				name: "fade-visibility",
 				appear: ""
 			}, {
-				default: w(() => [ue.value ? (T(), q("div", {
+				default: w(() => [O.value ? (T(), K("div", {
 					key: 0,
-					class: z(["modal-header", { "modal-header--name-start": e.size === "full" }]),
+					class: B(["modal-header", { "modal-header--name-start": e.size === "full" }]),
 					"data-theme-light": e.lightBackdrop || void 0,
 					"data-theme-dark": !e.lightBackdrop || void 0
-				}, [e.name.trim() === "" ? H("", !0) : (T(), q("h2", {
+				}, [e.name.trim() === "" ? H("", !0) : (T(), K("h2", {
 					key: 0,
-					id: "modal-name-" + K(f),
+					id: "modal-name-" + G(p),
 					class: "modal-header__name"
-				}, J(e.name), 9, rt)), I("div", it, [
-					e.hasNext && e.enableSlideshow ? (T(), q("button", {
+				}, q(e.name), 9, rt)), I("div", it, [
+					e.hasNext && e.enableSlideshow ? (T(), K("button", {
 						key: 0,
-						class: z(["play-pause-icons", { "play-pause-icons--paused": e.slideshowPaused }]),
-						title: K(g) ? K(B)("Pause slideshow") : K(B)("Start slideshow"),
+						class: B(["play-pause-icons", { "play-pause-icons--paused": e.slideshowPaused }]),
+						title: G(_) ? G(c)("Pause slideshow") : G(c)("Start slideshow"),
 						type: "button",
 						onClick: n[0] ||= (e) => a.value = !a.value
-					}, [W(L, {
+					}, [U(R, {
 						class: "play-pause-icons__icon",
 						inline: "",
-						name: K(g) ? K(B)("Pause slideshow") : K(B)("Start slideshow"),
-						path: K(g) ? K(Ae) : K(ce)
-					}, null, 8, ["name", "path"]), K(g) ? (T(), q("svg", {
-						key: `${K(f)}-animation-${y.value}`,
+						name: G(_) ? G(c)("Pause slideshow") : G(c)("Start slideshow"),
+						path: G(_) ? G(se) : G(o)
+					}, null, 8, ["name", "path"]), G(_) ? (T(), K("svg", {
+						key: `${G(p)}-animation-${x.value}`,
 						class: "progress-ring"
 					}, [...n[1] ||= [I("circle", {
 						class: "progress-ring__circle",
@@ -285,93 +285,93 @@ var tt = ["aria-labelledby", "aria-describedby"], nt = ["data-theme-light", "dat
 						cx: "50%",
 						cy: "50%"
 					}, null, -1)]])) : H("", !0)], 10, at)) : H("", !0),
-					W(ne, {
+					U(d, {
 						class: "header-actions",
 						inline: e.inlineActions
 					}, {
 						default: w(() => [E(t.$slots, "actions", {}, void 0, !0)]),
 						_: 3
 					}, 8, ["inline"]),
-					!e.noClose && e.closeButtonOutside ? (T(), Y(A, {
+					!e.noClose && e.closeButtonOutside ? (T(), J(A, {
 						key: 1,
-						"aria-label": K(B)("Close"),
+						"aria-label": G(c)("Close"),
 						class: "header-close",
 						variant: "tertiary",
-						onClick: k
+						onClick: j
 					}, {
-						icon: w(() => [W(L, { path: K(ge) }, null, 8, ["path"])]),
+						icon: w(() => [U(R, { path: G(xe) }, null, 8, ["path"])]),
 						_: 1
 					}, 8, ["aria-label"])) : H("", !0)
 				])], 10, nt)) : H("", !0)]),
 				_: 3
-			}), W(D, {
+			}), U(D, {
 				name: `modal-${e.outTransition ? "out" : "in"}`,
 				appear: "",
 				persisted: ""
 			}, {
 				default: w(() => [Q(I("div", {
-					class: z(["modal-wrapper", [`modal-wrapper--${e.size}`, {
+					class: B(["modal-wrapper", [`modal-wrapper--${e.size}`, {
 						"modal-wrapper--spread-navigation": e.spreadNavigation,
-						"modal-wrapper--no-header": !ue.value
+						"modal-wrapper--no-header": !O.value
 					}]]),
-					onMousedown: fe(j, ["self"])
+					onMousedown: fe(M, ["self"])
 				}, [
-					W(D, {
+					U(D, {
 						name: "fade-visibility",
 						appear: "",
 						persisted: ""
 					}, {
-						default: w(() => [Q(W(A, {
-							"aria-label": K(B)("Previous"),
+						default: w(() => [Q(U(A, {
+							"aria-label": G(c)("Previous"),
 							class: "prev",
 							variant: "tertiary-no-background",
-							onClick: de
+							onClick: pe
 						}, {
-							icon: w(() => [W(L, {
+							icon: w(() => [U(R, {
 								directional: "",
-								path: K(we),
+								path: G(ve),
 								size: 40
 							}, null, 8, ["path"])]),
 							_: 1
-						}, 8, ["aria-label"]), [[G, e.hasPrevious]])]),
+						}, 8, ["aria-label"]), [[W, e.hasPrevious]])]),
 						_: 1
 					}),
 					I("div", {
-						id: "modal-description-" + K(f),
+						id: "modal-description-" + G(p),
 						class: "modal-container"
-					}, [I("div", st, [E(t.$slots, "default", {}, void 0, !0)]), !e.noClose && !e.closeButtonOutside ? (T(), Y(A, {
+					}, [I("div", st, [E(t.$slots, "default", {}, void 0, !0)]), !e.noClose && !e.closeButtonOutside ? (T(), J(A, {
 						key: 0,
-						"aria-label": K(B)("Close"),
+						"aria-label": G(c)("Close"),
 						class: "modal-container__close",
 						variant: "tertiary",
-						onClick: k
+						onClick: j
 					}, {
-						icon: w(() => [W(L, { path: K(ge) }, null, 8, ["path"])]),
+						icon: w(() => [U(R, { path: G(xe) }, null, 8, ["path"])]),
 						_: 1
 					}, 8, ["aria-label"])) : H("", !0)], 8, ot),
-					W(D, {
+					U(D, {
 						name: "fade-visibility",
 						appear: "",
 						persisted: ""
 					}, {
-						default: w(() => [Q(W(A, {
-							"aria-label": K(B)("Next"),
+						default: w(() => [Q(U(A, {
+							"aria-label": G(c)("Next"),
 							class: "next",
 							variant: "tertiary-no-background",
-							onClick: O
+							onClick: k
 						}, {
-							icon: w(() => [W(L, {
+							icon: w(() => [U(R, {
 								directional: "",
-								path: K(Ce),
+								path: G(ye),
 								size: 40
 							}, null, 8, ["path"])]),
 							_: 1
-						}, 8, ["aria-label"]), [[G, e.hasNext]])]),
+						}, 8, ["aria-label"]), [[W, e.hasNext]])]),
 						_: 1
 					})
-				], 34), [[G, i.value]])]),
+				], 34), [[W, i.value]])]),
 				_: 3
-			}, 8, ["name"])], 16, tt), [[G, i.value]])]),
+			}, 8, ["name"])], 16, tt), [[W, i.value]])]),
 			_: 3
 		})], 8, ["disabled", "to"]));
 	}
@@ -502,7 +502,7 @@ var gt = (e, t) => {
 	height: "10"
 };
 function yt(e, t) {
-	return T(), q("svg", vt, [...t[0] ||= [I("path", { d: "M6.895455 5l2.842897-2.842898c.348864-.348863.348864-.914488 0-1.263636L9.106534.261648c-.348864-.348864-.914489-.348864-1.263636 0L5 3.104545 2.157102.261648c-.348863-.348864-.914488-.348864-1.263636 0L.261648.893466c-.348864.348864-.348864.914489 0 1.263636L3.104545 5 .261648 7.842898c-.348864.348863-.348864.914488 0 1.263636l.631818.631818c.348864.348864.914773.348864 1.263636 0L5 6.895455l2.842898 2.842897c.348863.348864.914772.348864 1.263636 0l.631818-.631818c.348864-.348864.348864-.914489 0-1.263636L6.895455 5z" }, null, -1)]]);
+	return T(), K("svg", vt, [...t[0] ||= [I("path", { d: "M6.895455 5l2.842897-2.842898c.348864-.348863.348864-.914488 0-1.263636L9.106534.261648c-.348864-.348864-.914489-.348864-1.263636 0L5 3.104545 2.157102.261648c-.348863-.348864-.914488-.348864-1.263636 0L.261648.893466c-.348864.348864-.348864.914489 0 1.263636L3.104545 5 .261648 7.842898c-.348864.348863-.348864.914488 0 1.263636l.631818.631818c.348864.348864.914773.348864 1.263636 0L5 6.895455l2.842898 2.842897c.348863.348864.914772.348864 1.263636 0l.631818-.631818c.348864-.348864.348864-.914489 0-1.263636L6.895455 5z" }, null, -1)]]);
 }
 var bt = /* @__PURE__ */ gt(_t, [["render", yt]]), xt = {}, St = {
 	xmlns: "http://www.w3.org/2000/svg",
@@ -510,7 +510,7 @@ var bt = /* @__PURE__ */ gt(_t, [["render", yt]]), xt = {}, St = {
 	height: "10"
 };
 function Ct(e, t) {
-	return T(), q("svg", St, [...t[0] ||= [I("path", { d: "M9.211364 7.59931l4.48338-4.867229c.407008-.441854.407008-1.158247 0-1.60046l-.73712-.80023c-.407008-.441854-1.066904-.441854-1.474243 0L7 5.198617 2.51662.33139c-.407008-.441853-1.066904-.441853-1.474243 0l-.737121.80023c-.407008.441854-.407008 1.158248 0 1.600461l4.48338 4.867228L7 10l2.211364-2.40069z" }, null, -1)]]);
+	return T(), K("svg", St, [...t[0] ||= [I("path", { d: "M9.211364 7.59931l4.48338-4.867229c.407008-.441854.407008-1.158247 0-1.60046l-.73712-.80023c-.407008-.441854-1.066904-.441854-1.474243 0L7 5.198617 2.51662.33139c-.407008-.441853-1.066904-.441853-1.474243 0l-.737121.80023c-.407008.441854-.407008 1.158248 0 1.600461l4.48338 4.867228L7 10l2.211364-2.40069z" }, null, -1)]]);
 }
 var wt = {
 	Deselect: bt,
@@ -610,7 +610,7 @@ var wt = {
 		getOptionLabel: {
 			type: Function,
 			default(e) {
-				return typeof e == "object" ? Object.hasOwn(e, this.label) ? e[this.label] : p(`[vue-select warn]: Label key "option.${this.label}" does not exist in options object ${JSON.stringify(e)}.
+				return typeof e == "object" ? Object.hasOwn(e, this.label) ? e[this.label] : f(`[vue-select warn]: Label key "option.${this.label}" does not exist in options object ${JSON.stringify(e)}.
 https://vue-select.org/api/props.html#getoptionlabel`) : e;
 			}
 		},
@@ -621,7 +621,7 @@ https://vue-select.org/api/props.html#getoptionlabel`) : e;
 				try {
 					return Object.hasOwn(e, "id") ? e.id : pt(e);
 				} catch (t) {
-					return p("[vue-select warn]: Could not stringify this option to generate unique key. Please provide'getOptionKey' prop to return a unique key for each option.\nhttps://vue-select.org/api/props.html#getoptionkey", e, t);
+					return f("[vue-select warn]: Could not stringify this option to generate unique key. Please provide'getOptionKey' prop to return a unique key for each option.\nhttps://vue-select.org/api/props.html#getoptionkey", e, t);
 				}
 			}
 		},
@@ -1053,26 +1053,26 @@ https://vue-select.org/api/props.html#getoptionlabel`) : e;
 	class: "vs__no-options"
 }, Ft = ["id", "aria-label"];
 function It(e, t, n, r, i, a) {
-	let o = c("append-to-body");
-	return T(), q("div", {
+	let o = s("append-to-body");
+	return T(), K("div", {
 		id: `v-select-${n.uid}`,
 		dir: n.dir,
-		class: z(["v-select", a.stateClasses])
+		class: B(["v-select", a.stateClasses])
 	}, [
-		E(e.$slots, "header", j(X(a.scope.header))),
+		E(e.$slots, "header", j(Y(a.scope.header))),
 		I("div", Dt, [I("div", {
 			ref: "selectedOptions",
 			class: "vs__selected-options",
 			onMousedown: t[0] ||= (...e) => a.toggleDropdown && a.toggleDropdown(...e)
-		}, [(T(!0), q(O, null, ke(a.selectedValue, (t, r) => E(e.$slots, "selected-option-container", {
+		}, [(T(!0), K(O, null, Z(a.selectedValue, (t, r) => E(e.$slots, "selected-option-container", {
 			option: a.normalizeOptionForSlot(t),
 			deselect: a.deselect,
 			multiple: n.multiple,
 			disabled: n.disabled
-		}, () => [(T(), q("span", {
+		}, () => [(T(), K("span", {
 			key: n.getOptionKey(t),
 			class: "vs__selected"
-		}, [E(e.$slots, "selected-option", R({ ref_for: !0 }, a.normalizeOptionForSlot(t)), () => [M(J(n.getOptionLabel(t)), 1)]), n.multiple ? (T(), q("button", {
+		}, [E(e.$slots, "selected-option", z({ ref_for: !0 }, a.normalizeOptionForSlot(t)), () => [M(q(n.getOptionLabel(t)), 1)]), n.multiple ? (T(), K("button", {
 			key: 0,
 			ref_for: !0,
 			ref: (e) => i.deselectButtons[r] = e,
@@ -1082,8 +1082,8 @@ function It(e, t, n, r, i, a) {
 			title: n.ariaLabelDeselectOption(n.getOptionLabel(t)),
 			"aria-label": n.ariaLabelDeselectOption(n.getOptionLabel(t)),
 			onMousedown: fe((e) => a.deselect(t), ["stop"]),
-			onKeydown: v((e) => a.keyboardDeselect(t, r), ["enter"])
-		}, [(T(), Y(x(a.childComponents.Deselect)))], 40, Ot)) : H("", !0)]))])), 256)), E(e.$slots, "search", j(X(a.scope.search)), () => [I("input", R({ class: "vs__search" }, a.scope.search.attributes, xe(a.scope.search.events, !0)), null, 16)])], 544), I("div", kt, [
+			onKeydown: _((e) => a.keyboardDeselect(t, r), ["enter"])
+		}, [(T(), J(S(a.childComponents.Deselect)))], 40, Ot)) : H("", !0)]))])), 256)), E(e.$slots, "search", j(Y(a.scope.search)), () => [I("input", z({ class: "vs__search" }, a.scope.search.attributes, Ce(a.scope.search.events, !0)), null, 16)])], 544), I("div", kt, [
 			Q(I("button", {
 				ref: "clearButton",
 				disabled: n.disabled,
@@ -1092,8 +1092,8 @@ function It(e, t, n, r, i, a) {
 				title: n.ariaLabelClearSelected,
 				"aria-label": n.ariaLabelClearSelected,
 				onClick: t[1] ||= (...e) => a.clearSelection && a.clearSelection(...e)
-			}, [(T(), Y(x(a.childComponents.Deselect)))], 8, At), [[G, a.showClearButton]]),
-			n.noDrop ? H("", !0) : (T(), q("button", {
+			}, [(T(), J(S(a.childComponents.Deselect)))], 8, At), [[W, a.showClearButton]]),
+			n.noDrop ? H("", !0) : (T(), K("button", {
 				key: 0,
 				ref: "openIndicatorButton",
 				class: "vs__open-indicator-button",
@@ -1101,11 +1101,11 @@ function It(e, t, n, r, i, a) {
 				tabindex: "-1",
 				"aria-hidden": "true",
 				onMousedown: t[2] ||= (...e) => a.toggleDropdown && a.toggleDropdown(...e)
-			}, [E(e.$slots, "open-indicator", j(X(a.scope.openIndicator)), () => [(T(), Y(x(a.childComponents.OpenIndicator), j(X(a.scope.openIndicator.attributes)), null, 16))])], 544)),
-			E(e.$slots, "spinner", j(X(a.scope.spinner)), () => [Q(I("div", jt, " Loading... ", 512), [[G, e.mutableLoading]])])
+			}, [E(e.$slots, "open-indicator", j(Y(a.scope.openIndicator)), () => [(T(), J(S(a.childComponents.OpenIndicator), j(Y(a.scope.openIndicator.attributes)), null, 16))])], 544)),
+			E(e.$slots, "spinner", j(Y(a.scope.spinner)), () => [Q(I("div", jt, " Loading... ", 512), [[W, e.mutableLoading]])])
 		], 512)], 512),
-		W(D, { name: n.transition }, {
-			default: w(() => [a.dropdownOpen ? Q((T(), q("ul", {
+		U(D, { name: n.transition }, {
+			default: w(() => [a.dropdownOpen ? Q((T(), K("ul", {
 				id: `vs-${n.uid}__listbox`,
 				ref: "dropdownMenu",
 				key: `vs-${n.uid}__listbox`,
@@ -1117,12 +1117,12 @@ function It(e, t, n, r, i, a) {
 				onMousedown: t[3] ||= fe((...e) => a.onMousedown && a.onMousedown(...e), ["prevent"]),
 				onMouseup: t[4] ||= (...e) => a.onMouseUp && a.onMouseUp(...e)
 			}, [
-				E(e.$slots, "list-header", j(X(a.scope.listHeader))),
-				(T(!0), q(O, null, ke(a.filteredOptions, (t, r) => (T(), q("li", {
+				E(e.$slots, "list-header", j(Y(a.scope.listHeader))),
+				(T(!0), K(O, null, Z(a.filteredOptions, (t, r) => (T(), K("li", {
 					id: `vs-${n.uid}__option-${r}`,
 					key: n.getOptionKey(t),
 					role: "option",
-					class: z(["vs__dropdown-option", {
+					class: B(["vs__dropdown-option", {
 						"vs__dropdown-option--deselect": a.isOptionDeselectable(t) && r === e.typeAheadPointer,
 						"vs__dropdown-option--selected": a.isOptionSelected(t),
 						"vs__dropdown-option--highlight": r === e.typeAheadPointer,
@@ -1132,10 +1132,10 @@ function It(e, t, n, r, i, a) {
 					"aria-selected": a.optionAriaSelected(t),
 					onMousemove: (e) => a.onMouseMove(t, r),
 					onClick: fe((e) => n.selectable(t) ? a.select(t) : null, ["prevent", "stop"])
-				}, [E(e.$slots, "option", R({ ref_for: !0 }, a.normalizeOptionForSlot(t)), () => [M(J(n.getOptionLabel(t)), 1)])], 42, Nt))), 128)),
-				a.filteredOptions.length === 0 ? (T(), q("li", Pt, [E(e.$slots, "no-options", j(X(a.scope.noOptions)), () => [t[5] ||= M(" Sorry, no matching options. ", -1)])])) : H("", !0),
-				E(e.$slots, "list-footer", j(X(a.scope.listFooter)))
-			], 40, Mt)), [[o]]) : (T(), q("ul", {
+				}, [E(e.$slots, "option", z({ ref_for: !0 }, a.normalizeOptionForSlot(t)), () => [M(q(n.getOptionLabel(t)), 1)])], 42, Nt))), 128)),
+				a.filteredOptions.length === 0 ? (T(), K("li", Pt, [E(e.$slots, "no-options", j(Y(a.scope.noOptions)), () => [t[5] ||= M(" Sorry, no matching options. ", -1)])])) : H("", !0),
+				E(e.$slots, "list-footer", j(Y(a.scope.listFooter)))
+			], 40, Mt)), [[o]]) : (T(), K("ul", {
 				key: 1,
 				id: `vs-${n.uid}__listbox`,
 				role: "listbox",
@@ -1147,7 +1147,7 @@ function It(e, t, n, r, i, a) {
 			}, null, 8, Ft))]),
 			_: 3
 		}, 8, ["name"]),
-		E(e.$slots, "footer", j(X(a.scope.footer)))
+		E(e.$slots, "footer", j(Y(a.scope.footer)))
 	], 10, Et);
 }
 var $ = /* @__PURE__ */ gt(Tt, [["render", It]]);
@@ -1163,7 +1163,7 @@ function Lt(e, t) {
 // node_modules/@nextcloud/vue/dist/chunks/NcEllipsisedOption.mjs
 var Rt = {
 	name: "NcEllipsisedOption",
-	components: { NcHighlight: P({
+	components: { NcHighlight: N({
 		name: "NcHighlight",
 		props: {
 			text: {
@@ -1182,7 +1182,7 @@ var Rt = {
 		computed: {
 			ranges() {
 				let e = [];
-				return !this.search && this.highlight.length === 0 || (e = this.highlight.length > 0 ? this.highlight : Lt(this.text, this.search), e.forEach((t, n) => {
+				return !this.search && this.highlight.length === 0 ? e : (e = this.highlight.length > 0 ? this.highlight : Lt(this.text, this.search), e.forEach((t, n) => {
 					t.end < t.start && (e[n] = {
 						start: t.end,
 						end: t.start
@@ -1200,7 +1200,7 @@ var Rt = {
 						} : e.push(t);
 					}
 					return e;
-				}, [])), e;
+				}, []));
 			},
 			chunks() {
 				if (this.ranges.length === 0) return [{
@@ -1270,12 +1270,12 @@ var Rt = {
 	}
 }, zt = ["title"];
 function Bt(e, t, n, r, i, a) {
-	let o = u("NcHighlight");
-	return T(), q("span", {
+	let o = l("NcHighlight");
+	return T(), K("span", {
 		dir: "auto",
 		class: "name-parts",
 		title: n.name
-	}, [W(o, {
+	}, [U(o, {
 		class: "name-parts__first",
 		text: a.part1,
 		search: n.search,
@@ -1284,7 +1284,7 @@ function Bt(e, t, n, r, i, a) {
 		"text",
 		"search",
 		"highlight"
-	]), a.part2 ? (T(), Y(o, {
+	]), a.part2 ? (T(), J(o, {
 		key: 0,
 		class: "name-parts__last",
 		text: a.part2,
@@ -1296,7 +1296,7 @@ function Bt(e, t, n, r, i, a) {
 		"highlight"
 	])) : H("", !0)], 8, zt);
 }
-var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]]), Ht = { class: "input-field__main-wrapper" }, Ut = [
+var Vt = /* @__PURE__ */ X(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]]), Ht = { class: "input-field__main-wrapper" }, Ut = [
 	"id",
 	"aria-describedby",
 	"disabled",
@@ -1306,13 +1306,13 @@ var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]
 ], Wt = ["for"], Gt = { class: "input-field__icon input-field__icon--leading" }, Kt = {
 	key: 2,
 	class: "input-field__icon input-field__icon--trailing"
-}, qt = ["id"], Jt = /* @__PURE__ */ Z(/* @__PURE__ */ P({
+}, qt = ["id"], Jt = /* @__PURE__ */ X(/* @__PURE__ */ N({
 	inheritAttrs: !1,
 	__name: "NcInputField",
 	props: /* @__PURE__ */ V({
 		class: { default: "" },
 		inputClass: { default: "" },
-		id: { default: () => U() },
+		id: { default: () => L() },
 		label: { default: void 0 },
 		labelOutside: { type: Boolean },
 		type: { default: "text" },
@@ -1330,17 +1330,17 @@ var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]
 	}),
 	emits: /* @__PURE__ */ V(["trailingButtonClick"], ["update:modelValue"]),
 	setup(e, { expose: t, emit: r }) {
-		let i = b(e, "modelValue"), o = e, s = r;
+		let a = b(e, "modelValue"), o = e, s = r;
 		t({
 			focus: h,
-			select: ee
+			select: g
 		});
-		let c = a(), l = C("input"), u = n(() => o.showTrailingButton || o.success), d = n(() => {
+		let c = i(), l = C("input"), u = n(() => o.showTrailingButton || o.success), d = n(() => {
 			if (o.placeholder) return o.placeholder;
 			if (o.label) return Ne ? o.label : "";
-		}), f = n(() => {
+		}), p = n(() => {
 			let e = o.label || o.labelOutside;
-			return e || p("You need to add a label to the NcInputField component. Either use the prop label or use an external one, as per the example in the documentation."), e;
+			return e || f("You need to add a label to the NcInputField component. Either use the prop label or use an external one, as per the example in the documentation."), e;
 		}), m = n(() => {
 			let e = [];
 			return o.helperText && e.push(`${o.id}-helper-text`), c["aria-describedby"] && e.push(String(c["aria-describedby"])), e.join(" ") || void 0;
@@ -1348,24 +1348,24 @@ var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]
 		function h(e) {
 			l.value.focus(e);
 		}
-		function ee() {
+		function g() {
 			l.value.select();
 		}
-		function g(e) {
+		function _(e) {
 			let t = e.target;
-			i.value = o.type === "number" && typeof i.value == "number" ? parseFloat(t.value) : t.value;
+			a.value = o.type === "number" && typeof a.value == "number" ? parseFloat(t.value) : t.value;
 		}
-		return (t, n) => (T(), q("div", { class: z(["input-field", [{
+		return (t, n) => (T(), K("div", { class: B(["input-field", [{
 			"input-field--disabled": e.disabled,
 			"input-field--error": e.error,
-			"input-field--label-outside": e.labelOutside || !f.value,
+			"input-field--label-outside": e.labelOutside || !p.value,
 			"input-field--leading-icon": !!t.$slots.icon,
 			"input-field--trailing-icon": u.value,
 			"input-field--pill": e.pill,
 			"input-field--success": e.success,
-			"input-field--legacy": K(Ne)
+			"input-field--legacy": G(Ne)
 		}, t.$props.class]]) }, [I("div", Ht, [
-			I("input", R(t.$attrs, {
+			I("input", z(t.$attrs, {
 				id: e.id,
 				ref: "input",
 				"aria-describedby": m.value,
@@ -1374,16 +1374,16 @@ var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]
 				disabled: e.disabled,
 				placeholder: d.value,
 				type: e.type,
-				value: i.value.toString(),
-				onInput: g
+				value: a.value.toString(),
+				onInput: _
 			}), null, 16, Ut),
-			!e.labelOutside && f.value ? (T(), q("label", {
+			!e.labelOutside && p.value ? (T(), K("label", {
 				key: 0,
 				class: "input-field__label",
 				for: e.id
-			}, J(e.label), 9, Wt)) : H("", !0),
-			Q(I("div", Gt, [E(t.$slots, "icon", {}, void 0, !0)], 512), [[G, !!t.$slots.icon]]),
-			e.showTrailingButton ? (T(), Y(A, {
+			}, q(e.label), 9, Wt)) : H("", !0),
+			Q(I("div", Gt, [E(t.$slots, "icon", {}, void 0, !0)], 512), [[W, !!t.$slots.icon]]),
+			e.showTrailingButton ? (T(), J(A, {
 				key: 1,
 				class: "input-field__trailing-button",
 				"aria-label": e.trailingButtonLabel,
@@ -1393,33 +1393,33 @@ var Vt = /* @__PURE__ */ Z(Rt, [["render", Bt], ["__scopeId", "data-v-c843f2cd"]
 			}, {
 				icon: w(() => [E(t.$slots, "trailing-button-icon", {}, void 0, !0)]),
 				_: 3
-			}, 8, ["aria-label", "disabled"])) : e.success || e.error ? (T(), q("div", Kt, [e.success ? (T(), Y(L, {
+			}, 8, ["aria-label", "disabled"])) : e.success || e.error ? (T(), K("div", Kt, [e.success ? (T(), J(R, {
 				key: 0,
-				path: K(Oe)
-			}, null, 8, ["path"])) : (T(), Y(L, {
+				path: G(P)
+			}, null, 8, ["path"])) : (T(), J(R, {
 				key: 1,
-				path: K(N)
+				path: G(Oe)
 			}, null, 8, ["path"]))])) : H("", !0)
-		]), e.helperText ? (T(), q("p", {
+		]), e.helperText ? (T(), K("p", {
 			key: 0,
 			id: `${e.id}-helper-text`,
 			class: "input-field__helper-text-message"
-		}, [e.success ? (T(), Y(L, {
+		}, [e.success ? (T(), J(R, {
 			key: 0,
 			class: "input-field__helper-text-message__icon",
-			path: K(Oe),
+			path: G(P),
 			inline: ""
-		}, null, 8, ["path"])) : e.error ? (T(), Y(L, {
+		}, null, 8, ["path"])) : e.error ? (T(), J(R, {
 			key: 1,
 			class: "input-field__helper-text-message__icon",
-			path: K(N),
+			path: G(Oe),
 			inline: ""
-		}, null, 8, ["path"])) : H("", !0), M(" " + J(e.helperText), 1)], 8, qt)) : H("", !0)], 2));
+		}, null, 8, ["path"])) : H("", !0), M(" " + q(e.helperText), 1)], 8, qt)) : H("", !0)], 2));
 	}
 }), [["__scopeId", "data-v-feb04bef"]]);
 // node_modules/@nextcloud/vue/dist/chunks/NcTextField.vue_vue_type_script_setup_true_lang.mjs
-S(g, k);
-var Yt = /* @__PURE__ */ P({
+u(ae, pe);
+var Yt = /* @__PURE__ */ N({
 	__name: "NcTextField",
 	props: /* @__PURE__ */ V({
 		class: {},
@@ -1445,54 +1445,54 @@ var Yt = /* @__PURE__ */ P({
 	setup(e, { expose: t }) {
 		let r = b(e, "modelValue"), i = e;
 		t({
-			focus: l,
-			select: u
+			focus: u,
+			select: d
 		});
 		let a = C("inputField"), o = {
-			arrowEnd: B("Save changes"),
-			close: B("Clear text"),
-			undo: B("Undo changes")
-		}, s = new Set(Object.keys(Jt.props)), c = n(() => {
+			arrowEnd: c("Save changes"),
+			close: c("Clear text"),
+			undo: c("Undo changes")
+		}, s = new Set(Object.keys(Jt.props)), l = n(() => {
 			let e = Object.fromEntries(Object.entries(i).filter(([e]) => s.has(e)));
 			return e.trailingButtonLabel ??= o[i.trailingButtonIcon], e;
 		});
-		function l(e) {
+		function u(e) {
 			a.value.focus(e);
 		}
-		function u() {
+		function d() {
 			a.value.select();
 		}
-		return (t, n) => (T(), Y(K(Jt), R(c.value, {
+		return (t, n) => (T(), J(G(Jt), z(l.value, {
 			ref: "inputField",
 			modelValue: r.value,
 			"onUpdate:modelValue": n[0] ||= (e) => r.value = e
-		}), be({ _: 2 }, [t.$slots.icon ? {
+		}), Se({ _: 2 }, [t.$slots.icon ? {
 			name: "icon",
 			fn: w(() => [E(t.$slots, "icon")]),
 			key: "0"
 		} : void 0, e.type === "search" ? void 0 : {
 			name: "trailing-button-icon",
-			fn: w(() => [e.trailingButtonIcon === "arrowEnd" ? (T(), Y(K(L), {
+			fn: w(() => [e.trailingButtonIcon === "arrowEnd" ? (T(), J(G(R), {
 				key: 0,
 				directional: "",
-				path: K(ve)
-			}, null, 8, ["path"])) : (T(), Y(K(L), {
+				path: G(Te)
+			}, null, 8, ["path"])) : (T(), J(G(R), {
 				key: 1,
-				path: e.trailingButtonIcon === "undo" ? K(d) : K(ge)
+				path: e.trailingButtonIcon === "undo" ? G(je) : G(xe)
 			}, null, 8, ["path"]))]),
 			key: "1"
 		}]), 1040, ["modelValue"]));
 	}
 });
 // node_modules/@nextcloud/vue/dist/chunks/NcSelect.mjs
-S(m);
+u(ie);
 var Xt = {
 	name: "NcSelect",
 	components: {
 		ChevronDown: ze,
 		NcEllipsisedOption: Vt,
-		NcIconSvgWrapper: L,
-		NcLoadingIcon: f,
+		NcIconSvgWrapper: R,
+		NcLoadingIcon: x,
 		NcTextField: Yt,
 		VueSelect: $
 	},
@@ -1504,7 +1504,7 @@ var Xt = {
 		}), {}),
 		ariaLabelClearSelected: {
 			type: String,
-			default: B("Clear selected")
+			default: c("Clear selected")
 		},
 		ariaLabelCombobox: {
 			type: String,
@@ -1512,11 +1512,11 @@ var Xt = {
 		},
 		ariaLabelListbox: {
 			type: String,
-			default: B("Options")
+			default: c("Options")
 		},
 		ariaLabelDeselectOption: {
 			type: Function,
-			default: (e) => B("Deselect {option}", { option: e })
+			default: (e) => c("Deselect {option}", { option: e })
 		},
 		appendToBody: {
 			type: Boolean,
@@ -1560,7 +1560,7 @@ var Xt = {
 		},
 		inputId: {
 			type: String,
-			default: () => U()
+			default: () => L()
 		},
 		inputLabel: {
 			type: String,
@@ -1623,7 +1623,7 @@ var Xt = {
 		},
 		uid: {
 			type: String,
-			default: () => U()
+			default: () => L()
 		},
 		placement: {
 			type: String,
@@ -1653,8 +1653,8 @@ var Xt = {
 		return {
 			avatarSize: Number.parseInt(window.getComputedStyle(document.body).getPropertyValue("--default-clickable-area")) - 2 * Number.parseInt(window.getComputedStyle(document.body).getPropertyValue("--default-grid-baseline")),
 			isLegacy: Ne,
-			mdiAlertCircleOutline: N,
-			mdiCheck: Oe
+			mdiAlertCircleOutline: Oe,
+			mdiCheck: P
 		};
 	},
 	data() {
@@ -1678,15 +1678,15 @@ var Xt = {
 						return t.$el.classList.toggle("select--drop-up", n === "top"), e.classList.toggle("vs__dropdown-menu--floating-placement-top", n === "top"), {};
 					}
 				};
-				return Te(t.$refs.toggle, e, () => {
-					_(t.$refs.toggle, e, {
+				return p(t.$refs.toggle, e, () => {
+					v(t.$refs.toggle, e, {
 						placement: this.placement,
 						middleware: [
-							de(),
+							Ee(),
 							r,
 							i,
-							me(({ placement: e }) => e.startsWith("top") ? 10 : -1),
-							oe({ limiter: ue() })
+							k(({ placement: e }) => e.startsWith("top") ? 10 : -1),
+							de({ limiter: g() })
 						]
 					}).then(({ x: n, y: r }) => {
 						Object.assign(e.style, {
@@ -1716,27 +1716,27 @@ var Xt = {
 		}
 	},
 	mounted() {
-		this.labelOutside || this.inputLabel || this.ariaLabelCombobox || p("[NcSelect] An `inputLabel` or `ariaLabelCombobox` should be set. If an external label is used, `labelOutside` should be set to `true`."), this.inputLabel && this.ariaLabelCombobox && p("[NcSelect] Only one of `inputLabel` or `ariaLabelCombobox` should to be set.");
+		this.labelOutside || this.inputLabel || this.ariaLabelCombobox || f("[NcSelect] An `inputLabel` or `ariaLabelCombobox` should be set. If an external label is used, `labelOutside` should be set to `true`."), this.inputLabel && this.ariaLabelCombobox && f("[NcSelect] Only one of `inputLabel` or `ariaLabelCombobox` should to be set.");
 	},
 	methods: {
-		t: B,
+		t: c,
 		forwardedSlots() {
 			return Object.keys(this.$slots).filter((e) => e !== "footer");
 		}
 	}
 }, Zt = ["for"], Qt = ["id"];
 function $t(e, t, n, r, i, a) {
-	let o = u("NcTextField"), s = u("ChevronDown"), c = u("NcEllipsisedOption"), l = u("NcLoadingIcon"), d = u("NcIconSvgWrapper"), f = u("VueSelect");
-	return T(), Y(f, R({ class: ["select nc-select", {
+	let o = l("NcTextField"), s = l("ChevronDown"), c = l("NcEllipsisedOption"), u = l("NcLoadingIcon"), d = l("NcIconSvgWrapper"), f = l("VueSelect");
+	return T(), J(f, z({ class: ["select nc-select", {
 		"select--legacy": r.isLegacy,
 		"select--no-wrap": n.noWrap
 	}] }, a.propsToForward, {
 		onSearch: t[0] ||= (e) => i.search = e,
 		"onUpdate:modelValue": t[1] ||= (t) => e.$emit("update:modelValue", t)
-	}), be({
-		search: w(({ attributes: e, events: t }) => [W(o, {
+	}), Se({
+		search: w(({ attributes: e, events: t }) => [U(o, {
 			id: e.id,
-			class: z(["vs__search", [n.inputClass]]),
+			class: B(["vs__search", [n.inputClass]]),
 			type: e.type,
 			modelValue: e.value,
 			placeholder: n.multiple || n.modelValue ? "" : n.placeholder || "",
@@ -1763,21 +1763,21 @@ function $t(e, t, n, r, i, a) {
 			onCompositionend: t.compositionend,
 			"onUpdate:modelValue": (e) => t.input({ target: { value: e } })
 		}, null, 8, /* @__PURE__ */ "id.class.type.modelValue.placeholder.label.labelOutside.disabled.required.role.tabindex.readonly.autocomplete.aria-label.aria-describedby.aria-autocomplete.aria-controls.aria-owns.aria-expanded.aria-activedescendant.onKeydown.onKeypress.onFocus.onBlur.onCompositionstart.onCompositionend.onUpdate:modelValue".split("."))]),
-		"open-indicator": w(({ attributes: e }) => [W(s, R(e, {
+		"open-indicator": w(({ attributes: e }) => [U(s, z(e, {
 			fillColor: "var(--vs-controls-color)",
 			style: { cursor: n.disabled ? null : "pointer" },
 			size: 20
 		}), null, 16, ["style"])]),
-		option: w((t) => [E(e.$slots, "option", j(X(t)), () => [W(c, {
+		option: w((t) => [E(e.$slots, "option", j(Y(t)), () => [U(c, {
 			name: String(t[a.localLabel]),
 			search: i.search
 		}, null, 8, ["name", "search"])])]),
-		"selected-option": w((t) => [E(e.$slots, "selected-option", j(X(t)), () => [W(c, {
+		"selected-option": w((t) => [E(e.$slots, "selected-option", j(Y(t)), () => [U(c, {
 			name: String(t[a.localLabel]),
 			search: i.search
 		}, null, 8, ["name", "search"])])]),
-		spinner: w((e) => [e.loading ? (T(), Y(l, { key: 0 })) : H("", !0)]),
-		"no-options": w(() => [M(J(a.t("No results")), 1)]),
+		spinner: w((e) => [e.loading ? (T(), J(u, { key: 0 })) : H("", !0)]),
+		"no-options": w(() => [M(q(a.t("No results")), 1)]),
 		_: 2
 	}, [
 		n.multiple && !n.labelOutside && n.inputLabel ? {
@@ -1785,38 +1785,38 @@ function $t(e, t, n, r, i, a) {
 			fn: w(() => [I("label", {
 				for: n.inputId,
 				class: "select__label"
-			}, J(n.inputLabel), 9, Zt)]),
+			}, q(n.inputLabel), 9, Zt)]),
 			key: "0"
 		} : void 0,
 		n.helperText || e.$slots.footer ? {
 			name: "footer",
-			fn: w((t) => [n.helperText ? (T(), q("p", {
+			fn: w((t) => [n.helperText ? (T(), K("p", {
 				key: 0,
 				id: `${n.inputId}-helper-text`,
-				class: z(["select__helper-text", {
+				class: B(["select__helper-text", {
 					"select__helper-text--error": n.error,
 					"select__helper-text--success": n.success
 				}])
-			}, [n.success ? (T(), Y(d, {
+			}, [n.success ? (T(), J(d, {
 				key: 0,
 				class: "select__helper-text-icon",
 				path: r.mdiCheck,
 				inline: ""
-			}, null, 8, ["path"])) : n.error ? (T(), Y(d, {
+			}, null, 8, ["path"])) : n.error ? (T(), J(d, {
 				key: 1,
 				class: "select__helper-text-icon",
 				path: r.mdiAlertCircleOutline,
 				inline: ""
-			}, null, 8, ["path"])) : H("", !0), M(" " + J(n.helperText), 1)], 10, Qt)) : H("", !0), E(e.$slots, "footer", j(X(t)))]),
+			}, null, 8, ["path"])) : H("", !0), M(" " + q(n.helperText), 1)], 10, Qt)) : H("", !0), E(e.$slots, "footer", j(Y(t)))]),
 			key: "1"
 		} : void 0,
-		ke(a.forwardedSlots(), (t) => ({
+		Z(a.forwardedSlots(), (t) => ({
 			name: t,
-			fn: w((n) => [E(e.$slots, t, j(X(n)))])
+			fn: w((n) => [E(e.$slots, t, j(Y(n)))])
 		}))
 	]), 1040, ["class"]);
 }
-var en = /* @__PURE__ */ Z(Xt, [["render", $t]]), tn = /* @__PURE__ */ e((/* @__PURE__ */ t(((e, t, n) => {
+var en = /* @__PURE__ */ X(Xt, [["render", $t]]), tn = /* @__PURE__ */ e((/* @__PURE__ */ t(((e, t, n) => {
 	(function(e, n) {
 		typeof t == "object" && t.exports ? t.exports = n() : e.Toastify = n();
 	})(n, function(e) {
@@ -1935,7 +1935,7 @@ var en = /* @__PURE__ */ Z(Xt, [["render", $t]]), tn = /* @__PURE__ */ e((/* @__
 		}
 		return t.lib.init.prototype = t.lib, t;
 	});
-})))(), 1), nn = i().detectLanguage();
+})))(), 1), nn = he().detectLanguage();
 for (let e of [
 	{
 		language: "ar",
@@ -16401,7 +16401,7 @@ function hn(e, t) {
 	});
 }
 // node_modules/@nextcloud/dialogs/dist/chunks/logger-ycMdocT5.js
-var gn = h().setApp("@nextcloud/dialogs").detectLogLevel().build();
+var gn = a().setApp("@nextcloud/dialogs").detectLogLevel().build();
 // node_modules/@nextcloud/paths/dist/index.mjs
 function _n(e) {
 	return e && e.split("/").map(encodeURIComponent).join("/");
@@ -16426,8 +16426,8 @@ function xn(...e) {
 	return i ? s + "/" : s;
 }
 // node_modules/@nextcloud/vue/dist/chunks/NcDialogButton.vue_vue_type_script_setup_true_lang.mjs
-S(y);
-var Sn = /* @__PURE__ */ P({
+u(y);
+var Sn = /* @__PURE__ */ N({
 	__name: "NcDialogButton",
 	props: {
 		callback: {
@@ -16445,7 +16445,7 @@ var Sn = /* @__PURE__ */ P({
 	},
 	emits: ["click"],
 	setup(e, { emit: t }) {
-		let n = e, r = t, i = te(!1);
+		let n = e, r = t, i = ee(!1);
 		async function a(e) {
 			if (!i.value) {
 				i.value = !0;
@@ -16457,21 +16457,21 @@ var Sn = /* @__PURE__ */ P({
 				}
 			}
 		}
-		return (t, n) => (T(), Y(K(A), {
+		return (t, n) => (T(), J(G(A), {
 			"aria-label": e.label,
 			disabled: e.disabled,
 			type: e.type,
 			variant: e.variant,
 			onClick: a
 		}, {
-			icon: w(() => [E(t.$slots, "icon", {}, () => [i.value ? (T(), Y(K(f), {
+			icon: w(() => [E(t.$slots, "icon", {}, () => [i.value ? (T(), J(G(x), {
 				key: 0,
-				name: K(B)("Loading\xA0…")
-			}, null, 8, ["name"])) : e.icon === void 0 ? H("", !0) : (T(), Y(K(L), {
+				name: G(c)("Loading\xA0…")
+			}, null, 8, ["name"])) : e.icon === void 0 ? H("", !0) : (T(), J(G(R), {
 				key: 1,
 				svg: e.icon
 			}, null, 8, ["svg"]))])]),
-			default: w(() => [M(J(e.label) + " ", 1)]),
+			default: w(() => [M(q(e.label) + " ", 1)]),
 			_: 3
 		}, 8, [
 			"aria-label",
@@ -16480,7 +16480,7 @@ var Sn = /* @__PURE__ */ P({
 			"variant"
 		]));
 	}
-}), Cn = ["id", "textContent"], wn = ["aria-label", "aria-labelledby"], Tn = { class: "dialog__text" }, En = { class: "dialog__actions" }, Dn = /* @__PURE__ */ Z(/* @__PURE__ */ P({
+}), Cn = ["id", "textContent"], wn = ["aria-label", "aria-labelledby"], Tn = { class: "dialog__text" }, En = { class: "dialog__actions" }, Dn = /* @__PURE__ */ X(/* @__PURE__ */ N({
 	__name: "NcDialog",
 	props: /* @__PURE__ */ V({
 		name: {},
@@ -16511,63 +16511,63 @@ var Sn = /* @__PURE__ */ P({
 		"submit"
 	], ["update:open"]),
 	setup(e, { emit: t }) {
-		let r = b(e, "open"), i = e, a = t, o = ie(), s = C("wrapper"), { width: c } = Me(s, {
+		let r = b(e, "open"), i = e, a = t, o = re(), s = C("wrapper"), { width: c } = ge(s, {
 			width: 900,
 			height: 0
-		}), l = n(() => c.value < 876), u = n(() => o?.navigation !== void 0), d = U(), f = n(() => i.navigationAriaLabel || void 0), p = n(() => {
+		}), l = n(() => c.value < 876), u = n(() => o?.navigation !== void 0), d = L(), f = n(() => i.navigationAriaLabel || void 0), p = n(() => {
 			if (!i.navigationAriaLabel) return i.navigationAriaLabelledby || d;
-		}), m = C("dialogElement"), h = n(() => i.isForm && !u.value ? "form" : "div"), ee = n(() => h.value === "form" ? {
+		}), m = C("dialogElement"), h = n(() => i.isForm && !u.value ? "form" : "div"), g = n(() => h.value === "form" ? {
 			submit(e) {
 				e.preventDefault(), a("submit", e);
 			},
 			reset(e) {
 				e.preventDefault(), a("reset", e);
 			}
-		} : {}), g = te(!0);
-		function _(e, t) {
-			e.type === "submit" && h.value === "form" && "reportValidity" in m.value && !m.value.reportValidity() || (v(t), window.setTimeout(() => y(), 300));
+		} : {}), _ = ee(!0);
+		function v(e, t) {
+			e.type === "submit" && h.value === "form" && "reportValidity" in m.value && !m.value.reportValidity() || (y(t), window.setTimeout(() => te(), 300));
 		}
-		function v(e) {
-			g.value = !1, a("closing", e);
+		function y(e) {
+			_.value = !1, a("closing", e);
 		}
-		function y() {
-			g.value = !0, r.value = !1;
+		function te() {
+			_.value = !0, r.value = !1;
 		}
 		let ne = n(() => ({
 			noClose: i.noClose,
 			container: i.container === void 0 ? "body" : i.container,
 			labelId: d,
 			size: i.size,
-			show: r.value && g.value,
+			show: r.value && _.value,
 			outTransition: i.outTransition,
 			closeOnClickOutside: i.closeOnClickOutside,
 			additionalTrapElements: i.additionalTrapElements
 		}));
-		return (t, n) => r.value ? (T(), Y(K(ct), R({
+		return (t, n) => r.value ? (T(), J(G(ct), z({
 			key: 0,
 			class: "dialog__modal",
 			disableSwipe: ""
 		}, ne.value, {
-			onClose: y,
-			"onUpdate:show": n[0] ||= (e) => v()
+			onClose: te,
+			"onUpdate:show": n[0] ||= (e) => y()
 		}), {
 			default: w(() => [I("h2", {
-				id: K(d),
+				id: G(d),
 				class: "dialog__name",
-				textContent: J(e.name)
-			}, null, 8, Cn), (T(), Y(x(h.value), R({
+				textContent: q(e.name)
+			}, null, 8, Cn), (T(), J(S(h.value), z({
 				ref: "dialogElement",
 				class: ["dialog", e.dialogClasses]
-			}, xe(ee.value)), {
+			}, Ce(g.value)), {
 				default: w(() => [I("div", {
 					ref: "wrapper",
-					class: z(["dialog__wrapper", [{ "dialog__wrapper--collapsed": l.value }]])
-				}, [u.value ? (T(), q("nav", {
+					class: B(["dialog__wrapper", [{ "dialog__wrapper--collapsed": l.value }]])
+				}, [u.value ? (T(), K("nav", {
 					key: 0,
-					class: z(["dialog__navigation", e.navigationClasses]),
+					class: B(["dialog__navigation", e.navigationClasses]),
 					"aria-label": f.value,
 					"aria-labelledby": p.value
-				}, [E(t.$slots, "navigation", { isCollapsed: l.value }, void 0, !0)], 10, wn)) : H("", !0), I("div", { class: z(["dialog__content", e.contentClasses]) }, [E(t.$slots, "default", {}, () => [I("p", Tn, J(e.message), 1)], !0)], 2)], 2), I("div", En, [E(t.$slots, "actions", {}, () => [(T(!0), q(O, null, ke(e.buttons, (e, t) => (T(), Y(K(Sn), R({ key: t }, { ref_for: !0 }, e, { onClick: (t, n) => _(e, n) }), null, 16, ["onClick"]))), 128))], !0)])]),
+				}, [E(t.$slots, "navigation", { isCollapsed: l.value }, void 0, !0)], 10, wn)) : H("", !0), I("div", { class: B(["dialog__content", e.contentClasses]) }, [E(t.$slots, "default", {}, () => [I("p", Tn, q(e.message), 1)], !0)], 2)], 2), I("div", En, [E(t.$slots, "actions", {}, () => [(T(!0), K(O, null, Z(e.buttons, (e, t) => (T(), J(G(Sn), z({ key: t }, { ref_for: !0 }, e, { onClick: (t, n) => v(e, n) }), null, 16, ["onClick"]))), 128))], !0)])]),
 				_: 3
 			}, 16, ["class"]))]),
 			_: 3

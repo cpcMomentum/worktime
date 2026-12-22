@@ -75,7 +75,7 @@
                         :min="minValidFrom || undefined" />
                 </div>
 
-                <DayHoursInput v-model="form.dayHours" :max-daily-hours="maxDailyHours" />
+                <DayHoursInput v-model="form.dayHours" :max-daily-hours="maxDailyHours" @update:model-value="dayHoursTouched = true" />
 
                 <div class="form-row">
                     <div class="form-group">
@@ -83,11 +83,14 @@
                         <input v-model.number="form.vacationDays"
                             type="number"
                             min="0"
-                            max="60"
+                            max="365"
                             class="input-field input-small"
                             @input="vacationTouched = true">
                         <p v-if="!editingSchedule && !vacationTouched" class="hint">
-                            {{ t('worktime', 'Vorschlag {days} bei {count} Arbeitstagen (30 × Tage ÷ 5) — anpassbar', { days: suggestedVacationDays, count: workingDaysInForm }) }}
+                            {{ t('worktime', 'Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.', { days: suggestedVacationDays, base: base.vacationDays, count: workingDaysInForm, standard: base.workingDays }) }}
+                        </p>
+                        <p v-if="vacationHint !== null" class="hint hint--check">
+                            {{ t('worktime', 'Bei {count} Arbeitstagen ergibt der Firmenstandard {days} Tage, eingetragen sind {current}. Bitte prüfen.', { count: workingDaysInForm, days: vacationHint, current: form.vacationDays }) }}
                         </p>
                     </div>
                 </div>
@@ -134,6 +137,7 @@ import { useWorkSchedulesStore } from '../stores/workSchedules.ts'
 import { showError, showWarning } from '@nextcloud/dialogs'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
 import { countWorkingDays, sum } from '../utils/dayHours.js'
+import { defaultDayHours, profileDefaults, suggestionBase, suggestVacationDays, unconvertedVacationHint } from '../utils/vacationSuggestion.js'
 import SettingsService from '../services/SettingsService.js'
 
 export default {
@@ -170,9 +174,11 @@ export default {
             showDeleteDialog: false,
             scheduleToDelete: null,
             maxDailyHours: 10,
+            defaults: profileDefaults(),
             // #571 (D5): once the user edits the vacation field, stop auto-
             // suggesting from the day pattern. Only ever suggests on a new profile.
             vacationTouched: false,
+            dayHoursTouched: false,
             form: this.getEmptyForm(),
         }
     },
@@ -182,10 +188,15 @@ export default {
         workingDaysInForm() {
             return countWorkingDays(this.form.dayHours)
         },
-        // #571 (D5): pro-rated full-year entitlement suggestion for this pattern,
-        // relative to a 5-day full-time base of 30 days (§ 5-style rounding).
+        base() {
+            const validFrom = this.form.validFrom ? formatDateISO(this.form.validFrom) : formatDateISO(new Date())
+            return suggestionBase(this.schedules, validFrom, this.defaults)
+        },
         suggestedVacationDays() {
-            return Math.round(30 * this.workingDaysInForm / 5)
+            return suggestVacationDays(this.base.vacationDays, this.workingDaysInForm, this.base.workingDays)
+        },
+        vacationHint() {
+            return this.editingSchedule ? unconvertedVacationHint(this.form, this.defaults) : null
         },
         minValidFrom() {
             // #453: allow back-dating down to the employee's entry date. Without
@@ -200,7 +211,7 @@ export default {
             const allWithinLimit = Object.values(h).every(v => v >= 0 && v <= this.maxDailyHours)
             return sum(h) >= 0
                 && allWithinLimit
-                && this.form.vacationDays >= 0
+                && Number.isInteger(this.form.vacationDays) && this.form.vacationDays >= 0 && this.form.vacationDays <= 365
                 && (this.editingSchedule || this.form.validFrom)
         },
     },
@@ -218,19 +229,24 @@ export default {
                     } catch {
                         // Fallback bleibt bei 10
                     }
+                    try {
+                        this.defaults = profileDefaults(await SettingsService.getProfileDefaults())
+                    } catch {
+                        // keep the built-in values
+                    }
+                    if (this.showForm && !this.editingSchedule && !this.dayHoursTouched) {
+                        this.form.dayHours = defaultDayHours(this.defaults)
+                    }
                 }
             },
         },
         // #571 (D5): on a NEW profile, keep the vacation value in step with the
         // day pattern until the user overrides it. Never touches an existing
         // profile's value, never overrides a manual entry.
-        'form.dayHours': {
-            deep: true,
-            handler() {
-                if (!this.editingSchedule && !this.vacationTouched) {
-                    this.form.vacationDays = this.suggestedVacationDays
-                }
-            },
+        suggestedVacationDays(days) {
+            if (!this.editingSchedule && !this.vacationTouched) {
+                this.form.vacationDays = days
+            }
         },
     },
     methods: {
@@ -250,7 +266,10 @@ export default {
         startCreate() {
             this.editingSchedule = null
             this.vacationTouched = false
+            this.dayHoursTouched = false
             this.form = this.getEmptyForm()
+            this.form.dayHours = defaultDayHours(this.defaults)
+            this.form.vacationDays = this.suggestedVacationDays
             this.showForm = true
         },
         startEdit(schedule) {
@@ -449,6 +468,12 @@ td.actions-col {
     margin: -8px 0 12px 0;
     font-size: 0.8em;
     color: var(--color-text-maxcontrast);
+}
+
+.hint--check {
+    color: var(--color-main-text);
+    border-left: 3px solid var(--color-warning);
+    padding-left: 8px;
 }
 
 .form-actions {

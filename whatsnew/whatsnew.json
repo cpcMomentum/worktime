@@ -1,4 +1,66 @@
 {
+	"0.29.1": [
+		{
+			"title": {
+				"de": "Fehlende Feiertage ergänzt",
+				"en": "Missing public holidays added",
+				"cs": "Doplněny chybějící svátky"
+			},
+			"text": {
+				"de": "Ergänzt: Buß- und Bettag (Sachsen), Frauentag (Berlin, Mecklenburg-Vorpommern), Weltkindertag (Thüringen). Für Sachsen bitte den 18.11.2026 prüfen: Das Soll sinkt. Wurde der Tag mit einem Arbeitseintrag ausgeglichen, diesen löschen und den Übertrag nach 2027 prüfen.",
+				"en": "Added: Day of Repentance and Prayer (Saxony), Women's Day (Berlin, Mecklenburg-Vorpommern), World Children's Day (Thuringia). For Saxony please check 18 November 2026: the target hours drop. If a work entry made up for that day, delete it and check the carryover to 2027.",
+				"cs": "Doplněno: Den pokání a modliteb (Sasko), Den žen (Berlín, Meklenbursko-Přední Pomořansko), Světový den dětí (Durynsko). Pro Sasko prosím zkontrolujte 18. 11. 2026: plánované hodiny klesnou. Pokud byl den vyrovnán pracovním záznamem, smažte jej a zkontrolujte převod do roku 2027."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung › Feiertage",
+				"en": "Management › Public Holidays",
+				"cs": "Správa › Státní svátky"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Urlaubsvorschlag bei Teilzeit",
+				"en": "Vacation suggestion for part time",
+				"cs": "Návrh dovolené při částečném úvazku"
+			},
+			"text": {
+				"de": "Der Vorschlag rechnet jetzt mit den Standard-Urlaubstagen der Firma und rundet auf. Bitte Standard-Urlaubstage und die neuen „Arbeitstage der Standardwoche“ eintragen und bestehende Teilzeitprofile prüfen. Gespeicherte Ansprüche ändern sich nicht.",
+				"en": "The suggestion now uses the company's default vacation days and rounds up. Please enter the default vacation days and the new \"Working days of the standard week\", and check existing part-time profiles. Stored entitlements do not change.",
+				"cs": "Návrh nyní vychází ze standardních dnů dovolené firmy a zaokrouhluje nahoru. Zadejte prosím standardní dny dovolené a nové „Pracovní dny standardního týdne“ a zkontrolujte stávající profily s částečným úvazkem. Uložené nároky se nemění."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Firmendaten",
+				"en": "Management › Company Data",
+				"cs": "Správa › Firemní údaje"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Urlaub wird neu gezählt",
+				"en": "Vacation is recounted",
+				"cs": "Dovolená se přepočítá"
+			},
+			"text": {
+				"de": "Ändert sich ein Feiertag oder ein Arbeitszeitprofil, zählt WorkTime betroffenen Urlaub neu, auch laufenden und vergangenen. Jede Korrektur steht im Audit-Log.",
+				"en": "When a holiday or a work schedule changes, WorkTime recounts the affected vacation, including running and past vacation. Every correction is recorded in the audit log.",
+				"cs": "Když se změní svátek nebo pracovní rozvrh, WorkTime přepočítá dotčenou dovolenou, i probíhající a minulou. Každá oprava je zaznamenána v auditním protokolu."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Audit-Log",
+				"en": "Audit Log",
+				"cs": "Auditní protokol"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.29.0": [
 		{
 			"title": {

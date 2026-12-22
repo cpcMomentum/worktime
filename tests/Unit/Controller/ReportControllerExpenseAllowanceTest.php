@@ -35,6 +35,7 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
     private array $entries;
     private PdfService&MockObject $pdf;
     private OvertimeCalculationService&MockObject $overtime;
+    private WorkScheduleService&MockObject $workSchedules;
 
     private function controller(): ReportController {
         $this->entries = [new TimeEntry()];
@@ -55,6 +56,7 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
         $this->overtime->method('getMonthlyStats')->willReturn(['actualMinutes' => 60, 'absenceDaysById' => [1 => 1.0]]);
         $this->overtime->method('getRangeStats')->willReturn(['actualMinutes' => 60]);
         $this->pdf = $this->createMock(PdfService::class);
+        $this->workSchedules = $this->createMock(WorkScheduleService::class);
         $allowance = $this->createMock(ExpenseAllowanceService::class);
         $allowance->method('summarize')->with($this->entries)->willReturn(self::SUMMARY);
         $l = $this->createMock(IL10N::class);
@@ -73,7 +75,7 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
             $this->createMock(HolidayService::class),
             $permissions,
             $this->pdf,
-            $this->createMock(WorkScheduleService::class),
+            $this->workSchedules,
             $this->createMock(YearlyCarryoverService::class),
             $this->createMock(OvertimePayoutService::class),
             $this->overtime,
@@ -99,6 +101,15 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
         $response = $this->controller()->monthly(7, 2026, 11);
 
         $this->assertSame(self::SUMMARY, $response->getData()['statistics']['expenseAllowance']);
+    }
+
+    public function testMonthlyReportCarriesTheWeeklyHoursOfTheMonth(): void {
+        $controller = $this->controller();
+        $this->workSchedules->expects($this->once())->method('getWeeklyHoursForPeriod')
+            ->with($this->isInstanceOf(Employee::class), new \DateTime('2026-02-01'), new \DateTime('2026-02-28'))
+            ->willReturn([40.0, 32.0]);
+
+        $this->assertSame([40.0, 32.0], $controller->monthly(7, 2026, 2)->getData()['statistics']['weeklyHours']);
     }
 
     public function testMonthPdfReceivesTheAllowance(): void {

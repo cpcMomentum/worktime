@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Db;
 
+use DateTime;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -45,8 +46,8 @@ class OvertimePayoutMapper extends QBMapper {
         $qb->select('*')
             ->from($this->getTableName())
             ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter($year . '-01-01')))
-            ->andWhere($qb->expr()->lte('payout_date', $qb->createNamedParameter($year . '-12-31')))
+            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->lt('payout_date', $qb->createNamedParameter(new DateTime(($year + 1) . '-01-01'), IQueryBuilder::PARAM_DATE)))
             ->orderBy('payout_date', 'DESC')
             ->addOrderBy('id', 'DESC');
 
@@ -62,8 +63,8 @@ class OvertimePayoutMapper extends QBMapper {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
             ->from($this->getTableName())
-            ->where($qb->expr()->gte('payout_date', $qb->createNamedParameter($year . '-01-01')))
-            ->andWhere($qb->expr()->lte('payout_date', $qb->createNamedParameter($year . '-12-31')))
+            ->where($qb->expr()->gte('payout_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->lt('payout_date', $qb->createNamedParameter(new DateTime(($year + 1) . '-01-01'), IQueryBuilder::PARAM_DATE)))
             ->orderBy('payout_date', 'DESC')
             ->addOrderBy('id', 'DESC');
 
@@ -78,8 +79,8 @@ class OvertimePayoutMapper extends QBMapper {
         $qb->select($qb->func()->sum('minutes'))
             ->from($this->getTableName())
             ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter($year . '-01-01')))
-            ->andWhere($qb->expr()->lte('payout_date', $qb->createNamedParameter($year . '-12-31')));
+            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->lt('payout_date', $qb->createNamedParameter(new DateTime(($year + 1) . '-01-01'), IQueryBuilder::PARAM_DATE)));
 
         $result = $qb->executeQuery();
         $sum = $result->fetchOne();

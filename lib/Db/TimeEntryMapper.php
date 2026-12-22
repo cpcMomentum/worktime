@@ -298,6 +298,27 @@ class TimeEntryMapper extends QBMapper {
     }
 
     /**
+     * @return array<int, string> employee id => first booking day (Y-m-d)
+     */
+    public function firstBookingDatesForProject(int $projectId): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('employee_id')
+            ->selectAlias($qb->func()->min('date'), 'first_date')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('project_id', $qb->createNamedParameter($projectId, IQueryBuilder::PARAM_INT)))
+            ->groupBy('employee_id');
+
+        $result = $qb->executeQuery();
+        $dates = [];
+        while ($row = $result->fetch()) {
+            $dates[(int)$row['employee_id']] = substr((string)$row['first_date'], 0, 10);
+        }
+        $result->closeCursor();
+
+        return $dates;
+    }
+
+    /**
      * @return TimeEntry[]
      */
     public function findByStatus(string $status): array {

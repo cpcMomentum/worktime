@@ -311,9 +311,11 @@
                 <tr v-for="entry in detailRows" :key="entry.id">
                     <td>{{ formatDate(entry.date) }}</td>
                     <td class="ev-muted">{{ timeRange(entry) }}</td>
-                    <td class="ev-name">
-                        <span class="ev-cdot" :style="{ background: entry.color || 'var(--color-border-dark)' }" />
-                        <span>{{ entry.projectName || t('worktime', 'Kein Projekt') }}</span>
+                    <td>
+                        <div class="ev-name">
+                            <span class="ev-cdot" :style="{ background: entry.color || 'var(--color-border-dark)' }" />
+                            <span class="ev-name__text">{{ entry.projectName || t('worktime', 'Kein Projekt') }}</span>
+                        </div>
                     </td>
                     <td class="ev-muted">{{ entry.customer || '–' }}</td>
                     <td>{{ entry.employeeName || t('worktime', 'Unbekannt') }}</td>
@@ -474,8 +476,7 @@ export default {
                 return this.teamReport
             }
             return this.teamReport.filter(m =>
-                matchesDepartment(m.employee?.departmentId ?? null, this.teamFilterDepartmentId),
-            )
+                matchesDepartment(m.employee?.departmentId ?? null, this.teamFilterDepartmentId),)
         },
         teamDepartmentOptions() {
             return departmentFilterOptions(
@@ -586,8 +587,7 @@ export default {
         employeeChips() {
             // Narrow the employee chips to the selected department (subset only).
             return this.employeeChipsRaw.filter(e =>
-                matchesDepartment(this.employeeDepartmentById[e.id] ?? null, this.projectFilterDepartmentId),
-            )
+                matchesDepartment(this.employeeDepartmentById[e.id] ?? null, this.projectFilterDepartmentId),)
         },
         projectMinutes() {
             const m = {}
@@ -609,8 +609,7 @@ export default {
             return this.rows.filter(r =>
                 (!this.selectedProjects.size || this.selectedProjects.has(r.projectId))
                 && (!this.selectedEmployees.size || this.selectedEmployees.has(r.employeeId))
-                && matchesDepartment(this.employeeDepartmentById[r.employeeId] ?? null, this.projectFilterDepartmentId),
-            )
+                && matchesDepartment(this.employeeDepartmentById[r.employeeId] ?? null, this.projectFilterDepartmentId),)
         },
         totals() {
             const fr = this.filteredRows
@@ -650,8 +649,7 @@ export default {
             const filtered = this.entries.filter(e =>
                 (!this.selectedProjects.size || this.selectedProjects.has(e.projectId))
                 && (!this.selectedEmployees.size || this.selectedEmployees.has(e.employeeId))
-                && matchesDepartment(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId),
-            )
+                && matchesDepartment(this.employeeDepartmentById[e.employeeId] ?? null, this.projectFilterDepartmentId),)
             const s = this.sort
             return filtered.slice().sort((a, b) => {
                 if (s.key === 'name') return s.dir * (a.employeeName || '').localeCompare(b.employeeName || '')
@@ -839,7 +837,9 @@ export default {
             this.loading = true
             try {
                 const data = await ReportService.getProjectEvaluation({
-                    year: this.year, month: this.month, period: this.period,
+                    year: this.year,
+month: this.month,
+period: this.period,
                 })
                 this.rows = data?.rows || []
             } catch (error) {
@@ -853,7 +853,9 @@ export default {
             this.entriesLoading = true
             try {
                 const data = await ReportService.getProjectEntries({
-                    year: this.year, month: this.month, period: this.period,
+                    year: this.year,
+month: this.month,
+period: this.period,
                 })
                 this.entries = data?.entries || []
                 this.entriesLoadedKey = this.periodKey()
@@ -1265,36 +1267,45 @@ export default {
     width: 100%;
 }
 
-/* Einzelbuchungen: feste Spaltenbreiten — Projekt/Kunde/Mitarbeiter großzügig,
-   Beschreibung dafür schmaler. */
+/* Einzelbuchungen: kurze Werte bekommen nur den nötigen Platz, die Beschreibung den Rest.
+   Unter der Mindestbreite scrollt .ev-card, statt die Spalten zu quetschen. */
 .ev-entries {
     table-layout: fixed;
+    min-width: 800px;
 }
 
-.ev-entries th:nth-child(1) { width: 11%; }  /* Datum */
-.ev-entries th:nth-child(2) { width: 11%; }  /* Zeit */
-.ev-entries th:nth-child(3) { width: 17%; }  /* Projekt */
-.ev-entries th:nth-child(4) { width: 11%; }  /* Kunde */
-.ev-entries th:nth-child(5) { width: 13%; }  /* Mitarbeiter */
-.ev-entries th:nth-child(6) { width: 11%; }  /* Stunden (inkl. Sortierpfeil) */
-.ev-entries th:nth-child(7) { width: 26%; }  /* Beschreibung */
+.ev-entries th {
+    white-space: normal;
+}
+
+.ev-entries th:nth-child(1) { width: 106px; }  /* Datum */
+.ev-entries th:nth-child(2) { width: 112px; }  /* Zeit */
+.ev-entries th:nth-child(3) { width: 16%; }    /* Projekt */
+.ev-entries th:nth-child(4) { width: 11%; }    /* Kunde */
+.ev-entries th:nth-child(5) { width: 13%; }    /* Mitarbeiter */
+.ev-entries th:nth-child(6) { width: 100px; }  /* Stunden (inkl. Sortierpfeil) */
+
+/* Nextcloud setzt white-space: nowrap auf jede Tabelle, ohne diese Regel bricht nichts um. */
+.ev-entries td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 
 /* Datum, Zeit und Stunden nie umbrechen (feste, kurze Werte). */
 .ev-entries td:nth-child(1),
 .ev-entries td:nth-child(2),
-.ev-entries td:nth-child(6) {
+.ev-entries tbody td:nth-child(6) {
     white-space: nowrap;
-}
-
-/* Langer Beschreibungstext bricht innerhalb der festen Spaltenbreite um,
-   statt die Tabelle in den horizontalen Scroll (.ev-card overflow-x) zu schieben. */
-.ev-entries td:nth-child(7) {
-    overflow-wrap: anywhere;
 }
 
 .ev-table td {
     padding: 8px 12px;
     border-bottom: 1px solid var(--color-border);
+}
+
+.ev-entries th,
+.ev-entries td {
+    padding-inline: 8px;
 }
 
 .ev-table tbody tr:hover {
@@ -1319,6 +1330,10 @@ export default {
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.ev-name__text {
+    min-width: 0;
 }
 
 .ev-muted {
