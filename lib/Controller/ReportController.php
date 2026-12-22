@@ -1003,6 +1003,7 @@ class ReportController extends BaseController {
             );
             $vacationStats['carryover'] = $vacationCarryover;
             $vacationStats['usedBeforeEntry'] = $this->absenceService->vacationDaysUsedInYear($empId, $year);
+            $vacationStats['baseEntitlement'] = $this->absenceService->baseVacationEntitlement($empId, $year);
 
             $balance = $this->overtimeCalc->getYearOvertimeBalance($empId, $year, $totalOvertimeMinutes);
 

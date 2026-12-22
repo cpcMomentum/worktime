@@ -62,14 +62,14 @@ class ReportControllerTest extends TestCase {
         $this->controller = $this->controllerWith($this->l10n('de', 'de_DE'));
     }
 
-    private function controllerWith(IL10N $l): ReportController {
+    private function controllerWith(IL10N $l, ?AbsenceService $absenceService = null): ReportController {
         return new ReportController(
             $this->createMock(IRequest::class),
             'admin',
             $this->createMock(TimeEntryService::class),
             $this->timeEntryMapper,
             $this->absenceMapper,
-            $this->createMock(AbsenceService::class),
+            $absenceService ?? $this->createMock(AbsenceService::class),
             $this->employeeService,
             $this->createMock(HolidayService::class),
             $this->permissionService,
@@ -523,6 +523,29 @@ class ReportControllerTest extends TestCase {
         $this->assertSame(30, $row['paidOutMinutes']);
         // 12 x -15 + 90 - 30
         $this->assertSame(-120, $row['totalOvertimeMinutes']);
+    }
+
+    public function testTeamYearSendsTheBaseVacationEntitlement(): void {
+        $employee = $this->employee(5, 'Neu', 'Eintritt');
+        $employee->setWeeklyHours('40');
+        $this->permissionService->method('getVisibleTeamMembers')->willReturn([$employee]);
+        $this->permissionService->method('getTeamMembers')->willReturn([$employee]);
+        $this->timeEntryMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
+        $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: 0, carryover: 0, paidOut: 0);
+        $calc->method('getMonthlyStats')->willReturn(['overtimeMinutes' => 0]);
+        $this->overtimeCalc = $calc;
+        $absence = $this->createMock(AbsenceService::class);
+        $absence->method('getVacationStats')->willReturn(['total' => 10.0, 'used' => 0.0, 'remaining' => 10.0]);
+        $absence->method('vacationDaysUsedInYear')->willReturn(5.0);
+        $absence->expects($this->once())->method('baseVacationEntitlement')->with(5, 2025)->willReturn(10.0);
+
+        $row = $this->controllerWith($this->l10n('de', 'de_DE'), $absence)->teamYear(2025)->getData()[0];
+
+        // Teilurlaub 10 is below the cap of 30 - 5, so nothing was deducted although 5 days were used elsewhere.
+        $this->assertSame(10.0, $row['vacationStats']['baseEntitlement']);
+        $this->assertSame(5.0, $row['vacationStats']['usedBeforeEntry']);
     }
 
     /** Pins the arguments the controller passes and answers with the real chain arithmetic. */
