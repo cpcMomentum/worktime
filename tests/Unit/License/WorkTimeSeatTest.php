@@ -77,7 +77,7 @@ class WorkTimeSeatTest extends TestCase {
         $this->assertSame('store', $service->status('anna', CompanyBasis::none(), false)['state']);
 
         $this->userValues['anna/worktime/seat_token'] = $this->token($this->seatClaims(['sub' => $uuid, 'app' => 'projektwerk', 'features' => ['pw_mobile']]));
-        $this->assertSame('unreachable', $service->status('anna', CompanyBasis::none(), false)['state']);
+        $this->assertSame('unreachable', $this->service()->status('anna', CompanyBasis::none(), false)['state']);
     }
 
     public function testExistingUsersAreAllowedInWorktime(): void {

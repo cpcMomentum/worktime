@@ -66,9 +66,9 @@ class SeatService {
         }
         // Hat eine gleichzeitige Anfrage die Referenz ersetzt, gehoert dieses binding zu einem Platz, den niemand mehr kennt.
         $stored = $this->store->reloadSeatRef($userId);
-        if ($stored !== '' && $stored !== $seatRef) {
+        if ($stored !== $seatRef) {
             $left = $this->secondsLeft($started);
-            if ($left < 1) {
+            if ($stored === '' || $left < 1) {
                 throw new WerkPlusApiException(WerkPlusClient::UNREACHABLE);
             }
             $binding = $this->client->binding($uuid, $stored, $this->app, $left);
@@ -126,7 +126,7 @@ class SeatService {
         try {
             $answer = $this->client->seatToken($uuid, $seatRef, $this->app, self::BACKEND_BUDGET_SECONDS);
         } catch (WerkPlusApiException $e) {
-            return $this->recordFailure($userId, $e->getErrorCode(), $now);
+            return $this->recordFailure($userId, $seatRef, $e->getErrorCode(), $now);
         }
 
         try {
@@ -145,8 +145,12 @@ class SeatService {
     }
 
     // Nur Antworten des Backends zum Platz werden gemerkt; Netzfehler, Bremse und Serverfehler lassen alles, wie es ist.
-    private function recordFailure(string $userId, string $code, int $now): bool {
+    private function recordFailure(string $userId, string $seatRef, string $code, int $now): bool {
         if ($code === 'SEAT_MOVED') {
+            // Eine gleichzeitige Anfrage kann schon einen neuen Platz begonnen haben; der bleibt.
+            if ($this->store->reloadSeatRef($userId) !== $seatRef) {
+                return false;
+            }
             $this->store->deleteAll($userId);
             return true;
         }

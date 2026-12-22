@@ -162,6 +162,43 @@ class SeatServiceTest extends TestCase {
         $this->assertSame($otherBinding, $this->store()->getBinding('anna'));
     }
 
+    /** @return array<string, array{string, float}> */
+    public static function lostSeatRefs(): array {
+        return ['replaced, no time left' => [str_repeat('cd', 32), 4.5], 'removed' => ['', 0.0]];
+    }
+
+    #[DataProvider('lostSeatRefs')]
+    public function testNoBindingIsStoredForASeatRefThatIsGone(string $stored, float $seconds): void {
+        $this->client->expects($this->once())->method('binding')->willReturnCallback(function () use ($stored, $seconds): string {
+            $this->monotonic += $seconds;
+            unset($this->userValues['anna/worktime/seat_ref']);
+            if ($stored !== '') {
+                $this->userValues['anna/worktime/seat_ref'] = $stored;
+            }
+            return self::BINDING;
+        });
+
+        try {
+            $this->service()->binding('anna');
+            $this->fail('Ausnahme erwartet');
+        } catch (WerkPlusApiException $e) {
+            $this->assertSame('UNREACHABLE', $e->getErrorCode());
+        }
+        $this->assertSame('', $this->store()->getBinding('anna'));
+    }
+
+    public function testALateSeatMovedAnswerDoesNotDropTheNewSeat(): void {
+        $this->giveSeat();
+        $new = str_repeat('cd', 32);
+        $this->client->method('seatToken')->willReturnCallback(function () use ($new): array {
+            $this->userValues['anna/worktime/seat_ref'] = $new;
+            throw new WerkPlusApiException('SEAT_MOVED');
+        });
+
+        $this->assertFalse($this->service()->refresh('anna'));
+        $this->assertSame($new, $this->store()->getSeatRef('anna'));
+    }
+
     public function testASecondSeatMovedAnswerIsPassedOn(): void {
         $this->client->method('binding')->willThrowException(new WerkPlusApiException('SEAT_MOVED'));
 
