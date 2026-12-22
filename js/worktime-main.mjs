@@ -29195,7 +29195,7 @@ var iM = {
 function sM(e) {
 	let n = e?.totalOvertimeMinutes || 0, r = e?.carryoverMinutes || 0, i = e?.paidOutMinutes || 0, a = e?.vacationStats?.remaining ?? null, o = e?.vacationStats?.carryover ?? 0;
 	return {
-		overtimeYearHours: oM((n - r + i) / 60),
+		overtimeYearHours: oM((Number.isFinite(e?.monthsOvertimeMinutes) ? e.monthsOvertimeMinutes : n - r + i) / 60),
 		overtimePaidOutHours: oM(i / 60),
 		overtimeEndHours: oM(n / 60),
 		vacationYearDays: a === null ? null : oM(a - o),

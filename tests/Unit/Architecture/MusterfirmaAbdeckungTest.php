@@ -32,7 +32,7 @@ class MusterfirmaAbdeckungTest extends TestCase {
     ];
 
     /** Methoden, die fertig gerechnete Stunden, Salden oder Urlaubskonten liefern. */
-    private const RESULTS = 'getMonthlyStats|getRangeStats|getNetOvertimeMinutes|getMonthWorkSummary|getVacationStats|vacationBalanceAt|getTodayTargetMinutes|previewDays';
+    private const RESULTS = 'getMonthlyStats|getRangeStats|getNetOvertimeMinutes|getYearOvertimeBalance|getMonthWorkSummary|getVacationStats|vacationBalanceAt|getTodayTargetMinutes|previewDays';
 
     public function testJedeAbwesenheitsartIstZugeordnet(): void {
         $this->assertZugeordnet('abwesenheitsarten', array_keys(Absence::TYPES));
