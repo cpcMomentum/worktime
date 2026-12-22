@@ -106,6 +106,7 @@
 		},
 		"andereTests": {
 			"tests/Unit/Service/OvertimePayoutServiceTest.php": ["OvertimePayoutService::create"],
+			"tests/Unit/Service/OvertimeCalculationServiceTest.php": ["OvertimeCalculationService::getNetOvertimeMinutes"],
 			"tests/Unit/Controller/ReportControllerAbsenceExportRealServiceTest.php": ["ReportController::projectsCsv"],
 			"tests/Unit/Controller/ReportControllerTest.php": ["ReportController::projectEntries"],
 			"tests/Unit/Controller/ReportControllerAbsenceExportTest.php": ["ReportController::projectsPdf"]

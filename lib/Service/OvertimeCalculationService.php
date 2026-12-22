@@ -69,10 +69,24 @@ class OvertimeCalculationService {
             $totalOvertime += $stats['overtimeMinutes'];
         }
 
+        return $this->getYearOvertimeBalance($employeeId, $year, $totalOvertime)['totalOvertimeMinutes'];
+    }
+
+    /**
+     * Year balance from the summed monthly overtime; every report and the payout guard use this one formula.
+     *
+     * @return array{monthsOvertimeMinutes:int, carryoverMinutes:int, paidOutMinutes:int, totalOvertimeMinutes:int}
+     */
+    public function getYearOvertimeBalance(int $employeeId, int $year, int $monthsOvertimeMinutes): array {
         $carryoverMinutes = $this->carryoverService->getOvertimeCarryoverMinutes($employeeId, $year);
         $paidOutMinutes = $this->payoutMapper->sumMinutesByEmployeeAndYear($employeeId, $year);
 
-        return $totalOvertime + $carryoverMinutes - $paidOutMinutes;
+        return [
+            'monthsOvertimeMinutes' => $monthsOvertimeMinutes,
+            'carryoverMinutes' => $carryoverMinutes,
+            'paidOutMinutes' => $paidOutMinutes,
+            'totalOvertimeMinutes' => OvertimeRuleChain::yearBalance($monthsOvertimeMinutes, $carryoverMinutes, $paidOutMinutes),
+        ];
     }
 
     /**
@@ -560,7 +574,7 @@ class OvertimeCalculationService {
         $actualMinutes = $workedMinutes + $paidAbsenceMinutesUntilToday;
 
         // Calculate overtime against proportional target (not full month)
-        $overtimeMinutes = $actualMinutes - $adjustedProportionalTargetMinutes;
+        $overtimeMinutes = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes)['overtimeMinutes'];
 
         return [
             // Full month values (for display in Monatsübersicht)
