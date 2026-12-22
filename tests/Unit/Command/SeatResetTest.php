@@ -11,6 +11,7 @@ namespace OCA\WorkTime\Tests\Unit\Command;
 
 use OCA\WorkTime\Command\SeatReset;
 use OCA\WorkTime\License\Seat\SeatService;
+use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -26,7 +27,9 @@ class SeatResetTest extends TestCase {
 
     private function users(bool $exists = true): IUserManager {
         $users = $this->createMock(IUserManager::class);
-        $users->method('userExists')->willReturn($exists);
+        $account = $this->createMock(IUser::class);
+        $account->method('getUID')->willReturn('anna');
+        $users->method('get')->willReturn($exists ? $account : null);
         return $users;
     }
 
@@ -48,6 +51,13 @@ class SeatResetTest extends TestCase {
         $seat->expects($this->never())->method('reset');
 
         $this->assertSame(1, $this->exec(new SeatReset($seat, $this->users()), ''));
+    }
+
+    public function testItResetsUnderTheIdNextcloudKnows(): void {
+        $seat = $this->createMock(SeatService::class);
+        $seat->expects($this->once())->method('reset')->with('anna');
+
+        $this->assertSame(0, $this->exec(new SeatReset($seat, $this->users()), 'Anna'));
     }
 
     public function testItRefusesAnUnknownUserAndResetsNothing(): void {

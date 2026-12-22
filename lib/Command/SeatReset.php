@@ -39,11 +39,12 @@ class SeatReset extends Command {
 			$output->writeln('<error>Bitte eine Benutzer-ID angeben.</error>');
 			return 1;
 		}
-		if (!$this->users->userExists($user)) {
+		$account = $this->users->get($user);
+		if ($account === null) {
 			$output->writeln('<error>Unbekannte Benutzer-ID.</error>');
 			return 1;
 		}
-		$this->seatService->reset($user);
+		$this->seatService->reset($account->getUID());
 		$output->writeln('<info>Platz zurueckgesetzt: ' . OutputFormatter::escape($user) . '</info>');
 		return 0;
 	}
