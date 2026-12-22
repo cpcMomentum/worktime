@@ -87,15 +87,49 @@ class SeatStoreTest extends TestCase {
         $this->assertSame(0, $this->userFlags['anna/worktime/seat_attempt']);
     }
 
-    public function testAfterCreatingTheValueIsReadAgainSoAConcurrentWriterWins(): void {
+    /** Like Nextcloud: reads come from a cache per request until it is cleared, and a write goes to both. */
+    private function cachingConfig(string &$database, ?\Throwable $onWrite = null): IUserConfig {
+        $cache = '';
         $config = $this->createMock(IUserConfig::class);
-        $reads = 0;
-        $config->method('getValueString')->willReturnCallback(function () use (&$reads): string {
-            return ++$reads <= 2 ? '' : str_repeat('cd', 32);
+        $config->method('getValueString')->willReturnCallback(function () use (&$cache): string {
+            return $cache;
         });
-        $config->method('setValueString')->willReturn(true);
+        $config->method('setValueString')->willReturnCallback(function (string $user, string $app, string $key, string $value) use (&$cache, &$database, $onWrite): bool {
+            if ($onWrite !== null) {
+                throw $onWrite;
+            }
+            $cache = $database = $value;
+            return true;
+        });
+        $config->method('clearCache')->willReturnCallback(function () use (&$cache, &$database): void {
+            $cache = $database;
+        });
+        return $config;
+    }
 
-        $this->assertSame(str_repeat('cd', 32), (new SeatStore($config, 'worktime'))->ensureSeatRef('anna'));
+    public function testTheSeatRefOfAConcurrentWriterWinsWhenTheOwnWriteFails(): void {
+        $database = str_repeat('cd', 32);
+        $store = new SeatStore($this->cachingConfig($database, new \RuntimeException('unique')), 'worktime');
+
+        $this->assertSame(str_repeat('cd', 32), $store->ensureSeatRef('anna'));
+    }
+
+    public function testAFailedWriteWithoutAnotherWriterIsPassedOn(): void {
+        $database = '';
+        $store = new SeatStore($this->cachingConfig($database, new \RuntimeException('database gone')), 'worktime');
+
+        $this->expectExceptionMessage('database gone');
+        $store->ensureSeatRef('anna');
+    }
+
+    public function testReloadingSeesTheSeatRefThatAnotherRequestWroteLater(): void {
+        $database = '';
+        $store = new SeatStore($this->cachingConfig($database), 'worktime');
+        $own = $store->ensureSeatRef('anna');
+        $database = str_repeat('cd', 32);
+
+        $this->assertSame($own, $store->getSeatRef('anna'));
+        $this->assertSame(str_repeat('cd', 32), $store->reloadSeatRef('anna'));
     }
 
     public function testBindingAndTokenAreStoredReadAndDeleted(): void {

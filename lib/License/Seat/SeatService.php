@@ -11,6 +11,7 @@ namespace OCA\WorkTime\License\Seat;
 
 use OCA\WorkTime\License\InvalidTokenException;
 use OCA\WorkTime\License\WerkPlusApiException;
+use OCA\WorkTime\License\WerkPlusClient;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
 
@@ -51,18 +52,33 @@ class SeatService {
         $uuid = ($this->instanceUuid)();
         $started = $this->monotonic();
         try {
-            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, self::BACKEND_BUDGET_SECONDS);
+            $seatRef = $this->store->ensureSeatRef($userId);
+            $binding = $this->client->binding($uuid, $seatRef, $this->app, self::BACKEND_BUDGET_SECONDS);
         } catch (WerkPlusApiException $e) {
-            $left = (int)floor(self::BACKEND_BUDGET_SECONDS - ($this->monotonic() - $started));
+            $left = $this->secondsLeft($started);
             if ($e->getErrorCode() !== 'SEAT_MOVED' || $left < 1) {
                 throw $e;
             }
             // Die Referenz stammt aus einer anderen Nextcloud (etwa eine Kopie): verwerfen, einmal mit einer frischen neu beginnen.
             $this->store->deleteAll($userId);
-            $binding = $this->client->binding($uuid, $this->store->ensureSeatRef($userId), $this->app, $left);
+            $seatRef = $this->store->ensureSeatRef($userId);
+            $binding = $this->client->binding($uuid, $seatRef, $this->app, $left);
+        }
+        // Hat eine gleichzeitige Anfrage die Referenz ersetzt, gehoert dieses binding zu einem Platz, den niemand mehr kennt.
+        $stored = $this->store->reloadSeatRef($userId);
+        if ($stored !== '' && $stored !== $seatRef) {
+            $left = $this->secondsLeft($started);
+            if ($left < 1) {
+                throw new WerkPlusApiException(WerkPlusClient::UNREACHABLE);
+            }
+            $binding = $this->client->binding($uuid, $stored, $this->app, $left);
         }
         $this->store->setBinding($userId, $binding);
         return $binding;
+    }
+
+    private function secondsLeft(float $started): int {
+        return (int)floor(self::BACKEND_BUDGET_SECONDS - ($this->monotonic() - $started));
     }
 
     /**

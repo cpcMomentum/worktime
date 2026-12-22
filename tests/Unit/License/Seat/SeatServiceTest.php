@@ -146,6 +146,22 @@ class SeatServiceTest extends TestCase {
         $this->assertSame('', $this->store()->getToken('anna'));
     }
 
+    public function testTheBindingBelongsToTheSeatRefThatIsStoredWhenTwoRequestsStartTogether(): void {
+        $other = str_repeat('cd', 32);
+        $otherBinding = '11111111-2222-4333-8444-555555555555';
+        $this->client->expects($this->exactly(2))->method('binding')->willReturnCallback(function (string $uuid, string $ref) use ($other, $otherBinding): string {
+            if ($ref === $other) {
+                return $otherBinding;
+            }
+            $this->userValues['anna/worktime/seat_ref'] = $other;
+            return self::BINDING;
+        });
+
+        $this->assertSame($otherBinding, $this->service()->binding('anna'));
+        $this->assertSame($other, $this->store()->getSeatRef('anna'));
+        $this->assertSame($otherBinding, $this->store()->getBinding('anna'));
+    }
+
     public function testASecondSeatMovedAnswerIsPassedOn(): void {
         $this->client->method('binding')->willThrowException(new WerkPlusApiException('SEAT_MOVED'));
 

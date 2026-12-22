@@ -51,17 +51,34 @@ class SeatStore {
         return false;
     }
 
-    // Nur anlegen, wenn leer, und danach neu lesen: schreiben zwei Anfragen gleichzeitig, gilt der gespeicherte Wert.
+    // Scheitert das Anlegen, weil eine gleichzeitige Anfrage schneller war, gilt deren Wert.
     public function ensureSeatRef(string $userId): string {
         $ref = $this->read($userId, self::K_SEAT_REF);
         if ($ref !== '') {
             self::assertKnown(self::K_SEAT_REF, $ref);
             return $ref;
         }
-        if ($this->read($userId, self::K_SEAT_REF) === '') {
-            $this->write($userId, self::K_SEAT_REF, bin2hex(random_bytes(32)));
+        $ref = bin2hex(random_bytes(32));
+        try {
+            $this->write($userId, self::K_SEAT_REF, $ref);
+        } catch (\Throwable $e) {
+            $ref = $this->reloadSeatRef($userId);
+            if ($ref === '') {
+                throw $e;
+            }
         }
-        return $this->read($userId, self::K_SEAT_REF);
+        return $ref;
+    }
+
+    // Nextcloud haelt gelesene Werte je Anfrage fest; nur nach dem Leeren ist zu sehen, was eine andere Anfrage geschrieben hat.
+    public function reloadSeatRef(string $userId): string {
+        $this->assertUser($userId);
+        $this->userConfig->clearCache($userId);
+        $ref = $this->read($userId, self::K_SEAT_REF);
+        if ($ref !== '') {
+            self::assertKnown(self::K_SEAT_REF, $ref);
+        }
+        return $ref;
     }
 
     public function setBinding(string $userId, string $binding): void {
