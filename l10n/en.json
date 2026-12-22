@@ -447,7 +447,6 @@
 		"{year}: Noch offene Monate": "{year}: Open months remaining",
 		"Übertrag": "Carryover",
 		"Korrektur": "Correction",
-		"Übertrag durchgeführt": "Carryover completed",
 		"Übertrag korrigiert": "Carryover corrected",
 		"Übertrag korrigieren für {name}": "Correct carryover for {name}",
 		"Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.": "The existing carryover will be cancelled and replaced with new values. Both entries are preserved in the audit log.",
@@ -1173,11 +1172,9 @@
 		"Das Ende darf nicht vor dem Beginn liegen.": "The end must not be before the start.",
 		"Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.": "The change affects closed or approved months (%s). Reopen them first.",
 		"Quellcode (AGPL)": "Source code (AGPL)",
-		"„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Ein durchgeführter Übertrag ist verbindlich.": "“Balance 31 Dec” shows the balance at the end of {year}. “Carryover” is the value taken into {next}. It is prefilled with the balance. Change it if less or more should be carried over, and note the reason. A completed carryover is binding.",
 		"Überstunden (Std.)": "Overtime (hrs)",
 		"Urlaub (Tage)": "Vacation (days)",
 		"Stand 31.12.": "Balance 31 Dec",
-		"Zusammensetzung": "Breakdown",
 		"Überstunden-Übertrag für {name}": "Overtime carryover for {name}",
 		"{value} ggü. Stand": "{value} vs. balance",
 		"Urlaubs-Übertrag für {name}": "Vacation carryover for {name}",
@@ -1193,7 +1190,27 @@
 			"{days} day of vacation will lapse here. This is only allowed if {name} was told in good time during the year that the vacation would lapse.",
 			"{days} days of vacation will lapse here. This is only allowed if {name} was told in good time during the year that the vacation would lapse."
 		],
-		"Anderswo bereits genommen": "Already taken elsewhere"
+		"Anderswo bereits genommen": "Already taken elsewhere",
+		"„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.": "“Balance 31 Dec” shows the balance at the end of {year}. “Carryover” is the value taken into {next}. It is prefilled with the balance. Change it if less or more should be carried over, and note the reason. Then select the employees and carry them over. A completed carryover is binding.",
+		"{selected} von {total} ausgewählt": "{selected} of {total} selected",
+		"{count} übertragen": "Carry over {count}",
+		"{name} auswählen": "Select {name}",
+		"Zusammensetzung anzeigen": "Show breakdown",
+		"Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.": "The values are taken into {year}. This is binding and can only be changed with “Correction”.",
+		"Nicht übertragen: {names}": "Not carried over: {names}",
+		"_{count} Übertrag durchführen?_::_{count} Überträge durchführen?_": [
+			"Carry over {count} employee?",
+			"Carry over {count} employees?"
+		],
+		"_{name}: {days} Urlaubstag verfällt_::_{name}: {days} Urlaubstage verfallen_": [
+			"{name}: {days} day of vacation lapses",
+			"{name}: {days} days of vacation lapse"
+		],
+		"_{count} Übertrag durchgeführt_::_{count} Überträge durchgeführt_": [
+			"{count} carryover completed",
+			"{count} carryovers completed"
+		],
+		"Zusammensetzung für {name} anzeigen": "Show breakdown for {name}"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

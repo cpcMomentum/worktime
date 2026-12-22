@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 const calls = vi.hoisted(() => [])
-const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [] }))
+const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null }))
 
 const { nullStub, slotStub } = vi.hoisted(() => ({
 	nullStub: () => ({ default: { render: () => null } }),
@@ -14,7 +14,34 @@ const { nullStub, slotStub } = vi.hoisted(() => ({
 }))
 vi.mock('@nextcloud/vue/components/NcLoadingIcon', nullStub)
 vi.mock('@nextcloud/vue/components/NcSelect', nullStub)
-vi.mock('@nextcloud/vue/components/NcCheckboxRadioSwitch', nullStub)
+vi.mock('@nextcloud/vue/components/NcCheckboxRadioSwitch', async () => {
+	const { h } = await import('vue')
+	return {
+		default: {
+			props: ['modelValue', 'indeterminate', 'disabled', 'ariaLabel'],
+			emits: ['update:modelValue'],
+			render() {
+				return h('input', {
+					type: 'checkbox',
+					class: 'checkbox-stub',
+					checked: !!this.modelValue,
+					disabled: this.disabled,
+					'aria-label': this.ariaLabel,
+					'data-indeterminate': String(!!this.indeterminate),
+					onChange: (e) => this.$emit('update:modelValue', e.target.checked),
+				})
+			},
+		},
+	}
+})
+vi.mock('@nextcloud/vue/components/NcDialog', async () => {
+	const { h } = await import('vue')
+	return { default: { props: ['name'], render() { return h('div', { class: 'dialog-stub' }, [h('h2', this.name), this.$slots.default?.(), this.$slots.actions?.()]) } } }
+})
+vi.mock('@nextcloud/vue/components/NcNoteCard', async () => {
+	const { h } = await import('vue')
+	return { default: { props: ['type'], render() { return h('div', { class: ['notecard-stub', 'notecard-stub--' + this.type] }, this.$slots.default?.()) } } }
+})
 vi.mock('@nextcloud/vue/components/NcModal', nullStub)
 vi.mock('@nextcloud/vue/components/NcDateTimePicker', nullStub)
 vi.mock('@nextcloud/vue/components/NcEmptyContent', nullStub)
@@ -22,12 +49,13 @@ vi.mock('@nextcloud/vue/components/NcButton', async () => {
 	const { h } = await import('vue')
 	return { default: { emits: ['click'], render() { return h('button', { onClick: (e) => this.$emit('click', e) }, this.$slots.default?.()) } } }
 })
+const dialogs = vi.hoisted(() => ({ showError: null, showSuccess: null }))
 vi.mock('@nextcloud/dialogs', () => ({
 	getFilePickerBuilder: vi.fn(),
 FilePickerClosed: class {},
 DialogBuilder: class {},
-showError: vi.fn(),
-showSuccess: vi.fn(),
+showError: (...a) => dialogs.showError(...a),
+showSuccess: (...a) => dialogs.showSuccess(...a),
 }))
 vi.mock('../../src/components/EmployeeForm.vue', nullStub)
 vi.mock('../../src/components/EmployeeList.vue', nullStub)
@@ -49,8 +77,11 @@ const proxyService = (impl) => ({
 })
 vi.mock('../../src/services/YearlyCarryoverService.js', () => proxyService({
 	getByYear: () => Promise.resolve(data.carryovers),
-	upsert: (...args) => { calls.push(['upsert', ...args]); return Promise.resolve({ id: 77, overtimeMinutes: args[2], vacationDays: args[3], note: args[4] }) },
-	lock: (...args) => { calls.push(['lock', ...args]); return Promise.resolve({}) },
+	upsert: (...args) => { calls.push(['upsert', ...args]); data.onUpsert?.(); return Promise.resolve({ id: 76 + args[0], overtimeMinutes: args[2], vacationDays: args[3], note: args[4] }) },
+	lock: (...args) => {
+		calls.push(['lock', ...args])
+		return data.failLock.includes(args[0]) ? Promise.reject(new Error('locked elsewhere')) : Promise.resolve({})
+	},
 }))
 vi.mock('../../src/services/ReportService.js', () => proxyService({
 	getTeamYear: () => Promise.resolve(data.teamYear),
@@ -84,6 +115,29 @@ const row = {
 	months: [{ month: 1, status: 'approved', overtimeMinutes: 960 }],
 }
 
+const team = () => {
+	data.employees = [
+		{ id: 1, firstName: 'Lea', lastName: 'Test' },
+		{ id: 2, firstName: 'Max', lastName: 'Probe' },
+		{ id: 3, firstName: 'Ida', lastName: 'Fertig' },
+	]
+	data.teamYear = [1, 2, 3].map(id => ({ ...row, employee: { id, fullName: '' } }))
+	data.carryovers = [{ id: 9, employeeId: 3, overtimeHours: 1, overtimeMinutes: 60, vacationDays: 2, note: '', isLocked: true }]
+}
+
+const rowCheckboxes = (wrapper) => wrapper.findAll('table.carryover-table tbody input.checkbox-stub')
+const headerCheckbox = (wrapper) => wrapper.get('table.carryover-table thead input.checkbox-stub')
+const bulkButton = (wrapper) => wrapper.get('button.carryover-bulk-button')
+const selectRow = async (wrapper, index) => {
+	await rowCheckboxes(wrapper)[index].setValue(true)
+}
+const transferSelected = async (wrapper) => {
+	await bulkButton(wrapper).trigger('click')
+	const confirm = wrapper.get('.dialog-stub').findAll('button').find(b => b.text() === 'Übertragen')
+	await confirm.trigger('click')
+	await flushPromises()
+}
+
 const mountView = async () => {
 	const wrapper = mount(SettingsView, {
 		global: { config: { globalProperties: { t, n: (app, one, many, count, vars) => t(app, count === 1 ? one : many, vars) } } },
@@ -98,6 +152,10 @@ describe('SettingsView carryover dialog', () => {
 		document.documentElement.lang = 'de-DE'
 		usePermissionsStore().permissions.canManageEmployees = true
 		calls.length = 0
+		data.failLock = []
+		data.onUpsert = null
+		dialogs.showError = vi.fn()
+		dialogs.showSuccess = vi.fn()
 		data.teamYear = [row]
 		data.carryovers = []
 		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test' }]
@@ -134,17 +192,14 @@ describe('SettingsView carryover dialog', () => {
 		const wrapper = await mountView()
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
-		const lockButton = wrapper.findAll('table.carryover-table button').find(b => b.text() === 'Übertragen')
-		expect(lockButton).toBeTruthy()
-		expect(lockButton.attributes('aria-label')).toBeUndefined()
-
-		await lockButton.trigger('click')
-		await flushPromises()
+		await selectRow(wrapper, 0)
+		await transferSelected(wrapper)
 
 		expect(calls).toEqual([
 			['upsert', 1, new Date().getFullYear(), 840, 12.5, null],
 			['lock', 77],
 		])
+		expect(wrapper.vm.carryoverEmployees[0].isLocked).toBe(true)
 	})
 
 	it('shows no placeholder dash for an active employee without payout', async () => {
@@ -271,5 +326,220 @@ describe('SettingsView carryover dialog', () => {
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
 		expect(wrapper.find('button.carryover-toggle').exists()).toBe(false)
+	})
+
+	it('offers no row button but one transfer button that stays disabled without a selection', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		const rowButtons = wrapper.findAll('table.carryover-table tbody button').filter(b => b.text() === 'Übertragen')
+		expect(rowButtons).toHaveLength(0)
+		expect(bulkButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(wrapper.find('.carryover-bulk-count').exists()).toBe(false)
+
+		await selectRow(wrapper, 1)
+		expect(bulkButton(wrapper).attributes('disabled')).toBeUndefined()
+		expect(bulkButton(wrapper).text()).toBe('1 übertragen')
+		expect(wrapper.get('.carryover-bulk-count').text()).toBe('1 von 2 ausgewählt')
+	})
+
+	it('offers no checkbox for a row that is already transferred', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(rowCheckboxes(wrapper)).toHaveLength(2)
+		expect(rowCheckboxes(wrapper).map(c => c.attributes('aria-label'))).toEqual(['Lea Test auswählen', 'Max Probe auswählen'])
+	})
+
+	it('selects and clears all open rows from the header checkbox', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(headerCheckbox(wrapper).attributes('data-indeterminate')).toBe('false')
+
+		await selectRow(wrapper, 0)
+		expect(headerCheckbox(wrapper).attributes('data-indeterminate')).toBe('true')
+
+		await headerCheckbox(wrapper).setValue(true)
+		expect(rowCheckboxes(wrapper).every(c => c.element.checked)).toBe(true)
+		expect(bulkButton(wrapper).text()).toBe('2 übertragen')
+
+		await headerCheckbox(wrapper).setValue(false)
+		expect(rowCheckboxes(wrapper).some(c => c.element.checked)).toBe(false)
+	})
+
+	it('transfers only the selected rows after the confirmation', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 1)
+		await bulkButton(wrapper).trigger('click')
+		expect(calls).toEqual([])
+		expect(wrapper.get('.dialog-stub').text()).toContain('1 Übertrag durchführen?')
+		expect(wrapper.get('.dialog-stub').text()).toContain('Max Probe')
+		expect(wrapper.get('.dialog-stub').text()).not.toContain('Lea Test')
+
+		await transferSelected(wrapper)
+
+		expect(calls).toEqual([
+			['upsert', 2, new Date().getFullYear(), 840, 12.5, null],
+			['lock', 78],
+		])
+		const [lea, max] = wrapper.vm.carryoverEmployees
+		expect(lea.isLocked).toBe(false)
+		expect(max.isLocked).toBe(true)
+		expect(wrapper.find('.dialog-stub').exists()).toBe(false)
+		expect(dialogs.showSuccess).toHaveBeenCalledWith('1 Übertrag durchgeführt')
+	})
+
+	it('transfers nothing when the confirmation is cancelled', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		await bulkButton(wrapper).trigger('click')
+		const cancel = wrapper.get('.dialog-stub').findAll('button').find(b => b.text() === 'Abbrechen')
+		await cancel.trigger('click')
+		await flushPromises()
+		expect(calls).toEqual([])
+		expect(wrapper.find('.dialog-stub').exists()).toBe(false)
+		expect(rowCheckboxes(wrapper)[0].element.checked).toBe(true)
+	})
+
+	it('names forfeited vacation in the confirmation', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await wrapper.findAll('table.carryover-table input.carryover-input')[1].setValue('10')
+		await selectRow(wrapper, 0)
+		await selectRow(wrapper, 1)
+		await bulkButton(wrapper).trigger('click')
+		const warning = wrapper.get('.dialog-stub .notecard-stub--warning').text()
+		expect(warning).toContain('Lea Test: 2,5 Urlaubstage verfallen')
+		expect(warning).not.toContain('Max Probe')
+	})
+
+	it('keeps the other transfers and names the row that failed', async () => {
+		team()
+		data.failLock = [77]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await headerCheckbox(wrapper).setValue(true)
+		await transferSelected(wrapper)
+
+		const [lea, max] = wrapper.vm.carryoverEmployees
+		expect(lea.isLocked).toBe(false)
+		expect(max.isLocked).toBe(true)
+		expect(rowCheckboxes(wrapper)).toHaveLength(1)
+		expect(rowCheckboxes(wrapper)[0].element.checked).toBe(true)
+		expect(dialogs.showSuccess).toHaveBeenCalledWith('1 Übertrag durchgeführt')
+		expect(dialogs.showError).toHaveBeenCalledWith('Nicht übertragen: Lea Test (locked elsewhere)')
+	})
+
+	it('shows the forfeiture hint as a warning note card', async () => {
+		data.carryovers = []
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await wrapper.findAll('table.carryover-table input.carryover-input')[1].setValue('10')
+		expect(wrapper.get('.carryover-forfeit').classes()).toContain('notecard-stub--warning')
+	})
+
+	it('locks into the year the dialog was opened for, even if the year changes meanwhile', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		const year = wrapper.vm.carryoverYear
+		await headerCheckbox(wrapper).setValue(true)
+		data.onUpsert = () => { wrapper.vm.carryoverYear = year - 1 }
+		await transferSelected(wrapper)
+
+		expect(calls.filter(c => c[0] === 'upsert').map(c => c[2])).toEqual([year, year])
+	})
+
+	it('starts no second run while a transfer is running', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await headerCheckbox(wrapper).setValue(true)
+		await bulkButton(wrapper).trigger('click')
+		await Promise.all([wrapper.vm.transferSelectedCarryovers(), wrapper.vm.transferSelectedCarryovers()])
+		await flushPromises()
+
+		expect(calls.filter(c => c[0] === 'upsert')).toHaveLength(2)
+		expect(calls.filter(c => c[0] === 'lock')).toHaveLength(2)
+	})
+
+	it('keeps the dialog content fixed while the transfer runs', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await headerCheckbox(wrapper).setValue(true)
+		await bulkButton(wrapper).trigger('click')
+		let title = null
+		data.onUpsert = () => { if (calls.filter(c => c[0] === 'upsert').length === 2) title = wrapper.vm.transferQueue.length }
+		const confirm = wrapper.get('.dialog-stub').findAll('button').find(b => b.text() === 'Übertragen')
+		await confirm.trigger('click')
+		await flushPromises()
+		expect(title).toBe(2)
+	})
+
+	it('keeps the selection when the same year is reloaded and clears it for another year', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 1)
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(rowCheckboxes(wrapper)[1].element.checked).toBe(true)
+
+		wrapper.vm.carryoverYear -= 1
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(wrapper.vm.carryoverEmployees.some(e => e.selected)).toBe(false)
+	})
+
+	it('drops a row from the selection when its values are cleared', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		const [ot, days] = wrapper.findAll('table.carryover-table input.carryover-input')
+		await ot.setValue('0')
+		await days.setValue('0')
+		await days.trigger('change')
+		await flushPromises()
+		expect(wrapper.vm.carryoverEmployees[0].selected).toBe(false)
+		expect(rowCheckboxes(wrapper)).toHaveLength(1)
+	})
+
+	it('offers no checkbox for a row without values', async () => {
+		data.carryovers = []
+		data.teamYear = [{ ...row, totalOvertimeMinutes: 0, paidOutMinutes: 0, carryoverMinutes: 0, months: [{ month: 1, status: 'approved', overtimeMinutes: 0 }], vacationStats: { total: 0, used: 0, remaining: 0, carryover: 0 } }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(rowCheckboxes(wrapper)).toHaveLength(0)
+		expect(bulkButton(wrapper).attributes('disabled')).toBeDefined()
+	})
+
+	it('names the toggle after the employee and its purpose', async () => {
+		data.carryovers = []
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(wrapper.get('button.carryover-toggle').attributes('aria-label')).toBe('Zusammensetzung für Lea Test anzeigen')
 	})
 })
