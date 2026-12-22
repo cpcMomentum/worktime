@@ -11,6 +11,7 @@ namespace OCA\WorkTime\Tests\Unit\Command;
 
 use OCA\WorkTime\Command\SeatReset;
 use OCA\WorkTime\License\Seat\SeatService;
+use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -23,6 +24,12 @@ class SeatResetTest extends TestCase {
         }
     }
 
+    private function users(bool $exists = true): IUserManager {
+        $users = $this->createMock(IUserManager::class);
+        $users->method('userExists')->willReturn($exists);
+        return $users;
+    }
+
     private function exec(SeatReset $command, string $user, ?BufferedOutput &$output = null): int {
         $output = new BufferedOutput();
         return $command->run(new ArrayInput(['user' => $user]), $output);
@@ -32,7 +39,7 @@ class SeatResetTest extends TestCase {
         $seat = $this->createMock(SeatService::class);
         $seat->expects($this->once())->method('reset')->with('anna');
 
-        $this->assertSame(0, $this->exec(new SeatReset($seat), 'anna', $output));
+        $this->assertSame(0, $this->exec(new SeatReset($seat, $this->users()), 'anna', $output));
         $this->assertStringContainsString('anna', $output->fetch());
     }
 
@@ -40,7 +47,14 @@ class SeatResetTest extends TestCase {
         $seat = $this->createMock(SeatService::class);
         $seat->expects($this->never())->method('reset');
 
-        $this->assertSame(1, $this->exec(new SeatReset($seat), ''));
+        $this->assertSame(1, $this->exec(new SeatReset($seat, $this->users()), ''));
+    }
+
+    public function testItRefusesAnUnknownUserAndResetsNothing(): void {
+        $seat = $this->createMock(SeatService::class);
+        $seat->expects($this->never())->method('reset');
+
+        $this->assertSame(1, $this->exec(new SeatReset($seat, $this->users(false)), 'nobody'));
     }
 
     public function testItIsRegisteredInTheAppInfo(): void {

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Command;
 
 use OCA\WorkTime\License\Seat\SeatService;
+use OCP\IUserManager;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
@@ -21,6 +22,7 @@ class SeatReset extends Command {
 
 	public function __construct(
 		private SeatService $seatService,
+		private IUserManager $users,
 	) {
 		parent::__construct();
 	}
@@ -35,6 +37,10 @@ class SeatReset extends Command {
 		$user = (string)$input->getArgument('user');
 		if ($user === '') {
 			$output->writeln('<error>Bitte eine Benutzer-ID angeben.</error>');
+			return 1;
+		}
+		if (!$this->users->userExists($user)) {
+			$output->writeln('<error>Unbekannte Benutzer-ID.</error>');
 			return 1;
 		}
 		$this->seatService->reset($user);
