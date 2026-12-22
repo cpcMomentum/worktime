@@ -400,7 +400,6 @@
 		"{year}: Noch offene Monate": "{year}: Stále otevřené měsíce",
 		"Übertrag": "Převod",
 		"Korrektur": "Oprava",
-		"Übertrag durchgeführt": "Převod proveden",
 		"Übertrag korrigiert": "Převod opraven",
 		"Übertrag korrigieren für {name}": "Opravit převod pro {name}",
 		"Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.": "Stávající převod bude zrušen a nahrazen novými hodnotami. Obě položky zůstanou v auditním záznamu.",
@@ -1175,11 +1174,9 @@
 		"Das Ende darf nicht vor dem Beginn liegen.": "Das Ende darf nicht vor dem Beginn liegen.",
 		"Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.": "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.",
 		"Quellcode (AGPL)": "Zdrojový kód (AGPL)",
-		"„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Ein durchgeführter Übertrag ist verbindlich.": "„Stav k 31. 12.“ ukazuje stav na konci roku {year}. „Převod“ je hodnota, která se přenese do roku {next}. Předvyplněn je stav. Změň hodnotu, pokud se má převést méně nebo více, a poznamenej důvod. Provedený převod je závazný.",
 		"Überstunden (Std.)": "Přesčasy (hod.)",
 		"Urlaub (Tage)": "Dovolená (dny)",
 		"Stand 31.12.": "Stav k 31. 12.",
-		"Zusammensetzung": "Složení",
 		"Überstunden-Übertrag für {name}": "Převod přesčasů pro {name}",
 		"{value} ggü. Stand": "{value} oproti stavu",
 		"Urlaubs-Übertrag für {name}": "Převod dovolené pro {name}",
@@ -1196,7 +1193,30 @@
 			"Počet dnů dovolené, které zde propadnou: {days}. To je přípustné jen tehdy, pokud byl(a) {name} během roku včas upozorněn(a) na propadnutí.",
 			"Počet dnů dovolené, které zde propadnou: {days}. To je přípustné jen tehdy, pokud byl(a) {name} během roku včas upozorněn(a) na propadnutí."
 		],
-		"Anderswo bereits genommen": "Již vyčerpáno jinde"
+		"Anderswo bereits genommen": "Již vyčerpáno jinde",
+		"„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.": "„Stav k 31. 12.“ ukazuje stav na konci roku {year}. „Převod“ je hodnota, která se přenese do roku {next}. Předvyplněn je stav. Změň hodnotu, pokud se má převést méně nebo více, a poznamenej důvod. Potom vyber zaměstnance a proveď převod. Provedený převod je závazný.",
+		"{selected} von {total} ausgewählt": "Vybráno: {selected} z {total}",
+		"{count} übertragen": "Převést ({count})",
+		"{name} auswählen": "Vybrat: {name}",
+		"Zusammensetzung anzeigen": "Zobrazit složení",
+		"Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.": "Hodnoty se přenesou do roku {year}. Je to závazné a lze to změnit jen přes „Oprava“.",
+		"Nicht übertragen: {names}": "Nepřevedeno: {names}",
+		"_{count} Übertrag durchführen?_::_{count} Überträge durchführen?_": [
+			"Provést převody? Počet: {count}",
+			"Provést převody? Počet: {count}",
+			"Provést převody? Počet: {count}"
+		],
+		"_{name}: {days} Urlaubstag verfällt_::_{name}: {days} Urlaubstage verfallen_": [
+			"{name}: počet propadajících dnů dovolené: {days}",
+			"{name}: počet propadajících dnů dovolené: {days}",
+			"{name}: počet propadajících dnů dovolené: {days}"
+		],
+		"_{count} Übertrag durchgeführt_::_{count} Überträge durchgeführt_": [
+			"Provedené převody: {count}",
+			"Provedené převody: {count}",
+			"Provedené převody: {count}"
+		],
+		"Zusammensetzung für {name} anzeigen": "Zobrazit složení pro {name}"
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

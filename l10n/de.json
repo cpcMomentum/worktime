@@ -457,7 +457,6 @@
 		"{year}: Noch offene Monate": "{year}: Noch offene Monate",
 		"Übertrag": "Übertrag",
 		"Korrektur": "Korrektur",
-		"Übertrag durchgeführt": "Übertrag durchgeführt",
 		"Übertrag korrigiert": "Übertrag korrigiert",
 		"Übertrag korrigieren für {name}": "Übertrag korrigieren für {name}",
 		"Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.": "Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.",
@@ -1173,11 +1172,9 @@
 		"Das Ende darf nicht vor dem Beginn liegen.": "Das Ende darf nicht vor dem Beginn liegen.",
 		"Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.": "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.",
 		"Quellcode (AGPL)": "Quellcode (AGPL)",
-		"„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Ein durchgeführter Übertrag ist verbindlich.": "„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Ein durchgeführter Übertrag ist verbindlich.",
 		"Überstunden (Std.)": "Überstunden (Std.)",
 		"Urlaub (Tage)": "Urlaub (Tage)",
 		"Stand 31.12.": "Stand 31.12.",
-		"Zusammensetzung": "Zusammensetzung",
 		"Überstunden-Übertrag für {name}": "Überstunden-Übertrag für {name}",
 		"{value} ggü. Stand": "{value} ggü. Stand",
 		"Urlaubs-Übertrag für {name}": "Urlaubs-Übertrag für {name}",
@@ -1193,7 +1190,27 @@
 			"Hier verfällt {days} Urlaubstag. Das ist nur zulässig, wenn {name} im Lauf des Jahres rechtzeitig auf den Verfall hingewiesen wurde.",
 			"Hier verfallen {days} Urlaubstage. Das ist nur zulässig, wenn {name} im Lauf des Jahres rechtzeitig auf den Verfall hingewiesen wurde."
 		],
-		"Anderswo bereits genommen": "Anderswo bereits genommen"
+		"Anderswo bereits genommen": "Anderswo bereits genommen",
+		"„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.": "„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.",
+		"{selected} von {total} ausgewählt": "{selected} von {total} ausgewählt",
+		"{count} übertragen": "{count} übertragen",
+		"{name} auswählen": "{name} auswählen",
+		"Zusammensetzung anzeigen": "Zusammensetzung anzeigen",
+		"Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.": "Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.",
+		"Nicht übertragen: {names}": "Nicht übertragen: {names}",
+		"_{count} Übertrag durchführen?_::_{count} Überträge durchführen?_": [
+			"{count} Übertrag durchführen?",
+			"{count} Überträge durchführen?"
+		],
+		"_{name}: {days} Urlaubstag verfällt_::_{name}: {days} Urlaubstage verfallen_": [
+			"{name}: {days} Urlaubstag verfällt",
+			"{name}: {days} Urlaubstage verfallen"
+		],
+		"_{count} Übertrag durchgeführt_::_{count} Überträge durchgeführt_": [
+			"{count} Übertrag durchgeführt",
+			"{count} Überträge durchgeführt"
+		],
+		"Zusammensetzung für {name} anzeigen": "Zusammensetzung für {name} anzeigen"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
