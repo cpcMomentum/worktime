@@ -29,6 +29,25 @@ class WerkPlusLinksTest extends TestCase {
         }
     }
 
+    public function testSourceAddressCarriesTheInstalledVersion(): void {
+        $this->assertSame(
+            'https://werkwolke.de/quellcode?app=worktime&version=0.30.1',
+            WerkPlusLinks::source('0.30.1'),
+        );
+    }
+
+    public function testSourceAddressCarriesOnlyAppAndVersion(): void {
+        parse_str((string)parse_url(WerkPlusLinks::source('0.30.0-beta.1'), PHP_URL_QUERY), $query);
+        $this->assertSame(['app' => 'worktime', 'version' => '0.30.0-beta.1'], $query);
+    }
+
+    public function testPageLinksAddTheSourceAddressToTheV1Addresses(): void {
+        $this->assertSame(
+            WerkPlusLinks::all() + ['source' => 'https://werkwolke.de/quellcode?app=worktime&version=0.30.1'],
+            WerkPlusLinks::forPage('0.30.1'),
+        );
+    }
+
     public function testNoOtherPlaceInTheBackendSpellsOutAWerkwolkeAddress(): void {
         $root = dirname(__DIR__, 3) . '/lib';
         $hits = [];
