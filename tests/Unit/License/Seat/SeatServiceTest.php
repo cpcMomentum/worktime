@@ -199,6 +199,46 @@ class SeatServiceTest extends TestCase {
         $this->assertSame($new, $this->store()->getSeatRef('anna'));
     }
 
+    #[DataProvider('endedCodes')]
+    public function testANewPurchaseAfterAnEndedOneMakesNoneUncertainUntilTheBackendAnswers(string $code): void {
+        $this->giveSeat();
+        $this->store()->setAttempt('anna', self::NOW - 100, $code);
+        $this->assertTrue($this->mobile()['canPurchase']);
+        $this->client->method('binding')->willReturn(self::BINDING);
+        $this->client->method('seatToken')->willReturnOnConsecutiveCalls(
+            $this->throwException(new WerkPlusApiException('UNREACHABLE')),
+            $this->throwException(new WerkPlusApiException($code)),
+        );
+
+        $this->service()->binding('anna');
+        $this->assertFalse($this->service()->refresh('anna'));
+        $status = $this->mobile();
+        $this->assertSame('unreachable', $status['state']);
+        $this->assertFalse($status['canPurchase']);
+        $this->assertTrue($status['refreshDue']);
+
+        $this->assertTrue($this->service()->refresh('anna'));
+        $this->assertSame('none', $this->mobile()['state']);
+        $this->assertTrue($this->mobile()['canPurchase']);
+    }
+
+    public function testAFailedBindingKeepsTheConfirmedEnd(): void {
+        $this->giveSeat();
+        $this->store()->setAttempt('anna', self::NOW - 100, 'SEAT_ENDED');
+        $this->answerBindingWithError('UNREACHABLE');
+
+        try {
+            $this->service()->binding('anna');
+            $this->fail('Ausnahme erwartet');
+        } catch (WerkPlusApiException) {
+        }
+        $this->assertSame('none', $this->mobile()['state']);
+    }
+
+    private function answerBindingWithError(string $code): void {
+        $this->client->method('binding')->willThrowException(new WerkPlusApiException($code));
+    }
+
     public function testASecondSeatMovedAnswerIsPassedOn(): void {
         $this->client->method('binding')->willThrowException(new WerkPlusApiException('SEAT_MOVED'));
 

@@ -74,6 +74,10 @@ class SeatService {
             $binding = $this->client->binding($uuid, $stored, $this->app, $left);
         }
         $this->store->setBinding($userId, $binding);
+        // Vor jedem Kauf gefragt: ein altes Ende gilt nicht mehr, sonst zeigt ein zweites Handy nach dem Kauf noch die Kaufseite.
+        if (in_array($this->store->getAttempt($userId)['code'] ?? null, SeatContext::ENDED_CODES, true)) {
+            $this->store->setAttempt($userId, $this->timeFactory->getTime(), null);
+        }
         return $binding;
     }
 
