@@ -119,7 +119,8 @@ class AuditLogMapper extends QBMapper {
         ?DateTime $to = null,
         int $limit = 500,
         int $offset = 0,
-        ?string $userId = null
+        ?string $userId = null,
+        ?int $affectedEmployeeId = null
     ): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
@@ -145,8 +146,33 @@ class AuditLogMapper extends QBMapper {
         if ($userId !== null) {
             $qb->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
         }
+        if ($affectedEmployeeId !== null) {
+            $qb->andWhere($this->aboutEmployee($qb, $affectedEmployeeId));
+        }
 
         return $this->findEntities($qb);
+    }
+
+    // Child records keep their employeeId in the logged payload, which still holds after they were deleted.
+    private function aboutEmployee(IQueryBuilder $qb, int $employeeId): ICompositeExpression {
+        $payloadMatches = [];
+        foreach ([',', '}'] as $end) {
+            $pattern = '%' . $this->db->escapeLikeParameter('"employeeId":' . $employeeId . $end) . '%';
+            foreach (['new_values', 'old_values'] as $column) {
+                $payloadMatches[] = $qb->expr()->like($column, $qb->createNamedParameter($pattern));
+            }
+        }
+
+        return $qb->expr()->orX(
+            $qb->expr()->andX(
+                $qb->expr()->eq('entity_type', $qb->createNamedParameter('employee')),
+                $qb->expr()->eq('entity_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)),
+            ),
+            $qb->expr()->andX(
+                $qb->expr()->neq('entity_type', $qb->createNamedParameter('employee')),
+                $qb->expr()->orX(...$payloadMatches),
+            ),
+        );
     }
 
     public function deleteOlderThan(DateTime $date): int {

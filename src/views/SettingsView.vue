@@ -457,6 +457,13 @@
                 <BetriebsferienSettings :employees="employees" />
             </SettingsCard>
 
+            <SettingsCard v-if="canManageEmployees"
+                v-show="activeSection === 'sec-freistellung'"
+                id="sec-freistellung" :name="t('worktime', 'Bezahlte Freistellung')"
+                :description="t('worktime', 'Trage eine bezahlte Freistellung ganztags oder stundenweise für alle oder ausgewählte Mitarbeiter ein.')">
+                <PaidReleaseSettings :employees="employees" />
+            </SettingsCard>
+
             <SettingsCard v-if="canManageSettings"
                 v-show="activeSection === 'sec-sondertage'"
                 id="sec-sondertage" :name="t('worktime', 'Sondertage')"
@@ -1005,6 +1012,7 @@ import FilePdfBox from 'vue-material-design-icons/FilePdfBox.vue'
 import StarOutline from 'vue-material-design-icons/StarOutline.vue'
 import CalendarStar from 'vue-material-design-icons/CalendarStar.vue'
 import Beach from 'vue-material-design-icons/Beach.vue'
+import AccountClock from 'vue-material-design-icons/AccountClock.vue'
 import SwapHorizontalBold from 'vue-material-design-icons/SwapHorizontalBold.vue'
 import CashMultiple from 'vue-material-design-icons/CashMultiple.vue'
 import MedicalBag from 'vue-material-design-icons/MedicalBag.vue'
@@ -1022,6 +1030,7 @@ import EmployeeService from '../services/EmployeeService.js'
 import EmployeeForm from '../components/EmployeeForm.vue'
 import EmployeeList from '../components/EmployeeList.vue'
 import BetriebsferienSettings from '../components/BetriebsferienSettings.vue'
+import PaidReleaseSettings from '../components/PaidReleaseSettings.vue'
 import ProjectForm from '../components/ProjectForm.vue'
 import ProjectList from '../components/ProjectList.vue'
 import DepartmentForm from '../components/DepartmentForm.vue'
@@ -1069,6 +1078,7 @@ export default {
         EmployeeForm,
         EmployeeList,
         BetriebsferienSettings,
+        PaidReleaseSettings,
         ProjectForm,
         ProjectList,
         DepartmentForm,
@@ -1287,6 +1297,7 @@ export default {
                 ]),
                 group(this.t('worktime', 'Kalender'), [
                     { id: 'sec-betriebsferien', label: this.t('worktime', 'Betriebsferien'), icon: Beach, visible: this.canManageEmployees },
+                    { id: 'sec-freistellung', label: this.t('worktime', 'Bezahlte Freistellung'), icon: AccountClock, visible: this.canManageEmployees },
                     { id: 'sec-sondertage', label: this.t('worktime', 'Sondertage'), icon: StarOutline, visible: this.canManageSettings },
                     { id: 'sec-feiertage', label: this.t('worktime', 'Feiertage'), icon: CalendarStar, visible: this.canManageHolidays },
                 ]),
@@ -1609,9 +1620,9 @@ export default {
                 showErrorMessage(error.message)
             }
         },
-        async handleReactivate(employee) {
+        async handleReactivate({ employee, restingUntil }) {
             try {
-                const result = await EmployeeService.setResting(employee.id, false)
+                const result = await EmployeeService.setResting(employee.id, false, null, null, restingUntil || null)
                 await useEmployeesStore().fetchEmployees(true)
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
                 showRestingAbsencesNotice(result?.restingAbsences)

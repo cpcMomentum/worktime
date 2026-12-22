@@ -380,7 +380,7 @@ class OvertimeCalculationService {
                 'paidAbsenceByDay' => [],
                 'absenceDaysById' => $absenceDaysById,
                 'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
-            ];
+            ] + $this->restingDayStats($employee, $startDate, $monthEndDate, $holidays);
         }
 
         // Determine if this is the current month
@@ -599,7 +599,17 @@ class OvertimeCalculationService {
             'absenceDaysById' => $absenceDaysById,
             // Arbeitstag-Wert je Datum (Y-m-d => 1.0/0.5), Basis der Abwesenheitsanzeige.
             'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
-        ];
+        ] + $this->restingDayStats($employee, $startDate, $monthEndDate, $holidays);
+    }
+
+    /** @return array{restingDays: int, restingDates: list<string>} working days without target because of a resting spell */
+    private function restingDayStats(Employee $employee, DateTime $start, DateTime $end, array $holidays): array {
+        [$restStart, $restEnd] = $this->restingOverlap($employee, $start, $end);
+        $dates = $restStart === null
+            ? []
+            : array_keys($this->workScheduleService->getWorkingDayValues($employee->getId(), $restStart, $restEnd, $holidays));
+
+        return ['restingDays' => count($dates), 'restingDates' => $dates];
     }
 
     /**
@@ -633,6 +643,8 @@ class OvertimeCalculationService {
             'isFutureMonth' => false,
             'paidAbsenceByDay' => [],
             'workingDayValues' => [],
+            'restingDays' => 0,
+            'restingDates' => [],
         ];
     }
 

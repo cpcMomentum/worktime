@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Controller;
 
+use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\LocalDate;
@@ -16,6 +17,7 @@ use OCA\WorkTime\Service\NotFoundException;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCA\WorkTime\Service\UserTimeZone;
@@ -107,6 +109,10 @@ class AbsenceController extends BaseController {
             return $this->forbiddenResponse();
         }
 
+        if ($type === Absence::TYPE_PAID_RELEASE && !$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->paidReleaseForbidden();
+        }
+
         // Validate scope
         if ($scope < 0 || $scope > 1) {
             return $this->successResponse(['error' => 'Scope must be between 0 and 1'], 400);
@@ -171,8 +177,12 @@ class AbsenceController extends BaseController {
             }
 
             // #15: centrally set Betriebsferien may only be changed by HR/Admin.
-            if ($absence->isCentral() && !$this->permissionService->canManageEmployees($this->userId)) {
-                return $this->centralForbidden();
+            if ($guard = $this->centralGuard($absence)) {
+                return $guard;
+            }
+
+            if ($type === Absence::TYPE_PAID_RELEASE && !$this->permissionService->canManageEmployees($this->userId)) {
+                return $this->paidReleaseForbidden();
             }
 
             // Get employee's federal state
@@ -216,8 +226,8 @@ class AbsenceController extends BaseController {
             }
 
             // #15: centrally set Betriebsferien may only be removed by HR/Admin.
-            if ($absence->isCentral() && !$this->permissionService->canManageEmployees($this->userId)) {
-                return $this->centralForbidden();
+            if ($guard = $this->centralGuard($absence)) {
+                return $guard;
             }
 
             $this->absenceService->delete($id, $this->userId, $reason, $allowLockedOverride);
@@ -293,8 +303,8 @@ class AbsenceController extends BaseController {
 
             // #15: centrally set Betriebsferien may only be cancelled by HR/Admin,
             // never by the affected employee.
-            if ($absence->isCentral() && !$this->permissionService->canManageEmployees($this->userId)) {
-                return $this->centralForbidden();
+            if ($guard = $this->centralGuard($absence)) {
+                return $guard;
             }
 
             $absence = $this->absenceService->cancel($id, $this->userId);
@@ -326,6 +336,113 @@ class AbsenceController extends BaseController {
         try {
             $result = $this->absenceService->createCompanyVacation($startDate, $endDate, $employeeIds, $note, $this->userId, $overageHandling);
             return $this->createdResponse($result);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    #[NoAdminRequired]
+    public function paidRelease(
+        string $startDate = '',
+        string $endDate = '',
+        ?int $absenceMinutes = null,
+        ?array $employeeIds = null,
+        ?string $note = null
+    ): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        try {
+            $result = $this->absenceService->createPaidRelease($startDate, $endDate, $absenceMinutes, $employeeIds, $note, $this->userId);
+            return $this->createdResponse($result);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    #[NoAdminRequired]
+    public function paidReleases(): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        return $this->successResponse($this->absenceService->findPaidReleases());
+    }
+
+    #[NoAdminRequired]
+    public function deletePaidRelease(string $group = ''): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        try {
+            return $this->successResponse($this->absenceService->deletePaidReleaseGroup($group, $this->userId));
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * Book further employees into an existing Betriebsferien block.
+     *
+     * @param int[] $employeeIds
+     */
+    #[NoAdminRequired]
+    public function addCompanyVacationEmployees(
+        string $group = '',
+        array $employeeIds = [],
+        string $startDate = '',
+        string $endDate = '',
+        string $overageHandling = AbsenceService::OVERAGE_SKIP
+    ): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        $ids = array_map('intval', array_values(array_filter($employeeIds, 'is_numeric')));
+        if ($ids === []) {
+            return new JSONResponse(
+                ['error' => $this->l10n->t('Bitte mindestens einen Mitarbeiter auswählen.')],
+                Http::STATUS_BAD_REQUEST
+            );
+        }
+
+        try {
+            $result = $this->absenceService->addEmployeesToCompanyVacation($group, $ids, $startDate, $endDate, $this->userId, $overageHandling);
+            return $this->createdResponse($result);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * Take one employee out of an existing Betriebsferien block.
+     */
+    #[NoAdminRequired]
+    public function removeCompanyVacationEmployee(string $group = '', int $employeeId = 0): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+
+        try {
+            $count = $this->absenceService->removeEmployeeFromCompanyVacation($group, $employeeId, $this->userId);
+            return $this->successResponse(['removed' => $count]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }
@@ -596,6 +713,20 @@ class AbsenceController extends BaseController {
             $result[] = $absenceData;
         }
         return $result;
+    }
+
+    private function paidReleaseForbidden(): JSONResponse {
+        return $this->forbiddenResponse($this->l10n->t('Bezahlte Freistellung kann nur HR oder Admin eintragen.'));
+    }
+
+    private function centralGuard(Absence $absence): ?JSONResponse {
+        if ($this->permissionService->canManageEmployees($this->userId)) {
+            return null;
+        }
+        if ($absence->getType() === Absence::TYPE_PAID_RELEASE) {
+            return $this->paidReleaseForbidden();
+        }
+        return $absence->isCentral() ? $this->centralForbidden() : null;
     }
 
     private function centralForbidden(): JSONResponse {
