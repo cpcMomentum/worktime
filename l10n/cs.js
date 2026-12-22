@@ -1170,6 +1170,7 @@ OC.L10N.register(
     "Bitte ein Ende des Ruhezeitraums angeben." : "Bitte ein Ende des Ruhezeitraums angeben.",
     "Das Ende darf nicht vor dem Beginn liegen." : "Das Ende darf nicht vor dem Beginn liegen.",
     "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen." : "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen.",
-    "Durchführen" : "Provést"
+    "Durchführen" : "Provést",
+    "Quellcode (AGPL)" : "Zdrojový kód (AGPL)"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

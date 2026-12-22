@@ -56,6 +56,7 @@
 			</NcAppNavigationItem>
 
 			<template #footer>
+				<SourceCodeLink />
 				<NcAppNavigationItem
 					:name="t('worktime', 'Neuerungen')"
 					@click="openWhatsNew">
@@ -168,6 +169,7 @@ import { useEmployeesStore } from './stores/employees.ts'
 import { usePermissionsStore } from './stores/permissions.ts'
 import { isNavVisible } from './router/access.js'
 import WhatsNewDialog from './components/WhatsNewDialog.vue'
+import SourceCodeLink from './components/SourceCodeLink.vue'
 
 export default {
 	name: 'App',
@@ -179,6 +181,7 @@ export default {
 		NcButton,
 		NcEmptyContent,
 		WhatsNewDialog,
+		SourceCodeLink,
 		ClockIcon,
 		CalendarIcon,
 		AccountGroupIcon,
