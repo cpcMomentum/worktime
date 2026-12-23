@@ -77,7 +77,7 @@
 		},
 		"andereTests": {
 			"tests/Unit/Service/AbsenceServiceVacationRulesTest.php": ["Employee.vacationExitLegacy"],
-			"tests/Unit/Service/RechenregelnTest.php": ["Absence.status"],
+			"tests/Unit/Service/RechenregelnTest.php": ["Absence.status", "WorkSchedule.includedOvertimeMinutes", "WorkSchedule.includedOvertimeBasisPoints"],
 			"tests/Unit/Service/YearlyCarryoverServiceTest.php": ["YearlyCarryover.activeKey"]
 		},
 		"ohneEinfluss": {

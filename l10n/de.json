@@ -1210,7 +1210,30 @@
 			"{count} Übertrag durchgeführt",
 			"{count} Überträge durchgeführt"
 		],
-		"Zusammensetzung für {name} anzeigen": "Zusammensetzung für {name} anzeigen"
+		"Zusammensetzung für {name} anzeigen": "Zusammensetzung für {name} anzeigen",
+		"Überstunden im Monat": "Überstunden im Monat",
+		"Überstunden vor Abgeltung": "Überstunden vor Abgeltung",
+		"Mit Gehalt abgegolten": "Mit Gehalt abgegolten",
+		"Überstunden (Monat)": "Überstunden (Monat)",
+		"Abgegolten": "Abgegolten",
+		"Mit Gehalt abgegoltene Überstunden": "Mit Gehalt abgegoltene Überstunden",
+		"Plusstunden bis zu dieser Grenze gelten mit dem Gehalt als bezahlt und zählen nicht zum Überstundenkonto. Was im Monat nicht verbraucht wird, verfällt. Minusstunden bleiben unverändert.": "Plusstunden bis zu dieser Grenze gelten mit dem Gehalt als bezahlt und zählen nicht zum Überstundenkonto. Was im Monat nicht verbraucht wird, verfällt. Minusstunden bleiben unverändert.",
+		"Keine": "Keine",
+		"Stunden je Monat": "Stunden je Monat",
+		"Prozent vom Monats-Soll": "Prozent vom Monats-Soll",
+		"Gilt nur, wenn der Arbeitsvertrag diese Regel enthält. In Monaten mit Ein- oder Austritt, Ruhezeit oder unbezahltem Urlaub gilt der Anteil am Monats-Soll.": "Gilt nur, wenn der Arbeitsvertrag diese Regel enthält. In Monaten mit Ein- oder Austritt, Ruhezeit oder unbezahltem Urlaub gilt der Anteil am Monats-Soll.",
+		"Gespeichert: {value}": "Gespeichert: {value}",
+		"Abgegoltene Überstunden sind Teil von WerkPlus": "Abgegoltene Überstunden sind Teil von WerkPlus",
+		"{hours} h/Monat": "{hours} h/Monat",
+		"{percent} %": "{percent} %",
+		"Plusstunden, die laut Arbeitsvertrag mit dem Gehalt bezahlt sind. Sie sind in den Überstunden bereits abgezogen.": "Plusstunden, die laut Arbeitsvertrag mit dem Gehalt bezahlt sind. Sie sind in den Überstunden bereits abgezogen.",
+		"Die abgegoltenen Stunden müssen zwischen 0 und 200 je Monat liegen.": "Die abgegoltenen Stunden müssen zwischen 0 und 200 je Monat liegen.",
+		"Der Prozentsatz muss zwischen 0 und 100 liegen, mit höchstens zwei Nachkommastellen.": "Der Prozentsatz muss zwischen 0 und 100 liegen, mit höchstens zwei Nachkommastellen.",
+		"Bitte entweder Stunden oder einen Prozentsatz angeben, nicht beides.": "Bitte entweder Stunden oder einen Prozentsatz angeben, nicht beides.",
+		"Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder ein neues Profil ab einem späteren Datum anlegen.": "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder ein neues Profil ab einem späteren Datum anlegen.",
+		"Überstunden vor Abgeltung:": "Überstunden vor Abgeltung:",
+		"Mit Gehalt abgegolten:": "Mit Gehalt abgegolten:",
+		"Gespeicherte Werte bleiben erhalten.": "Gespeicherte Werte bleiben erhalten."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

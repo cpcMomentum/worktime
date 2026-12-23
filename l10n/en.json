@@ -1210,7 +1210,30 @@
 			"{count} carryover completed",
 			"{count} carryovers completed"
 		],
-		"Zusammensetzung für {name} anzeigen": "Show breakdown for {name}"
+		"Zusammensetzung für {name} anzeigen": "Show breakdown for {name}",
+		"Überstunden im Monat": "Overtime this month",
+		"Überstunden vor Abgeltung": "Overtime before deduction",
+		"Mit Gehalt abgegolten": "Covered by salary",
+		"Überstunden (Monat)": "Overtime (month)",
+		"Abgegolten": "Covered",
+		"Mit Gehalt abgegoltene Überstunden": "Overtime covered by salary",
+		"Plusstunden bis zu dieser Grenze gelten mit dem Gehalt als bezahlt und zählen nicht zum Überstundenkonto. Was im Monat nicht verbraucht wird, verfällt. Minusstunden bleiben unverändert.": "Extra hours up to this limit count as paid by the salary and do not go to the overtime account. What is not used in a month expires. Minus hours stay unchanged.",
+		"Keine": "None",
+		"Stunden je Monat": "Hours per month",
+		"Prozent vom Monats-Soll": "Percent of the monthly target",
+		"Gilt nur, wenn der Arbeitsvertrag diese Regel enthält. In Monaten mit Ein- oder Austritt, Ruhezeit oder unbezahltem Urlaub gilt der Anteil am Monats-Soll.": "Applies only if the employment contract contains this rule. In months with joining or leaving, a resting period or unpaid leave, the share of the monthly target applies.",
+		"Gespeichert: {value}": "Saved: {value}",
+		"Abgegoltene Überstunden sind Teil von WerkPlus": "Overtime covered by salary is part of WerkPlus",
+		"{hours} h/Monat": "{hours} h/month",
+		"{percent} %": "{percent} %",
+		"Plusstunden, die laut Arbeitsvertrag mit dem Gehalt bezahlt sind. Sie sind in den Überstunden bereits abgezogen.": "Extra hours paid by the salary under the employment contract. They are already deducted from the overtime.",
+		"Die abgegoltenen Stunden müssen zwischen 0 und 200 je Monat liegen.": "The covered hours must be between 0 and 200 per month.",
+		"Der Prozentsatz muss zwischen 0 und 100 liegen, mit höchstens zwei Nachkommastellen.": "The percentage must be between 0 and 100, with at most two decimal places.",
+		"Bitte entweder Stunden oder einen Prozentsatz angeben, nicht beides.": "Please enter either hours or a percentage, not both.",
+		"Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder ein neues Profil ab einem späteren Datum anlegen.": "The change affects closed or approved months (%s). Reopen them first or create a new profile from a later date.",
+		"Überstunden vor Abgeltung:": "Overtime before deduction:",
+		"Mit Gehalt abgegolten:": "Covered by salary:",
+		"Gespeicherte Werte bleiben erhalten.": "Saved values are kept."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

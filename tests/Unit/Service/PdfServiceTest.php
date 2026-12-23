@@ -489,6 +489,23 @@ class PdfServiceTest extends TestCase {
         }
     }
 
+    public function testMonthlyPdfShowsTheIncludedOvertimeSeparately(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['overtimeBeforeRulesMinutes' => 720, 'includedOvertimeMinutes' => 600, 'overtimeMinutes' => 120] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Überstunden vor Abgeltung:', $text);
+        $this->assertStringContainsString('Mit Gehalt abgegolten:', $text);
+        $this->assertStringContainsString('-10:00', $text);
+        $this->assertStringContainsString('Überstunden (Monat):', $text);
+    }
+
+    public function testMonthlyPdfWithoutIncludedOvertimeHasNoExtraLines(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats() + ['includedOvertimeMinutes' => 0]));
+
+        $this->assertStringNotContainsString('abgegolten', $text);
+    }
+
     private function employee(): Employee {
         $employee = new Employee();
         $employee->setId(1);

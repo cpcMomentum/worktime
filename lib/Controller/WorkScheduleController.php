@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Controller;
 
+use OCA\WorkTime\Service\IncludedOvertimeGuard;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\VacationRecountService;
 use OCA\WorkTime\Service\WorkScheduleService;
@@ -24,6 +25,7 @@ class WorkScheduleController extends BaseController {
         private WorkScheduleService $workScheduleService,
         private PermissionService $permissionService,
         private VacationRecountService $vacationRecount,
+        private IncludedOvertimeGuard $includedOvertimeGuard,
     ) {
         parent::__construct($request, $userId);
     }
@@ -61,7 +63,9 @@ class WorkScheduleController extends BaseController {
         int $employeeId,
         string $validFrom,
         array $dayHours = [],
-        int $vacationDays = 30
+        int $vacationDays = 30,
+        mixed $includedOvertimeMinutes = null,
+        mixed $includedOvertimePercent = null,
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -72,12 +76,14 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
+            $included = $this->includedOvertimeGuard->forCreate($employeeId, $this->workScheduleService->parseValidFrom($employeeId, $validFrom), $includedOvertimeMinutes, $includedOvertimePercent);
             [$schedule, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, fn () => $this->workScheduleService->create(
                 $employeeId,
                 $validFrom,
                 $dayHours,
                 $vacationDays,
-                $this->userId
+                $this->userId,
+                $included,
             ));
 
             return $this->createdResponse(array_merge(
@@ -94,7 +100,9 @@ class WorkScheduleController extends BaseController {
         int $employeeId,
         int $id,
         array $dayHours = [],
-        mixed $vacationDays = null
+        mixed $vacationDays = null,
+        mixed $includedOvertimeMinutes = null,
+        mixed $includedOvertimePercent = null,
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -105,12 +113,17 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
+            $existing = $this->workScheduleService->find($id);
+            $included = $existing->getEmployeeId() === $employeeId
+                ? $this->includedOvertimeGuard->forUpdate($employeeId, $existing, $includedOvertimeMinutes, $includedOvertimePercent)
+                : null;
             [$schedule, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, fn () => $this->workScheduleService->update(
                 $id,
                 $employeeId,
                 $dayHours,
                 $vacationDays,
-                $this->userId
+                $this->userId,
+                $included,
             ));
 
             return $this->successResponse(array_merge(
@@ -133,6 +146,10 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
+            $existing = $this->workScheduleService->find($id);
+            if ($existing->getEmployeeId() === $employeeId) {
+                $this->includedOvertimeGuard->forDelete($employeeId, $existing);
+            }
             [, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, function () use ($id, $employeeId): void {
                 $this->workScheduleService->delete($id, $employeeId, $this->userId);
             });

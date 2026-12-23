@@ -90,6 +90,22 @@
                     <span class="detail-value">{{ formatMinutes(actualMinutes) }}</span>
                 </div>
             </div>
+
+            <div v-if="statistics.includedOvertimeMinutes > 0" class="overtime-details__section">
+                <h4>{{ t('worktime', 'Überstunden im Monat') }}</h4>
+                <div class="detail-row">
+                    <span>{{ t('worktime', 'Überstunden vor Abgeltung') }}</span>
+                    <span class="detail-value">{{ signedMinutes(statistics.overtimeBeforeRulesMinutes) }}</span>
+                </div>
+                <div class="detail-row subtract">
+                    <span>{{ t('worktime', 'Mit Gehalt abgegolten') }}</span>
+                    <span class="detail-value">-{{ formatMinutes(statistics.includedOvertimeMinutes) }}</span>
+                </div>
+                <div class="detail-row detail-row--total">
+                    <span>{{ t('worktime', 'Überstunden (Monat)') }}</span>
+                    <span class="detail-value">{{ signedMinutes(statistics.overtimeMinutes) }}</span>
+                </div>
+            </div>
         </div>
     </div>
 </template>
@@ -246,6 +262,9 @@ export default {
         },
         absHoursLabel(minutes) {
             return formatHM(Math.abs(minutes))
+        },
+        signedMinutes(minutes) {
+            return (minutes > 0 ? '+' : minutes < 0 ? '-' : '') + formatMinutesWithUnit(Math.abs(minutes))
         },
         // Half holidays (24.12., 31.12.) make day counts fractional.
         dayCount(value) {

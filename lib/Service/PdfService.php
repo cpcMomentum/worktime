@@ -878,7 +878,8 @@ class PdfService {
      */
     private function addSummary(ReportPdf $pdf, Employee $employee, array $statistics, string $workingDaysLabel): void {
         // Keep the whole summary block on one page.
-        $this->ensureSpace($pdf, 54);
+        $included = (int)($statistics['includedOvertimeMinutes'] ?? 0);
+        $this->ensureSpace($pdf, $included > 0 ? 68 : 54);
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 8, $this->l->t('Zusammenfassung'), 0, 1);
@@ -917,6 +918,17 @@ class PdfService {
             $pdf->Cell(0, 6, $allowance[3], 0, 1);
         }
 
+        if ($included > 0) {
+            $before = $this->l->t('Überstunden vor Abgeltung:');
+            $covered = $this->l->t('Mit Gehalt abgegolten:');
+            $labelWidth = max(50, $pdf->GetStringWidth($before) + 3, $pdf->GetStringWidth($covered) + 3);
+            $pdf->Ln(2);
+            $pdf->Cell($labelWidth, 6, $before, 0, 0);
+            $pdf->Cell(30, 6, $this->signedMinutes((int)$statistics['overtimeBeforeRulesMinutes']), 0, 1);
+            $pdf->Cell($labelWidth, 6, $covered, 0, 0);
+            $pdf->Cell(30, 6, '-' . $this->formatMinutes($included), 0, 1);
+        }
+
         // Overtime
         $pdf->Ln(2);
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_HEADER);
@@ -947,6 +959,10 @@ class PdfService {
         }
 
         $pdf->Ln(5);
+    }
+
+    private function signedMinutes(int $minutes): string {
+        return ($minutes < 0 ? '-' : '') . $this->formatMinutes(abs($minutes));
     }
 
     /**

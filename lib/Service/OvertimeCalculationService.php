@@ -15,6 +15,7 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\TimeEntry;
+use OCA\WorkTime\License\FeatureMonths;
 
 /**
  * Overtime / monthly-statistics engine (#426).
@@ -38,6 +39,7 @@ class OvertimeCalculationService {
         private AbsenceService $absenceService,
         private HolidayService $holidayService,
         private UserTimeZone $dateTimeZone,
+        private FeatureMonths $featureMonths,
     ) {
     }
 
@@ -305,6 +307,8 @@ class OvertimeCalculationService {
     ): array {
         $startDate = new DateTime("$year-$month-01");
         $monthEndDate = (clone $startDate)->modify('last day of this month');
+        $calendarStart = clone $startDate;
+        $calendarEnd = clone $monthEndDate;
         $today = $this->currentDate();
         $employeeId = $employee->getId();
 
@@ -387,6 +391,8 @@ class OvertimeCalculationService {
                 'paidAbsenceHours' => 0,
                 'actualMinutes' => 0,
                 'actualHours' => 0,
+                'overtimeBeforeRulesMinutes' => 0,
+                'includedOvertimeMinutes' => 0,
                 'overtimeMinutes' => 0,
                 'overtimeHours' => 0,
                 'entryCount' => 0,
@@ -574,7 +580,9 @@ class OvertimeCalculationService {
         $actualMinutes = $workedMinutes + $paidAbsenceMinutesUntilToday;
 
         // Calculate overtime against proportional target (not full month)
-        $overtimeMinutes = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes)['overtimeMinutes'];
+        $includedCap = $this->includedOvertimeCap($employeeId, $year, $month, $calendarStart, $calendarEnd, $monthEndDate, $adjustedMonthlyTargetMinutes, $holidays);
+        $chain = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes, $includedCap);
+        $overtimeMinutes = $chain['overtimeMinutes'];
 
         return [
             // Full month values (for display in Monatsübersicht)
@@ -603,6 +611,8 @@ class OvertimeCalculationService {
             'actualHours' => round($actualMinutes / 60, 2),
 
             // Overtime (proportional)
+            'overtimeBeforeRulesMinutes' => $chain['overtimeBeforeRulesMinutes'],
+            'includedOvertimeMinutes' => $chain['includedOvertimeMinutes'],
             'overtimeMinutes' => $overtimeMinutes,
             'overtimeHours' => round($overtimeMinutes / 60, 2),
             'entryCount' => count($timeEntries),
@@ -614,6 +624,27 @@ class OvertimeCalculationService {
             // Arbeitstag-Wert je Datum (Y-m-d => 1.0/0.5), Basis der Abwesenheitsanzeige.
             'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
         ] + $this->restingDayStats($employee, $startDate, $monthEndDate, $holidays);
+    }
+
+    /** @param Holiday[] $holidays prorated cap from the profile on the last employed day; paid absence does not shorten it */
+    private function includedOvertimeCap(int $employeeId, int $year, int $month, DateTime $calendarStart, DateTime $calendarEnd, DateTime $lastEmployedDay, int $adjustedMonthlyTargetMinutes, array $holidays): int {
+        if (!$this->featureMonths->isMarked(IncludedOvertimeGuard::FLAG, $year, $month)) {
+            return 0;
+        }
+        $schedule = $this->workScheduleService->getScheduleForDate($employeeId, $lastEmployedDay);
+        $basisPoints = (int)($schedule->getIncludedOvertimeBasisPoints() ?? 0);
+        if ($basisPoints > 0) {
+            return (int)round($adjustedMonthlyTargetMinutes * $basisPoints / 10000);
+        }
+        $minutes = (int)($schedule->getIncludedOvertimeMinutes() ?? 0);
+        if ($minutes <= 0) {
+            return 0;
+        }
+        $calendarTarget = $this->workScheduleService->calculateTargetMinutes($employeeId, $calendarStart, $calendarEnd, $holidays);
+        if ($calendarTarget <= 0) {
+            return 0;
+        }
+        return (int)round($minutes * min($adjustedMonthlyTargetMinutes, $calendarTarget) / $calendarTarget);
     }
 
     /** @return array{restingDays: int, restingDates: list<string>} working days without target because of a resting spell */
@@ -651,6 +682,8 @@ class OvertimeCalculationService {
             'paidAbsenceHours' => 0,
             'actualMinutes' => 0,
             'actualHours' => 0,
+            'overtimeBeforeRulesMinutes' => 0,
+            'includedOvertimeMinutes' => 0,
             'overtimeMinutes' => 0,
             'overtimeHours' => 0,
             'entryCount' => 0,
