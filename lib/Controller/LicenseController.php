@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\License\FeatureMonths;
 use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\License\WerkPlusClient;
 use OCA\WorkTime\Service\PermissionService;
@@ -30,6 +31,7 @@ class LicenseController extends BaseController {
         private readonly EntitlementService $entitlementService,
         private readonly IL10N $l10n,
         private readonly LoggerInterface $logger,
+        private readonly FeatureMonths $featureMonths,
     ) {
         parent::__construct($request, $userId);
     }
@@ -66,6 +68,7 @@ class LicenseController extends BaseController {
         }
         try {
             $this->entitlementService->activate($key);
+            $this->featureMonths->recordCurrentMonth();
         } catch (\InvalidArgumentException $e) {
             return $this->invalidInput($e->getMessage());
         } catch (WerkPlusApiException $e) {
@@ -82,6 +85,7 @@ class LicenseController extends BaseController {
         }
         try {
             $key = $this->entitlementService->startTrial();
+            $this->featureMonths->recordCurrentMonth();
         } catch (\InvalidArgumentException $e) {
             return $this->invalidInput($e->getMessage());
         } catch (WerkPlusApiException $e) {
@@ -97,6 +101,7 @@ class LicenseController extends BaseController {
         }
         try {
             $this->entitlementService->refresh();
+            $this->featureMonths->recordCurrentMonth();
         } catch (\InvalidArgumentException $e) {
             return $this->invalidInput($e->getMessage());
         } catch (WerkPlusApiException $e) {
