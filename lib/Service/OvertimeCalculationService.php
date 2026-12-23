@@ -43,7 +43,6 @@ class OvertimeCalculationService {
     ) {
     }
 
-
     /**
      * Net overtime balance for an employee in a given year, in minutes:
      * sum of the monthly proportional overtime + carryover from previous years
