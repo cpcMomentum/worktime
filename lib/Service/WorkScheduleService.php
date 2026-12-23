@@ -132,25 +132,10 @@ class WorkScheduleService {
         string $validFrom,
         array $dayHours,
         int $vacationDays,
-        string $currentUserId
+        string $currentUserId,
+        ?array $includedOvertime = null,
     ): WorkSchedule {
-        $errors = $this->validate($dayHours, $vacationDays);
-
-        // #453: Rückdatierung ist erlaubt, solange sie keinen bereits genehmigten
-        // Zeitraum verändert und nicht vor dem Eintrittsdatum liegt. Die alte
-        // Sperre auf den 1. des aktuellen Monats war zu grob und verhinderte das
-        // legitime Nachtragen wechselnder Arbeitszeiten für die Vergangenheit.
-        $validFromDate = new DateTime($validFrom);
-        $validFromDate->setTime(0, 0, 0);
-        [$earliestAllowed, $reason] = $this->earliestValidFrom($employeeId);
-        if ($earliestAllowed !== null && $validFromDate < $earliestAllowed) {
-            $formatted = $earliestAllowed->format('d.m.Y');
-            if ($reason === 'approved') {
-                $errors['validFrom'] = [$this->l->t('Gültig-ab darf nicht in einen bereits genehmigten Zeitraum fallen. Frühestens möglich: %s', [$formatted])];
-            } else {
-                $errors['validFrom'] = [$this->l->t('Gültig-ab darf nicht vor dem Eintrittsdatum liegen (%s)', [$formatted])];
-            }
-        }
+        $errors = $this->validate($dayHours, $vacationDays) + $this->validFromErrors($employeeId, $validFrom);
 
         // Check for duplicate valid_from date
         if (empty($errors['validFrom'])) {
@@ -178,6 +163,10 @@ class WorkScheduleService {
         $schedule->setSatHours(number_format((float)($dayHours['sat'] ?? 0), 2, '.', ''));
         $schedule->setSunHours(number_format((float)($dayHours['sun'] ?? 0), 2, '.', ''));
         $schedule->setVacationDays($vacationDays);
+        if ($includedOvertime !== null) {
+            $schedule->setIncludedOvertimeMinutes($includedOvertime['minutes']);
+            $schedule->setIncludedOvertimeBasisPoints($includedOvertime['basisPoints']);
+        }
         $schedule->setCreatedAt(new DateTime());
         $schedule->setUpdatedAt(new DateTime());
 
@@ -198,6 +187,35 @@ class WorkScheduleService {
         }
 
         return $schedule;
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function parseValidFrom(int $employeeId, string $validFrom): DateTime {
+        $errors = $this->validFromErrors($employeeId, $validFrom);
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+        return (new DateTime($validFrom))->setTime(0, 0, 0);
+    }
+
+    /** @return array<string, list<string>> */
+    private function validFromErrors(int $employeeId, string $validFrom): array {
+        $parsed = DateTime::createFromFormat('!Y-m-d', $validFrom);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $validFrom) {
+            return ['validFrom' => [$this->l->t('Ungültiges Datum. Erwartet wird JJJJ-MM-TT.')]];
+        }
+
+        // #453: Rückdatierung ist erlaubt, solange sie keinen bereits genehmigten Zeitraum verändert und nicht vor dem Eintrittsdatum liegt.
+        [$earliestAllowed, $reason] = $this->earliestValidFrom($employeeId);
+        if ($earliestAllowed === null || $parsed >= $earliestAllowed) {
+            return [];
+        }
+        $formatted = $earliestAllowed->format('d.m.Y');
+        return ['validFrom' => [$reason === 'approved'
+            ? $this->l->t('Gültig-ab darf nicht in einen bereits genehmigten Zeitraum fallen. Frühestens möglich: %s', [$formatted])
+            : $this->l->t('Gültig-ab darf nicht vor dem Eintrittsdatum liegen (%s)', [$formatted])]];
     }
 
     /**
@@ -250,7 +268,8 @@ class WorkScheduleService {
         int $employeeId,
         array $dayHours,
         mixed $vacationDays,
-        string $currentUserId
+        string $currentUserId,
+        ?array $includedOvertime = null,
     ): WorkSchedule {
         $schedule = $this->find($id);
 
@@ -259,7 +278,7 @@ class WorkScheduleService {
         }
         $oldValues = $schedule->jsonSerialize();
 
-        if ($vacationDays === null && array_intersect_key($dayHours, array_flip(self::DAY_KEYS)) === []) {
+        if ($vacationDays === null && $includedOvertime === null && array_intersect_key($dayHours, array_flip(self::DAY_KEYS)) === []) {
             throw new ValidationException(['dayHours' => [$this->l->t('Es wurde keine Änderung angegeben')]]);
         }
         $errors = $this->validate($dayHours, $vacationDays);
@@ -285,6 +304,10 @@ class WorkScheduleService {
 
         if ($vacationDays !== null) {
             $schedule->setVacationDays((int)$vacationDays);
+        }
+        if ($includedOvertime !== null) {
+            $schedule->setIncludedOvertimeMinutes($includedOvertime['minutes']);
+            $schedule->setIncludedOvertimeBasisPoints($includedOvertime['basisPoints']);
         }
         $schedule->setUpdatedAt(new DateTime());
 

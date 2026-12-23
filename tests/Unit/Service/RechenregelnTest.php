@@ -19,6 +19,7 @@ use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Db\WorkSchedule;
 use OCA\WorkTime\Db\WorkScheduleMapper;
+use OCA\WorkTime\License\FeatureMonths;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\CompanySettingsService;
@@ -484,6 +485,164 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(0.0, $r['tageAbwesend']);
     }
 
+    // Abgegoltene Überstunden: die Pauschale zieht nur Plusstunden ab und verfällt am Monatsende.
+    public function testIncludedOvertimeAbsorbsPlusHoursUpToTheMonthlyCap(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 720);
+
+        $this->assertSame(720, $r['overtimeBeforeRulesMinutes']);
+        $this->assertSame(600, $r['includedOvertimeMinutes']);
+        $this->assertSame(120, $r['overtimeMinutes']);
+    }
+
+    public function testIncludedOvertimeLeavesAMinusMonthUntouched(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: -60);
+
+        $this->assertSame(0, $r['includedOvertimeMinutes']);
+        $this->assertSame(-60, $r['overtimeMinutes']);
+    }
+
+    public function testUnusedIncludedOvertimeExpiresAtMonthEnd(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 240);
+
+        $this->assertSame(240, $r['includedOvertimeMinutes']);
+        $this->assertSame(0, $r['overtimeMinutes']);
+    }
+
+    // 10 % von 22 × 8 h = 17:36 h.
+    public function testPercentModeTakesTheShareOfTheMonthTarget(): void {
+        $r = $this->juneIncluded(basisPoints: 1000, workedExtra: 1200);
+
+        $this->assertSame(1056, $r['includedOvertimeMinutes']);
+        $this->assertSame(144, $r['overtimeMinutes']);
+    }
+
+    public function testWithoutMonthMarkNothingIsDeducted(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 720, marked: false);
+
+        $this->assertSame(0, $r['includedOvertimeMinutes']);
+        $this->assertSame(720, $r['overtimeMinutes']);
+    }
+
+    // 11 von 22 Arbeitstagen unbezahlt: halbes Soll, also halbe Pauschale.
+    public function testUnpaidLeaveReducesTheHourCapProportionally(): void {
+        $unpaid = [$this->absence(Absence::TYPE_UNPAID, '2026-06-16', '2026-06-30')];
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 600, absences: $unpaid, workedDays: 11);
+
+        $this->assertSame(300, $r['includedOvertimeMinutes']);
+        $this->assertSame(300, $r['overtimeMinutes']);
+    }
+
+    // Ruhend ab 16.06.: 11 von 22 Arbeitstagen ohne Soll.
+    public function testRestingReducesTheHourCapProportionally(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 600, resting: ['2026-06-16', null], workedDays: 11);
+
+        $this->assertSame(300, $r['includedOvertimeMinutes']);
+    }
+
+    // Urlaub und Krankheit sind bezahlt und kürzen die Pauschale nicht.
+    public function testVacationDoesNotReduceTheCap(): void {
+        $vacation = [$this->absence(Absence::TYPE_VACATION, '2026-06-16', '2026-06-30')];
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 600, absences: $vacation, workedDays: 11);
+
+        $this->assertSame(600, $r['includedOvertimeMinutes']);
+    }
+
+    // Laufender Monat bis 10.06. (8 Arbeitstage): die volle Monatspauschale gilt, nicht der Anteil bis heute.
+    public function testCurrentMonthUsesTheFullMonthlyCap(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 600, workedDays: 8, today: '2026-06-10');
+
+        $this->assertSame(600, $r['includedOvertimeMinutes']);
+        $this->assertSame(0, $r['overtimeMinutes']);
+    }
+
+    // Eintritt am 16.06.: 11 von 22 Arbeitstagen.
+    public function testEntryMidMonthReducesTheHourCapProportionally(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 600, workedDays: 11, entry: '2026-06-16');
+
+        $this->assertSame(300, $r['includedOvertimeMinutes']);
+    }
+
+    // Austritt am 15.06.: 11 von 22 Arbeitstagen.
+    public function testExitMidMonthReducesTheHourCapProportionally(): void {
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 600, workedDays: 11, exit: '2026-06-15');
+
+        $this->assertSame(300, $r['includedOvertimeMinutes']);
+    }
+
+    public function testAMonthWithoutTargetHasNoCap(): void {
+        $r = $this->juneIncluded(minutes: 600, workedDays: 1, schedule: self::evenWeek('0.00'));
+
+        $this->assertSame(0, $r['includedOvertimeMinutes']);
+        $this->assertSame(480, $r['overtimeMinutes']);
+    }
+
+    public function testAStoredPercentageTakesPrecedenceOverStoredHours(): void {
+        $r = $this->juneIncluded(minutes: 600, basisPoints: 1000, workedExtra: 1200);
+
+        $this->assertSame(1056, $r['includedOvertimeMinutes']);
+    }
+
+    // 11 Tage unbezahlt: 10 % von 11 × 8 h = 8:48 h.
+    public function testPercentModeFollowsTheReducedTarget(): void {
+        $unpaid = [$this->absence(Absence::TYPE_UNPAID, '2026-06-16', '2026-06-30')];
+        $r = $this->juneIncluded(basisPoints: 1000, workedExtra: 1200, absences: $unpaid, workedDays: 11);
+
+        $this->assertSame(528, $r['includedOvertimeMinutes']);
+    }
+
+    // Profilwechsel zum 16.06.: es gilt das Profil des letzten Beschäftigungstags im Monat.
+    public function testTheProfileOfTheLastEmployedDayDecides(): void {
+        $later = self::fullTime();
+        $later->setValidFrom(new DateTime('2026-06-16'));
+        $later->setIncludedOvertimeMinutes(120);
+
+        $r = $this->juneIncluded(minutes: 600, workedExtra: 720, later: $later);
+
+        $this->assertSame(120, $r['includedOvertimeMinutes']);
+    }
+
+    /**
+     * Full-time June 2026 from the entry date; $workedDays working days at 8 h, $workedExtra on the first.
+     *
+     * @param Absence[] $absences
+     * @param array{0: string, 1: ?string}|null $resting
+     * @return array<string, mixed>
+     */
+    private function juneIncluded(
+        int $minutes = 0,
+        int $basisPoints = 0,
+        int $workedExtra = 0,
+        array $absences = [],
+        ?array $resting = null,
+        int $workedDays = 22,
+        bool $marked = true,
+        string $today = '2026-12-15',
+        ?WorkSchedule $later = null,
+        ?string $entry = null,
+        ?string $exit = null,
+        ?WorkSchedule $schedule = null,
+    ): array {
+        $schedule ??= self::fullTime();
+        $schedule->setIncludedOvertimeMinutes($minutes);
+        $schedule->setIncludedOvertimeBasisPoints($basisPoints);
+
+        $entries = [];
+        $day = new DateTime($entry ?? '2026-06-01');
+        while (count($entries) < $workedDays) {
+            if ((int)$day->format('N') <= 5) {
+                $entries[] = $this->worked($day->format('Y-m-d'), 480 + ($entries === [] ? $workedExtra : 0));
+            }
+            $day->modify('+1 day');
+        }
+
+        $months = $this->createMock(FeatureMonths::class);
+        $months->method('isMarked')->willReturnCallback(
+            fn (string $flag, int $year, int $month): bool => $marked && $flag === 'wt_overtime_flat' && $year === 2026 && $month === 6,
+        );
+
+        return $this->service($schedule, new DateTime($today), $months, $later)
+            ->getMonthlyStats($this->employee($resting, $entry, $exit), 2026, 6, $entries, $absences, []);
+    }
 
     /**
      * @param TimeEntry[] $entries
@@ -598,11 +757,14 @@ class RechenregelnTest extends TestCase {
         return $s;
     }
 
-    private function service(WorkSchedule $schedule, ?DateTime $today = null): OvertimeCalculationService {
+    private function service(WorkSchedule $schedule, ?DateTime $today = null, ?FeatureMonths $featureMonths = null, ?WorkSchedule $later = null): OvertimeCalculationService {
+        $schedules = $later === null ? [$schedule] : [$schedule, $later];
         $mapper = $this->createMock(WorkScheduleMapper::class);
-        $mapper->method('findForDate')->willReturn($schedule);
-        $mapper->method('findByEmployeeAndDateRange')->willReturn([$schedule]);
-        $mapper->method('findByEmployeeId')->willReturn([$schedule]);
+        $mapper->method('findForDate')->willReturnCallback(
+            static fn (int $employeeId, DateTime $date): WorkSchedule => $later !== null && $date >= $later->getValidFrom() ? $later : $schedule,
+        );
+        $mapper->method('findByEmployeeAndDateRange')->willReturn($schedules);
+        $mapper->method('findByEmployeeId')->willReturn($schedules);
 
         $timeZone = $this->createConfiguredMock(UserTimeZone::class, ['getTimeZone' => new \DateTimeZone('Europe/Berlin')]);
 
@@ -626,6 +788,7 @@ class RechenregelnTest extends TestCase {
             $this->createMock(AbsenceService::class),
             $this->createMock(HolidayService::class),
             $timeZone,
+            $featureMonths ?? $this->createMock(FeatureMonths::class),
         ];
 
         if ($today === null) {
@@ -645,9 +808,9 @@ class RechenregelnTest extends TestCase {
     /**
      * @param array{0: string, 1: ?string}|null $resting
      */
-    private function employee(?array $resting = null): Employee {
-        return new class($resting) extends Employee {
-            public function __construct(private ?array $resting) {
+    private function employee(?array $resting = null, ?string $entry = null, ?string $exit = null): Employee {
+        return new class($resting, $entry, $exit) extends Employee {
+            public function __construct(private ?array $resting, private ?string $entry, private ?string $exit) {
             }
             public function getRestingFrom(): ?DateTime {
                 return $this->resting === null ? null : new DateTime($this->resting[0]);
@@ -659,10 +822,10 @@ class RechenregelnTest extends TestCase {
                 return 1;
             }
             public function getEntryDate(): ?DateTime {
-                return null;
+                return $this->entry === null ? null : new DateTime($this->entry);
             }
             public function getExitDate(): ?DateTime {
-                return null;
+                return $this->exit === null ? null : new DateTime($this->exit);
             }
         };
     }

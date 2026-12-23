@@ -80,6 +80,7 @@ class AbsenceTableConsistencyTest extends TestCase {
             $this->createMock(AbsenceService::class),
             $this->createMock(HolidayService::class),
             $timeZone,
+            $this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
         );
     }
 
