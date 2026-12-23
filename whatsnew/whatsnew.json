@@ -1,4 +1,26 @@
 {
+	"0.31.0": [
+		{
+			"title": {
+				"de": "Bereit für die nächste Handy-App",
+				"en": "Ready for the next mobile app",
+				"cs": "Připraveno na další mobilní aplikaci"
+			},
+			"text": {
+				"de": "Der Server ist für die kommende Version der App für iPhone und iPad vorbereitet. Im Browser und in der heutigen Handy-App ändert sich nichts.",
+				"en": "The server is prepared for the upcoming version of the iPhone and iPad app. Nothing changes in the browser or in today's mobile app.",
+				"cs": "Server je připraven na nadcházející verzi aplikace pro iPhone a iPad. V prohlížeči ani v dnešní mobilní aplikaci se nic nemění."
+			},
+			"icon": "star",
+			"where": {
+				"de": "In der Handy-App",
+				"en": "In the mobile app",
+				"cs": "V mobilní aplikaci"
+			},
+			"plus": false,
+			"adminOnly": false
+		}
+	],
 	"0.30.0": [
 		{
 			"title": {

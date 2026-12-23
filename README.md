@@ -163,7 +163,10 @@ https://werkwolke.de/funktionen#worktime
 
 Den WerkPlus-Schlüssel tragen Nextcloud-Admins unter Verwaltung › WerkPlus ein. Er gilt
 für alle Werk-Apps dieser Nextcloud. Ohne Schlüssel nimmt WorkTime keinen Kontakt zum
-Lizenzserver auf. Mit Schlüssel oder Testzeitraum werden nur eine aus der Nextcloud
-abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und der Schlüssel übertragen,
-keine Arbeitszeiten, Abwesenheiten oder Personendaten. Die Lizenz wird auf dem eigenen
+Lizenzserver auf, außer jemand nutzt das Handy-Abo. Mit Schlüssel oder Testzeitraum werden nur eine aus der Nextcloud
+abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und der Schlüssel übertragen.
+Kauft jemand in der Handy-App ein Abo, stellt es wieder her oder prüft es, überträgt WorkTime
+auch ohne Schlüssel die Kennung der Nextcloud, den Namen der App und eine zufällige Kennung
+dieser Person, nicht ihren Benutzernamen. Nie übertragen werden Arbeitszeiten,
+Abwesenheiten, Namen oder Adressen. Die Lizenz wird auf dem eigenen
 Server geprüft; ist der Lizenzserver nicht erreichbar, arbeitet WorkTime normal weiter.

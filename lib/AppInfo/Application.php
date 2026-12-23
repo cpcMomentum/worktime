@@ -14,6 +14,8 @@ use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCA\WorkTime\Notification\Notifier;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCA\WorkTime\License\Seat\SeatService;
+use OCA\WorkTime\License\WorkTimeSeat;
 
 class Application extends App implements IBootstrap {
     public const APP_ID = 'worktime';
@@ -27,6 +29,7 @@ class Application extends App implements IBootstrap {
         require_once dirname(__DIR__) . '/Pdf/autoload.php';
 
         $context->registerNotifierService(Notifier::class);
+        $context->registerService(SeatService::class, WorkTimeSeat::create(...));
     }
 
     public function boot(IBootContext $context): void {

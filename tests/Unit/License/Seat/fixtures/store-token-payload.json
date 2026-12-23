@@ -1,0 +1,18 @@
+{
+  "iss": "https://api.werkwolke.de",
+  "aud": "werkplus-seat",
+  "sub": "3f2a1b64-9c8d-4e7f-a1b2-c3d4e5f60718",
+  "iat": 1797415200,
+  "nbf": 1797415200,
+  "exp": 1798020000,
+  "seat": "7c1e5a3e-2b64-4f0b-9d3a-5e8f6a4c1b27",
+  "app": "worktime",
+  "scope": "user",
+  "state": "store",
+  "features": [
+    "wt_mobile"
+  ],
+  "periodEnd": 1799000000,
+  "seatGraceUntil": 1798279200,
+  "billingIssue": false
+}

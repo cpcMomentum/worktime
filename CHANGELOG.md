@@ -7,6 +7,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.31.0] - unveröffentlicht
+
+### Added
+- **Abo in der Handy-App**: Vorbereitung für das Abo „WerkPlus für WorkTime“ in einer kommenden Version der iPhone- und iPad-App. Die heutige Handy-App bleibt unverändert nutzbar. Mit einer WerkPlus-Lizenz oder in der Testphase braucht niemand ein Abo, und im Browser ändert sich nichts. Für das Abo speichert WorkTime je Person zufällige Kennungen und ein Zugangs-Token und fragt den WerkPlus-Server; Namen und Arbeitszeiten gehen nicht dorthin. **Für das Abo braucht die Handy-App diese Version der Server-App.**
+- **Befehl `occ worktime:seat:reset <user>`**: setzt den gespeicherten Abo-Zugang einer Person zurück, falls er unlesbar ist.
+
 ## [0.30.0] - 2026-12-22
 
 ### Added

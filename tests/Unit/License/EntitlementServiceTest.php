@@ -15,6 +15,7 @@ use OCA\WorkTime\License\WerkPlusClient;
 use OCA\WorkTime\License\TrialNoticeService;
 use OCA\WorkTime\License\WerkPlusEndNoticeService;
 use OCA\WorkTime\Notification\NotificationService;
+use OCA\WorkTime\License\Seat\CompanyBasis;
 use OCA\WorkTime\License\WerkwolkeStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -966,5 +967,228 @@ class EntitlementServiceTest extends TestCase {
 
         $this->service()->removeKey();
         $this->assertNull($this->own('werkplus_claims_refresh_at'));
+    }
+
+    // Handy-Freigabe (store-entitlement-v1)
+
+    public function testMobileBasisWithoutAnyTokenIsNone(): void {
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAPaidLicenceCarriesItsEndDate(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 90 * 86400]);
+
+        $this->assertEquals(CompanyBasis::paid(self::NOW + 90 * 86400), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAPaidLicenceWithoutEndDate(): void {
+        $this->storeToken();
+
+        $this->assertEquals(CompanyBasis::paid(null), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfALicenceInGraceStillCountsAsPaid(): void {
+        $this->storeToken();
+        $this->now = self::NOW + 31 * 86400;
+
+        $this->assertTrue($this->service()->mobileBasis()->paid);
+    }
+
+    public function testMobileBasisOfATrialIsATrialWithItsEnd(): void {
+        $this->storeToken(['trial' => true, 'licenseValidUntil' => self::NOW + 20 * 86400]);
+
+        $this->assertEquals(CompanyBasis::trial(self::NOW + 20 * 86400), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAFreeTokenIsNone(): void {
+        $this->storeToken(['tier' => 'free', 'features' => []]);
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisAfterTheGracePeriodIsNone(): void {
+        $this->storeToken();
+        $this->now = self::NOW + 60 * 86400;
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfAnUnreadableTokenIsUnreachableNotNone(): void {
+        $this->config['werkwolke/key'] = self::KEY;
+        $this->config['werkwolke/token'] = 'kaputt';
+
+        $this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisOfATokenFromAnUnknownKeyIsUnreachableNotNone(): void {
+        $this->config['werkwolke/store_version'] = '1';
+        $this->config['werkwolke/key'] = self::KEY;
+        $this->config['werkwolke/token'] = $this->token($this->claims(), ['kid' => 'unbekannt']);
+
+        $this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
+    }
+
+    public function testATokenWithoutTheTrialClaimCountsAsPaid(): void {
+        $this->storeToken(['trial' => null, 'licenseValidUntil' => self::NOW + 90 * 86400]);
+
+        $this->assertEquals(CompanyBasis::paid(self::NOW + 90 * 86400), $this->service()->mobileBasis());
+    }
+
+    public function testMobileBasisAtTheEndOfACompanyLicenceFollowsTheFourteenDaysOfGrace(): void {
+        $end = self::NOW + 30 * 86400;
+        $this->storeToken(['exp' => $end, 'graceUntil' => $end + 14 * 86400, 'licenseValidUntil' => $end]);
+
+        $this->now = $end - 1;
+        $this->assertTrue($this->service()->mobileBasis()->paid);
+        $this->now = $end + 13 * 86400;
+        $this->assertTrue($this->service()->mobileBasis()->paid);
+        $this->now = $end + 14 * 86400;
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testTheEndOfACompanyLicenceIsDecidedWithoutTheBackend(): void {
+        $end = self::NOW + 30 * 86400;
+        $this->storeToken(['exp' => $end, 'graceUntil' => $end + 14 * 86400, 'licenseValidUntil' => $end]);
+        $this->now = $end + 20 * 86400;
+        $this->config['worktime/werkplus_last_error'] = json_encode(['code' => WerkPlusClient::UNREACHABLE, 'serverMessage' => '', 'at' => $this->now - 60]);
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    // K4: ein Test-Token hat keine Karenz
+
+    public function testK4ATrialTokenGivesNoAccessAfterItsExpiryNotEvenAsUnreachable(): void {
+        $end = self::NOW + 10 * 86400;
+        $this->storeToken(['trial' => true, 'exp' => $end, 'graceUntil' => $end, 'licenseValidUntil' => self::NOW + 20 * 86400]);
+
+        $this->now = $end - 1;
+        $this->assertEquals(CompanyBasis::trial(self::NOW + 20 * 86400), $this->service()->mobileBasis());
+        $this->now = $end;
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testK4ATrialTokenThatClaimsGraceStillEndsAtItsExpiry(): void {
+        $end = self::NOW + 10 * 86400;
+        $this->storeToken(['trial' => true, 'exp' => $end, 'graceUntil' => $end + 3 * 86400, 'licenseValidUntil' => $end + 3 * 86400]);
+
+        $this->now = $end - 1;
+        $this->assertTrue($this->service()->mobileBasis()->hasTrial());
+        $this->now = $end + 86400;
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    // K5: abgelaufenes Firmen-Token ohne Antwort des Backends
+
+    /** @return array<string, array{?string}> */
+    public static function silentBackend(): array {
+        return [
+            'never asked' => [null],
+            'network' => [WerkPlusClient::UNREACHABLE],
+            'rate limit' => ['RATE_LIMITED'],
+            'server error' => ['SERVER_ERROR'],
+            'token rejected' => [EntitlementService::TOKEN_REJECTED],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('silentBackend')]
+    public function testK5ARunOutCompanyTokenWhileTheLicenceStillRunsIsUnreachableNotNone(?string $code): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 365 * 86400]);
+        $this->now = self::NOW + 60 * 86400;
+        if ($code !== null) {
+            $this->config['worktime/werkplus_last_error'] = json_encode(['code' => $code, 'serverMessage' => '', 'at' => $this->now - 60]);
+        }
+
+        $this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function licenceEnded(): array {
+        return ['revoked' => ['KEY_REVOKED'], 'expired' => ['KEY_EXPIRED'], 'unknown' => ['KEY_UNKNOWN'], 'instance limit' => ['INSTANCE_LIMIT_REACHED']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('licenceEnded')]
+    public function testK5AfterTheBackendSaysTheLicenceEndedItIsNoneEvenWhenTheTokenSaysOtherwise(string $code): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 365 * 86400]);
+        $this->now = self::NOW + 60 * 86400;
+        $this->config['worktime/werkplus_last_error'] = json_encode(['code' => $code, 'serverMessage' => '', 'at' => $this->now - 60]);
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('licenceEnded')]
+    public function testK5ARefreshAnsweredWithAnEndCodeDropsTheTokenAndGivesNone(string $code): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 365 * 86400]);
+        $this->now = self::NOW + 60 * 86400;
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException($code));
+        $service = $this->service();
+
+        $this->assertEquals(CompanyBasis::unreachable(), $service->mobileBasis());
+        $service->refreshIfDue();
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testK5ARefreshWithoutAnswerLeavesTheRunOutTokenUnreachable(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 365 * 86400]);
+        $this->now = self::NOW + 60 * 86400;
+        $this->client->method('validate')->willThrowException(new WerkPlusApiException(WerkPlusClient::UNREACHABLE));
+        $service = $this->service();
+
+        $service->refreshIfDue();
+
+        $this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
+    }
+
+    public function testARunOutTokenWithoutAnEndDateIsNone(): void {
+        $this->storeToken();
+        $this->now = self::NOW + 60 * 86400;
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testARunOutTokenWhoseLicenceEndedInThePastIsNone(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 20 * 86400]);
+        $this->now = self::NOW + 60 * 86400;
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    public function testAFreeTokenThatRanOutIsNone(): void {
+        $this->storeToken(['tier' => 'free', 'features' => [], 'licenseValidUntil' => self::NOW + 365 * 86400]);
+        $this->now = self::NOW + 60 * 86400;
+
+        $this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
+    }
+
+    // Ein Platz schaltet im Browser nie etwas frei
+
+    public function testTheBrowserLicenceKnowsNothingAboutSeats(): void {
+        foreach ((new \ReflectionClass(EntitlementService::class))->getConstructor()->getParameters() as $parameter) {
+            $this->assertStringNotContainsString('Seat', (string)$parameter->getType(), $parameter->getName());
+        }
+        $this->assertSame([], array_filter(
+            (new \ReflectionClass(EntitlementService::class))->getMethods(\ReflectionMethod::IS_PUBLIC),
+            static fn (\ReflectionMethod $m): bool => stripos($m->getName(), 'solo') !== false || stripos($m->getName(), 'seat') !== false,
+        ));
+    }
+
+    public function testAFreeInstanceKeepsEveryBrowserFunctionLockedWhateverSeatsExist(): void {
+        $service = $this->service();
+
+        $this->assertSame([], $service->licensedFlags());
+        foreach (EntitlementService::FLAGS as $flag) {
+            $this->assertFalse($service->hasFeature($flag), $flag);
+        }
+        $this->assertSame('free', $service->tier());
+        $this->assertFalse($service->getPublicStatus()['licensed']);
+    }
+
+    public function testACompanyTokenWithoutTheFlagKeepsItLocked(): void {
+        $this->storeToken(['features' => ['wt_mobile']]);
+        $service = $this->service();
+
+        $this->assertSame(['wt_mobile'], $service->licensedFlags());
+        $this->assertFalse($service->hasFeature('wt_month_close'));
+        $this->assertFalse($service->hasFeature('api_keys'));
     }
 }

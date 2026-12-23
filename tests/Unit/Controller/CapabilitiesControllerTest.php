@@ -59,6 +59,7 @@ class CapabilitiesControllerTest extends TestCase {
         // No feature must be advertised that does not exist in the backend.
         $this->assertNotContains('datev_export', $data['features']);
         $this->assertContains('punch_only', $data['features']);
+        $this->assertContains('mobile_subscription', $data['features']);
         $this->assertFalse($data['punchOnly']);
     }
 
