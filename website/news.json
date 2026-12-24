@@ -36,8 +36,8 @@
 				"en": "A cap for the overtime carryover"
 			},
 			"text": {
-				"de": "Sollen nicht alle Überstunden ins neue Jahr mitgehen, legen Sie eine Grenze fest. Beim Jahresübertrag entscheiden Sie für jede Person, was mit dem Rest passiert: übertragen, auszahlen oder verfallen lassen. Ohne Ihre Entscheidung wird nichts gekürzt.",
-				"en": "If not all overtime should move into the new year, you set a cap. At the yearly carryover you decide for each person what happens to the rest: carry it over, pay it out or let it lapse. Nothing is cut without your decision."
+				"de": "Sollen nicht alle Überstunden ins neue Jahr mitgehen, legen Sie eine Grenze fest. Beim Jahresübertrag entscheiden Sie für jede Person, was mit dem Rest passiert: übertragen, auszahlen oder verfallen lassen, wenn Ihr Vertrag das vorsieht. Ohne Ihre Entscheidung wird nichts gekürzt.",
+				"en": "If not all overtime should move into the new year, you set a cap. At the yearly carryover you decide for each person what happens to the rest: carry it over, pay it out or let it lapse if your contract provides for it. Nothing is cut without your decision."
 			}
 		}
 	]
