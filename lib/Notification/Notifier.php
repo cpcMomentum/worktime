@@ -405,6 +405,8 @@ class Notifier implements INotifier {
 			'wt_export_absences' => $l10n->t('Abwesenheiten im Projekt-Export'),
 			'wt_project_term' => $l10n->t('Buchungssperre nach Projektlaufzeit'),
 			'wt_project_surcharges' => $l10n->t('Projektzuschläge'),
+			'wt_overtime_flat' => $l10n->t('Abgegoltene Überstunden'),
+			'wt_time_surcharges' => $l10n->t('Zeitzuschläge'),
 		];
 	}
 }

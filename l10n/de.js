@@ -1258,6 +1258,12 @@ OC.L10N.register(
     "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder den Satz ab einem späteren Datum festlegen." : "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder den Satz ab einem späteren Datum festlegen.",
     "Zu viele Zeilen auf einmal." : "Zu viele Zeilen auf einmal.",
     "Eine Kategorie kann je Datum nur einen Satz haben." : "Eine Kategorie kann je Datum nur einen Satz haben.",
-    "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig." : "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig."
+    "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig." : "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig.",
+    "Überstunden vor Abgeltung (Zeitraum):" : "Überstunden vor Abgeltung (Zeitraum):",
+    "Minusstunden vor Abgeltung (Zeitraum):" : "Minusstunden vor Abgeltung (Zeitraum):",
+    "Überstunden (Zeitraum):" : "Überstunden (Zeitraum):",
+    "Minusstunden (Zeitraum):" : "Minusstunden (Zeitraum):",
+    "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung." : "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung.",
+    "Abgegoltene Überstunden" : "Abgegoltene Überstunden"
 },
 "nplurals=2; plural=(n != 1);");

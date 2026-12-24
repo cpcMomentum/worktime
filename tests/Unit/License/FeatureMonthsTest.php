@@ -173,9 +173,9 @@ class FeatureMonthsTest extends TestCase {
         $this->assertSame(['2027-07'], $this->months()->markedMonths('wt_time_surcharges'));
     }
 
-    public function testTheEndNoticeDoesNotYetNameTheMarkedFeatures(): void {
-        $this->assertSame([], array_intersect(['wt_overtime_flat', 'wt_time_surcharges', 'wt_carryover_cap'], EntitlementService::GATED_FLAGS));
-        $this->assertSame([], array_diff(['wt_overtime_flat', 'wt_time_surcharges', 'wt_carryover_cap'], EntitlementService::FLAGS));
+    public function testTheEndNoticeNamesEveryShippedMarkedFeature(): void {
+        $this->assertSame([], array_diff(FeatureMonths::FLAGS, EntitlementService::GATED_FLAGS));
+        $this->assertNotContains('wt_carryover_cap', EntitlementService::GATED_FLAGS);
     }
 
     public function testRejectsAFlagThatIsNotMarkedPerMonth(): void {

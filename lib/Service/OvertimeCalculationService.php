@@ -292,6 +292,20 @@ class OvertimeCalculationService {
         ];
     }
 
+    // Abgeltung und Zuschläge gelten je Kalendermonat; ein freier Zeitraum zeigt deshalb den Wert davor.
+    public function rangeTouchesMarkedMonth(DateTime $startDate, DateTime $endDate): bool {
+        $cursor = new DateTime($startDate->format('Y-m-01'));
+        while ($cursor <= $endDate) {
+            foreach (FeatureMonths::FLAGS as $flag) {
+                if ($this->featureMonths->isMarked($flag, (int)$cursor->format('Y'), (int)$cursor->format('n'))) {
+                    return true;
+                }
+            }
+            $cursor->modify('+1 month');
+        }
+        return false;
+    }
+
     /**
      * @param TimeEntry[] $timeEntries
      * @param Absence[] $absences

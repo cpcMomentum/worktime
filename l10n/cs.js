@@ -1258,6 +1258,12 @@ OC.L10N.register(
     "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder den Satz ab einem späteren Datum festlegen." : "Změna se týká uzavřených nebo schválených měsíců (%s). Nejprve je znovu otevřete, nebo nastavte sazbu od pozdějšího data.",
     "Zu viele Zeilen auf einmal." : "Příliš mnoho řádků najednou.",
     "Eine Kategorie kann je Datum nur einen Satz haben." : "Kategorie může mít k jednomu datu jen jednu sazbu.",
-    "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig." : "Noční příplatek vyžaduje časové okno s rozdílným začátkem a koncem."
+    "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig." : "Noční příplatek vyžaduje časové okno s rozdílným začátkem a koncem.",
+    "Überstunden vor Abgeltung (Zeitraum):" : "Přesčasy před odečtem (období):",
+    "Minusstunden vor Abgeltung (Zeitraum):" : "Minusové hodiny před odečtem (období):",
+    "Überstunden (Zeitraum):" : "Přesčasy (období):",
+    "Minusstunden (Zeitraum):" : "Minusové hodiny (období):",
+    "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung." : "Přesčasy pokryté mzdou a časové příplatky se vyúčtovávají za kalendářní měsíc a jsou uvedeny jen v měsíčním výkazu.",
+    "Abgegoltene Überstunden" : "Přesčasy pokryté mzdou"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
