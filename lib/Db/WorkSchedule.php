@@ -38,6 +38,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setIncludedOvertimeMinutes(?int $includedOvertimeMinutes)
  * @method ?int getIncludedOvertimeBasisPoints()
  * @method void setIncludedOvertimeBasisPoints(?int $includedOvertimeBasisPoints)
+ * @method ?int getSurchargesAsTime()
+ * @method void setSurchargesAsTime(?int $surchargesAsTime)
  * @method int getVacationDays()
  * @method void setVacationDays(int $vacationDays)
  * @method DateTime getCreatedAt()
@@ -59,6 +61,7 @@ class WorkSchedule extends Entity implements JsonSerializable {
     protected int $vacationDays = 30;
     protected ?int $includedOvertimeMinutes = null;
     protected ?int $includedOvertimeBasisPoints = null;
+    protected ?int $surchargesAsTime = null;
     protected ?DateTime $createdAt = null;
     protected ?DateTime $updatedAt = null;
 
@@ -69,6 +72,7 @@ class WorkSchedule extends Entity implements JsonSerializable {
         $this->addType('vacationDays', 'integer');
         $this->addType('includedOvertimeMinutes', 'integer');
         $this->addType('includedOvertimeBasisPoints', 'integer');
+        $this->addType('surchargesAsTime', 'integer');
         $this->addType('createdAt', 'datetime');
         $this->addType('updatedAt', 'datetime');
     }
@@ -141,6 +145,7 @@ class WorkSchedule extends Entity implements JsonSerializable {
             'workingDaysPerWeek' => $this->getWorkingDaysPerWeek(),
             'includedOvertimeMinutes' => $this->includedOvertimeMinutes ?? 0,
             'includedOvertimePercent' => ($this->includedOvertimeBasisPoints ?? 0) / 100,
+            'surchargesAsTime' => ($this->surchargesAsTime ?? 0) === 1,
             'createdAt' => $this->createdAt?->format('c'),
             'updatedAt' => $this->updatedAt?->format('c'),
         ];

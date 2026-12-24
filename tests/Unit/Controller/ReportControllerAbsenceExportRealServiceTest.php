@@ -79,6 +79,7 @@ class ReportControllerAbsenceExportRealServiceTest extends TestCase {
             $this->createMock(HolidayService::class),
             $timeZone,
             $this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+            $this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
         );
     }
 

@@ -986,6 +986,8 @@ class ReportController extends BaseController {
                     'month' => $month,
                     'overtimeBeforeRulesMinutes' => $stats['overtimeBeforeRulesMinutes'],
                     'includedOvertimeMinutes' => $stats['includedOvertimeMinutes'],
+                    'surchargeMinutes' => $stats['surchargeMinutes'],
+                    'surchargeCreditedMinutes' => $stats['surchargeCreditedMinutes'],
                     'overtimeMinutes' => $stats['overtimeMinutes'],
                     'vacationDays' => $vacationDays,
                     'status' => $status,
@@ -1071,6 +1073,8 @@ class ReportController extends BaseController {
                     'actualMinutes' => $stats['actualMinutes'],
                     'overtimeBeforeRulesMinutes' => $stats['overtimeBeforeRulesMinutes'],
                     'includedOvertimeMinutes' => $stats['includedOvertimeMinutes'],
+                    'surchargeMinutes' => $stats['surchargeMinutes'],
+                    'surchargeCreditedMinutes' => $stats['surchargeCreditedMinutes'],
                     'overtimeMinutes' => $stats['overtimeMinutes'],
                 ];
 

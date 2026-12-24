@@ -465,6 +465,13 @@
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
+                v-show="activeSection === 'sec-zeitzuschlaege'"
+                id="sec-zeitzuschlaege" :name="t('worktime', 'Zeitzuschläge')"
+                :description="t('worktime', 'Zuschläge werden je Kategorie auf die gearbeiteten Stunden gerechnet.')">
+                <TimeSurchargeSettings />
+            </SettingsCard>
+
+            <SettingsCard v-if="canManageSettings"
                 v-show="activeSection === 'sec-sondertage'"
                 id="sec-sondertage" :name="t('worktime', 'Sondertage')"
                 :description="t('worktime', 'Lege fest, wie Heiligabend und Silvester behandelt werden.')">
@@ -1136,6 +1143,7 @@ import KeyVariant from 'vue-material-design-icons/KeyVariant.vue'
 import KeyOutline from 'vue-material-design-icons/KeyOutline.vue'
 import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue'
 import ClockCheckOutline from 'vue-material-design-icons/ClockCheckOutline.vue'
+import PercentOutline from 'vue-material-design-icons/PercentOutline.vue'
 import CheckDecagram from 'vue-material-design-icons/CheckDecagram.vue'
 import CoffeeOutline from 'vue-material-design-icons/CoffeeOutline.vue'
 import FilePdfBox from 'vue-material-design-icons/FilePdfBox.vue'
@@ -1161,6 +1169,7 @@ import EmployeeForm from '../components/EmployeeForm.vue'
 import EmployeeList from '../components/EmployeeList.vue'
 import BetriebsferienSettings from '../components/BetriebsferienSettings.vue'
 import PaidReleaseSettings from '../components/PaidReleaseSettings.vue'
+import TimeSurchargeSettings from '../components/TimeSurchargeSettings.vue'
 import ProjectForm from '../components/ProjectForm.vue'
 import ProjectList from '../components/ProjectList.vue'
 import DepartmentForm from '../components/DepartmentForm.vue'
@@ -1212,6 +1221,7 @@ export default {
         EmployeeList,
         BetriebsferienSettings,
         PaidReleaseSettings,
+        TimeSurchargeSettings,
         ProjectForm,
         ProjectList,
         DepartmentForm,
@@ -1438,6 +1448,7 @@ export default {
                 group(this.t('worktime', 'Firma'), [
                     { id: 'sec-firmendaten', label: this.t('worktime', 'Firmendaten'), icon: OfficeBuilding, visible: this.canManageSettings },
                     { id: 'sec-arbeitszeit', label: this.t('worktime', 'Arbeitszeit-Regeln'), icon: ClockCheckOutline, visible: this.canManageSettings },
+                    { id: 'sec-zeitzuschlaege', label: this.t('worktime', 'Zeitzuschläge'), icon: PercentOutline, visible: this.canManageSettings },
                 ]),
                 group(this.t('worktime', 'Abläufe'), [
                     { id: 'sec-genehmigung', label: this.t('worktime', 'Genehmigung'), icon: CheckDecagram, visible: this.canManageSettings },

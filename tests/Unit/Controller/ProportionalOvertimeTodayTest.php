@@ -44,6 +44,7 @@ class ProportionalOvertimeTodayTest extends TestCase {
 			$this->createMock(HolidayService::class),
 			$this->createMock(UserTimeZone::class),
 			$this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+			$this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
 		) extends OvertimeCalculationService {
 			public string $pinnedToday = '';
 			protected function currentDate(): DateTime {

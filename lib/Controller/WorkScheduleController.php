@@ -66,6 +66,7 @@ class WorkScheduleController extends BaseController {
         int $vacationDays = 30,
         mixed $includedOvertimeMinutes = null,
         mixed $includedOvertimePercent = null,
+        mixed $surchargesAsTime = null,
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -76,7 +77,7 @@ class WorkScheduleController extends BaseController {
         }
 
         try {
-            $included = $this->includedOvertimeGuard->forCreate($employeeId, $this->workScheduleService->parseValidFrom($employeeId, $validFrom), $includedOvertimeMinutes, $includedOvertimePercent);
+            $included = $this->includedOvertimeGuard->forCreate($employeeId, $this->workScheduleService->parseValidFrom($employeeId, $validFrom), $includedOvertimeMinutes, $includedOvertimePercent, $surchargesAsTime);
             [$schedule, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, fn () => $this->workScheduleService->create(
                 $employeeId,
                 $validFrom,
@@ -103,6 +104,7 @@ class WorkScheduleController extends BaseController {
         mixed $vacationDays = null,
         mixed $includedOvertimeMinutes = null,
         mixed $includedOvertimePercent = null,
+        mixed $surchargesAsTime = null,
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -115,7 +117,7 @@ class WorkScheduleController extends BaseController {
         try {
             $existing = $this->workScheduleService->find($id);
             $included = $existing->getEmployeeId() === $employeeId
-                ? $this->includedOvertimeGuard->forUpdate($employeeId, $existing, $includedOvertimeMinutes, $includedOvertimePercent)
+                ? $this->includedOvertimeGuard->forUpdate($employeeId, $existing, $includedOvertimeMinutes, $includedOvertimePercent, $surchargesAsTime)
                 : null;
             [$schedule, $quotaWarnings] = $this->vacationRecount->aroundScheduleChange($employeeId, $this->userId, fn () => $this->workScheduleService->update(
                 $id,

@@ -13,6 +13,7 @@ const LABELS = {
     work_schedule: (t) => t('worktime', 'Arbeitszeitprofil'),
     project_budget: (t) => t('worktime', 'Projektbudget'),
     department: (t) => t('worktime', 'Abteilung'),
+    time_surcharge_rule: (t) => t('worktime', 'Zeitzuschlag'),
 }
 
 export const AUDIT_ENTITY_TYPES = Object.keys(LABELS).map((id) => ({ id }))
