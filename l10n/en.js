@@ -1258,6 +1258,13 @@ OC.L10N.register(
     "Die Änderung betrifft abgeschlossene oder genehmigte Monate (%s). Diese zuerst wieder öffnen oder den Satz ab einem späteren Datum festlegen." : "The change affects closed or approved months (%s). Reopen them first or set the rate from a later date.",
     "Zu viele Zeilen auf einmal." : "Too many rows at once.",
     "Eine Kategorie kann je Datum nur einen Satz haben." : "A category can only have one rate per date.",
-    "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig." : "The night surcharge needs a time window with different start and end."
+    "Für den Nachtzuschlag ist ein Zeitfenster mit unterschiedlichem Beginn und Ende nötig." : "The night surcharge needs a time window with different start and end.",
+    "Überstunden vor Abgeltung (Zeitraum):" : "Overtime before deduction (period):",
+    "Minusstunden vor Abgeltung (Zeitraum):" : "Deficit hours before deduction (period):",
+    "Überstunden (Zeitraum):" : "Overtime (period):",
+    "Minusstunden (Zeitraum):" : "Deficit hours (period):",
+    "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung." : "Overtime covered by salary and time surcharges are settled per calendar month and appear only in the monthly statement.",
+    "Abgegoltene Überstunden" : "Overtime covered by salary",
+    "Zeitzuschläge, die laut Arbeitszeitprofil dem Stundenkonto gutgeschrieben werden. Sie sind in den Überstunden bereits enthalten." : "Time surcharges credited to the hours account under the work schedule. They are already included in the overtime."
 },
 "nplurals=2; plural=(n != 1);");

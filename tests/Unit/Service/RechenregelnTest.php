@@ -706,6 +706,23 @@ class RechenregelnTest extends TestCase {
             ->getMonthlyStats($this->employee(null, null, $exit), 2026, 6, $entries, [], $holidays);
     }
 
+    public function testARangeKnowsWhetherItTouchesAWerkPlusMonth(): void {
+        $schedule = self::fullTime();
+        $months = $this->createMock(FeatureMonths::class);
+        $months->method('isMarked')->willReturnCallback(
+            static fn (string $flag, int $year, int $month): bool => $flag === 'wt_time_surcharges' && $year === 2026 && $month === 7,
+        );
+
+        $service = $this->service($schedule, new DateTime('2026-12-15'), $months);
+        $touches = static fn (string $from, string $until): bool => $service->rangeTouchesMarkedMonth(new DateTime($from), new DateTime($until));
+
+        $this->assertTrue($touches('2026-06-15', '2026-07-10'));
+        $this->assertTrue($touches('2026-06-15', '2026-07-01'));
+        $this->assertTrue($touches('2026-06-15', '2026-08-10'));
+        $this->assertFalse($touches('2026-05-01', '2026-06-30'));
+        $this->assertFalse($touches('2026-08-01', '2026-07-31'));
+    }
+
     private static function surchargeRule(string $category, int $basisPoints): TimeSurchargeRule {
         $rule = new TimeSurchargeRule();
         $rule->setCategory($category);

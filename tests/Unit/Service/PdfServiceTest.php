@@ -534,6 +534,39 @@ class PdfServiceTest extends TestCase {
         $this->assertStringNotContainsString('Zeitzuschl', $text);
     }
 
+    public function testRangePdfNamesTheValueBeforeMonthlyRules(): void {
+        $text = $this->pdfText($this->service->generateRangeReport(
+            $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => true] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Minusstunden vor Abgeltung (Zeitraum):', $text);
+        $this->assertStringContainsString('nur in der Monatsabrechnung', $text);
+        $this->assertStringNotContainsString('(Monat)', $text);
+    }
+
+    public function testRangePdfWithPositiveBalanceAndTheMonthlyPdfStayUnchanged(): void {
+        $range = $this->pdfText($this->service->generateRangeReport(
+            $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => true, 'overtimeMinutes' => 120] + $this->stats()
+        ));
+        $month = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['monthlyRulesExcluded' => true, 'overtimeMinutes' => 120] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Überstunden vor Abgeltung (Zeitraum):', $range);
+        $this->assertStringContainsString('Überstunden (Monat):', $month);
+        $this->assertStringNotContainsString('Kalendermonat', $month);
+    }
+
+    public function testRangePdfWithoutWerkPlusMonthsSaysPeriodNotMonth(): void {
+        $text = $this->pdfText($this->service->generateRangeReport(
+            $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => false] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Minusstunden (Zeitraum):', $text);
+        $this->assertStringNotContainsString('Abgeltung', $text);
+        $this->assertStringNotContainsString('(Monat)', $text);
+    }
+
     private function employee(): Employee {
         $employee = new Employee();
         $employee->setId(1);

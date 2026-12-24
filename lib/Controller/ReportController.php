@@ -807,6 +807,7 @@ class ReportController extends BaseController {
             $stats = $this->overtimeCalc->getRangeStats($employee, $start, $end, $timeEntries, $absences, $holidays);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
             $stats['vacationBalance'] = $this->absenceService->vacationBalanceAt($employeeId, $end);
+            $stats['monthlyRulesExcluded'] = $this->overtimeCalc->rangeTouchesMarkedMonth($start, $end);
 
             $pdfContent = $this->pdfService->generateRangeReport(
                 $employee,

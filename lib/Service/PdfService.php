@@ -136,7 +136,7 @@ class PdfService {
         }
 
         // Summary
-        $this->addSummary($pdf, $employee, $statistics, $workingDaysLabel);
+        $this->addSummary($pdf, $employee, $statistics, $workingDaysLabel, $isRange);
 
         if (($statistics['surcharges'] ?? []) !== []) {
             $this->addSurcharges($pdf, $statistics['surcharges'], (int)($statistics['surchargeCreditedMinutes'] ?? 0) > 0);
@@ -880,7 +880,7 @@ class PdfService {
     /**
      * Add summary section
      */
-    private function addSummary(ReportPdf $pdf, Employee $employee, array $statistics, string $workingDaysLabel): void {
+    private function addSummary(ReportPdf $pdf, Employee $employee, array $statistics, string $workingDaysLabel, bool $isRange): void {
         // Keep the whole summary block on one page.
         $included = (int)($statistics['includedOvertimeMinutes'] ?? 0);
         $credited = (int)($statistics['surchargeCreditedMinutes'] ?? 0);
@@ -945,9 +945,15 @@ class PdfService {
         $pdf->Ln(2);
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_HEADER);
         $overtimeMinutes = $statistics['overtimeMinutes'];
-        // Qualify with "(Monat)" so this month-only value is not confused with
-        // the cumulative year balance shown in the app tile (#430).
-        $overtimeLabel = $overtimeMinutes >= 0 ? $this->l->t('Überstunden (Monat):') : $this->l->t('Minusstunden (Monat):');
+        // "(Monat)" or "(Zeitraum)" keeps this value apart from the year balance in the app tile.
+        $beforeRules = $isRange && !empty($statistics['monthlyRulesExcluded']);
+        if ($beforeRules) {
+            $overtimeLabel = $overtimeMinutes >= 0 ? $this->l->t('Überstunden vor Abgeltung (Zeitraum):') : $this->l->t('Minusstunden vor Abgeltung (Zeitraum):');
+        } elseif ($isRange) {
+            $overtimeLabel = $overtimeMinutes >= 0 ? $this->l->t('Überstunden (Zeitraum):') : $this->l->t('Minusstunden (Zeitraum):');
+        } else {
+            $overtimeLabel = $overtimeMinutes >= 0 ? $this->l->t('Überstunden (Monat):') : $this->l->t('Minusstunden (Monat):');
+        }
         $overtimeFormatted = $this->formatMinutes(abs($overtimeMinutes));
 
         if ($overtimeMinutes < 0) {
@@ -957,6 +963,12 @@ class PdfService {
         // Translated labels can be longer than the German one.
         $pdf->Cell(max(50, $pdf->GetStringWidth($overtimeLabel) + 3), 8, $overtimeLabel, 0, 0);
         $pdf->Cell(0, 8, $overtimeFormatted, 0, 1);
+
+        if ($beforeRules) {
+            $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
+            $pdf->MultiCell(0, 5, $this->l->t('Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung.'), 0, 'L');
+            $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
+        }
 
         // Defensive hint: a zero-hour work schedule makes every working-day and
         // absence-day count collapse to 0. Surface the likely cause instead of
