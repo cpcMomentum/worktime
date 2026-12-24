@@ -78,17 +78,20 @@ class OvertimeCalculationService {
     /**
      * Year balance from the summed monthly overtime; every report and the payout guard use this one formula.
      *
-     * @return array{monthsOvertimeMinutes:int, carryoverMinutes:int, paidOutMinutes:int, totalOvertimeMinutes:int}
+     * @return array{monthsOvertimeMinutes:int, carryoverMinutes:int, paidOutMinutes:int, forfeitedMinutes:int, totalOvertimeMinutes:int}
      */
     public function getYearOvertimeBalance(int $employeeId, int $year, int $monthsOvertimeMinutes): array {
         $carryoverMinutes = $this->carryoverService->getOvertimeCarryoverMinutes($employeeId, $year);
-        $paidOutMinutes = $this->payoutMapper->sumMinutesByEmployeeAndYear($employeeId, $year);
+        $deductedMinutes = $this->payoutMapper->sumMinutesByEmployeeAndYear($employeeId, $year);
+        $forfeitedMinutes = $this->payoutMapper->sumForfeitedMinutesByEmployeeAndYear($employeeId, $year);
+        $paidOutMinutes = $deductedMinutes - $forfeitedMinutes;
 
         return [
             'monthsOvertimeMinutes' => $monthsOvertimeMinutes,
             'carryoverMinutes' => $carryoverMinutes,
             'paidOutMinutes' => $paidOutMinutes,
-            'totalOvertimeMinutes' => OvertimeRuleChain::yearBalance($monthsOvertimeMinutes, $carryoverMinutes, $paidOutMinutes),
+            'forfeitedMinutes' => $forfeitedMinutes,
+            'totalOvertimeMinutes' => OvertimeRuleChain::yearBalance($monthsOvertimeMinutes, $carryoverMinutes, $paidOutMinutes, $forfeitedMinutes),
         ];
     }
 

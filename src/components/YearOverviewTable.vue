@@ -87,6 +87,18 @@
                         </span>
                     </td>
                 </tr>
+                <tr v-if="forfeitedMinutes > 0" class="forfeit-row">
+                    <td>{{ t('worktime', 'Ausgebucht') }}</td>
+                    <td></td>
+                    <td></td>
+                    <td v-if="hasIncluded"></td>
+                    <td v-if="hasSurcharges"></td>
+                    <td class="text-right num">
+                        <span class="negative">
+                            {{ formatOvertime(-forfeitedMinutes) }}
+                        </span>
+                    </td>
+                </tr>
                 <tr class="total-row">
                     <td>{{ t('worktime', 'Gesamt bis heute') }}</td>
                     <td class="text-right num">{{ formatMin(totalTarget) }}</td>
@@ -131,6 +143,10 @@ export default {
             default: 0,
         },
         paidOutMinutes: {
+            type: Number,
+            default: 0,
+        },
+        forfeitedMinutes: {
             type: Number,
             default: 0,
         },
@@ -321,7 +337,8 @@ export default {
 }
 
 .year-table tfoot .carryover-row td,
-.year-table tfoot .payout-row td {
+.year-table tfoot .payout-row td,
+.year-table tfoot .forfeit-row td {
     font-weight: 500;
     font-style: italic;
     color: var(--color-text-maxcontrast);

@@ -468,7 +468,7 @@ class ReportControllerTest extends TestCase {
         $employeeService->method('find')->willReturn($employee);
         $permissionService = $this->createMock(PermissionService::class);
         $permissionService->method('canViewEmployee')->willReturn(true);
-        $calc = $this->yearBalanceCalc(employeeId: 1, year: 2025, months: 720, carryover: 120, paidOut: 300);
+        $calc = $this->yearBalanceCalc(employeeId: 1, year: 2025, months: 720, carryover: 120, paidOut: 300, forfeited: 60);
         $calc->method('getMonthlyStats')->willReturn([
             'targetMinutes' => 9600, 'actualMinutes' => 9660, 'overtimeBeforeRulesMinutes' => 60, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => 60,
         ]);
@@ -499,9 +499,10 @@ class ReportControllerTest extends TestCase {
         $this->assertCount(12, $data['monthly']);
         $this->assertSame(120, $data['carryoverMinutes']);
         $this->assertSame(300, $data['paidOutMinutes']);
+        $this->assertSame(60, $data['forfeitedMinutes']);
         $this->assertSame(720, $data['monthsOvertimeMinutes']);
         // 12 x 60 + 120 - 300
-        $this->assertSame(540, $data['totalOvertimeMinutes']);
+        $this->assertSame(480, $data['totalOvertimeMinutes']);
     }
 
     public function testTeamYearTotalUsesTheCentralYearBalance(): void {
@@ -512,7 +513,7 @@ class ReportControllerTest extends TestCase {
         $this->timeEntryMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
         $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
         $this->absenceMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
-        $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: -180, carryover: 90, paidOut: 30);
+        $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: -180, carryover: 90, paidOut: 30, forfeited: 15);
         $calc->method('getMonthlyStats')->willReturn(['overtimeBeforeRulesMinutes' => -15, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => -15]);
         $this->overtimeCalc = $calc;
 
@@ -521,8 +522,9 @@ class ReportControllerTest extends TestCase {
         $this->assertSame(-180, $row['monthsOvertimeMinutes']);
         $this->assertSame(90, $row['carryoverMinutes']);
         $this->assertSame(30, $row['paidOutMinutes']);
+        $this->assertSame(15, $row['forfeitedMinutes']);
         // 12 x -15 + 90 - 30
-        $this->assertSame(-120, $row['totalOvertimeMinutes']);
+        $this->assertSame(-135, $row['totalOvertimeMinutes']);
     }
 
     public function testTeamYearSendsTheBaseVacationEntitlement(): void {
@@ -549,13 +551,14 @@ class ReportControllerTest extends TestCase {
     }
 
     /** Pins the arguments the controller passes and answers with the real chain arithmetic. */
-    private function yearBalanceCalc(int $employeeId, int $year, int $months, int $carryover, int $paidOut): OvertimeCalculationService&\PHPUnit\Framework\MockObject\MockObject {
+    private function yearBalanceCalc(int $employeeId, int $year, int $months, int $carryover, int $paidOut, int $forfeited = 0): OvertimeCalculationService&\PHPUnit\Framework\MockObject\MockObject {
         $calc = $this->createMock(OvertimeCalculationService::class);
         $calc->expects($this->once())->method('getYearOvertimeBalance')->with($employeeId, $year, $months)->willReturn([
             'monthsOvertimeMinutes' => $months,
             'carryoverMinutes' => $carryover,
             'paidOutMinutes' => $paidOut,
-            'totalOvertimeMinutes' => \OCA\WorkTime\Service\OvertimeRuleChain::yearBalance($months, $carryover, $paidOut),
+            'forfeitedMinutes' => $forfeited,
+            'totalOvertimeMinutes' => \OCA\WorkTime\Service\OvertimeRuleChain::yearBalance($months, $carryover, $paidOut, $forfeited),
         ]);
         return $calc;
     }

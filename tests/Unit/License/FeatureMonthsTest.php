@@ -175,7 +175,7 @@ class FeatureMonthsTest extends TestCase {
 
     public function testTheEndNoticeNamesEveryShippedMarkedFeature(): void {
         $this->assertSame([], array_diff(FeatureMonths::FLAGS, EntitlementService::GATED_FLAGS));
-        $this->assertNotContains('wt_carryover_cap', EntitlementService::GATED_FLAGS);
+        $this->assertContains('wt_carryover_cap', EntitlementService::GATED_FLAGS);
     }
 
     public function testRejectsAFlagThatIsNotMarkedPerMonth(): void {

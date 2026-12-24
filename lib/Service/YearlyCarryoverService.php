@@ -46,6 +46,14 @@ class YearlyCarryoverService {
         return $this->mapper->findActiveByYear($year);
     }
 
+    public function find(int $id): YearlyCarryover {
+        try {
+            return $this->mapper->find($id);
+        } catch (DoesNotExistException) {
+            throw new NotFoundException($this->l->t('Übertrag nicht gefunden.'));
+        }
+    }
+
     public function findByEmployeeAndYear(int $employeeId, int $year): ?YearlyCarryover {
         try {
             return $this->mapper->findByEmployeeAndYear($employeeId, $year);

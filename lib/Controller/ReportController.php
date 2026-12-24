@@ -1028,6 +1028,7 @@ class ReportController extends BaseController {
                 'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
                 'carryoverMinutes' => $balance['carryoverMinutes'],
                 'paidOutMinutes' => $balance['paidOutMinutes'],
+                'forfeitedMinutes' => $balance['forfeitedMinutes'],
                 'totalOvertimeMinutes' => $balance['totalOvertimeMinutes'],
             ];
         }
@@ -1092,6 +1093,7 @@ class ReportController extends BaseController {
                 'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
                 'carryoverMinutes' => $balance['carryoverMinutes'],
                 'paidOutMinutes' => $balance['paidOutMinutes'],
+                'forfeitedMinutes' => $balance['forfeitedMinutes'],
                 'totalOvertimeMinutes' => $netOvertime,
                 'totalOvertimeHours' => round($netOvertime / 60, 2),
                 // Average daily target (weekly hours / working days per week),

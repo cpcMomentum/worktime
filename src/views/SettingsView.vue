@@ -714,6 +714,23 @@
                 v-show="activeSection === 'sec-jahresuebertrag'"
                 id="sec-jahresuebertrag" :name="t('worktime', 'Jahresübertrag')"
                 :description="t('worktime', '„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.', { year: carryoverYear - 1, next: carryoverYear })">
+                <div class="form-group carryover-cap">
+                    <label for="carryoverCap">{{ t('worktime', 'Höchstgrenze Überstunden-Übertrag (Std.)') }} <InfoIcon>{{ t('worktime', 'Leer heißt unbegrenzt. Wer darüber liegt, für den entscheidest du beim Übertrag, was mit dem Überhang passiert. Es wird nichts automatisch gekürzt.') }}</InfoIcon></label>
+                    <input id="carryoverCap"
+                        v-model="settings.carryover_cap_hours"
+                        type="number"
+                        min="0"
+                        max="10000"
+                        step="any"
+                        class="input-field input-small"
+                        :disabled="!carryoverCapLicensed || !canManageSettings"
+                        @change="saveSetting('carryover_cap_hours')">
+                    <p v-if="!carryoverCapLicensed" class="help-text">
+                        {{ t('worktime', 'Die Begrenzung beim Jahresübertrag ist Teil von WerkPlus') }}.
+                        {{ t('worktime', 'Gespeicherte Werte bleiben erhalten.') }}
+                        <WerkPlusUnlockLink />
+                    </p>
+                </div>
                 <div class="form-row">
                     <div class="form-group">
                         <select v-model.number="carryoverYear"
@@ -778,6 +795,11 @@
                                 <NcCheckboxRadioSwitch v-if="isCarryoverSelectable(emp)"
                                     v-model="emp.selected"
                                     :aria-label="t('worktime', '{name} auswählen', { name: emp.fullName })" />
+                                <NcCheckboxRadioSwitch v-else-if="needsExcessDecision(emp)"
+                                    :model-value="false"
+                                    disabled
+                                    :title="t('worktime', 'Erst über den Überhang entscheiden')"
+                                    :aria-label="t('worktime', '{name} auswählen', { name: emp.fullName })" />
                             </td>
                             <td>
                                 <button v-if="emp.wasActive"
@@ -800,7 +822,11 @@
                                 <span v-else class="value-na">–</span>
                             </td>
                             <td class="text-right">
-                                <template v-if="!emp.isLocked">
+                                <template v-if="!emp.isLocked && settlesExcess(emp)">
+                                    <span class="carryover-capped">{{ carryoverHours(carryoverCapHours) }}</span>
+                                    <span class="carryover-capped-label">{{ t('worktime', 'Grenze') }}</span>
+                                </template>
+                                <template v-else-if="!emp.isLocked">
                                     <input v-model.number="emp.overtimeHours"
                                         type="number"
                                         step="any"
@@ -872,6 +898,10 @@
                                                 <td>{{ t('worktime', 'Ausgezahlt {year}', { year: carryoverYear - 1 }) }}</td>
                                                 <td class="text-right">{{ carryoverHours(-emp.breakdown.overtimePaidOutHours) }}</td>
                                             </tr>
+                                            <tr v-if="emp.breakdown.overtimeForfeitedHours">
+                                                <td>{{ t('worktime', 'Ausgebucht {year}', { year: carryoverYear - 1 }) }}</td>
+                                                <td class="text-right">{{ carryoverHours(-emp.breakdown.overtimeForfeitedHours) }}</td>
+                                            </tr>
                                             <tr class="carryover-breakdown-sum">
                                                 <td>{{ t('worktime', 'Stand 31.12.{year}', { year: carryoverYear - 1 }) }}</td>
                                                 <td class="text-right">{{ carryoverHours(emp.actualOvertimeHours) }}</td>
@@ -910,6 +940,27 @@
                                 </div>
                             </td>
                         </tr>
+                        <tr v-if="!emp.isLocked && excessHours(emp) > 0" class="carryover-hint-row">
+                            <td colspan="7">
+                                <NcNoteCard type="info" class="carryover-excess">
+                                    <p>{{ t('worktime', 'Der Übertrag liegt {hours} Std. über der Höchstgrenze von {cap} Std. Was passiert mit dem Überhang?', { hours: plainHours(excessHours(emp)), cap: plainHours(carryoverCapHours) }) }}</p>
+                                    <div class="carryover-excess-choices">
+                                        <NcCheckboxRadioSwitch v-for="choice in excessChoices(emp)"
+                                            :key="choice.value"
+                                            type="radio"
+                                            :name="'carryover-excess-' + emp.employeeId"
+                                            :value="choice.value"
+                                            :model-value="emp.excess"
+                                            @update:model-value="setExcess(emp, $event)">
+                                            {{ choice.label }} <span class="carryover-excess-hint">{{ choice.hint }}</span>
+                                        </NcCheckboxRadioSwitch>
+                                    </div>
+                                    <NcNoteCard v-if="emp.excess === 'forfeit'" type="warning">
+                                        {{ t('worktime', 'Ausbuchen ist nur zulässig, wenn Arbeitsvertrag, Tarifvertrag oder eine Betriebs- oder Dienstvereinbarung den Verfall vorsieht. Die Ausbuchung steht im Audit-Log und ist für {name} sichtbar.', { name: emp.fullName }) }}
+                                    </NcNoteCard>
+                                </NcNoteCard>
+                            </td>
+                        </tr>
                         <tr v-if="!emp.isLocked && forfeitedDays(emp) > 0" class="carryover-hint-row">
                             <td colspan="7">
                                 <NcNoteCard type="warning" class="carryover-forfeit">
@@ -928,8 +979,15 @@
                     @update:open="closeTransferDialog">
                     <p>{{ t('worktime', 'Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.', { year: carryoverYear }) }}</p>
                     <ul class="carryover-transfer-list">
-                        <li v-for="emp in transferQueue" :key="emp.employeeId">{{ emp.fullName }}</li>
+                        <li v-for="emp in transferQueue" :key="emp.employeeId">
+                            <template v-if="settlesExcess(emp) && emp.excess === 'payout'">{{ t('worktime', '{name}: Überhang {hours} Std. wird ausgezahlt', { name: emp.fullName, hours: plainHours(excessHours(emp)) }) }}</template>
+                            <template v-else-if="settlesExcess(emp)">{{ t('worktime', '{name}: Überhang {hours} Std. wird ausgebucht', { name: emp.fullName, hours: plainHours(excessHours(emp)) }) }}</template>
+                            <template v-else>{{ emp.fullName }}</template>
+                        </li>
                     </ul>
+                    <NcNoteCard v-if="transferQueue.some(emp => settlesExcess(emp) && emp.excess === 'forfeit')" type="warning" class="carryover-forfeit-confirm">
+                        {{ t('worktime', 'Du buchst Überstunden aus. Das ist nur zulässig, wenn Arbeitsvertrag, Tarifvertrag oder eine Betriebs- oder Dienstvereinbarung den Verfall vorsieht. Mit „Übertragen“ bestätigst du das.') }}
+                    </NcNoteCard>
                     <NcNoteCard v-if="transferForfeits.length > 0" type="warning">
                         <p v-for="emp in transferForfeits" :key="emp.employeeId">
                             {{ n('worktime', '{name}: {days} Urlaubstag verfällt', '{name}: {days} Urlaubstage verfallen', forfeitedDays(emp), { name: emp.fullName, days: carryoverDays(forfeitedDays(emp)) }) }}
@@ -1047,10 +1105,13 @@
                             <td>{{ formatDateDisplay(p.payoutDate) }}</td>
                             <td>{{ p.employeeName }}</td>
                             <td class="text-right">{{ formatAbsHours(p.minutes) }} h</td>
-                            <td class="payout-note">{{ p.note }}</td>
+                            <td class="payout-note">
+                                <span v-if="p.kind === 'forfeit'" class="payout-kind">{{ t('worktime', 'Ausgebucht') }}</span>
+                                {{ p.note }}
+                            </td>
                             <td class="carryover-actions">
                                 <NcButton variant="tertiary"
-                                    :aria-label="t('worktime', 'Auszahlung löschen')"
+                                    :aria-label="p.kind === 'forfeit' ? t('worktime', 'Ausbuchung löschen') : t('worktime', 'Auszahlung löschen')"
                                     @click="deletePayout(p)">
                                     <template #icon>
                                         <Close :size="20" />
@@ -1185,9 +1246,9 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, carryoverDeviation, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
-const RANGE_CHECKED_KEYS = ['min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
+const RANGE_CHECKED_KEYS = ['carryover_cap_hours', 'min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
 export default {
     name: 'SettingsView',
@@ -1296,7 +1357,13 @@ export default {
         }
     },
     computed: {
-        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed', 'projectBudgetLicensed']),
+        ...mapState(usePermissionsStore, ['canManageSettings', 'canManageHolidays', 'canManageEmployees', 'canManageProjects', 'punchOnlyLicensed', 'monthCloseLicensed', 'projectBudgetLicensed', 'carryoverCapLicensed']),
+        carryoverCapHours() {
+            const raw = this.settings.carryover_cap_hours
+            if (!this.carryoverCapLicensed || raw === '' || raw === null || raw === undefined) return null
+            const hours = Number(raw)
+            return Number.isFinite(hours) && hours >= 0 ? hours : null
+        },
         vacationRulesHint() {
             const fromYear = Number(this.settings.vacation_rules_from_year)
             const year = fromYear > 0 ? fromYear : new Date().getFullYear()
@@ -2163,6 +2230,8 @@ export default {
                         actualVacationRemaining: wasActive ? (actuals.vacationEndDays ?? null) : null,
                         breakdown: actuals,
                         expanded: false,
+                        excess: null,
+                        excessFor: null,
                         selected: previouslySelected.has(emp.id),
                         hasValues: existing
                             ? !!(existing.overtimeMinutes !== 0 || existing.vacationDays !== 0 || existing.note)
@@ -2174,6 +2243,9 @@ export default {
             }
         },
         async autoSaveCarryover(emp) {
+            if (emp.excess && emp.excessFor !== emp.overtimeHours) {
+                emp.excess = null
+            }
             try {
                 const result = await YearlyCarryoverService.upsert(
                     emp.employeeId,
@@ -2190,7 +2262,27 @@ export default {
             }
         },
         isCarryoverSelectable(emp) {
-            return !emp.isLocked && emp.hasValues
+            return !emp.isLocked && emp.hasValues && !this.needsExcessDecision(emp)
+        },
+        excessHours(emp) {
+            return carryoverExcessHours(emp.overtimeHours, this.carryoverCapHours)
+        },
+        needsExcessDecision(emp) {
+            return !emp.isLocked && this.excessHours(emp) > 0 && !emp.excess
+        },
+        settlesExcess(emp) {
+            return this.excessHours(emp) > 0 && (emp.excess === 'payout' || emp.excess === 'forfeit')
+        },
+        setExcess(emp, value) {
+            emp.excess = value
+            emp.excessFor = emp.overtimeHours
+        },
+        excessChoices(emp) {
+            return [
+                { value: 'carry', label: this.t('worktime', 'Übertragen'), hint: this.t('worktime', 'Grenze für {name} nicht anwenden', { name: emp.fullName }) },
+                { value: 'payout', label: this.t('worktime', 'Auszahlen'), hint: this.t('worktime', 'legt eine Auszahlung zum 31.12.{year} an', { year: this.carryoverYear - 1 }) },
+                { value: 'forfeit', label: this.t('worktime', 'Ausbuchen'), hint: this.t('worktime', 'die Stunden entfallen') },
+            ]
         },
         selectAllCarryovers(value) {
             this.selectableCarryovers.forEach(emp => { emp.selected = value })
@@ -2213,7 +2305,11 @@ export default {
                     emp.note || null,
                 )
                 emp.carryoverId = saved.id
-                await YearlyCarryoverService.lock(saved.id)
+                if (this.excessHours(emp) > 0) {
+                    await YearlyCarryoverService.lock(saved.id, emp.excess, emp.excess === 'forfeit')
+                } else {
+                    await YearlyCarryoverService.lock(saved.id)
+                }
                 emp.isLocked = true
                 emp.selected = false
                 return null
@@ -2226,6 +2322,7 @@ export default {
             if (this.transferringCarryovers) return
             this.transferringCarryovers = true
             const queue = this.transferQueue
+            const settled = queue.some(emp => this.settlesExcess(emp))
             const failed = []
             try {
                 for (const emp of queue) {
@@ -2242,6 +2339,9 @@ export default {
             }
             if (failed.length > 0) {
                 showErrorMessage(this.t('worktime', 'Nicht übertragen: {names}', { names: failed.join(', ') }))
+            }
+            if (settled) {
+                await Promise.all([this.loadCarryovers(), this.loadPayouts()])
             }
         },
         openCancelModal(emp) {
@@ -2275,6 +2375,9 @@ export default {
         },
         carryoverHours(value) {
             return formatCarryoverHours(value, getLocale())
+        },
+        plainHours(value) {
+            return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
         },
         carryoverDays(value, signed = false) {
             return formatCarryoverDays(value, getLocale(), signed)
@@ -2371,16 +2474,19 @@ export default {
             }
         },
         async deletePayout(payout) {
+            const forfeit = payout.kind === 'forfeit'
             const confirmed = await confirmAction(
-                this.t('worktime', 'Diese Auszahlung löschen? Der Überstundensaldo wird wieder erhöht.'),
-                this.t('worktime', 'Auszahlung löschen'),
+                forfeit
+                    ? this.t('worktime', 'Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert.')
+                    : this.t('worktime', 'Diese Auszahlung löschen? Der Überstundensaldo wird wieder erhöht.'),
+                forfeit ? this.t('worktime', 'Ausbuchung löschen') : this.t('worktime', 'Auszahlung löschen'),
                 this.t('worktime', 'Löschen'),
                 true,
             )
             if (!confirmed) return
             try {
                 await OvertimePayoutService.delete(payout.id)
-                showSuccessMessage(this.t('worktime', 'Auszahlung gelöscht'))
+                showSuccessMessage(forfeit ? this.t('worktime', 'Ausbuchung gelöscht') : this.t('worktime', 'Auszahlung gelöscht'))
                 await this.loadPayouts()
             } catch (error) {
                 showErrorMessage(error.message)
@@ -2938,6 +3044,41 @@ export default {
 
 .carryover-forfeit {
     margin: 0;
+}
+
+.carryover-cap .help-text {
+    margin-top: 4px;
+}
+
+.carryover-capped-label {
+    display: block;
+    font-size: 13px;
+    color: var(--color-text-maxcontrast);
+}
+
+.carryover-excess {
+    margin: 0;
+}
+
+.carryover-excess p {
+    margin: 0;
+}
+
+.carryover-excess-choices {
+    display: flex;
+    flex-direction: column;
+    margin: 4px 0;
+}
+
+.carryover-excess-hint {
+    color: var(--color-text-maxcontrast);
+    font-size: 13px;
+}
+
+.payout-kind {
+    font-weight: 600;
+    color: var(--color-main-text);
+    margin-inline-end: 4px;
 }
 
 .carryover-input--days {

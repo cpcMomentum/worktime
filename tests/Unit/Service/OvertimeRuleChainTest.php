@@ -92,4 +92,12 @@ class OvertimeRuleChainTest extends TestCase {
         $this->assertSame(-240, OvertimeRuleChain::yearBalance(100, 60, 400));
         $this->assertSame(0, OvertimeRuleChain::yearBalance(0, 0, 0));
     }
+
+    public function testForfeitedHoursReduceTheYearLikeAPayout(): void {
+        $this->assertSame(200, OvertimeRuleChain::yearBalance(300, 50, 120, 30));
+        $this->assertSame(
+            OvertimeRuleChain::yearBalance(300, 50, 150),
+            OvertimeRuleChain::yearBalance(300, 50, 120, 30),
+        );
+    }
 }
