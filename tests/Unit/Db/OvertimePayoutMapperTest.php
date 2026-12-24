@@ -67,6 +67,15 @@ class OvertimePayoutMapperTest extends TestCase {
         $this->assertYearRange(2025);
     }
 
+    public function testForfeitedSumCountsOnlyForfeitsOfTheYear(): void {
+        $this->assertSame(600, $this->mapper()->sumForfeitedMinutesByEmployeeAndYear(7, 2025));
+        $this->assertYearRange(2025);
+        $kinds = array_values(array_filter($this->conditions, static fn ($c) => $c[1] === 'kind'));
+        $this->assertCount(1, $kinds);
+        $this->assertSame(['eq', 'kind'], [$kinds[0][0], $kinds[0][1]]);
+        $this->assertSame('forfeit', $kinds[0][2]['value']);
+    }
+
     public function testFindByEmployeeAndYearUsesTheSameRange(): void {
         $this->assertSame([], $this->mapper()->findByEmployeeAndYear(7, 2025));
         $this->assertYearRange(2025);

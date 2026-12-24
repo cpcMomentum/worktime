@@ -723,6 +723,33 @@ class RechenregelnTest extends TestCase {
         $this->assertFalse($touches('2026-08-01', '2026-07-31'));
     }
 
+    // Ausgebuchte Stunden mindern den Jahressaldo wie eine Auszahlung, stehen aber als eigene Zeile da.
+    public function testForfeitedHoursReduceTheYearBalanceButAreNotPaidOut(): void {
+        $payouts = $this->createMock(OvertimePayoutMapper::class);
+        $payouts->method('sumMinutesByEmployeeAndYear')->with(7, 2026)->willReturn(300);
+        $payouts->method('sumForfeitedMinutesByEmployeeAndYear')->with(7, 2026)->willReturn(120);
+        $carryovers = $this->createMock(YearlyCarryoverService::class);
+        $carryovers->method('getOvertimeCarryoverMinutes')->willReturn(60);
+        $service = new OvertimeCalculationService(
+            $this->createMock(WorkScheduleService::class),
+            $carryovers,
+            $payouts,
+            $this->createMock(EmployeeService::class),
+            $this->createMock(TimeEntryService::class),
+            $this->createMock(AbsenceService::class),
+            $this->createMock(HolidayService::class),
+            $this->createMock(UserTimeZone::class),
+            $this->createMock(FeatureMonths::class),
+            $this->createMock(TimeSurchargeService::class),
+        );
+
+        $balance = $service->getYearOvertimeBalance(7, 2026, 1000);
+
+        $this->assertSame(180, $balance['paidOutMinutes']);
+        $this->assertSame(120, $balance['forfeitedMinutes']);
+        $this->assertSame(1000 + 60 - 180 - 120, $balance['totalOvertimeMinutes']);
+    }
+
     private static function surchargeRule(string $category, int $basisPoints): TimeSurchargeRule {
         $rule = new TimeSurchargeRule();
         $rule->setCategory($category);

@@ -30,7 +30,7 @@ final class OvertimeRuleChain {
         ];
     }
 
-    public static function yearBalance(int $monthsOvertimeMinutes, int $carryoverMinutes, int $paidOutMinutes): int {
-        return $monthsOvertimeMinutes + $carryoverMinutes - $paidOutMinutes;
+    public static function yearBalance(int $monthsOvertimeMinutes, int $carryoverMinutes, int $paidOutMinutes, int $forfeitedMinutes = 0): int {
+        return $monthsOvertimeMinutes + $carryoverMinutes - $paidOutMinutes - $forfeitedMinutes;
     }
 }

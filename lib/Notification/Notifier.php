@@ -407,6 +407,7 @@ class Notifier implements INotifier {
 			'wt_project_surcharges' => $l10n->t('Projektzuschläge'),
 			'wt_overtime_flat' => $l10n->t('Abgegoltene Überstunden'),
 			'wt_time_surcharges' => $l10n->t('Zeitzuschläge'),
+			'wt_carryover_cap' => $l10n->t('Begrenzung beim Jahresübertrag'),
 		];
 	}
 }

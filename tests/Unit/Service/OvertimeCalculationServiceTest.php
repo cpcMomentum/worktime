@@ -142,6 +142,22 @@ class OvertimeCalculationServiceTest extends TestCase {
             'monthsOvertimeMinutes' => 300,
             'carryoverMinutes' => 50,
             'paidOutMinutes' => 120,
+            'forfeitedMinutes' => 0,
+            'totalOvertimeMinutes' => 230,
+        ], $service->getYearOvertimeBalance(7, 2025, 300));
+    }
+
+    public function testYearBalanceSplitsForfeitedFromPaidOutHours(): void {
+        $service = $this->makeService(perMonthOvertime: 0, today: '2026-03-15');
+        $this->carryoverService->method('getOvertimeCarryoverMinutes')->willReturn(50);
+        $this->payoutMapper->method('sumMinutesByEmployeeAndYear')->with(7, 2025)->willReturn(120);
+        $this->payoutMapper->method('sumForfeitedMinutesByEmployeeAndYear')->with(7, 2025)->willReturn(30);
+
+        $this->assertSame([
+            'monthsOvertimeMinutes' => 300,
+            'carryoverMinutes' => 50,
+            'paidOutMinutes' => 90,
+            'forfeitedMinutes' => 30,
             'totalOvertimeMinutes' => 230,
         ], $service->getYearOvertimeBalance(7, 2025, 300));
     }

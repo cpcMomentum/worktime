@@ -34,9 +34,11 @@ export default {
 		}
 	},
 
-	async lock(id) {
+	async lock(id, excess, forfeitConfirmed) {
 		try {
-			const response = await api.post(`/carryover/${id}/lock`)
+			const response = excess === undefined
+				? await api.post(`/carryover/${id}/lock`)
+				: await api.post(`/carryover/${id}/lock`, { excess, forfeitConfirmed: !!forfeitConfirmed })
 			return response.data
 		} catch (error) {
 			handleApiError(error)

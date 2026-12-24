@@ -26,6 +26,7 @@
 			"tests/Unit/Service/VacationEntitlementTest.php": ["vacation_rounding", "vacation_burlg"],
 			"tests/Unit/Service/VacationRulesProtectionServiceTest.php": ["vacation_rules_from_year"],
 			"tests/Unit/Service/UserTimeZoneTest.php": ["timezone"],
+			"tests/Unit/Service/CarryoverCapServiceTest.php": ["carryover_cap_hours"],
 			"tests/Unit/Service/TimeEntryServiceTest.php": ["min_break_minutes_6h", "min_break_minutes_9h"]
 		},
 		"ohneEinfluss": {
@@ -78,6 +79,7 @@
 		"andereTests": {
 			"tests/Unit/Service/AbsenceServiceVacationRulesTest.php": ["Employee.vacationExitLegacy"],
 			"tests/Unit/Service/RechenregelnTest.php": ["Absence.status", "WorkSchedule.includedOvertimeMinutes", "WorkSchedule.includedOvertimeBasisPoints", "WorkSchedule.surchargesAsTime"],
+			"tests/Unit/Service/OvertimePayoutServiceTest.php": ["OvertimePayout.kind"],
 			"tests/Unit/Service/TimeSurchargeCalculatorTest.php": ["TimeSurchargeRule.category", "TimeSurchargeRule.validFrom", "TimeSurchargeRule.basisPoints", "TimeSurchargeRule.windowStart", "TimeSurchargeRule.windowEnd"],
 			"tests/Unit/Service/YearlyCarryoverServiceTest.php": ["YearlyCarryover.activeKey"]
 		},
