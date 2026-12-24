@@ -40,6 +40,7 @@ class OvertimeCalculationService {
         private HolidayService $holidayService,
         private UserTimeZone $dateTimeZone,
         private FeatureMonths $featureMonths,
+        private TimeSurchargeService $timeSurchargeService,
     ) {
     }
 
@@ -393,6 +394,9 @@ class OvertimeCalculationService {
                 'actualHours' => 0,
                 'overtimeBeforeRulesMinutes' => 0,
                 'includedOvertimeMinutes' => 0,
+                'surchargeMinutes' => 0,
+                'surchargeCreditedMinutes' => 0,
+                'surcharges' => [],
                 'overtimeMinutes' => 0,
                 'overtimeHours' => 0,
                 'entryCount' => 0,
@@ -569,11 +573,13 @@ class OvertimeCalculationService {
 
         // Sum actual work minutes from time entries
         $workedMinutes = 0;
+        $countedEntries = [];
         foreach ($timeEntries as $entry) {
             if ($this->isUnapprovedEmergency($entry)) {
                 continue;
             }
             $workedMinutes += $entry->getWorkMinutes();
+            $countedEntries[] = $entry;
         }
 
         // Effective actual = worked + paid absences (up to today)
@@ -581,7 +587,12 @@ class OvertimeCalculationService {
 
         // Calculate overtime against proportional target (not full month)
         $includedCap = $this->includedOvertimeCap($employeeId, $year, $month, $calendarStart, $calendarEnd, $monthEndDate, $adjustedMonthlyTargetMinutes, $holidays);
-        $chain = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes, $includedCap);
+        $surcharges = $this->timeSurchargeService->forMonth($employee, $year, $month, $countedEntries, $holidays);
+        $surchargeMinutes = TimeSurchargeCalculator::total($surcharges);
+        $surchargeCredit = $surchargeMinutes > 0 && ($this->workScheduleService->getScheduleForDate($employeeId, $monthEndDate)->getSurchargesAsTime() ?? 0) === 1
+            ? $surchargeMinutes
+            : 0;
+        $chain = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes, $includedCap, $surchargeCredit);
         $overtimeMinutes = $chain['overtimeMinutes'];
 
         return [
@@ -613,6 +624,9 @@ class OvertimeCalculationService {
             // Overtime (proportional)
             'overtimeBeforeRulesMinutes' => $chain['overtimeBeforeRulesMinutes'],
             'includedOvertimeMinutes' => $chain['includedOvertimeMinutes'],
+            'surchargeMinutes' => $surchargeMinutes,
+            'surchargeCreditedMinutes' => $chain['surchargeCreditedMinutes'],
+            'surcharges' => array_map(static fn (string $category, array $sums): array => ['category' => $category] + $sums, array_keys($surcharges), array_values($surcharges)),
             'overtimeMinutes' => $overtimeMinutes,
             'overtimeHours' => round($overtimeMinutes / 60, 2),
             'entryCount' => count($timeEntries),
@@ -684,6 +698,9 @@ class OvertimeCalculationService {
             'actualHours' => 0,
             'overtimeBeforeRulesMinutes' => 0,
             'includedOvertimeMinutes' => 0,
+            'surchargeMinutes' => 0,
+            'surchargeCreditedMinutes' => 0,
+            'surcharges' => [],
             'overtimeMinutes' => 0,
             'overtimeHours' => 0,
             'entryCount' => 0,

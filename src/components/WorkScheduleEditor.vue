@@ -5,7 +5,7 @@
         <NcLoadingIcon v-if="loading" :size="28" />
 
         <div v-else>
-            <table v-if="schedules.length > 0" class="schedules-table" :class="{ 'schedules-table--wide': showIncludedColumn }">
+            <table v-if="schedules.length > 0" class="schedules-table" :class="{ 'schedules-table--wide': showIncludedColumn || showSurchargeColumn }">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Gültig ab') }}</th>
@@ -19,6 +19,7 @@
                         <th class="text-right">{{ t('worktime', 'Woche') }}</th>
                         <th class="text-right">{{ t('worktime', 'Urlaub') }}</th>
                         <th v-if="showIncludedColumn" class="text-right">{{ t('worktime', 'Abgegolten') }}</th>
+                        <th v-if="showSurchargeColumn">{{ t('worktime', 'Zuschläge') }}</th>
                         <th class="actions-col">{{ t('worktime', 'Aktionen') }}</th>
                     </tr>
                 </thead>
@@ -35,6 +36,7 @@
                         <td class="text-right"><strong>{{ schedule.weeklyHours }}</strong></td>
                         <td class="text-right">{{ schedule.vacationDays }}</td>
                         <td v-if="showIncludedColumn" class="text-right">{{ includedLabel(schedule) }}</td>
+                        <td v-if="showSurchargeColumn">{{ schedule.surchargesAsTime ? t('worktime', 'gutschreiben') : t('worktime', 'nur ausweisen') }}</td>
                         <td class="actions-col">
                             <NcButton variant="tertiary"
                                 :aria-label="t('worktime', 'Bearbeiten')"
@@ -142,6 +144,24 @@
                     </p>
                 </fieldset>
 
+                <fieldset class="form-group included-overtime">
+                    <legend>{{ t('worktime', 'Zeitzuschläge') }}</legend>
+                    <template v-if="timeSurchargesLicensed">
+                        <NcCheckboxRadioSwitch v-model="form.surchargesAsTime" type="switch">
+                            {{ t('worktime', 'Zeitzuschläge dem Stundenkonto gutschreiben') }}
+                        </NcCheckboxRadioSwitch>
+                        <p class="hint hint--below">
+                            {{ t('worktime', 'Aus: Zuschläge werden nur als Stunden ausgewiesen, etwa für die Lohnabrechnung. An: Sie erhöhen zusätzlich die Überstunden.') }}
+                        </p>
+                    </template>
+                    <p v-else class="hint hint--below werkplus-hint">
+                        <span v-if="storedSurchargesAsTime" class="stored-value">{{ t('worktime', 'Gespeichert: {value}', { value: t('worktime', 'gutschreiben') }) }}</span>
+                        {{ t('worktime', 'Zeitzuschläge sind Teil von WerkPlus') }}.
+                        {{ t('worktime', 'Gespeicherte Werte bleiben erhalten.') }}
+                        <WerkPlusUnlockLink />
+                    </p>
+                </fieldset>
+
                 <div class="form-actions">
                     <NcButton variant="tertiary" @click="cancelForm">
                         {{ t('worktime', 'Abbrechen') }}
@@ -237,7 +257,13 @@ export default {
     },
     computed: {
         ...mapState(useWorkSchedulesStore, ['schedules', 'loading']),
-        ...mapState(usePermissionsStore, ['overtimeFlatLicensed']),
+        ...mapState(usePermissionsStore, ['overtimeFlatLicensed', 'timeSurchargesLicensed']),
+        showSurchargeColumn() {
+            return this.timeSurchargesLicensed || this.schedules.some(s => s.surchargesAsTime)
+        },
+        storedSurchargesAsTime() {
+            return Boolean((this.editingSchedule ?? this.predecessor())?.surchargesAsTime)
+        },
         showIncludedColumn() {
             return this.overtimeFlatLicensed || this.schedules.some(s => includedOvertimeForm(s).mode !== 'none')
         },
@@ -320,6 +346,7 @@ export default {
                 dayHours: { mon: 8, tue: 8, wed: 8, thu: 8, fri: 8, sat: 0, sun: 0 },
                 vacationDays: 30,
                 included: includedOvertimeForm(null),
+                surchargesAsTime: false,
             }
         },
         predecessor() {
@@ -351,6 +378,7 @@ export default {
             this.form.dayHours = defaultDayHours(this.defaults)
             this.form.vacationDays = this.suggestedVacationDays
             this.form.included = includedOvertimeForm(this.predecessor())
+            this.form.surchargesAsTime = Boolean(this.predecessor()?.surchargesAsTime)
             this.showForm = true
         },
         startEdit(schedule) {
@@ -369,6 +397,7 @@ export default {
                 },
                 vacationDays: schedule.vacationDays,
                 included: includedOvertimeForm(schedule),
+                surchargesAsTime: Boolean(schedule.surchargesAsTime),
             }
             this.showForm = true
         },
@@ -382,6 +411,7 @@ export default {
                     dayHours: this.form.dayHours,
                     vacationDays: this.form.vacationDays,
                     ...(this.overtimeFlatLicensed ? includedOvertimePayload(this.form.included) : {}),
+                    ...(this.timeSurchargesLicensed ? { surchargesAsTime: this.form.surchargesAsTime } : {}),
                 }
 
                 let result

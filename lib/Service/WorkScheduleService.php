@@ -166,6 +166,7 @@ class WorkScheduleService {
         if ($includedOvertime !== null) {
             $schedule->setIncludedOvertimeMinutes($includedOvertime['minutes']);
             $schedule->setIncludedOvertimeBasisPoints($includedOvertime['basisPoints']);
+            $schedule->setSurchargesAsTime($includedOvertime['surchargesAsTime'] ?? 0);
         }
         $schedule->setCreatedAt(new DateTime());
         $schedule->setUpdatedAt(new DateTime());
@@ -308,6 +309,7 @@ class WorkScheduleService {
         if ($includedOvertime !== null) {
             $schedule->setIncludedOvertimeMinutes($includedOvertime['minutes']);
             $schedule->setIncludedOvertimeBasisPoints($includedOvertime['basisPoints']);
+            $schedule->setSurchargesAsTime($includedOvertime['surchargesAsTime'] ?? 0);
         }
         $schedule->setUpdatedAt(new DateTime());
 

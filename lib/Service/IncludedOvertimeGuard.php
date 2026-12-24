@@ -34,8 +34,8 @@ class IncludedOvertimeGuard {
         return $this->entitlements->hasFeature(self::FLAG);
     }
 
-    /** @return array{minutes: int, basisPoints: int} without WerkPlus or input the predecessor's values */
-    public function forCreate(int $employeeId, DateTime $validFrom, mixed $minutes, mixed $percent): array {
+    /** @return array{minutes: int, basisPoints: int, surchargesAsTime: int} what is not sent or not licensed comes from the predecessor */
+    public function forCreate(int $employeeId, DateTime $validFrom, mixed $minutes, mixed $percent, mixed $surchargesAsTime = null): array {
         $schedules = $this->sorted($employeeId);
         $previous = null;
         foreach ($schedules as $schedule) {
@@ -44,23 +44,23 @@ class IncludedOvertimeGuard {
             }
         }
         $current = self::values($previous);
-        if (($minutes === null && $percent === null) || !$this->isLicensed()) {
-            return $current;
-        }
-        $new = $this->parse($minutes, $percent);
+        $new = $this->apply($current, $minutes, $percent, $surchargesAsTime);
         if ($new !== $current) {
             $this->assertUnlocked($employeeId, $validFrom, $this->rangeEnd($schedules, $validFrom));
         }
         return $new;
     }
 
-    /** @return array{minutes: int, basisPoints: int}|null null keeps the stored values */
-    public function forUpdate(int $employeeId, WorkSchedule $schedule, mixed $minutes, mixed $percent): ?array {
-        if (($minutes === null && $percent === null) || !$this->isLicensed()) {
+    /** @return array{minutes: int, basisPoints: int, surchargesAsTime: int}|null null keeps the stored values */
+    public function forUpdate(int $employeeId, WorkSchedule $schedule, mixed $minutes, mixed $percent, mixed $surchargesAsTime = null): ?array {
+        $includedSent = ($minutes !== null || $percent !== null) && $this->isLicensed();
+        $switchSent = $surchargesAsTime !== null && $this->entitlements->hasFeature(TimeSurchargeService::FLAG);
+        if (!$includedSent && !$switchSent) {
             return null;
         }
-        $new = $this->parse($minutes, $percent);
-        if ($new !== self::values($schedule)) {
+        $stored = self::values($schedule);
+        $new = $this->apply($stored, $minutes, $percent, $surchargesAsTime);
+        if ($new !== $stored) {
             $this->assertUnlocked($employeeId, $schedule->getValidFrom(), $this->rangeEnd($this->sorted($employeeId), $schedule->getValidFrom()));
         }
         return $new;
@@ -84,12 +84,32 @@ class IncludedOvertimeGuard {
         return LocalDate::today($this->timeZone->getDefaultTimeZone());
     }
 
-    /** @return array{minutes: int, basisPoints: int} */
+    /** @return array{minutes: int, basisPoints: int, surchargesAsTime: int} */
     private static function values(?WorkSchedule $schedule): array {
         return [
             'minutes' => (int)($schedule?->getIncludedOvertimeMinutes() ?? 0),
             'basisPoints' => (int)($schedule?->getIncludedOvertimeBasisPoints() ?? 0),
+            'surchargesAsTime' => (int)($schedule?->getSurchargesAsTime() ?? 0),
         ];
+    }
+
+    /**
+     * @param array{minutes: int, basisPoints: int, surchargesAsTime: int} $current
+     * @return array{minutes: int, basisPoints: int, surchargesAsTime: int}
+     */
+    private function apply(array $current, mixed $minutes, mixed $percent, mixed $surchargesAsTime): array {
+        $new = $current;
+        if (($minutes !== null || $percent !== null) && $this->isLicensed()) {
+            $new = $this->parse($minutes, $percent) + $new;
+        }
+        if ($surchargesAsTime !== null && $this->entitlements->hasFeature(TimeSurchargeService::FLAG)) {
+            $flag = filter_var($surchargesAsTime, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($flag === null) {
+                throw ValidationException::fromSingleError('surchargesAsTime', $this->l->t('Ungültiger Wert für die Gutschrift der Zeitzuschläge.'));
+            }
+            $new['surchargesAsTime'] = $flag ? 1 : 0;
+        }
+        return $new;
     }
 
     /** @return array{minutes: int, basisPoints: int} */

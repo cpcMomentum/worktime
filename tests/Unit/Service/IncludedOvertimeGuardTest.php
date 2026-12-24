@@ -24,6 +24,7 @@ use PHPUnit\Framework\TestCase;
 class IncludedOvertimeGuardTest extends TestCase {
 
     private bool $licensed = true;
+    private bool $surchargesLicensed = false;
     /** @var list<array{0: int, 1: int}> */
     private array $lockedMonths = [];
     /** @var list<array{0: DateTime, 1: DateTime}> */
@@ -33,6 +34,7 @@ class IncludedOvertimeGuardTest extends TestCase {
 
     protected function setUp(): void {
         $this->licensed = true;
+        $this->surchargesLicensed = false;
         $this->lockedMonths = [];
         $this->checkedRanges = [];
         $this->schedules = [
@@ -43,7 +45,7 @@ class IncludedOvertimeGuardTest extends TestCase {
 
     private function guard(): IncludedOvertimeGuard {
         $entitlements = $this->createMock(EntitlementService::class);
-        $entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $this->licensed && $flag === 'wt_overtime_flat');
+        $entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => ($this->licensed && $flag === 'wt_overtime_flat') || ($this->surchargesLicensed && $flag === 'wt_time_surcharges'));
         $timeEntries = $this->createMock(TimeEntryService::class);
         $timeEntries->method('reopenableLockedMonthsInRange')->willReturnCallback(function (int $employeeId, DateTime $start, DateTime $end): array {
             $this->checkedRanges[] = [$start, $end];
@@ -73,16 +75,47 @@ class IncludedOvertimeGuardTest extends TestCase {
         return $s;
     }
 
+    public function testTheSurchargeSwitchIsStoredWithItsOwnFlag(): void {
+        $this->licensed = false;
+        $this->surchargesLicensed = true;
+
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 1], $this->guard()->forUpdate(7, $this->schedules[0], 300, null, true));
+    }
+
+    public function testWithoutItsFlagTheSurchargeSwitchKeepsTheStoredValue(): void {
+        $this->schedules[0]->setSurchargesAsTime(1);
+
+        $this->assertSame(['minutes' => 300, 'basisPoints' => 0, 'surchargesAsTime' => 1], $this->guard()->forUpdate(7, $this->schedules[0], 300, null, false));
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 1], $this->guard()->forCreate(7, new DateTime('2026-05-01'), null, null, false));
+    }
+
+    public function testSwitchingSurchargesOnInALockedMonthIsRejected(): void {
+        $this->surchargesLicensed = true;
+        $this->lockedMonths = [[2026, 10]];
+
+        $this->expectException(ValidationException::class);
+        $this->guard()->forUpdate(7, $this->schedules[1], null, null, true);
+    }
+
+    public function testDeletingAProfileThatOnlyDiffersInTheSurchargeSwitchIsChecked(): void {
+        $this->schedules[1]->setIncludedOvertimeMinutes(600);
+        $this->schedules[1]->setSurchargesAsTime(1);
+        $this->lockedMonths = [[2026, 10]];
+
+        $this->expectException(ValidationException::class);
+        $this->guard()->forDelete(7, $this->schedules[1]);
+    }
+
     public function testNewProfileInheritsThePreviousValuesWhenNothingIsSent(): void {
         $values = $this->guard()->forCreate(7, new DateTime('2026-05-01'), null, null);
 
-        $this->assertSame(['minutes' => 600, 'basisPoints' => 0], $values);
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0], $values);
     }
 
     public function testWithoutWerkPlusSentValuesAreIgnoredAndTheStoredOnesKept(): void {
         $this->licensed = false;
 
-        $this->assertSame(['minutes' => 600, 'basisPoints' => 0], $this->guard()->forCreate(7, new DateTime('2026-05-01'), 300, null));
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0], $this->guard()->forCreate(7, new DateTime('2026-05-01'), 300, null));
         $this->assertNull($this->guard()->forUpdate(7, $this->schedules[0], 300, null));
     }
 
@@ -92,7 +125,7 @@ class IncludedOvertimeGuardTest extends TestCase {
     }
 
     public function testPercentIsStoredAsBasisPoints(): void {
-        $this->assertSame(['minutes' => 0, 'basisPoints' => 1250], $this->guard()->forUpdate(7, $this->schedules[0], 0, 12.5));
+        $this->assertSame(['minutes' => 0, 'basisPoints' => 1250, 'surchargesAsTime' => 0], $this->guard()->forUpdate(7, $this->schedules[0], 0, 12.5));
     }
 
     /** @return array<string, array{0: mixed, 1: mixed}> */
@@ -138,8 +171,8 @@ class IncludedOvertimeGuardTest extends TestCase {
     public function testUnchangedValuesNeedNoLockCheck(): void {
         $this->lockedMonths = [[2026, 3]];
 
-        $this->assertSame(['minutes' => 600, 'basisPoints' => 0], $this->guard()->forUpdate(7, $this->schedules[0], 600, 0));
-        $this->assertSame(['minutes' => 600, 'basisPoints' => 0], $this->guard()->forCreate(7, new DateTime('2026-05-01'), 600, null));
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0], $this->guard()->forUpdate(7, $this->schedules[0], 600, 0));
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0], $this->guard()->forCreate(7, new DateTime('2026-05-01'), 600, null));
         $this->assertSame([], $this->checkedRanges);
     }
 
@@ -184,14 +217,14 @@ class IncludedOvertimeGuardTest extends TestCase {
     }
 
     public function testAFirstProfileHasNoValuesToInherit(): void {
-        $this->assertSame(['minutes' => 0, 'basisPoints' => 0], $this->guard()->forCreate(7, new DateTime('2025-01-01'), null, null));
+        $this->assertSame(['minutes' => 0, 'basisPoints' => 0, 'surchargesAsTime' => 0], $this->guard()->forCreate(7, new DateTime('2025-01-01'), null, null));
     }
 
     public function testASentValueReplacesThePairSoTheOtherModeIsCleared(): void {
         $percent = self::schedule(3, '2026-01-01', 0, 1000);
 
-        $this->assertSame(['minutes' => 600, 'basisPoints' => 0], $this->guard()->forUpdate(7, $percent, 600, null));
-        $this->assertSame(['minutes' => 0, 'basisPoints' => 500], $this->guard()->forUpdate(7, $this->schedules[0], null, 5));
+        $this->assertSame(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0], $this->guard()->forUpdate(7, $percent, 600, null));
+        $this->assertSame(['minutes' => 0, 'basisPoints' => 500, 'surchargesAsTime' => 0], $this->guard()->forUpdate(7, $this->schedules[0], null, 5));
     }
 
     public function testTheLockCheckDoesNotWalkBackBefore1970(): void {

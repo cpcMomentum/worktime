@@ -17,6 +17,8 @@ use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Db\TimeEntryMapper;
+use OCA\WorkTime\Db\TimeSurchargeRule;
+use OCA\WorkTime\Db\TimeSurchargeRuleMapper;
 use OCA\WorkTime\Db\WorkSchedule;
 use OCA\WorkTime\Db\WorkScheduleMapper;
 use OCA\WorkTime\License\FeatureMonths;
@@ -26,6 +28,7 @@ use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\HolidayService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
+use OCA\WorkTime\Service\TimeSurchargeService;
 use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\UserTimeZone;
 use OCA\WorkTime\Service\WorkScheduleService;
@@ -601,6 +604,116 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(120, $r['includedOvertimeMinutes']);
     }
 
+    // Zeitzuschläge: Sa 13.06. 8 h zu 50 % ergibt 4 h Zuschlag; die Ist-Zeit bleibt unverändert.
+    public function testTimeSurchargesAreShownButNotCreditedByDefault(): void {
+        $r = $this->juneSurcharges([$this->workedAt('2026-06-13', '08:00', '16:00')], [self::surchargeRule('saturday', 5000)]);
+
+        $this->assertSame(self::FULL_TIME_MONTH + 480, $r['actualMinutes']);
+        $this->assertSame(240, $r['surchargeMinutes']);
+        $this->assertSame(0, $r['surchargeCreditedMinutes']);
+        $this->assertSame(480, $r['overtimeMinutes']);
+        $this->assertSame([['category' => 'saturday', 'workedMinutes' => 480, 'surchargeMinutes' => 240, 'percent' => 50.0]], $r['surcharges']);
+    }
+
+    public function testTimeSurchargesAreCreditedWhenTheProfileSaysSo(): void {
+        $r = $this->juneSurcharges([$this->workedAt('2026-06-13', '08:00', '16:00')], [self::surchargeRule('saturday', 5000)], credit: true);
+
+        $this->assertSame(240, $r['surchargeCreditedMinutes']);
+        $this->assertSame(720, $r['overtimeMinutes']);
+    }
+
+    public function testIncludedOvertimeDoesNotConsumeTimeSurcharges(): void {
+        $r = $this->juneSurcharges([$this->workedAt('2026-06-13', '08:00', '16:00')], [self::surchargeRule('saturday', 5000)], credit: true, includedMinutes: 600);
+
+        $this->assertSame(480, $r['includedOvertimeMinutes']);
+        $this->assertSame(240, $r['surchargeCreditedMinutes']);
+        $this->assertSame(240, $r['overtimeMinutes']);
+    }
+
+    public function testAMonthWithoutTheMarkHasNoTimeSurcharges(): void {
+        $r = $this->juneSurcharges([$this->workedAt('2026-06-13', '08:00', '16:00')], [self::surchargeRule('saturday', 5000)], credit: true, marked: false);
+
+        $this->assertSame(0, $r['surchargeMinutes']);
+        $this->assertSame([], $r['surcharges']);
+        $this->assertSame(480, $r['overtimeMinutes']);
+    }
+
+    public function testUnapprovedEmergencyWorkGetsNoSurcharge(): void {
+        $emergency = $this->workedAt('2026-06-14', '08:00', '16:00');
+        $emergency->setIsEmergency(1);
+        $emergency->setEmergencyApproved(0);
+        $r = $this->juneSurcharges([$emergency], [self::surchargeRule('sunday', 5000)], credit: true);
+
+        $this->assertSame(0, $r['surchargeMinutes']);
+    }
+
+    public function testAHolidayOfTheEmployeeGetsTheHolidayRate(): void {
+        $r = $this->juneSurcharges([$this->workedAt('2026-06-04', '08:00', '16:00')], [self::surchargeRule('holiday', 10000)], holidays: [$this->holiday('2026-06-04')]);
+
+        $this->assertSame(480, $r['surchargeMinutes']);
+    }
+
+    // 30.06. 22:00 bis 01.07. 06:00 mit Feiertag am 01.07.: der Feiertag liegt im Folgemonat.
+    public function testANightShiftIntoAHolidayOfTheNextMonthGetsTheHolidayRate(): void {
+        $r = $this->juneSurcharges(
+            [$this->workedAt('2026-06-30', '22:00', '06:00')],
+            [self::surchargeRule('holiday', 10000)],
+            nextMonthHolidays: [$this->holiday('2026-07-01')],
+        );
+
+        $this->assertSame(360, $r['surchargeMinutes']);
+    }
+
+    public function testTheProfileOfTheLastEmployedDayDecidesAboutTheCredit(): void {
+        $later = self::fullTime();
+        $later->setValidFrom(new DateTime('2026-06-15'));
+        $later->setSurchargesAsTime(1);
+        $saturday = [$this->workedAt('2026-06-06', '08:00', '16:00')];
+        $rules = [self::surchargeRule('saturday', 5000)];
+
+        $this->assertSame(240, $this->juneSurcharges($saturday, $rules, later: $later)['surchargeCreditedMinutes']);
+        $this->assertSame(0, $this->juneSurcharges($saturday, $rules, later: $later, exit: '2026-06-10')['surchargeCreditedMinutes']);
+    }
+
+    /**
+     * @param TimeEntry[] $extra
+     * @param TimeSurchargeRule[] $rules
+     * @param Holiday[] $holidays
+     * @param Holiday[] $nextMonthHolidays
+     * @return array<string, mixed>
+     */
+    private function juneSurcharges(array $extra, array $rules, bool $credit = false, bool $marked = true, int $includedMinutes = 0, array $holidays = [], array $nextMonthHolidays = [], ?WorkSchedule $later = null, ?string $exit = null): array {
+        $schedule = self::fullTime();
+        $schedule->setSurchargesAsTime($credit ? 1 : 0);
+        $schedule->setIncludedOvertimeMinutes($includedMinutes);
+
+        $entries = $extra;
+        $day = new DateTime('2026-06-01');
+        while ($day->format('m') === '06') {
+            $isHoliday = array_filter($holidays, static fn (Holiday $h): bool => $h->getDate()->format('Y-m-d') === $day->format('Y-m-d')) !== [];
+            if ((int)$day->format('N') <= 5 && !$isHoliday) {
+                $entries[] = $this->worked($day->format('Y-m-d'), 480);
+            }
+            $day->modify('+1 day');
+        }
+
+        $months = $this->createMock(FeatureMonths::class);
+        $months->method('isMarked')->willReturnCallback(
+            static fn (string $flag, int $year, int $month): bool => $marked && $year === 2026 && $month === 6,
+        );
+
+        return $this->service($schedule, new DateTime('2026-12-15'), $months, $later, $rules, $nextMonthHolidays)
+            ->getMonthlyStats($this->employee(null, null, $exit), 2026, 6, $entries, [], $holidays);
+    }
+
+    private static function surchargeRule(string $category, int $basisPoints): TimeSurchargeRule {
+        $rule = new TimeSurchargeRule();
+        $rule->setCategory($category);
+        $rule->setBasisPoints($basisPoints);
+        $rule->setValidFrom(new DateTime('2026-01-01'));
+        return $rule;
+    }
+
     /**
      * Full-time June 2026 from the entry date; $workedDays working days at 8 h, $workedExtra on the first.
      *
@@ -757,7 +870,7 @@ class RechenregelnTest extends TestCase {
         return $s;
     }
 
-    private function service(WorkSchedule $schedule, ?DateTime $today = null, ?FeatureMonths $featureMonths = null, ?WorkSchedule $later = null): OvertimeCalculationService {
+    private function service(WorkSchedule $schedule, ?DateTime $today = null, ?FeatureMonths $featureMonths = null, ?WorkSchedule $later = null, array $surchargeRules = [], array $nextMonthHolidays = []): OvertimeCalculationService {
         $schedules = $later === null ? [$schedule] : [$schedule, $later];
         $mapper = $this->createMock(WorkScheduleMapper::class);
         $mapper->method('findForDate')->willReturnCallback(
@@ -779,6 +892,10 @@ class RechenregelnTest extends TestCase {
             $timeZone,
         );
 
+        $holidayService = $this->createMock(HolidayService::class);
+        $holidayService->method('findByMonth')->willReturn($nextMonthHolidays);
+        $featureMonths ??= $this->createMock(FeatureMonths::class);
+
         $deps = [
             $scheduleService,
             $this->createMock(YearlyCarryoverService::class),
@@ -786,9 +903,10 @@ class RechenregelnTest extends TestCase {
             $this->createMock(EmployeeService::class),
             $this->createMock(TimeEntryService::class),
             $this->createMock(AbsenceService::class),
-            $this->createMock(HolidayService::class),
+            $holidayService,
             $timeZone,
-            $featureMonths ?? $this->createMock(FeatureMonths::class),
+            $featureMonths,
+            new TimeSurchargeService($this->createConfiguredMock(TimeSurchargeRuleMapper::class, ['findAll' => $surchargeRules]), $holidayService, $featureMonths),
         ];
 
         if ($today === null) {
@@ -828,6 +946,14 @@ class RechenregelnTest extends TestCase {
                 return $this->exit === null ? null : new DateTime($this->exit);
             }
         };
+    }
+
+    private function workedAt(string $date, string $start, string $end): TimeEntry {
+        $minutes = (int)((strtotime("2026-01-01 $end") - strtotime("2026-01-01 $start")) / 60);
+        $entry = $this->worked($date, $minutes < 0 ? $minutes + 1440 : $minutes);
+        $entry->setStartTime(new DateTime('1970-01-01 ' . $start));
+        $entry->setEndTime(new DateTime('1970-01-01 ' . $end));
+        return $entry;
     }
 
     private function worked(string $date, int $minutes): TimeEntry {

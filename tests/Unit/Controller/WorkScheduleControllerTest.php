@@ -186,13 +186,13 @@ class WorkScheduleControllerTest extends TestCase {
             ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
         $this->workScheduleService->method('parseValidFrom')->willReturn(new \DateTime('2026-01-01'));
         $this->guard->expects($this->once())->method('forCreate')
-            ->with(3, new \DateTime('2026-01-01'), 600, null)
-            ->willReturn(['minutes' => 600, 'basisPoints' => 0]);
+            ->with(3, new \DateTime('2026-01-01'), 600, null, true)
+            ->willReturn(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0]);
         $this->workScheduleService->expects($this->once())->method('create')
-            ->with(3, '2026-01-01', [], 30, 'hr', ['minutes' => 600, 'basisPoints' => 0])
+            ->with(3, '2026-01-01', [], 30, 'hr', ['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0])
             ->willReturn(new WorkSchedule());
 
-        $this->assertSame(201, $this->makeController('hr')->create(3, '2026-01-01', [], 30, 600)->getStatus());
+        $this->assertSame(201, $this->makeController('hr')->create(3, '2026-01-01', [], 30, 600, null, true)->getStatus());
     }
 
     public function testUpdateChecksAgainstTheStoredProfileOfThisEmployee(): void {
@@ -203,10 +203,10 @@ class WorkScheduleControllerTest extends TestCase {
         $stored->setEmployeeId(3);
         $this->workScheduleService->method('find')->with(5)->willReturn($stored);
         $this->guard->expects($this->once())->method('forUpdate')
-            ->with(3, $stored, null, 12.5)
-            ->willReturn(['minutes' => 0, 'basisPoints' => 1250]);
+            ->with(3, $stored, null, 12.5, null)
+            ->willReturn(['minutes' => 0, 'basisPoints' => 1250, 'surchargesAsTime' => 0]);
         $this->workScheduleService->expects($this->once())->method('update')
-            ->with(5, 3, [], null, 'hr', ['minutes' => 0, 'basisPoints' => 1250])
+            ->with(5, 3, [], null, 'hr', ['minutes' => 0, 'basisPoints' => 1250, 'surchargesAsTime' => 0])
             ->willReturn(new WorkSchedule());
 
         $this->assertSame(200, $this->makeController('hr')->update(3, 5, [], null, null, 12.5)->getStatus());
