@@ -90,6 +90,57 @@
                     <span class="detail-value">{{ formatMinutes(actualMinutes) }}</span>
                 </div>
             </div>
+
+            <div v-if="statistics.includedOvertimeMinutes > 0 || statistics.surchargeCreditedMinutes > 0" class="overtime-details__section">
+                <h4>{{ t('worktime', 'Überstunden im Monat') }}</h4>
+                <div class="detail-row">
+                    <span>{{ t('worktime', 'Überstunden vor Abgeltung') }}</span>
+                    <span class="detail-value">{{ signedMinutes(statistics.overtimeBeforeRulesMinutes) }}</span>
+                </div>
+                <div v-if="statistics.includedOvertimeMinutes > 0" class="detail-row subtract">
+                    <span>{{ t('worktime', 'Mit Gehalt abgegolten') }}</span>
+                    <span class="detail-value">-{{ formatMinutes(statistics.includedOvertimeMinutes) }}</span>
+                </div>
+                <div v-if="statistics.surchargeCreditedMinutes > 0" class="detail-row add">
+                    <span>{{ t('worktime', 'Zeitzuschläge gutgeschrieben') }}</span>
+                    <span class="detail-value">+{{ formatMinutes(statistics.surchargeCreditedMinutes) }}</span>
+                </div>
+                <div class="detail-row detail-row--total">
+                    <span>{{ t('worktime', 'Überstunden (Monat)') }}</span>
+                    <span class="detail-value">{{ signedMinutes(statistics.overtimeMinutes) }}</span>
+                </div>
+            </div>
+
+            <div v-if="surcharges.length > 0" class="overtime-details__section">
+                <h4>{{ t('worktime', 'Zeitzuschläge') }}</h4>
+                <table class="surcharge-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('worktime', 'Kategorie') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Stunden mit Zuschlag') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Satz') }}</th>
+                            <th class="text-right">{{ t('worktime', 'Zuschlag') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="row in surcharges" :key="row.category">
+                            <td>{{ surchargeLabel(row.category) }}</td>
+                            <td class="text-right">{{ hoursLabel(row.workedMinutes) }}</td>
+                            <td class="text-right">{{ percentLabel(row.percent) }}</td>
+                            <td class="text-right">{{ hoursLabel(row.surchargeMinutes) }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">{{ t('worktime', 'Summe') }}</td>
+                            <td class="text-right">{{ hoursLabel(statistics.surchargeMinutes) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <p v-if="!(statistics.surchargeCreditedMinutes > 0)" class="surcharge-note">
+                    {{ t('worktime', 'Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.') }}
+                </p>
+            </div>
         </div>
     </div>
 </template>
@@ -168,6 +219,9 @@ export default {
         }
     },
     computed: {
+        surcharges() {
+            return this.statistics?.surcharges ?? []
+        },
         // #358: Überstunden-KPI zeigt den kumulierten Kontostand, wenn übergeben;
         // sonst (z.B. Jahresansicht) den weitergereichten overtimeMinutes-Wert.
         displayOvertime() {
@@ -238,6 +292,20 @@ export default {
         },
     },
     methods: {
+        surchargeLabel(category) {
+            return {
+                holiday: this.t('worktime', 'Feiertag'),
+                sunday: this.t('worktime', 'Sonntag'),
+                special_day: this.t('worktime', 'Sondertage'),
+                saturday: this.t('worktime', 'Samstag'),
+                night: this.t('worktime', 'Nacht'),
+            }[category] ?? category
+        },
+        percentLabel(percent) {
+            return percent === null || percent === undefined
+                ? this.t('worktime', 'wechselnd')
+                : formatNumber(percent, Number.isInteger(percent) ? 0 : 2) + ' %'
+        },
         formatMinutes(minutes) {
             return formatMinutesWithUnit(minutes)
         },
@@ -246,6 +314,9 @@ export default {
         },
         absHoursLabel(minutes) {
             return formatHM(Math.abs(minutes))
+        },
+        signedMinutes(minutes) {
+            return (minutes > 0 ? '+' : minutes < 0 ? '-' : '') + formatMinutesWithUnit(Math.abs(minutes))
         },
         // Half holidays (24.12., 31.12.) make day counts fractional.
         dayCount(value) {
@@ -401,6 +472,39 @@ export default {
     border: 1px solid var(--color-border-dark, var(--color-border));
     border-radius: var(--border-radius-large, 12px);
     align-items: stretch;
+}
+
+.surcharge-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+}
+
+.surcharge-table th,
+.surcharge-table td {
+    padding: 4px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.surcharge-table th {
+    font-weight: 600;
+    color: var(--color-text-maxcontrast);
+}
+
+.surcharge-table .text-right {
+    text-align: right;
+}
+
+.surcharge-table tfoot td {
+    font-weight: 600;
+    border-bottom: none;
+}
+
+.surcharge-note {
+    margin: 6px 0 0;
+    color: var(--color-text-maxcontrast);
+    font-size: 0.9em;
 }
 
 .overtime-details__section {

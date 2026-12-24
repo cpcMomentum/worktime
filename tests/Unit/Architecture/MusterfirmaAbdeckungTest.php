@@ -15,6 +15,7 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\TimeEntry;
+use OCA\WorkTime\Db\TimeSurchargeRule;
 use OCA\WorkTime\Db\WorkSchedule;
 use OCA\WorkTime\Db\YearlyCarryover;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,7 @@ class MusterfirmaAbdeckungTest extends TestCase {
 
     private const ENTITIES = [
         Employee::class, WorkSchedule::class, Absence::class, Holiday::class,
-        TimeEntry::class, YearlyCarryover::class, OvertimePayout::class,
+        TimeEntry::class, YearlyCarryover::class, OvertimePayout::class, TimeSurchargeRule::class,
     ];
 
     /** Methoden, die fertig gerechnete Stunden, Salden oder Urlaubskonten liefern. */

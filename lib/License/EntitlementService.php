@@ -26,10 +26,11 @@ class EntitlementService {
     public const FLAGS = [
         'wt_mobile', 'wt_punch_only', 'api_keys', 'kontingent', 'pw_ticket_time',
         'wt_project_surcharges', 'wt_project_budget', 'wt_project_term', 'wt_month_close', 'wt_export_absences',
+        'wt_overtime_flat', 'wt_time_surcharges', 'wt_carryover_cap',
     ];
 
     /** Flags, hinter denen WorkTime heute tatsaechlich eine Funktion sperrt; die Meldung zum Ende nennt genau diese. */
-    public const GATED_FLAGS = ['wt_punch_only', 'wt_month_close', 'wt_project_budget', 'wt_export_absences', 'wt_project_term', 'wt_project_surcharges'];
+    public const GATED_FLAGS = ['wt_punch_only', 'wt_month_close', 'wt_project_budget', 'wt_export_absences', 'wt_project_term', 'wt_project_surcharges', 'wt_overtime_flat', 'wt_time_surcharges', 'wt_carryover_cap'];
 
     /** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
     public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { carryoverActuals, carryoverDeviation, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
 
 // Team-year row: 180 min previous carryover, months +960, payout 300 -> balance 840 (14 h).
 const row = {
@@ -55,11 +55,35 @@ describe('carryoverActuals', () => {
 		expect(a.overtimeYearHours).toBe(16)
 	})
 
+	it('keeps forfeited hours apart from payouts and lets the parts add up', () => {
+		// months 960, carryover 180, payout 300, forfeit 120 -> 720
+		const a = carryoverActuals({ carryoverMinutes: 180, paidOutMinutes: 300, forfeitedMinutes: 120, totalOvertimeMinutes: 720, vacationStats: {} })
+		expect(a.overtimePaidOutHours).toBe(5)
+		expect(a.overtimeForfeitedHours).toBe(2)
+		expect(a.overtimeYearHours).toBe(16)
+		expect(a.overtimeEarnedHours + a.overtimeCarryoverHours - a.overtimePaidOutHours - a.overtimeForfeitedHours).toBe(a.overtimeEndHours)
+	})
+
 	it('treats missing overtime fields as zero', () => {
 		const a = carryoverActuals({})
 		expect(a.overtimeEndHours).toBe(0)
 		expect(a.overtimeYearHours).toBe(0)
 		expect(a.overtimePaidOutHours).toBe(0)
+		expect(a.overtimeForfeitedHours).toBe(0)
+	})
+})
+
+describe('carryoverExcessHours', () => {
+	it('is the part of the carryover above the cap', () => {
+		expect(carryoverExcessHours(43, 40)).toBe(3)
+		expect(carryoverExcessHours(40.25, 40)).toBe(0.25)
+	})
+
+	it('is zero at or below the cap and without a cap', () => {
+		expect(carryoverExcessHours(40, 40)).toBe(0)
+		expect(carryoverExcessHours(-5, 0)).toBe(0)
+		expect(carryoverExcessHours(43, null)).toBe(0)
+		expect(carryoverExcessHours('', 10)).toBe(0)
 	})
 })
 

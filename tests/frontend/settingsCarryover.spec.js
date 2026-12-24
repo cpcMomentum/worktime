@@ -18,9 +18,20 @@ vi.mock('@nextcloud/vue/components/NcCheckboxRadioSwitch', async () => {
 	const { h } = await import('vue')
 	return {
 		default: {
-			props: ['modelValue', 'indeterminate', 'disabled', 'ariaLabel'],
+			props: ['modelValue', 'indeterminate', 'disabled', 'ariaLabel', 'type', 'value'],
 			emits: ['update:modelValue'],
 			render() {
+				if (this.type === 'radio') {
+					return h('label', { class: 'radio-stub' }, [
+						h('input', {
+							type: 'radio',
+							value: this.value,
+							checked: this.modelValue === this.value,
+							onChange: () => this.$emit('update:modelValue', this.value),
+						}),
+						this.$slots.default?.(),
+					])
+				}
 				return h('input', {
 					type: 'checkbox',
 					class: 'checkbox-stub',
@@ -82,6 +93,11 @@ vi.mock('../../src/services/YearlyCarryoverService.js', () => proxyService({
 		calls.push(['lock', ...args])
 		return data.failLock.includes(args[0]) ? Promise.reject(new Error('locked elsewhere')) : Promise.resolve({})
 	},
+}))
+const confirmations = vi.hoisted(() => [])
+vi.mock('../../src/utils/errorHandler.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	confirmAction: (...args) => { confirmations.push(args); return Promise.resolve(false) },
 }))
 vi.mock('../../src/services/ReportService.js', () => proxyService({
 	getTeamYear: () => Promise.resolve(data.teamYear),
@@ -541,5 +557,151 @@ describe('SettingsView carryover dialog', () => {
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
 		expect(wrapper.get('button.carryover-toggle').attributes('aria-label')).toBe('Zusammensetzung für Lea Test anzeigen')
+	})
+})
+
+describe('SettingsView carryover cap (WerkPlus)', () => {
+	const year = new Date().getFullYear()
+	const excessRow = (wrapper) => wrapper.find('.carryover-excess')
+	const choose = async (wrapper, value) => {
+		await wrapper.get(`.carryover-excess input[type=radio][value=${value}]`).setValue(true)
+	}
+	const mountCapped = async ({ licensed = true, cap = '10' } = {}) => {
+		usePermissionsStore().permissions.licensedFlags = licensed ? ['wt_carryover_cap'] : []
+		const wrapper = await mountView()
+		wrapper.vm.settings.carryover_cap_hours = cap
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		return wrapper
+	}
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		document.documentElement.lang = 'de-DE'
+		const permissions = usePermissionsStore().permissions
+		permissions.canManageEmployees = true
+		permissions.canManageSettings = true
+		calls.length = 0
+		data.failLock = []
+		data.onUpsert = null
+		dialogs.showError = vi.fn()
+		dialogs.showSuccess = vi.fn()
+		data.teamYear = [row]
+		data.carryovers = []
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test' }]
+	})
+
+	it('asks about the excess above the cap and blocks the row until HR decides', async () => {
+		const wrapper = await mountCapped()
+		expect(excessRow(wrapper).text()).toContain('4,00 Std.')
+		expect(excessRow(wrapper).text()).toContain('10,00 Std.')
+		expect(rowCheckboxes(wrapper)[0].attributes('disabled')).toBeDefined()
+		expect(bulkButton(wrapper).attributes('disabled')).toBeDefined()
+
+		await choose(wrapper, 'payout')
+		expect(rowCheckboxes(wrapper)[0].attributes('disabled')).toBeUndefined()
+		expect(wrapper.find('.carryover-capped').text()).toBe('+10,00')
+	})
+
+	it('pays out the excess through the lock and names it in the confirmation', async () => {
+		const wrapper = await mountCapped()
+		await choose(wrapper, 'payout')
+		await selectRow(wrapper, 0)
+		await bulkButton(wrapper).trigger('click')
+		expect(wrapper.get('.dialog-stub').text()).toContain('Lea Test: Überhang 4,00 Std. wird ausgezahlt')
+		expect(wrapper.find('.carryover-forfeit-confirm').exists()).toBe(false)
+
+		const confirm = wrapper.get('.dialog-stub').findAll('button').find(b => b.text() === 'Übertragen')
+		await confirm.trigger('click')
+		await flushPromises()
+
+		expect(calls).toEqual([
+			['upsert', 1, year, 840, 12.5, null],
+			['lock', 77, 'payout', false],
+		])
+	})
+
+	it('forfeits only with the notice in the row and the confirmation', async () => {
+		const wrapper = await mountCapped()
+		await choose(wrapper, 'forfeit')
+		expect(excessRow(wrapper).text()).toContain('Betriebs- oder Dienstvereinbarung')
+		await selectRow(wrapper, 0)
+		await bulkButton(wrapper).trigger('click')
+		expect(wrapper.get('.dialog-stub').text()).toContain('wird ausgebucht')
+		expect(wrapper.get('.carryover-forfeit-confirm').text()).toContain('Mit „Übertragen“ bestätigst du das.')
+
+		await transferSelected(wrapper)
+
+		expect(calls.at(-1)).toEqual(['lock', 77, 'forfeit', true])
+	})
+
+	it('carries the full value over when the cap shall not apply', async () => {
+		const wrapper = await mountCapped()
+		await choose(wrapper, 'carry')
+		expect(wrapper.find('.carryover-capped').exists()).toBe(false)
+		await selectRow(wrapper, 0)
+		await transferSelected(wrapper)
+
+		expect(calls.at(-1)).toEqual(['lock', 77, 'carry', false])
+	})
+
+	it('locks as today below the cap, without a cap and without the flag', async () => {
+		for (const options of [{ cap: '20' }, { cap: '' }, { licensed: false }]) {
+			calls.length = 0
+			const wrapper = await mountCapped(options)
+			expect(excessRow(wrapper).exists()).toBe(false)
+			await selectRow(wrapper, 0)
+			await transferSelected(wrapper)
+			expect(calls.at(-1)).toEqual(['lock', 77])
+			wrapper.unmount()
+		}
+	})
+
+	it('keeps the cap visible but locked without the flag', async () => {
+		const wrapper = await mountCapped({ licensed: false, cap: '40' })
+		const input = wrapper.get('#carryoverCap')
+		expect(input.element.value).toBe('40')
+		expect(input.attributes('disabled')).toBeDefined()
+		expect(wrapper.get('.carryover-cap').text()).toContain('Die Begrenzung beim Jahresübertrag ist Teil von WerkPlus')
+	})
+
+	it('lets only settings managers change the cap', async () => {
+		usePermissionsStore().permissions.canManageSettings = false
+		const wrapper = await mountCapped()
+		expect(wrapper.get('#carryoverCap').attributes('disabled')).toBeDefined()
+	})
+
+	it('lists forfeited hours in the breakdown', async () => {
+		data.teamYear = [{ ...row, forfeitedMinutes: 90, totalOvertimeMinutes: 750 }]
+		const wrapper = await mountCapped({ cap: '' })
+		await wrapper.get('button.carryover-toggle').trigger('click')
+		expect(wrapper.get('.carryover-breakdown').text()).toContain('Ausgebucht')
+		expect(wrapper.get('.carryover-breakdown').text()).toContain('-1,50')
+	})
+
+	it('asks again after the value was changed', async () => {
+		const wrapper = await mountCapped()
+		await choose(wrapper, 'carry')
+		const input = wrapper.get('.carryover-input')
+		await input.setValue('9')
+		await input.trigger('change')
+		await flushPromises()
+		await input.setValue('14')
+		await input.trigger('change')
+		await flushPromises()
+
+		expect(excessRow(wrapper).find('input[type=radio]:checked').exists()).toBe(false)
+		expect(rowCheckboxes(wrapper)[0].attributes('disabled')).toBeDefined()
+	})
+
+	it('names a forfeit when it is about to be deleted', async () => {
+		const wrapper = await mountCapped({ cap: '' })
+		confirmations.length = 0
+		await wrapper.vm.deletePayout({ id: 3, kind: 'forfeit' })
+		await wrapper.vm.deletePayout({ id: 4, kind: 'payout' })
+
+		expect(confirmations[0][0]).toContain('Diese Ausbuchung löschen?')
+		expect(confirmations[0][1]).toBe('Ausbuchung löschen')
+		expect(confirmations[1][0]).toContain('Diese Auszahlung löschen?')
 	})
 })

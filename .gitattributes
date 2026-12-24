@@ -29,4 +29,5 @@ css/** merge=ours -diff linguist-generated
 /tsconfig.json export-ignore
 /vite.config.js export-ignore
 /vitest.config.ts export-ignore
+/website export-ignore
 /playwright.config.ts export-ignore

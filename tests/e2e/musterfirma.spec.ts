@@ -32,7 +32,7 @@ function nachweis(zeilen: string[]) {
 	return {
 		soll: minuten(/Soll-Arbeitszeit: (-?)(\d+):(\d\d) Std\./),
 		ist: minuten(/Ist-Arbeitszeit: (-?)(\d+):(\d\d) Std\./),
-		saldo: minuten(/(?:Überstunden|Minusstunden) \(Monat\): (-?)(\d+):(\d\d) Std\./),
+		saldo: minuten(/(?:Überstunden|Minusstunden)(?: vor Abgeltung)? \((?:Monat|Zeitraum)\): (-?)(\d+):(\d\d) Std\./),
 		fehltage: tage(/Abwesenheitstage: (-?[\d,]+)/),
 		anspruch: tage(/Anspruch \d{4}: (-?[\d,]+)/),
 		genommen: tage(/Genommen bis [\d.]+: (-?[\d,]+)/),

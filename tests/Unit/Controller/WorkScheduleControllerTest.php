@@ -6,7 +6,9 @@ namespace OCA\WorkTime\Tests\Unit\Controller;
 
 use OCA\WorkTime\Controller\WorkScheduleController;
 use OCA\WorkTime\Db\WorkSchedule;
+use OCA\WorkTime\Service\IncludedOvertimeGuard;
 use OCA\WorkTime\Service\PermissionService;
+use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\VacationRecountService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCP\IRequest;
@@ -23,11 +25,13 @@ class WorkScheduleControllerTest extends TestCase {
     private WorkScheduleService $workScheduleService;
     private PermissionService $permissionService;
     private VacationRecountService $vacationRecount;
+    private IncludedOvertimeGuard $guard;
 
     protected function setUp(): void {
         $this->workScheduleService = $this->createMock(WorkScheduleService::class);
         $this->permissionService = $this->createMock(PermissionService::class);
         $this->vacationRecount = $this->createMock(VacationRecountService::class);
+        $this->guard = $this->createMock(IncludedOvertimeGuard::class);
     }
 
     private function makeController(string $userId = 'employee'): WorkScheduleController {
@@ -37,6 +41,7 @@ class WorkScheduleControllerTest extends TestCase {
             $this->workScheduleService,
             $this->permissionService,
             $this->vacationRecount,
+            $this->guard,
         );
     }
 
@@ -173,5 +178,83 @@ class WorkScheduleControllerTest extends TestCase {
         $parameter = new \ReflectionParameter([WorkScheduleController::class, 'update'], 'vacationDays');
 
         $this->assertSame('mixed', (string)$parameter->getType());
+    }
+
+    public function testCreateStoresTheCheckedIncludedOvertime(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->vacationRecount->method('aroundScheduleChange')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
+        $this->workScheduleService->method('parseValidFrom')->willReturn(new \DateTime('2026-01-01'));
+        $this->guard->expects($this->once())->method('forCreate')
+            ->with(3, new \DateTime('2026-01-01'), 600, null, true)
+            ->willReturn(['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0]);
+        $this->workScheduleService->expects($this->once())->method('create')
+            ->with(3, '2026-01-01', [], 30, 'hr', ['minutes' => 600, 'basisPoints' => 0, 'surchargesAsTime' => 0])
+            ->willReturn(new WorkSchedule());
+
+        $this->assertSame(201, $this->makeController('hr')->create(3, '2026-01-01', [], 30, 600, null, true)->getStatus());
+    }
+
+    public function testUpdateChecksAgainstTheStoredProfileOfThisEmployee(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->vacationRecount->method('aroundScheduleChange')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
+        $stored = new WorkSchedule();
+        $stored->setEmployeeId(3);
+        $this->workScheduleService->method('find')->with(5)->willReturn($stored);
+        $this->guard->expects($this->once())->method('forUpdate')
+            ->with(3, $stored, null, 12.5, null)
+            ->willReturn(['minutes' => 0, 'basisPoints' => 1250, 'surchargesAsTime' => 0]);
+        $this->workScheduleService->expects($this->once())->method('update')
+            ->with(5, 3, [], null, 'hr', ['minutes' => 0, 'basisPoints' => 1250, 'surchargesAsTime' => 0])
+            ->willReturn(new WorkSchedule());
+
+        $this->assertSame(200, $this->makeController('hr')->update(3, 5, [], null, null, 12.5)->getStatus());
+    }
+
+    public function testARejectedIncludedOvertimeSavesNothing(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->guard->method('forCreate')->willThrowException(ValidationException::fromSingleError('includedOvertime', 'nein'));
+        $this->workScheduleService->expects($this->never())->method('create');
+
+        $this->assertSame(400, $this->makeController('hr')->create(3, '2026-01-01', [], 30, 600, 10)->getStatus());
+    }
+
+    public function testDeleteChecksTheIncludedOvertimeLockBeforeDeleting(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $stored = new WorkSchedule();
+        $stored->setEmployeeId(3);
+        $this->workScheduleService->method('find')->with(5)->willReturn($stored);
+        $this->guard->expects($this->once())->method('forDelete')->with(3, $stored)
+            ->willThrowException(ValidationException::fromSingleError('includedOvertime', 'gesperrt'));
+        $this->workScheduleService->expects($this->never())->method('delete');
+
+        $this->assertSame(400, $this->makeController('hr')->destroy(3, 5)->getStatus());
+    }
+
+    public function testUpdateOfAnotherEmployeesProfileSkipsTheGuard(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->vacationRecount->method('aroundScheduleChange')
+            ->willReturnCallback(static fn (int $id, string $user, callable $change): array => [$change(), []]);
+        $foreign = new WorkSchedule();
+        $foreign->setEmployeeId(9);
+        $this->workScheduleService->method('find')->willReturn($foreign);
+        $this->guard->expects($this->never())->method('forUpdate');
+        $this->workScheduleService->method('update')->with(5, 3, [], null, 'hr', null)
+            ->willThrowException(new \OCA\WorkTime\Service\NotFoundException('nicht gefunden'));
+
+        $this->assertSame(404, $this->makeController('hr')->update(3, 5, [], null, 600)->getStatus());
+    }
+
+    public function testCreateRejectsAnInvalidValidFromBeforeTheGuard(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->workScheduleService->method('parseValidFrom')
+            ->willThrowException(ValidationException::fromSingleError('validFrom', 'Ungültiges Datum'));
+        $this->guard->expects($this->never())->method('forCreate');
+
+        $response = $this->makeController('hr')->create(3, 'kein-datum', [], 30, 600);
+
+        $this->assertSame(400, $response->getStatus());
+        $this->assertArrayHasKey('validFrom', $response->getData()['errors']);
     }
 }

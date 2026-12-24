@@ -65,6 +65,8 @@ class OvertimeCalculationServiceTest extends TestCase {
             $this->absenceService,
             $this->holidayService,
             $this->createMock(UserTimeZone::class),
+            $this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+            $this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
             $perMonthOvertime,
             $today,
         ) extends OvertimeCalculationService {
@@ -77,10 +79,12 @@ class OvertimeCalculationServiceTest extends TestCase {
                 AbsenceService $as,
                 HolidayService $hs,
                 UserTimeZone $dtz,
+                \OCA\WorkTime\License\FeatureMonths $fm,
+                \OCA\WorkTime\Service\TimeSurchargeService $sm,
                 private int $perMonthOvertime,
                 private string $pinnedToday,
             ) {
-                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz);
+                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz, $fm, $sm);
             }
 
             protected function currentDate(): DateTime {
@@ -138,6 +142,22 @@ class OvertimeCalculationServiceTest extends TestCase {
             'monthsOvertimeMinutes' => 300,
             'carryoverMinutes' => 50,
             'paidOutMinutes' => 120,
+            'forfeitedMinutes' => 0,
+            'totalOvertimeMinutes' => 230,
+        ], $service->getYearOvertimeBalance(7, 2025, 300));
+    }
+
+    public function testYearBalanceSplitsForfeitedFromPaidOutHours(): void {
+        $service = $this->makeService(perMonthOvertime: 0, today: '2026-03-15');
+        $this->carryoverService->method('getOvertimeCarryoverMinutes')->willReturn(50);
+        $this->payoutMapper->method('sumMinutesByEmployeeAndYear')->with(7, 2025)->willReturn(120);
+        $this->payoutMapper->method('sumForfeitedMinutesByEmployeeAndYear')->with(7, 2025)->willReturn(30);
+
+        $this->assertSame([
+            'monthsOvertimeMinutes' => 300,
+            'carryoverMinutes' => 50,
+            'paidOutMinutes' => 90,
+            'forfeitedMinutes' => 30,
             'totalOvertimeMinutes' => 230,
         ], $service->getYearOvertimeBalance(7, 2025, 300));
     }
@@ -169,6 +189,8 @@ class OvertimeCalculationServiceTest extends TestCase {
             $this->createMock(AbsenceService::class),
             $this->createMock(HolidayService::class),
             $this->createConfiguredMock(UserTimeZone::class, ['getTimeZone' => new \DateTimeZone('Europe/Berlin')]),
+            $this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+            $this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
         );
     }
 
@@ -225,6 +247,8 @@ class OvertimeCalculationServiceTest extends TestCase {
             $this->createMock(AbsenceService::class),
             $this->createMock(HolidayService::class),
             $this->createMock(UserTimeZone::class),
+            $this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+            $this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
             $pinnedToday,
         ) extends OvertimeCalculationService {
             public function __construct(
@@ -236,9 +260,11 @@ class OvertimeCalculationServiceTest extends TestCase {
                 AbsenceService $as,
                 HolidayService $hs,
                 UserTimeZone $dtz,
+                \OCA\WorkTime\License\FeatureMonths $fm,
+                \OCA\WorkTime\Service\TimeSurchargeService $sm,
                 private string $pinnedToday,
             ) {
-                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz);
+                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz, $fm, $sm);
             }
 
             protected function currentDate(): DateTime {
@@ -470,6 +496,8 @@ class OvertimeCalculationServiceTest extends TestCase {
             $this->createMock(AbsenceService::class),
             $this->createMock(HolidayService::class),
             $this->createMock(UserTimeZone::class),
+            $this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+            $this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
             $pinnedToday,
         ) extends OvertimeCalculationService {
             public function __construct(
@@ -481,9 +509,11 @@ class OvertimeCalculationServiceTest extends TestCase {
                 AbsenceService $as,
                 HolidayService $hs,
                 UserTimeZone $dtz,
+                \OCA\WorkTime\License\FeatureMonths $fm,
+                \OCA\WorkTime\Service\TimeSurchargeService $sm,
                 private string $pinnedToday,
             ) {
-                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz);
+                parent::__construct($ws, $co, $pm, $es, $ts, $as, $hs, $dtz, $fm, $sm);
             }
 
             protected function currentDate(): DateTime {

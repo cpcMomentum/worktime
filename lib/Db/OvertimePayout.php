@@ -24,6 +24,7 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMinutes(int $minutes)
  * @method string getNote()
  * @method void setNote(string $note)
+ * @method void setKind(?string $kind)
  * @method string getCreatedBy()
  * @method void setCreatedBy(string $createdBy)
  * @method DateTime getCreatedAt()
@@ -33,10 +34,15 @@ use OCP\AppFramework\Db\Entity;
  */
 class OvertimePayout extends Entity implements JsonSerializable {
 
+    public const KIND_PAYOUT = 'payout';
+    public const KIND_FORFEIT = 'forfeit';
+    public const KINDS = [self::KIND_PAYOUT, self::KIND_FORFEIT];
+
     protected int $employeeId = 0;
     protected ?DateTime $payoutDate = null;
     protected int $minutes = 0;
     protected string $note = '';
+    protected ?string $kind = null;
     protected string $createdBy = '';
     protected ?DateTime $createdAt = null;
     protected ?DateTime $updatedAt = null;
@@ -48,6 +54,10 @@ class OvertimePayout extends Entity implements JsonSerializable {
         $this->addType('minutes', 'integer');
         $this->addType('createdAt', 'datetime');
         $this->addType('updatedAt', 'datetime');
+    }
+
+    public function getKind(): string {
+        return $this->kind === self::KIND_FORFEIT ? self::KIND_FORFEIT : self::KIND_PAYOUT;
     }
 
     public function getHours(): float {
@@ -62,6 +72,7 @@ class OvertimePayout extends Entity implements JsonSerializable {
             'minutes' => $this->getMinutes(),
             'hours' => $this->getHours(),
             'note' => $this->getNote(),
+            'kind' => $this->getKind(),
             'createdBy' => $this->getCreatedBy(),
             'createdAt' => $this->getCreatedAt()?->format('Y-m-d H:i:s'),
             'updatedAt' => $this->getUpdatedAt()?->format('Y-m-d H:i:s'),

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\WorkTime\Controller;
 
+use OCA\WorkTime\Service\CarryoverCapService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\WorkScheduleService;
 use OCA\WorkTime\Service\YearlyCarryoverService;
@@ -25,6 +26,7 @@ class YearlyCarryoverController extends BaseController {
         private YearlyCarryoverService $carryoverService,
         private PermissionService $permissionService,
         private WorkScheduleService $workScheduleService,
+        private CarryoverCapService $capService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -109,7 +111,7 @@ class YearlyCarryoverController extends BaseController {
      * Lock a carryover ("Übertrag durchführen").
      */
     #[NoAdminRequired]
-    public function lock(int $id): JSONResponse {
+    public function lock(int $id, ?string $excess = null, bool $forfeitConfirmed = false): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -119,7 +121,7 @@ class YearlyCarryoverController extends BaseController {
         }
 
         try {
-            $carryover = $this->carryoverService->lock($id, $this->userId);
+            $carryover = $this->capService->lock($id, $excess, $forfeitConfirmed, $this->userId);
             return $this->successResponse($carryover);
         } catch (\Exception $e) {
             return $this->handleException($e);

@@ -54,6 +54,9 @@ jobs:
       - name: Was-ist-neu-Schema
         run: npm run whatsnew:check
 
+      - name: Website-Neuigkeiten (website-news-v1)
+        run: npm run website:check
+
       # Kalendertage duerfen nicht aus dem UTC-"jetzt" des Servers entstehen
       - name: Zeitzonen-Check
         run: npm run timezone:check

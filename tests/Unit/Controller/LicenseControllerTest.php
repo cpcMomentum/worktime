@@ -14,6 +14,7 @@ use OCA\WorkTime\License\WerkPlusApiException;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\License\Seat\CompanyBasis;
 use OCA\WorkTime\License\Seat\SeatService;
+use OCA\WorkTime\License\FeatureMonths;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\License\WerkPlusClient;
 use OCP\AppFramework\Http;
@@ -26,12 +27,14 @@ use Psr\Log\LoggerInterface;
 class LicenseControllerTest extends TestCase {
 
     private EntitlementService&MockObject $entitlement;
+    private FeatureMonths&MockObject $featureMonths;
     private LoggerInterface&MockObject $logger;
     private SeatService&MockObject $seat;
 
     protected function setUp(): void {
         parent::setUp();
         $this->entitlement = $this->createMock(EntitlementService::class);
+        $this->featureMonths = $this->createMock(FeatureMonths::class);
         $this->logger = $this->createMock(LoggerInterface::class);
         $this->seat = $this->createMock(SeatService::class);
         $this->entitlement->method('mobileBasis')->willReturn(CompanyBasis::none());
@@ -52,6 +55,7 @@ class LicenseControllerTest extends TestCase {
             $l10n,
             $this->logger,
             $this->seat,
+            $this->featureMonths,
         );
     }
 
@@ -119,6 +123,22 @@ class LicenseControllerTest extends TestCase {
 
         $this->assertSame(Http::STATUS_OK, $response->getStatus());
         $this->assertTrue($response->getData()['canManage']);
+    }
+
+    public function testANewTokenMarksTheCurrentMonthRightAway(): void {
+        $this->featureMonths->expects($this->exactly(3))->method('recordCurrentMonth');
+        $this->entitlement->method('startTrial')->willReturn('wp_X');
+
+        $this->controller()->activate('wp_X');
+        $this->controller()->trial();
+        $this->controller()->refresh();
+    }
+
+    public function testAFailedActivationMarksNoMonth(): void {
+        $this->featureMonths->expects($this->never())->method('recordCurrentMonth');
+        $this->entitlement->method('activate')->willThrowException(new WerkPlusApiException('KEY_UNKNOWN'));
+
+        $this->controller()->activate('wp_X');
     }
 
     public function testInvalidKeyGetsAnInputError(): void {
