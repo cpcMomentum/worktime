@@ -1264,6 +1264,7 @@ OC.L10N.register(
     "Überstunden (Zeitraum):" : "Überstunden (Zeitraum):",
     "Minusstunden (Zeitraum):" : "Minusstunden (Zeitraum):",
     "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung." : "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung.",
-    "Abgegoltene Überstunden" : "Abgegoltene Überstunden"
+    "Abgegoltene Überstunden" : "Abgegoltene Überstunden",
+    "Zeitzuschläge, die laut Arbeitszeitprofil dem Stundenkonto gutgeschrieben werden. Sie sind in den Überstunden bereits enthalten." : "Zeitzuschläge, die laut Arbeitszeitprofil dem Stundenkonto gutgeschrieben werden. Sie sind in den Überstunden bereits enthalten."
 },
 "nplurals=2; plural=(n != 1);");

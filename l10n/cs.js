@@ -1264,6 +1264,7 @@ OC.L10N.register(
     "Überstunden (Zeitraum):" : "Přesčasy (období):",
     "Minusstunden (Zeitraum):" : "Minusové hodiny (období):",
     "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung." : "Přesčasy pokryté mzdou a časové příplatky se vyúčtovávají za kalendářní měsíc a jsou uvedeny jen v měsíčním výkazu.",
-    "Abgegoltene Überstunden" : "Přesčasy pokryté mzdou"
+    "Abgegoltene Überstunden" : "Přesčasy pokryté mzdou",
+    "Zeitzuschläge, die laut Arbeitszeitprofil dem Stundenkonto gutgeschrieben werden. Sie sind in den Überstunden bereits enthalten." : "Časové příplatky připsané na konto hodin podle pracovního profilu. Jsou již zahrnuty v přesčasech."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

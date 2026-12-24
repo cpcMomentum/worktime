@@ -1264,6 +1264,7 @@ OC.L10N.register(
     "Überstunden (Zeitraum):" : "Overtime (period):",
     "Minusstunden (Zeitraum):" : "Deficit hours (period):",
     "Mit Gehalt abgegoltene Überstunden und Zeitzuschläge werden je Kalendermonat verrechnet und stehen nur in der Monatsabrechnung." : "Overtime covered by salary and time surcharges are settled per calendar month and appear only in the monthly statement.",
-    "Abgegoltene Überstunden" : "Overtime covered by salary"
+    "Abgegoltene Überstunden" : "Overtime covered by salary",
+    "Zeitzuschläge, die laut Arbeitszeitprofil dem Stundenkonto gutgeschrieben werden. Sie sind in den Überstunden bereits enthalten." : "Time surcharges credited to the hours account under the work schedule. They are already included in the overtime."
 },
 "nplurals=2; plural=(n != 1);");
