@@ -37,6 +37,7 @@ class CapabilitiesController extends BaseController {
         'stopwatch',         // #584: server-authoritative punch in/out
         'werkplus_status',   // GET /api/license/status
         'punch_only',        // Antwortfeld punchOnly: Eintraege nur ueber die Stempeluhr
+        'mobile_subscription', // GET /api/license/status liefert `mobile`; POST /api/license/store/binding und /store/refresh
     ];
 
     public function __construct(

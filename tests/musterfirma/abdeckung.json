@@ -26,6 +26,7 @@
 			"tests/Unit/Service/VacationEntitlementTest.php": ["vacation_rounding", "vacation_burlg"],
 			"tests/Unit/Service/VacationRulesProtectionServiceTest.php": ["vacation_rules_from_year"],
 			"tests/Unit/Service/UserTimeZoneTest.php": ["timezone"],
+			"tests/Unit/Service/CarryoverCapServiceTest.php": ["carryover_cap_hours"],
 			"tests/Unit/Service/TimeEntryServiceTest.php": ["min_break_minutes_6h", "min_break_minutes_9h"]
 		},
 		"ohneEinfluss": {
@@ -77,11 +78,13 @@
 		},
 		"andereTests": {
 			"tests/Unit/Service/AbsenceServiceVacationRulesTest.php": ["Employee.vacationExitLegacy"],
-			"tests/Unit/Service/RechenregelnTest.php": ["Absence.status"],
+			"tests/Unit/Service/RechenregelnTest.php": ["Absence.status", "WorkSchedule.includedOvertimeMinutes", "WorkSchedule.includedOvertimeBasisPoints", "WorkSchedule.surchargesAsTime"],
+			"tests/Unit/Service/OvertimePayoutServiceTest.php": ["OvertimePayout.kind"],
+			"tests/Unit/Service/TimeSurchargeCalculatorTest.php": ["TimeSurchargeRule.category", "TimeSurchargeRule.validFrom", "TimeSurchargeRule.basisPoints", "TimeSurchargeRule.windowStart", "TimeSurchargeRule.windowEnd"],
 			"tests/Unit/Service/YearlyCarryoverServiceTest.php": ["YearlyCarryover.activeKey"]
 		},
 		"ohneEinfluss": {
-			"Kennung, Name, Anzeige oder Rechte": ["Employee.userId", "Employee.personnelNumber", "Employee.firstName", "Employee.lastName", "Employee.email", "Employee.supervisorId", "Employee.deputyId", "Employee.departmentId", "Employee.isActive", "Employee.lockedReason", "Employee.absenceVisibility", "Employee.absenceDetail", "WorkSchedule.employeeId", "Absence.employeeId", "Absence.note", "Absence.isCentral", "Absence.centralGroup", "Holiday.name", "Holiday.year", "TimeEntry.employeeId", "TimeEntry.projectId", "TimeEntry.description", "YearlyCarryover.employeeId", "YearlyCarryover.note", "OvertimePayout.employeeId", "OvertimePayout.note"],
+			"Kennung, Name, Anzeige oder Rechte": ["TimeSurchargeRule.createdBy", "TimeSurchargeRule.createdAt", "Employee.userId", "Employee.personnelNumber", "Employee.firstName", "Employee.lastName", "Employee.email", "Employee.supervisorId", "Employee.deputyId", "Employee.departmentId", "Employee.isActive", "Employee.lockedReason", "Employee.absenceVisibility", "Employee.absenceDetail", "WorkSchedule.employeeId", "Absence.employeeId", "Absence.note", "Absence.isCentral", "Absence.centralGroup", "Holiday.name", "Holiday.year", "TimeEntry.employeeId", "TimeEntry.projectId", "TimeEntry.description", "YearlyCarryover.employeeId", "YearlyCarryover.note", "OvertimePayout.employeeId", "OvertimePayout.note"],
 			"Zeitstempel, Protokoll oder Bearbeitungsstand": ["Employee.createdAt", "Employee.updatedAt", "WorkSchedule.createdAt", "WorkSchedule.updatedAt", "Absence.approvedBy", "Absence.approvedAt", "Absence.createdAt", "Absence.updatedAt", "Holiday.isManual", "Holiday.autoOriginDate", "Holiday.createdAt", "TimeEntry.status", "TimeEntry.createdAt", "TimeEntry.updatedAt", "TimeEntry.submittedAt", "TimeEntry.submittedBy", "TimeEntry.approvedAt", "TimeEntry.approvedBy", "YearlyCarryover.createdBy", "YearlyCarryover.createdAt", "YearlyCarryover.updatedAt", "YearlyCarryover.lockedAt", "YearlyCarryover.cancelledBy", "YearlyCarryover.replacesId", "OvertimePayout.createdBy", "OvertimePayout.createdAt", "OvertimePayout.updatedAt"],
 			"Vorbelegung der Eingabe": ["Employee.defaultStartTime", "Employee.defaultEndTime", "Employee.defaultBreakMinutes"],
 			"Zwischenspeicher oder Altbestand, gerechnet wird mit Profil und Anteil": ["Employee.weeklyHours", "Employee.vacationDays", "Employee.workingDaysPerWeek", "Absence.isHalfDay", "Holiday.isHalfDay"],

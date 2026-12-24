@@ -807,6 +807,7 @@ class ReportController extends BaseController {
             $stats = $this->overtimeCalc->getRangeStats($employee, $start, $end, $timeEntries, $absences, $holidays);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
             $stats['vacationBalance'] = $this->absenceService->vacationBalanceAt($employeeId, $end);
+            $stats['monthlyRulesExcluded'] = $this->overtimeCalc->rangeTouchesMarkedMonth($start, $end);
 
             $pdfContent = $this->pdfService->generateRangeReport(
                 $employee,
@@ -984,6 +985,10 @@ class ReportController extends BaseController {
 
                 $months[] = [
                     'month' => $month,
+                    'overtimeBeforeRulesMinutes' => $stats['overtimeBeforeRulesMinutes'],
+                    'includedOvertimeMinutes' => $stats['includedOvertimeMinutes'],
+                    'surchargeMinutes' => $stats['surchargeMinutes'],
+                    'surchargeCreditedMinutes' => $stats['surchargeCreditedMinutes'],
                     'overtimeMinutes' => $stats['overtimeMinutes'],
                     'vacationDays' => $vacationDays,
                     'status' => $status,
@@ -1023,6 +1028,7 @@ class ReportController extends BaseController {
                 'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
                 'carryoverMinutes' => $balance['carryoverMinutes'],
                 'paidOutMinutes' => $balance['paidOutMinutes'],
+                'forfeitedMinutes' => $balance['forfeitedMinutes'],
                 'totalOvertimeMinutes' => $balance['totalOvertimeMinutes'],
             ];
         }
@@ -1067,6 +1073,10 @@ class ReportController extends BaseController {
                     'month' => $month,
                     'targetMinutes' => $stats['targetMinutes'],
                     'actualMinutes' => $stats['actualMinutes'],
+                    'overtimeBeforeRulesMinutes' => $stats['overtimeBeforeRulesMinutes'],
+                    'includedOvertimeMinutes' => $stats['includedOvertimeMinutes'],
+                    'surchargeMinutes' => $stats['surchargeMinutes'],
+                    'surchargeCreditedMinutes' => $stats['surchargeCreditedMinutes'],
                     'overtimeMinutes' => $stats['overtimeMinutes'],
                 ];
 
@@ -1083,6 +1093,7 @@ class ReportController extends BaseController {
                 'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
                 'carryoverMinutes' => $balance['carryoverMinutes'],
                 'paidOutMinutes' => $balance['paidOutMinutes'],
+                'forfeitedMinutes' => $balance['forfeitedMinutes'],
                 'totalOvertimeMinutes' => $netOvertime,
                 'totalOvertimeHours' => round($netOvertime / 60, 2),
                 // Average daily target (weekly hours / working days per week),

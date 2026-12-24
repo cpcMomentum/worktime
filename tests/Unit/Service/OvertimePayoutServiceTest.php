@@ -97,6 +97,29 @@ class OvertimePayoutServiceTest extends TestCase {
         $this->assertSame([1], $this->service->lockedIds);
     }
 
+    public function testCreateRecordsAPayoutUnlessAForfeitIsAsked(): void {
+        $this->mapper->method('insert')->willReturnArgument(0);
+
+        $payout = $this->service->create(1, new DateTime('2026-12-31'), 60, 'Auszahlung mit Dezember-Gehalt', 'admin');
+        $forfeit = $this->service->create(1, new DateTime('2026-12-31'), 60, 'Überhang über der Höchstgrenze', 'admin', OvertimePayout::KIND_FORFEIT);
+
+        $this->assertSame(OvertimePayout::KIND_PAYOUT, $payout->getKind());
+        $this->assertSame(OvertimePayout::KIND_FORFEIT, $forfeit->getKind());
+        $this->assertSame('forfeit', $forfeit->jsonSerialize()['kind']);
+    }
+
+    public function testCreateRejectsAnUnknownKind(): void {
+        $this->mapper->expects($this->never())->method('insert');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->create(1, new DateTime('2026-12-31'), 60, 'Gültiger Grund hier', 'admin', 'gift');
+    }
+
+    public function testAStoredRowWithoutKindIsAPayout(): void {
+        $this->assertSame(OvertimePayout::KIND_PAYOUT, (new OvertimePayout())->getKind());
+        $legacy = OvertimePayout::fromRow(['id' => 1, 'employee_id' => 1, 'minutes' => 60, 'kind' => null]);
+        $this->assertSame('payout', $legacy->jsonSerialize()['kind']);
+    }
+
     public function testCreateRejectsPayoutExceedingAvailableBalance(): void {
         // #426: available balance is 300 min; a 600 min payout must be rejected
         // server-side even though the frontend cap could be bypassed via direct POST.

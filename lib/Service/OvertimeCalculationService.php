@@ -15,6 +15,7 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Holiday;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\TimeEntry;
+use OCA\WorkTime\License\FeatureMonths;
 
 /**
  * Overtime / monthly-statistics engine (#426).
@@ -38,6 +39,8 @@ class OvertimeCalculationService {
         private AbsenceService $absenceService,
         private HolidayService $holidayService,
         private UserTimeZone $dateTimeZone,
+        private FeatureMonths $featureMonths,
+        private TimeSurchargeService $timeSurchargeService,
     ) {
     }
 
@@ -75,17 +78,20 @@ class OvertimeCalculationService {
     /**
      * Year balance from the summed monthly overtime; every report and the payout guard use this one formula.
      *
-     * @return array{monthsOvertimeMinutes:int, carryoverMinutes:int, paidOutMinutes:int, totalOvertimeMinutes:int}
+     * @return array{monthsOvertimeMinutes:int, carryoverMinutes:int, paidOutMinutes:int, forfeitedMinutes:int, totalOvertimeMinutes:int}
      */
     public function getYearOvertimeBalance(int $employeeId, int $year, int $monthsOvertimeMinutes): array {
         $carryoverMinutes = $this->carryoverService->getOvertimeCarryoverMinutes($employeeId, $year);
-        $paidOutMinutes = $this->payoutMapper->sumMinutesByEmployeeAndYear($employeeId, $year);
+        $deductedMinutes = $this->payoutMapper->sumMinutesByEmployeeAndYear($employeeId, $year);
+        $forfeitedMinutes = $this->payoutMapper->sumForfeitedMinutesByEmployeeAndYear($employeeId, $year);
+        $paidOutMinutes = $deductedMinutes - $forfeitedMinutes;
 
         return [
             'monthsOvertimeMinutes' => $monthsOvertimeMinutes,
             'carryoverMinutes' => $carryoverMinutes,
             'paidOutMinutes' => $paidOutMinutes,
-            'totalOvertimeMinutes' => OvertimeRuleChain::yearBalance($monthsOvertimeMinutes, $carryoverMinutes, $paidOutMinutes),
+            'forfeitedMinutes' => $forfeitedMinutes,
+            'totalOvertimeMinutes' => OvertimeRuleChain::yearBalance($monthsOvertimeMinutes, $carryoverMinutes, $paidOutMinutes, $forfeitedMinutes),
         ];
     }
 
@@ -289,6 +295,20 @@ class OvertimeCalculationService {
         ];
     }
 
+    // Abgeltung und Zuschläge gelten je Kalendermonat; ein freier Zeitraum zeigt deshalb den Wert davor.
+    public function rangeTouchesMarkedMonth(DateTime $startDate, DateTime $endDate): bool {
+        $cursor = new DateTime($startDate->format('Y-m-01'));
+        while ($cursor <= $endDate) {
+            foreach (FeatureMonths::FLAGS as $flag) {
+                if ($this->featureMonths->isMarked($flag, (int)$cursor->format('Y'), (int)$cursor->format('n'))) {
+                    return true;
+                }
+            }
+            $cursor->modify('+1 month');
+        }
+        return false;
+    }
+
     /**
      * @param TimeEntry[] $timeEntries
      * @param Absence[] $absences
@@ -305,6 +325,8 @@ class OvertimeCalculationService {
     ): array {
         $startDate = new DateTime("$year-$month-01");
         $monthEndDate = (clone $startDate)->modify('last day of this month');
+        $calendarStart = clone $startDate;
+        $calendarEnd = clone $monthEndDate;
         $today = $this->currentDate();
         $employeeId = $employee->getId();
 
@@ -387,6 +409,11 @@ class OvertimeCalculationService {
                 'paidAbsenceHours' => 0,
                 'actualMinutes' => 0,
                 'actualHours' => 0,
+                'overtimeBeforeRulesMinutes' => 0,
+                'includedOvertimeMinutes' => 0,
+                'surchargeMinutes' => 0,
+                'surchargeCreditedMinutes' => 0,
+                'surcharges' => [],
                 'overtimeMinutes' => 0,
                 'overtimeHours' => 0,
                 'entryCount' => 0,
@@ -563,18 +590,27 @@ class OvertimeCalculationService {
 
         // Sum actual work minutes from time entries
         $workedMinutes = 0;
+        $countedEntries = [];
         foreach ($timeEntries as $entry) {
             if ($this->isUnapprovedEmergency($entry)) {
                 continue;
             }
             $workedMinutes += $entry->getWorkMinutes();
+            $countedEntries[] = $entry;
         }
 
         // Effective actual = worked + paid absences (up to today)
         $actualMinutes = $workedMinutes + $paidAbsenceMinutesUntilToday;
 
         // Calculate overtime against proportional target (not full month)
-        $overtimeMinutes = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes)['overtimeMinutes'];
+        $includedCap = $this->includedOvertimeCap($employeeId, $year, $month, $calendarStart, $calendarEnd, $monthEndDate, $adjustedMonthlyTargetMinutes, $holidays);
+        $surcharges = $this->timeSurchargeService->forMonth($employee, $year, $month, $countedEntries, $holidays);
+        $surchargeMinutes = TimeSurchargeCalculator::total($surcharges);
+        $surchargeCredit = $surchargeMinutes > 0 && ($this->workScheduleService->getScheduleForDate($employeeId, $monthEndDate)->getSurchargesAsTime() ?? 0) === 1
+            ? $surchargeMinutes
+            : 0;
+        $chain = OvertimeRuleChain::applyMonth($actualMinutes - $adjustedProportionalTargetMinutes, $includedCap, $surchargeCredit);
+        $overtimeMinutes = $chain['overtimeMinutes'];
 
         return [
             // Full month values (for display in Monatsübersicht)
@@ -603,6 +639,11 @@ class OvertimeCalculationService {
             'actualHours' => round($actualMinutes / 60, 2),
 
             // Overtime (proportional)
+            'overtimeBeforeRulesMinutes' => $chain['overtimeBeforeRulesMinutes'],
+            'includedOvertimeMinutes' => $chain['includedOvertimeMinutes'],
+            'surchargeMinutes' => $surchargeMinutes,
+            'surchargeCreditedMinutes' => $chain['surchargeCreditedMinutes'],
+            'surcharges' => array_map(static fn (string $category, array $sums): array => ['category' => $category] + $sums, array_keys($surcharges), array_values($surcharges)),
             'overtimeMinutes' => $overtimeMinutes,
             'overtimeHours' => round($overtimeMinutes / 60, 2),
             'entryCount' => count($timeEntries),
@@ -614,6 +655,27 @@ class OvertimeCalculationService {
             // Arbeitstag-Wert je Datum (Y-m-d => 1.0/0.5), Basis der Abwesenheitsanzeige.
             'workingDayValues' => $this->workScheduleService->getWorkingDayValues($employeeId, $startDate, $monthEndDate, $holidays),
         ] + $this->restingDayStats($employee, $startDate, $monthEndDate, $holidays);
+    }
+
+    /** @param Holiday[] $holidays prorated cap from the profile on the last employed day; paid absence does not shorten it */
+    private function includedOvertimeCap(int $employeeId, int $year, int $month, DateTime $calendarStart, DateTime $calendarEnd, DateTime $lastEmployedDay, int $adjustedMonthlyTargetMinutes, array $holidays): int {
+        if (!$this->featureMonths->isMarked(IncludedOvertimeGuard::FLAG, $year, $month)) {
+            return 0;
+        }
+        $schedule = $this->workScheduleService->getScheduleForDate($employeeId, $lastEmployedDay);
+        $basisPoints = (int)($schedule->getIncludedOvertimeBasisPoints() ?? 0);
+        if ($basisPoints > 0) {
+            return (int)round($adjustedMonthlyTargetMinutes * $basisPoints / 10000);
+        }
+        $minutes = (int)($schedule->getIncludedOvertimeMinutes() ?? 0);
+        if ($minutes <= 0) {
+            return 0;
+        }
+        $calendarTarget = $this->workScheduleService->calculateTargetMinutes($employeeId, $calendarStart, $calendarEnd, $holidays);
+        if ($calendarTarget <= 0) {
+            return 0;
+        }
+        return (int)round($minutes * min($adjustedMonthlyTargetMinutes, $calendarTarget) / $calendarTarget);
     }
 
     /** @return array{restingDays: int, restingDates: list<string>} working days without target because of a resting spell */
@@ -651,6 +713,11 @@ class OvertimeCalculationService {
             'paidAbsenceHours' => 0,
             'actualMinutes' => 0,
             'actualHours' => 0,
+            'overtimeBeforeRulesMinutes' => 0,
+            'includedOvertimeMinutes' => 0,
+            'surchargeMinutes' => 0,
+            'surchargeCreditedMinutes' => 0,
+            'surcharges' => [],
             'overtimeMinutes' => 0,
             'overtimeHours' => 0,
             'entryCount' => 0,

@@ -489,6 +489,84 @@ class PdfServiceTest extends TestCase {
         }
     }
 
+    public function testMonthlyPdfShowsTheIncludedOvertimeSeparately(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['overtimeBeforeRulesMinutes' => 720, 'includedOvertimeMinutes' => 600, 'overtimeMinutes' => 120] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Überstunden vor Abgeltung:', $text);
+        $this->assertStringContainsString('Mit Gehalt abgegolten:', $text);
+        $this->assertStringContainsString('-10:00', $text);
+        $this->assertStringContainsString('Überstunden (Monat):', $text);
+    }
+
+    public function testMonthlyPdfListsCreditedSurchargesByCategory(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], [
+                'overtimeBeforeRulesMinutes' => 480, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 240, 'surchargeCreditedMinutes' => 240, 'overtimeMinutes' => 720,
+                'surcharges' => [['category' => 'saturday', 'workedMinutes' => 480, 'surchargeMinutes' => 240, 'percent' => 50.0]],
+            ] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Zeitzuschläge gutgeschrieben:', $text);
+        $this->assertStringContainsString('Samstag', $text);
+        $this->assertStringContainsString('50 %', $text);
+        $this->assertStringContainsString('+4:00', $text);
+    }
+
+    public function testMonthlyPdfMarksSurchargesThatAreOnlyShown(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], [
+                'overtimeBeforeRulesMinutes' => 480, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 90, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => 480,
+                'surcharges' => [['category' => 'night', 'workedMinutes' => 360, 'surchargeMinutes' => 90, 'percent' => null]],
+            ] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Nacht', $text);
+        $this->assertStringContainsString('nicht gutgeschrieben', $text);
+        $this->assertStringNotContainsString('Zeitzuschläge gutgeschrieben:', $text);
+    }
+
+    public function testMonthlyPdfWithoutIncludedOvertimeHasNoExtraLines(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport($this->employee(), 2026, 6, [], [], [], $this->stats() + ['includedOvertimeMinutes' => 0]));
+
+        $this->assertStringNotContainsString('abgegolten', $text);
+        $this->assertStringNotContainsString('Zeitzuschl', $text);
+    }
+
+    public function testRangePdfNamesTheValueBeforeMonthlyRules(): void {
+        $text = $this->pdfText($this->service->generateRangeReport(
+            $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => true] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Minusstunden vor Abgeltung (Zeitraum):', $text);
+        $this->assertStringContainsString('nur in der Monatsabrechnung', $text);
+        $this->assertStringNotContainsString('(Monat)', $text);
+    }
+
+    public function testRangePdfWithPositiveBalanceAndTheMonthlyPdfStayUnchanged(): void {
+        $range = $this->pdfText($this->service->generateRangeReport(
+            $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => true, 'overtimeMinutes' => 120] + $this->stats()
+        ));
+        $month = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['monthlyRulesExcluded' => true, 'overtimeMinutes' => 120] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Überstunden vor Abgeltung (Zeitraum):', $range);
+        $this->assertStringContainsString('Überstunden (Monat):', $month);
+        $this->assertStringNotContainsString('Kalendermonat', $month);
+    }
+
+    public function testRangePdfWithoutWerkPlusMonthsSaysPeriodNotMonth(): void {
+        $text = $this->pdfText($this->service->generateRangeReport(
+            $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => false] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Minusstunden (Zeitraum):', $text);
+        $this->assertStringNotContainsString('Abgeltung', $text);
+        $this->assertStringNotContainsString('(Monat)', $text);
+    }
+
     private function employee(): Employee {
         $employee = new Employee();
         $employee->setId(1);

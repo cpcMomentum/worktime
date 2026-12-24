@@ -45,12 +45,12 @@ Gesetzeskonforme Arbeitszeiterfassung für kleine Unternehmen in Deutschland.
 
 Alle Funktionen von WorkTime sind ohne Lizenz nutzbar. WerkPlus ergänzt Zusatzfunktionen für alle Werk-Apps einer Nextcloud, in WorkTime die Beschränkung der Zeiterfassung auf die Stempeluhr. Mehr dazu auf https://werkwolke.de/funktionen#worktime.
 
-Ohne Lizenzschlüssel nimmt WorkTime keinen Kontakt zum Lizenzserver auf. Mit Schlüssel oder Testzeitraum werden nur eine aus der Nextcloud abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und der Schlüssel übertragen. Keine Arbeitszeiten, keine Abwesenheiten, keine Personendaten. Ist der Server nicht erreichbar, arbeitet WorkTime normal weiter.
+Ohne Lizenzschlüssel nimmt WorkTime keinen Kontakt zum Lizenzserver auf, außer jemand nutzt das Handy-Abo. Mit Schlüssel oder Testzeitraum werden nur eine aus der Nextcloud abgeleitete Kennung, die Versionen der aktivierten Werk-Apps und der Schlüssel übertragen. Kauft jemand in der Handy-App ein Abo, stellt es wieder her oder prüft es, überträgt WorkTime auch ohne Schlüssel die Kennung der Nextcloud, den Namen der App und eine zufällige Kennung dieser Person, nicht ihren Benutzernamen. Nie Arbeitszeiten, Abwesenheiten, Namen oder Adressen. Ist der Server nicht erreichbar, arbeitet WorkTime normal weiter.
 
 Behalten Sie den Überblick über Arbeitszeiten, Überstunden und Urlaub.
     ]]></description>
 
-    <version>0.30.0</version>
+    <version>0.31.0</version>
     <licence>AGPL-3.0-or-later</licence>
 
     <author mail="support@werkwolke.de" homepage="https://github.com/cpcMomentum">Axel Deffner</author>
@@ -94,6 +94,7 @@ Behalten Sie den Überblick über Arbeitszeiten, Überstunden und Urlaub.
 
     <commands>
         <command>OCA\WorkTime\Command\PushTest</command>
+        <command>OCA\WorkTime\Command\SeatReset</command>
     </commands>
 
     <navigations>

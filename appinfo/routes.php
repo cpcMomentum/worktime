@@ -21,6 +21,8 @@ return [
         ['name' => 'license#activate', 'url' => '/api/license', 'verb' => 'PUT'],
         ['name' => 'license#trial', 'url' => '/api/license/trial', 'verb' => 'POST'],
         ['name' => 'license#refresh', 'url' => '/api/license/refresh', 'verb' => 'POST'],
+        ['name' => 'license#storeBinding', 'url' => '/api/license/store/binding', 'verb' => 'POST'],
+        ['name' => 'license#storeRefresh', 'url' => '/api/license/store/refresh', 'verb' => 'POST'],
         ['name' => 'license#destroy', 'url' => '/api/license', 'verb' => 'DELETE'],
 
         // Push (#593): device-token registration for APNs.
@@ -99,6 +101,8 @@ return [
         ['name' => 'employee#deletionImpact', 'url' => '/api/employees/{id}/deletion-impact', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
         ['name' => 'employee#restingImpact', 'url' => '/api/employees/{id}/resting-impact', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
         ['name' => 'employee#setResting', 'url' => '/api/employees/{id}/resting', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
+        ['name' => 'time_surcharge#index', 'url' => '/api/time-surcharges', 'verb' => 'GET'],
+        ['name' => 'time_surcharge#update', 'url' => '/api/time-surcharges', 'verb' => 'PUT'],
         ['name' => 'resting_period#update', 'url' => '/api/employees/{id}/resting-period', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
         ['name' => 'employee#show', 'url' => '/api/employees/{id}', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
         ['name' => 'employee#update', 'url' => '/api/employees/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],

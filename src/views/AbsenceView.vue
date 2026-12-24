@@ -69,6 +69,10 @@
                         <span class="substat__l">{{ t('worktime', 'Ausgezahlt {year}', { year: currentYear }) }}</span>
                         <span class="substat__v">{{ signedHours(-overtimePaidOutMin) }}</span>
                     </div>
+                    <div v-if="overtimeForfeitedMin > 0" class="substat">
+                        <span class="substat__l">{{ t('worktime', 'Ausgebucht {year}', { year: currentYear }) }}</span>
+                        <span class="substat__v">{{ signedHours(-overtimeForfeitedMin) }}</span>
+                    </div>
                     <div class="substat">
                         <span class="substat__l">{{ t('worktime', 'Übertrag Vorjahr') }}</span>
                         <span class="substat__v">{{ overtimeCarryMin !== 0 ? signedHours(overtimeCarryMin) : '–' }}</span>
@@ -340,6 +344,9 @@ export default {
         },
         overtimePaidOutMin() {
             return this.overtime?.paidOutMinutes ?? 0
+        },
+        overtimeForfeitedMin() {
+            return this.overtime?.forfeitedMinutes ?? 0
         },
         compensatoryDays() {
             return this.absences

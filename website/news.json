@@ -1,0 +1,51 @@
+{
+	"contract": "website-news-v1",
+	"entries": [
+		{
+			"id": "abgegoltene-ueberstunden",
+			"version": "0.31.0",
+			"plus": true,
+			"title": {
+				"de": "Überstunden, die mit dem Gehalt bezahlt sind",
+				"en": "Overtime that the salary already pays for"
+			},
+			"text": {
+				"de": "Sieht der Arbeitsvertrag vor, dass ein Teil der Mehrarbeit mit dem Gehalt abgegolten ist, rechnet WorkTime das jetzt selbst heraus. Sie hinterlegen die Stunden je Monat oder einen Prozentsatz der vereinbarten Arbeitszeit, und das Stundenkonto zeigt nur, was darüber hinausgeht.",
+				"en": "If the employment contract says that part of the extra work is covered by the salary, WorkTime now deducts it for you. You enter the hours per month or a percentage of the agreed working time, and the hours account shows only what goes beyond it."
+			}
+		},
+		{
+			"id": "zeitzuschlaege",
+			"version": "0.31.0",
+			"plus": true,
+			"title": {
+				"de": "Zuschläge für Wochenende, Feiertag und Nacht",
+				"en": "Surcharges for weekends, holidays and nights"
+			},
+			"text": {
+				"de": "Wer am Sonntag, an Feiertagen oder nachts arbeitet, bekommt oft einen Zuschlag. WorkTime rechnet ihn nach Ihren Sätzen aus, auch bei Schichten über Mitternacht, und weist ihn für die Lohnabrechnung aus. Auf Wunsch wird er als Zeit gutgeschrieben.",
+				"en": "People who work on Sundays, holidays or at night often get a surcharge. WorkTime calculates it from your rates, also for shifts across midnight, and shows it for payroll. If you want, it is credited as time."
+			}
+		},
+		{
+			"id": "hoechstgrenze-uebertrag",
+			"version": "0.31.0",
+			"plus": true,
+			"title": {
+				"de": "Eine Grenze für den Überstunden-Übertrag",
+				"en": "A cap for the overtime carryover"
+			},
+			"text": {
+				"de": "Sollen nicht alle Überstunden ins neue Jahr mitgehen, legen Sie eine Grenze fest. Beim Jahresübertrag entscheiden Sie für jede Person, was mit dem Rest passiert: übertragen, auszahlen oder verfallen lassen, wenn Ihr Vertrag das vorsieht. Ohne Ihre Entscheidung wird nichts gekürzt.",
+				"en": "If not all overtime should move into the new year, you set a cap. At the yearly carryover you decide for each person what happens to the rest: carry it over, pay it out or let it lapse if your contract provides for it. Nothing is cut without your decision."
+			},
+			"image": {
+				"file": "hoechstgrenze-uebertrag.png",
+				"alt": {
+					"de": "Jahresübertrag mit einer Höchstgrenze von 40 Stunden: Für eine Person mit 52,50 Stunden ist „Auszahlen“ gewählt, übertragen werden 40 Stunden.",
+					"en": "Yearly carryover with a cap of 40 hours: for a person with 52.50 hours, “Pay out” is selected and 40 hours are carried over."
+				}
+			}
+		}
+	]
+}

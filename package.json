@@ -16,6 +16,7 @@
         "l10n:check": "nc-l10n-check",
         "l10n:fix": "nc-l10n-check --fix",
         "whatsnew:check": "nc-whatsnew-check",
+        "website:check": "node bin/website-news-check.mjs",
         "design:check": "nc-design-check",
         "timezone:check": "nc-timezone-check",
         "prepare": "git config core.hooksPath .githooks || true"

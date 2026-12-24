@@ -5,7 +5,7 @@
         <NcLoadingIcon v-if="loading" :size="28" />
 
         <div v-else>
-            <table v-if="schedules.length > 0" class="schedules-table">
+            <table v-if="schedules.length > 0" class="schedules-table" :class="{ 'schedules-table--wide': showIncludedColumn || showSurchargeColumn }">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Gültig ab') }}</th>
@@ -18,6 +18,8 @@
                         <th class="text-right">{{ t('worktime', 'So') }}</th>
                         <th class="text-right">{{ t('worktime', 'Woche') }}</th>
                         <th class="text-right">{{ t('worktime', 'Urlaub') }}</th>
+                        <th v-if="showIncludedColumn" class="text-right">{{ t('worktime', 'Abgegolten') }}</th>
+                        <th v-if="showSurchargeColumn">{{ t('worktime', 'Zuschläge') }}</th>
                         <th class="actions-col">{{ t('worktime', 'Aktionen') }}</th>
                     </tr>
                 </thead>
@@ -33,6 +35,8 @@
                         <td class="text-right">{{ schedule.sunHours }}</td>
                         <td class="text-right"><strong>{{ schedule.weeklyHours }}</strong></td>
                         <td class="text-right">{{ schedule.vacationDays }}</td>
+                        <td v-if="showIncludedColumn" class="text-right">{{ includedLabel(schedule) }}</td>
+                        <td v-if="showSurchargeColumn">{{ schedule.surchargesAsTime ? t('worktime', 'gutschreiben') : t('worktime', 'nur ausweisen') }}</td>
                         <td class="actions-col">
                             <NcButton variant="tertiary"
                                 :aria-label="t('worktime', 'Bearbeiten')"
@@ -95,6 +99,69 @@
                     </div>
                 </div>
 
+                <fieldset class="form-group included-overtime">
+                    <legend>
+                        {{ t('worktime', 'Mit Gehalt abgegoltene Überstunden') }}
+                        <InfoIcon>{{ t('worktime', 'Plusstunden bis zu dieser Grenze gelten mit dem Gehalt als bezahlt und zählen nicht zum Überstundenkonto. Was im Monat nicht verbraucht wird, verfällt. Minusstunden bleiben unverändert.') }}</InfoIcon>
+                    </legend>
+                    <template v-if="overtimeFlatLicensed">
+                        <div class="included-overtime__modes">
+                            <NcCheckboxRadioSwitch v-model="form.included.mode" value="none" name="included-mode" type="radio">
+                                {{ t('worktime', 'Keine') }}
+                            </NcCheckboxRadioSwitch>
+                            <NcCheckboxRadioSwitch v-model="form.included.mode" value="hours" name="included-mode" type="radio">
+                                {{ t('worktime', 'Stunden je Monat') }}
+                            </NcCheckboxRadioSwitch>
+                            <NcCheckboxRadioSwitch v-model="form.included.mode" value="percent" name="included-mode" type="radio">
+                                {{ t('worktime', 'Prozent vom Monats-Soll') }}
+                            </NcCheckboxRadioSwitch>
+                        </div>
+                        <input v-if="form.included.mode === 'hours'"
+                            v-model.number="form.included.hours"
+                            type="number"
+                            min="0.25"
+                            max="200"
+                            step="0.25"
+                            class="input-field input-medium"
+                            :aria-label="t('worktime', 'Stunden je Monat')">
+                        <input v-if="form.included.mode === 'percent'"
+                            v-model.number="form.included.percent"
+                            type="number"
+                            min="0.01"
+                            max="100"
+                            step="0.01"
+                            class="input-field input-medium"
+                            :aria-label="t('worktime', 'Prozent vom Monats-Soll')">
+                        <p v-if="form.included.mode !== 'none'" class="hint hint--below">
+                            {{ t('worktime', 'Gilt nur, wenn der Arbeitsvertrag diese Regel enthält. In Monaten mit Ein- oder Austritt, Ruhezeit oder unbezahltem Urlaub gilt der Anteil am Monats-Soll.') }}
+                        </p>
+                    </template>
+                    <p v-else class="hint hint--below werkplus-hint">
+                        <span v-if="storedIncludedLabel" class="stored-value">{{ t('worktime', 'Gespeichert: {value}', { value: storedIncludedLabel }) }}</span>
+                        {{ t('worktime', 'Abgegoltene Überstunden sind Teil von WerkPlus') }}.
+                        {{ t('worktime', 'Gespeicherte Werte bleiben erhalten.') }}
+                        <WerkPlusUnlockLink />
+                    </p>
+                </fieldset>
+
+                <fieldset class="form-group included-overtime">
+                    <legend>{{ t('worktime', 'Zeitzuschläge') }}</legend>
+                    <template v-if="timeSurchargesLicensed">
+                        <NcCheckboxRadioSwitch v-model="form.surchargesAsTime" type="switch">
+                            {{ t('worktime', 'Zeitzuschläge dem Stundenkonto gutschreiben') }}
+                        </NcCheckboxRadioSwitch>
+                        <p class="hint hint--below">
+                            {{ t('worktime', 'Aus: Zuschläge werden nur als Stunden ausgewiesen, etwa für die Lohnabrechnung. An: Sie erhöhen zusätzlich die Überstunden.') }}
+                        </p>
+                    </template>
+                    <p v-else class="hint hint--below werkplus-hint">
+                        <span v-if="storedSurchargesAsTime" class="stored-value">{{ t('worktime', 'Gespeichert: {value}', { value: t('worktime', 'gutschreiben') }) }}</span>
+                        {{ t('worktime', 'Zeitzuschläge sind Teil von WerkPlus') }}.
+                        {{ t('worktime', 'Gespeicherte Werte bleiben erhalten.') }}
+                        <WerkPlusUnlockLink />
+                    </p>
+                </fieldset>
+
                 <div class="form-actions">
                     <NcButton variant="tertiary" @click="cancelForm">
                         {{ t('worktime', 'Abbrechen') }}
@@ -124,6 +191,7 @@
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -132,6 +200,9 @@ import Close from 'vue-material-design-icons/Close.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import InfoIcon from './InfoIcon.vue'
 import DayHoursInput from './DayHoursInput.vue'
+import WerkPlusUnlockLink from './WerkPlusUnlockLink.vue'
+import { usePermissionsStore } from '../stores/permissions.ts'
+import { includedOvertimeForm, includedOvertimePayload, includedOvertimeValid } from '../utils/includedOvertime.js'
 import { mapState, mapActions } from 'pinia'
 import { useWorkSchedulesStore } from '../stores/workSchedules.ts'
 import { showError, showWarning } from '@nextcloud/dialogs'
@@ -145,6 +216,7 @@ export default {
     emits: ['updated'],
     components: {
         NcButton,
+        NcCheckboxRadioSwitch,
         NcDateTimePicker,
         NcDialog,
         NcLoadingIcon,
@@ -153,6 +225,7 @@ export default {
         Plus,
         InfoIcon,
         DayHoursInput,
+        WerkPlusUnlockLink,
     },
     props: {
         employeeId: {
@@ -184,6 +257,21 @@ export default {
     },
     computed: {
         ...mapState(useWorkSchedulesStore, ['schedules', 'loading']),
+        ...mapState(usePermissionsStore, ['overtimeFlatLicensed', 'timeSurchargesLicensed']),
+        showSurchargeColumn() {
+            return this.timeSurchargesLicensed || this.schedules.some(s => s.surchargesAsTime)
+        },
+        storedSurchargesAsTime() {
+            return Boolean((this.editingSchedule ?? this.predecessor())?.surchargesAsTime)
+        },
+        showIncludedColumn() {
+            return this.overtimeFlatLicensed || this.schedules.some(s => includedOvertimeForm(s).mode !== 'none')
+        },
+        storedIncludedLabel() {
+            return includedOvertimeForm(this.editingSchedule ?? this.predecessor()).mode === 'none'
+                ? ''
+                : this.includedLabel(this.editingSchedule ?? this.predecessor())
+        },
         // #571 (D5): number of days with >0 hours in the current form.
         workingDaysInForm() {
             return countWorkingDays(this.form.dayHours)
@@ -213,6 +301,7 @@ export default {
                 && allWithinLimit
                 && Number.isInteger(this.form.vacationDays) && this.form.vacationDays >= 0 && this.form.vacationDays <= 365
                 && (this.editingSchedule || this.form.validFrom)
+                && (!this.overtimeFlatLicensed || includedOvertimeValid(this.form.included))
         },
     },
     watch: {
@@ -256,7 +345,25 @@ export default {
                 validFrom: new Date(),
                 dayHours: { mon: 8, tue: 8, wed: 8, thu: 8, fri: 8, sat: 0, sun: 0 },
                 vacationDays: 30,
+                included: includedOvertimeForm(null),
+                surchargesAsTime: false,
             }
+        },
+        predecessor() {
+            const day = this.form?.validFrom ? formatDateISO(this.form.validFrom) : formatDateISO(new Date())
+            return [...this.schedules]
+                .filter(s => s.validFrom <= day)
+                .sort((a, b) => (a.validFrom < b.validFrom ? 1 : -1))[0] ?? null
+        },
+        includedLabel(schedule) {
+            const form = includedOvertimeForm(schedule)
+            if (form.mode === 'hours') {
+                return t('worktime', '{hours} h/Monat', { hours: form.hours.toLocaleString(getLocale(), { maximumFractionDigits: 2 }) })
+            }
+            if (form.mode === 'percent') {
+                return t('worktime', '{percent} %', { percent: form.percent.toLocaleString(getLocale(), { maximumFractionDigits: 2 }) })
+            }
+            return '–'
         },
         formatDate(dateStr) {
             if (!dateStr) return '-'
@@ -270,6 +377,8 @@ export default {
             this.form = this.getEmptyForm()
             this.form.dayHours = defaultDayHours(this.defaults)
             this.form.vacationDays = this.suggestedVacationDays
+            this.form.included = includedOvertimeForm(this.predecessor())
+            this.form.surchargesAsTime = Boolean(this.predecessor()?.surchargesAsTime)
             this.showForm = true
         },
         startEdit(schedule) {
@@ -287,6 +396,8 @@ export default {
                     sun: schedule.sunHours || 0,
                 },
                 vacationDays: schedule.vacationDays,
+                included: includedOvertimeForm(schedule),
+                surchargesAsTime: Boolean(schedule.surchargesAsTime),
             }
             this.showForm = true
         },
@@ -299,6 +410,8 @@ export default {
                 const data = {
                     dayHours: this.form.dayHours,
                     vacationDays: this.form.vacationDays,
+                    ...(this.overtimeFlatLicensed ? includedOvertimePayload(this.form.included) : {}),
+                    ...(this.timeSurchargesLicensed ? { surchargesAsTime: this.form.surchargesAsTime } : {}),
                 }
 
                 let result
@@ -394,6 +507,11 @@ export default {
     border-bottom: 1px solid var(--color-border);
 }
 
+.schedules-table--wide th,
+.schedules-table--wide td {
+    padding: 8px 6px;
+}
+
 .schedules-table th {
     font-weight: 600;
     color: var(--color-text-maxcontrast);
@@ -468,6 +586,40 @@ td.actions-col {
     margin: -8px 0 12px 0;
     font-size: 0.8em;
     color: var(--color-text-maxcontrast);
+}
+
+.hint--below {
+    margin: 4px 0 0 0;
+}
+
+.werkplus-hint {
+    font-style: italic;
+}
+
+.stored-value {
+    display: block;
+}
+
+.included-overtime {
+    border: none;
+    padding: 0;
+    margin-top: 8px;
+}
+
+.included-overtime legend {
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.included-overtime__modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin-bottom: 4px;
+}
+
+.input-medium {
+    width: 6rem;
 }
 
 .hint--check {

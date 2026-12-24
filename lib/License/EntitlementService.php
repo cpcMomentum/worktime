@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\WorkTime\License;
 
 use OCA\WorkTime\AppInfo\Application;
+use OCA\WorkTime\License\Seat\CompanyBasis;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -25,10 +26,11 @@ class EntitlementService {
     public const FLAGS = [
         'wt_mobile', 'wt_punch_only', 'api_keys', 'kontingent', 'pw_ticket_time',
         'wt_project_surcharges', 'wt_project_budget', 'wt_project_term', 'wt_month_close', 'wt_export_absences',
+        'wt_overtime_flat', 'wt_time_surcharges', 'wt_carryover_cap',
     ];
 
     /** Flags, hinter denen WorkTime heute tatsaechlich eine Funktion sperrt; die Meldung zum Ende nennt genau diese. */
-    public const GATED_FLAGS = ['wt_punch_only', 'wt_month_close', 'wt_project_budget', 'wt_export_absences', 'wt_project_term', 'wt_project_surcharges'];
+    public const GATED_FLAGS = ['wt_punch_only', 'wt_month_close', 'wt_project_budget', 'wt_export_absences', 'wt_project_term', 'wt_project_surcharges', 'wt_overtime_flat', 'wt_time_surcharges', 'wt_carryover_cap'];
 
     /** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
     public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];
@@ -51,6 +53,8 @@ class EntitlementService {
     private const SLOW_RETRY_AFTER = 86400;
     /** Nach diesen Codes faellt die Instanz auf Free, das Token wird verworfen. */
     private const DROP_TOKEN = ['KEY_REVOKED', 'KEY_EXPIRED'];
+    /** Antworten des Backends, nach denen die Lizenz sicher zu Ende ist. */
+    private const LICENCE_ENDED = ['KEY_REVOKED', 'KEY_EXPIRED', 'KEY_UNKNOWN', 'INSTANCE_LIMIT_REACHED'];
 
     private const K_LAST_ATTEMPT = 'werkplus_last_attempt_at';
     private const K_LAST_ERROR = 'werkplus_last_error';
@@ -89,6 +93,36 @@ class EntitlementService {
     public function licensedFlags(): array {
         $features = $this->activeToken()?->features ?? [];
         return array_values(array_intersect(self::FLAGS, $features));
+    }
+
+    /**
+     * Beitrag der Firmenlizenz zur Handy-Freigabe; ein Platz schaltet im Browser nie etwas frei und kommt hier nicht vor.
+     */
+    public function mobileBasis(): CompanyBasis {
+        $current = $this->current();
+        $token = $current['token'];
+        // Ein gespeichertes Token, das sich nicht pruefen laesst, ist kein Beleg fuer "keine Lizenz".
+        if ($token === null) {
+            return $current['state'] === self::STATE_INVALID ? CompanyBasis::unreachable() : CompanyBasis::none();
+        }
+        if ($token->tier !== 'werkplus') {
+            return CompanyBasis::none();
+        }
+        if ($token->isTrial()) {
+            return $current['state'] === EntitlementToken::STATE_VALID ? CompanyBasis::trial(TrialNoticeService::trialEnd($token)) : CompanyBasis::none();
+        }
+        if (in_array($current['state'], [EntitlementToken::STATE_VALID, EntitlementToken::STATE_GRACE], true)) {
+            return CompanyBasis::paid($token->licenseValidUntil);
+        }
+        return $this->licenceMayStillRun($token) ? CompanyBasis::unreachable() : CompanyBasis::none();
+    }
+
+    // Token samt Karenz abgelaufen: nur wenn die Lizenz laut Token weiterlaeuft und das Backend nie "beendet" gesagt hat, steht das Ende nicht fest.
+    private function licenceMayStillRun(EntitlementToken $token): bool {
+        if ($token->isTrial() || $token->licenseValidUntil === null || $token->licenseValidUntil <= $this->now()) {
+            return false;
+        }
+        return !in_array($this->lastError()['code'] ?? null, self::LICENCE_ENDED, true);
     }
 
     public function tier(): string {

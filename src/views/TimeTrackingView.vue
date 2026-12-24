@@ -147,6 +147,7 @@
             :year="overviewYear"
             :carryover-minutes="carryoverMinutes"
             :paid-out-minutes="paidOutMinutes"
+            :forfeited-minutes="forfeitedMinutes"
             :total-overtime-minutes="totalOvertimeMinutes"
             @select-month="selectMonth" />
 
@@ -327,6 +328,7 @@ export default {
             yearlyMonths: [],
             carryoverMinutes: 0,
             paidOutMinutes: 0,
+            forfeitedMinutes: 0,
             // #358: kumulierter Überstunden-Kontostand (bis heute + Übertrag), wie in der Abwesenheiten-Card.
             totalOvertimeMinutes: null,
             overviewYear: getCurrentYear(),
@@ -688,6 +690,7 @@ export default {
                 this.yearlyMonths = overtime?.monthly || []
                 this.carryoverMinutes = overtime?.carryoverMinutes || 0
                 this.paidOutMinutes = overtime?.paidOutMinutes || 0
+                this.forfeitedMinutes = overtime?.forfeitedMinutes || 0
                 this.totalOvertimeMinutes = overtime?.totalOvertimeMinutes ?? null
             } catch (error) {
                 console.error('Failed to load yearly overview:', error)

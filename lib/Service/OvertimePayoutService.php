@@ -59,7 +59,11 @@ class OvertimePayoutService {
         int $minutes,
         string $note,
         string $currentUserId,
+        string $kind = OvertimePayout::KIND_PAYOUT,
     ): OvertimePayout {
+        if (!in_array($kind, OvertimePayout::KINDS, true)) {
+            throw new \InvalidArgumentException('Unknown deduction kind.');
+        }
         if ($minutes <= 0) {
             throw new \InvalidArgumentException('Die auszuzahlenden Stunden müssen größer als 0 sein.');
         }
@@ -74,6 +78,7 @@ class OvertimePayoutService {
         $payout->setPayoutDate($payoutDate);
         $payout->setMinutes($minutes);
         $payout->setNote(trim($note));
+        $payout->setKind($kind);
         $payout->setCreatedBy($currentUserId);
         $payout->setCreatedAt(new DateTime());
         $payout->setUpdatedAt(new DateTime());

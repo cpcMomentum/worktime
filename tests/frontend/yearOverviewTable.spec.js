@@ -33,6 +33,18 @@ describe('YearOverviewTable total row', () => {
 		expect(wrapper.get('tr.payout-row').text()).toContain('5:00')
 	})
 
+	it('shows forfeited hours as their own row next to the payout', () => {
+		const wrapper = render({ carryoverMinutes: 120, paidOutMinutes: 300, forfeitedMinutes: 90, totalOvertimeMinutes: 210 })
+		expect(wrapper.get('tr.forfeit-row').text()).toContain('Ausgebucht')
+		expect(wrapper.get('tr.forfeit-row').text()).toContain('1:30')
+		expect(wrapper.get('tr.payout-row').text()).toContain('5:00')
+	})
+
+	it('has no forfeit row without forfeited hours', () => {
+		const wrapper = render({ carryoverMinutes: 0, paidOutMinutes: 300, totalOvertimeMinutes: 180 })
+		expect(wrapper.find('tr.forfeit-row').exists()).toBe(false)
+	})
+
 	it('has no payout row without payouts', () => {
 		const wrapper = render({ carryoverMinutes: 0, paidOutMinutes: 0, totalOvertimeMinutes: 480 })
 		expect(wrapper.find('tr.payout-row').exists()).toBe(false)
@@ -43,5 +55,36 @@ describe('YearOverviewTable total row', () => {
 		const wrapper = render({ carryoverMinutes: 0, paidOutMinutes: 600, totalOvertimeMinutes: -120 })
 		expect(totalCell(wrapper)).toContain('2:00')
 		expect(wrapper.get('tr.total-row .negative').exists()).toBe(true)
+	})
+})
+
+describe('YearOverviewTable credited surcharges', () => {
+	const credited = [
+		{ month: 1, targetMinutes: 9600, actualMinutes: 9900, includedOvertimeMinutes: 60, surchargeCreditedMinutes: 90, overtimeMinutes: 330 },
+		{ month: 2, targetMinutes: 9600, actualMinutes: 9780, overtimeMinutes: 180 },
+	]
+
+	it('shows credited surcharges as their own column with the year total', () => {
+		const wrapper = render({ months: credited, totalOvertimeMinutes: 510 })
+		expect(wrapper.get('thead').text()).toContain('Zeitzuschläge gutgeschrieben')
+		expect(wrapper.findAll('tbody tr')[0].text()).toContain('+1:30')
+		expect(wrapper.get('tr.total-row').text()).toContain('+1:30')
+	})
+
+	it.each([
+		['with the covered-overtime column', credited],
+		['without it', credited.map((m) => ({ ...m, includedOvertimeMinutes: 0 }))],
+	])('keeps every row as wide as the header %s', (label, months) => {
+		const wrapper = render({ months, carryoverMinutes: 120, paidOutMinutes: 60, forfeitedMinutes: 30, totalOvertimeMinutes: 540 })
+		const columns = wrapper.findAll('thead th').length
+		for (const row of wrapper.findAll('tbody tr, tfoot tr')) {
+			expect(row.findAll('td').length).toBe(columns)
+		}
+		expect(wrapper.findAll('tbody tr')[1].text()).toContain('–')
+	})
+
+	it('has no surcharge column without credited surcharges', () => {
+		const wrapper = render({ totalOvertimeMinutes: 480 })
+		expect(wrapper.get('thead').text()).not.toContain('Zeitzuschläge gutgeschrieben')
 	})
 })

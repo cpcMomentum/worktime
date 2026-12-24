@@ -9,6 +9,14 @@
                     <th>{{ t('worktime', 'Monat') }}</th>
                     <th class="text-right">{{ t('worktime', 'Soll') }}</th>
                     <th class="text-right">{{ t('worktime', 'Ist') }}</th>
+                    <th v-if="hasIncluded" class="text-right">
+                        {{ t('worktime', 'Mit Gehalt abgegolten') }}
+                        <InfoIcon>{{ t('worktime', 'Plusstunden, die laut Arbeitsvertrag mit dem Gehalt bezahlt sind. Sie sind in den Überstunden bereits abgezogen.') }}</InfoIcon>
+                    </th>
+                    <th v-if="hasSurcharges" class="text-right">
+                        {{ t('worktime', 'Zeitzuschläge gutgeschrieben') }}
+                        <InfoIcon>{{ t('worktime', 'Zeitzuschläge, die laut Arbeitszeitprofil dem Stundenkonto gutgeschrieben werden. Sie sind in den Überstunden bereits enthalten.') }}</InfoIcon>
+                    </th>
                     <th class="text-right">
                         {{ t('worktime', 'Überstunden') }}
                         <InfoIcon>{{ t('worktime', 'Differenz zwischen Soll und Ist. Im laufenden Monat kann sich der Wert noch ändern.') }}</InfoIcon>
@@ -36,6 +44,14 @@
                         <template v-if="!isFutureMonth(m.month)">{{ formatMin(m.actualMinutes) }}</template>
                         <template v-else>–</template>
                     </td>
+                    <td v-if="hasIncluded" class="text-right num">
+                        <template v-if="!isFutureMonth(m.month) && m.includedOvertimeMinutes > 0">-{{ formatMin(m.includedOvertimeMinutes) }}</template>
+                        <template v-else>–</template>
+                    </td>
+                    <td v-if="hasSurcharges" class="text-right num">
+                        <template v-if="!isFutureMonth(m.month) && m.surchargeCreditedMinutes > 0">+{{ formatMin(m.surchargeCreditedMinutes) }}</template>
+                        <template v-else>–</template>
+                    </td>
                     <td class="text-right num">
                         <template v-if="!isFutureMonth(m.month)">
                             <span :class="overtimeClass(m.overtimeMinutes)">
@@ -51,6 +67,8 @@
                     <td>{{ t('worktime', 'Übertrag Vorjahr') }}</td>
                     <td></td>
                     <td></td>
+                    <td v-if="hasIncluded"></td>
+                    <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
                         <span :class="overtimeClass(carryoverMinutes)">
                             {{ formatOvertime(carryoverMinutes) }}
@@ -61,9 +79,23 @@
                     <td>{{ t('worktime', 'Ausgezahlt') }}</td>
                     <td></td>
                     <td></td>
+                    <td v-if="hasIncluded"></td>
+                    <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
                         <span class="negative">
                             {{ formatOvertime(-paidOutMinutes) }}
+                        </span>
+                    </td>
+                </tr>
+                <tr v-if="forfeitedMinutes > 0" class="forfeit-row">
+                    <td>{{ t('worktime', 'Ausgebucht') }}</td>
+                    <td></td>
+                    <td></td>
+                    <td v-if="hasIncluded"></td>
+                    <td v-if="hasSurcharges"></td>
+                    <td class="text-right num">
+                        <span class="negative">
+                            {{ formatOvertime(-forfeitedMinutes) }}
                         </span>
                     </td>
                 </tr>
@@ -71,6 +103,8 @@
                     <td>{{ t('worktime', 'Gesamt bis heute') }}</td>
                     <td class="text-right num">{{ formatMin(totalTarget) }}</td>
                     <td class="text-right num">{{ formatMin(totalActual) }}</td>
+                    <td v-if="hasIncluded" class="text-right num">-{{ formatMin(totalIncluded) }}</td>
+                    <td v-if="hasSurcharges" class="text-right num">+{{ formatMin(totalSurcharges) }}</td>
                     <td class="text-right num">
                         <span :class="overtimeClass(balanceMinutes)">
                             {{ formatOvertime(balanceMinutes) }}
@@ -112,6 +146,10 @@ export default {
             type: Number,
             default: 0,
         },
+        forfeitedMinutes: {
+            type: Number,
+            default: 0,
+        },
         totalOvertimeMinutes: {
             type: Number,
             default: null,
@@ -145,6 +183,18 @@ export default {
         },
         totalActual() {
             return this.pastMonths.reduce((sum, m) => sum + (m.actualMinutes || 0), 0)
+        },
+        hasIncluded() {
+            return this.pastMonths.some(m => (m.includedOvertimeMinutes || 0) > 0)
+        },
+        totalIncluded() {
+            return this.pastMonths.reduce((sum, m) => sum + (m.includedOvertimeMinutes || 0), 0)
+        },
+        hasSurcharges() {
+            return this.pastMonths.some(m => (m.surchargeCreditedMinutes || 0) > 0)
+        },
+        totalSurcharges() {
+            return this.pastMonths.reduce((sum, m) => sum + (m.surchargeCreditedMinutes || 0), 0)
         },
         balanceMinutes() {
             return this.totalOvertimeMinutes ?? 0
@@ -287,7 +337,8 @@ export default {
 }
 
 .year-table tfoot .carryover-row td,
-.year-table tfoot .payout-row td {
+.year-table tfoot .payout-row td,
+.year-table tfoot .forfeit-row td {
     font-weight: 500;
     font-style: italic;
     color: var(--color-text-maxcontrast);

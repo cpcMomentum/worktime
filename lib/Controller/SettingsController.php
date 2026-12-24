@@ -11,6 +11,7 @@ namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\License\EntitlementService;
+use OCA\WorkTime\Service\CarryoverCapService;
 use OCA\WorkTime\Service\CompanySettingsService;
 use OCA\WorkTime\Service\ExpenseAllowanceService;
 use OCA\WorkTime\Service\PermissionService;
@@ -37,6 +38,7 @@ class SettingsController extends BaseController {
         CompanySetting::KEY_REQUIRE_DESCRIPTION,
         CompanySetting::KEY_ALLOW_FUTURE_ENTRIES,
         CompanySetting::KEY_APPROVAL_REQUIRED,
+        CompanySetting::KEY_CARRYOVER_CAP_HOURS,
     ];
 
     private const SPECIAL_DAY_SETTINGS = [
@@ -344,18 +346,20 @@ class SettingsController extends BaseController {
         return $values;
     }
 
-    // Ausschalten geht immer, Einschalten nur mit WerkPlus.
+    // Ausschalten geht immer, Einschalten nur mit WerkPlus; eine Höchstgrenze von 0 ist eine Grenze, kein Aus.
     /** @param array<string, mixed> $settings */
     private function refuseWerkPlusSettingWithoutLicense(array $settings): ?JSONResponse {
         $gates = [
             CompanySetting::KEY_PUNCH_ONLY => fn(): bool => $this->punchOnlyService->isLicensed(),
             CompanySetting::KEY_MONTH_SELF_CLOSE => fn(): bool => $this->monthCloseService->isLicensed(),
             CompanySetting::KEY_EXPENSE_ALLOWANCE => fn(): bool => $this->expenseAllowanceService->isLicensed(),
+            CompanySetting::KEY_CARRYOVER_CAP_HOURS => fn(): bool => $this->entitlementService->hasFeature(CarryoverCapService::FLAG),
         ];
         $refused = false;
         foreach ($gates as $key => $isLicensed) {
             $value = trim((string)($settings[$key] ?? ''));
-            if ($value !== '' && $value !== '0' && !$isLicensed()) {
+            $off = $value === '' || ($value === '0' && $key !== CompanySetting::KEY_CARRYOVER_CAP_HOURS);
+            if (!$off && !$isLicensed()) {
                 $refused = true;
             }
         }
@@ -412,6 +416,11 @@ class SettingsController extends BaseController {
         if (array_key_exists(CompanySetting::KEY_DEFAULT_WEEKLY_HOURS, $settings)
             && !$this->isNumberInRange($settings[CompanySetting::KEY_DEFAULT_WEEKLY_HOURS], 1, 168, false)) {
             return $this->badRequest($this->l10n->t('Die Standard-Wochenstunden müssen zwischen 1 und 168 liegen.'));
+        }
+        if (array_key_exists(CompanySetting::KEY_CARRYOVER_CAP_HOURS, $settings)
+            && ($settings[CompanySetting::KEY_CARRYOVER_CAP_HOURS] ?? '') !== ''
+            && !$this->isNumberInRange($settings[CompanySetting::KEY_CARRYOVER_CAP_HOURS], 0, 10000, false)) {
+            return $this->badRequest($this->l10n->t('Die Höchstgrenze für den Übertrag muss zwischen 0 und 10000 Stunden liegen.'));
         }
         if (array_key_exists(CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL, $settings)
             && !in_array($settings[CompanySetting::KEY_WORKING_TIME_CHECK_LEVEL], ['off', 'warning', 'block'], true)) {

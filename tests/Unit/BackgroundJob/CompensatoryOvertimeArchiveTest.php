@@ -37,6 +37,8 @@ class CompensatoryOvertimeArchiveTest extends TestCase {
 			$this->createMock(AbsenceService::class),
 			$this->createMock(HolidayService::class),
 			$this->createConfiguredMock(UserTimeZone::class, ['getTimeZone' => new \DateTimeZone('Europe/Berlin')]),
+			$this->createMock(\OCA\WorkTime\License\FeatureMonths::class),
+			$this->createMock(\OCA\WorkTime\Service\TimeSurchargeService::class),
 		);
 	}
 

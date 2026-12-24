@@ -4,6 +4,8 @@ export function carryoverActuals(row) {
 	const total = row?.totalOvertimeMinutes || 0
 	const carryover = row?.carryoverMinutes || 0
 	const paidOut = row?.paidOutMinutes || 0
+	const forfeited = row?.forfeitedMinutes || 0
+	const deducted = paidOut + forfeited
 	const vacation = row?.vacationStats || {}
 	const remaining = vacation.remaining ?? null
 	const vacationCarryover = vacation.carryover ?? 0
@@ -14,7 +16,7 @@ export function carryoverActuals(row) {
 	const deductedElsewhere = Number.isFinite(vacation.baseEntitlement)
 		? Math.min(usedElsewhere, Math.max(0, round2(vacation.baseEntitlement - ownEntitlement)))
 		: 0
-	const monthsTotal = Number.isFinite(row?.monthsOvertimeMinutes) ? row.monthsOvertimeMinutes : total - carryover + paidOut
+	const monthsTotal = Number.isFinite(row?.monthsOvertimeMinutes) ? row.monthsOvertimeMinutes : total - carryover + deducted
 
 	const overtimeYearHours = round2(monthsTotal / 60)
 	const overtimeCarryoverHours = round2(carryover / 60)
@@ -23,9 +25,10 @@ export function carryoverActuals(row) {
 	return {
 		overtimeYearHours,
 		// Carryover and payouts are stored values and show exactly; the rounding remainder goes here so the parts add up.
-		overtimeEarnedHours: monthsTotal + carryover - paidOut === total ? round2(overtimeEndHours - overtimeCarryoverHours + round2(paidOut / 60)) : overtimeYearHours,
+		overtimeEarnedHours: monthsTotal + carryover - deducted === total ? round2(overtimeEndHours - overtimeCarryoverHours + round2(paidOut / 60) + round2(forfeited / 60)) : overtimeYearHours,
 		overtimeCarryoverHours,
 		overtimePaidOutHours: round2(paidOut / 60),
+		overtimeForfeitedHours: round2(forfeited / 60),
 		overtimeEndHours,
 		vacationYearDays: remaining === null ? null : round2(remaining - vacationCarryover),
 		vacationEntitlementDays: hasBreakdown ? round2(ownEntitlement + deductedElsewhere) : null,
@@ -43,6 +46,11 @@ const toNumber = (value) => (value === '' || value === null || value === undefin
 export function carryoverDeviation(balance, entered) {
 	if (!Number.isFinite(balance)) return 0
 	return round2(toNumber(entered) - balance)
+}
+
+export function carryoverExcessHours(enteredHours, capHours) {
+	if (capHours === null || capHours === undefined || !Number.isFinite(capHours)) return 0
+	return Math.max(0, round2(toNumber(enteredHours) - capHours))
 }
 
 export function forfeitedVacationDays(balanceDays, enteredDays) {
