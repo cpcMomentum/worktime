@@ -19,6 +19,66 @@
 			},
 			"plus": false,
 			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Mit dem Gehalt abgegoltene Überstunden",
+				"en": "Overtime covered by salary",
+				"cs": "Přesčasy zahrnuté ve mzdě"
+			},
+			"text": {
+				"de": "Im Arbeitszeitprofil lässt sich festlegen, wie viele Plusstunden im Monat mit dem Gehalt bezahlt sind, als Stunden oder als Prozent vom Monats-Soll.",
+				"en": "In the work schedule you can set how many plus hours per month are covered by the salary, as hours or as a percentage of the month target.",
+				"cs": "V pracovním profilu lze nastavit, kolik hodin navíc za měsíc je zahrnuto ve mzdě, v hodinách nebo v procentech měsíčního fondu."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Verwaltung › Mitarbeiter › Arbeitszeitprofile",
+				"en": "Management › Employee › Work Schedules",
+				"cs": "Správa › Zaměstnanec › Pracovní rozvrhy"
+			},
+			"plus": true,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Zeitzuschläge",
+				"en": "Time surcharges",
+				"cs": "Časové příplatky"
+			},
+			"text": {
+				"de": "Zuschläge für Samstag, Sonntag, Feiertag, Sondertage und Nacht in Prozent. Sie stehen als Stunden in der Monatsansicht und lassen sich dem Stundenkonto gutschreiben.",
+				"en": "Surcharges for Saturday, Sunday, public holidays, special days and night in percent. They are shown as hours in the month view and can be credited to the hours account.",
+				"cs": "Příplatky za sobotu, neděli, svátky, zvláštní dny a noc v procentech. Zobrazují se jako hodiny v měsíčním přehledu a lze je připsat na konto hodin."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Zeitzuschläge",
+				"en": "Management › Time surcharges",
+				"cs": "Správa › Časové příplatky"
+			},
+			"plus": true,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Höchstgrenze beim Jahresübertrag",
+				"en": "Cap on the yearly carryover",
+				"cs": "Limit ročního převodu"
+			},
+			"text": {
+				"de": "Liegt der Überstunden-Übertrag über der Grenze, entscheidet HR je Person: übertragen, auszahlen oder ausbuchen. Ohne Entscheidung wird nichts gekürzt.",
+				"en": "If the overtime carryover is above the cap, HR decides per person: carry over, pay out or forfeit. Nothing is cut without a decision.",
+				"cs": "Pokud je převod přesčasů nad limitem, rozhodne HR u každé osoby: převést, vyplatit nebo odepsat. Bez rozhodnutí se nic nekrátí."
+			},
+			"icon": "chart-bar",
+			"where": {
+				"de": "Verwaltung › Jahresübertrag",
+				"en": "Management › Yearly carryover",
+				"cs": "Správa › Roční převod"
+			},
+			"plus": true,
+			"adminOnly": true
 		}
 	],
 	"0.30.0": [

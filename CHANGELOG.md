@@ -12,6 +12,13 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 ### Added
 - **Abo in der Handy-App**: Vorbereitung für das Abo „WerkPlus für WorkTime“ in einer kommenden Version der iPhone- und iPad-App. Die heutige Handy-App bleibt unverändert nutzbar. Mit einer WerkPlus-Lizenz oder in der Testphase braucht niemand ein Abo, und im Browser ändert sich nichts. Für das Abo speichert WorkTime je Person zufällige Kennungen und ein Zugangs-Token und fragt den WerkPlus-Server; Namen und Arbeitszeiten gehen nicht dorthin. **Für das Abo braucht die Handy-App diese Version der Server-App.**
 - **Befehl `occ worktime:seat:reset <user>`**: setzt den gespeicherten Abo-Zugang einer Person zurück, falls er unlesbar ist.
+- **Mit dem Gehalt abgegoltene Überstunden (#996, WerkPlus)**: Im Arbeitszeitprofil lässt sich festlegen, wie viele Plusstunden im Monat mit dem Gehalt bezahlt sind, als Stunden oder als Prozent vom Monats-Soll. Abgezogen werden nur Plusstunden; Minusmonate bleiben unverändert. Monatsansicht, Jahrestabelle, Monats-PDF und Schnittstelle zeigen die Werte vor und nach dem Abzug.
+- **Zeitzuschläge (#459, WerkPlus)**: Unter Verwaltung › Zeitzuschläge gibt es je Kategorie einen Satz in Prozent: Samstag, Sonntag, Feiertag, Sondertage und Nacht, jeweils mit eigenem Gültigkeitsdatum und optionalem Zeitfenster. WorkTime weist die Zuschläge als Stunden aus. Im Arbeitszeitprofil lässt sich einstellen, dass sie zusätzlich dem Stundenkonto gutgeschrieben werden.
+- **Höchstgrenze beim Jahresübertrag (#587, WerkPlus)**: Im Jahresübertrag lässt sich eine Höchstgrenze für Überstunden festlegen. Wer darüber liegt, für den entscheidet HR beim Übertrag, ob der Überhang übertragen, ausgezahlt oder ausgebucht wird. Ohne diese Entscheidung wird nichts gekürzt. Ausgebuchte Stunden stehen als eigene Zeile in der Jahresübersicht und im Audit-Log.
+- **Regeln gelten je Monat**: Für abgegoltene Überstunden und Zeitzuschläge merkt sich WorkTime, in welchen Monaten WerkPlus galt. Endet WerkPlus, ändern sich vergangene Monate nicht. Bereits gebuchte Auszahlungen und Ausbuchungen zählen weiter, und gespeicherte Einstellungen bleiben sichtbar.
+
+### Fixed
+- **Bericht über einen Zeitraum**: Die Überstunden eines frei gewählten Zeitraums heißen im PDF jetzt „(Zeitraum)“ statt „(Monat)“. Berührt der Zeitraum einen Monat mit abgegoltenen Überstunden oder Zeitzuschlägen, heißt der Wert „vor Abgeltung (Zeitraum)“, und ein Hinweis nennt, dass beide nur in der Monatsabrechnung enthalten sind.
 
 ## [0.30.0] - 2026-12-22
 
