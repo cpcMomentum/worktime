@@ -1,0 +1,18 @@
+{
+  "iss": "https://api.werkwolke.de",
+  "aud": "werkplus-seat",
+  "sub": "3f2a1b64-9c8d-4e7f-a1b2-c3d4e5f60718",
+  "iat": 1797415200,
+  "nbf": 1797415200,
+  "exp": 1797638400,
+  "seat": "b24d90f1-6a3c-4c58-8e17-0d5f2a9c7e41",
+  "app": "projektwerk",
+  "scope": "user",
+  "state": "trial",
+  "features": [
+    "pw_mobile"
+  ],
+  "periodEnd": 1797638400,
+  "seatGraceUntil": 1797897600,
+  "billingIssue": false
+}

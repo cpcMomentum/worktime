@@ -21,6 +21,8 @@ return [
         ['name' => 'license#activate', 'url' => '/api/license', 'verb' => 'PUT'],
         ['name' => 'license#trial', 'url' => '/api/license/trial', 'verb' => 'POST'],
         ['name' => 'license#refresh', 'url' => '/api/license/refresh', 'verb' => 'POST'],
+        ['name' => 'license#storeBinding', 'url' => '/api/license/store/binding', 'verb' => 'POST'],
+        ['name' => 'license#storeRefresh', 'url' => '/api/license/store/refresh', 'verb' => 'POST'],
         ['name' => 'license#destroy', 'url' => '/api/license', 'verb' => 'DELETE'],
 
         // Push (#593): device-token registration for APNs.
