@@ -1341,6 +1341,13 @@ class TimeEntryService {
         return $submitted;
     }
 
+    /** Closed, approved or awaiting approval. */
+    public function isMonthHandedIn(int $employeeId, int $year, int $month): bool {
+        $start = new DateTime(sprintf('%04d-%02d-01', $year, $month));
+        return $this->reopenableLockedMonthsInRange($employeeId, $start, $start) !== []
+            || $this->submittedMonthsInRange($employeeId, $start, $start) !== [];
+    }
+
     /**
      * Corrections in a month awaiting approval go through "reject month" or HR.
      *
