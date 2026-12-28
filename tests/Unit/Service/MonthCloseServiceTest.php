@@ -7,17 +7,19 @@ namespace OCA\WorkTime\Tests\Unit\Service;
 use DateTime;
 use OCA\WorkTime\Db\ArchiveQueueMapper;
 use OCA\WorkTime\Db\CompanySetting;
+use OCA\WorkTime\Db\Employee;
+use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\MonthClose;
 use OCA\WorkTime\Db\MonthCloseMapper;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\CompanySettingsService;
-use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\ForbiddenException;
 use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\PdfService;
 use OCA\WorkTime\Service\UserTimeZone;
 use OCA\WorkTime\Service\ValidationException;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -28,6 +30,8 @@ class MonthCloseServiceTest extends TestCase {
     private CompanySettingsService $settings;
     private EntitlementService $entitlement;
     private AuditLogService $audit;
+    private PdfService $pdf;
+    private EmployeeMapper $employees;
     private bool $licensed = true;
     private bool $enabled = true;
     private string $today = '2026-11-30';
@@ -43,6 +47,8 @@ class MonthCloseServiceTest extends TestCase {
             fn(string $flag): bool => $flag === 'wt_month_close' && $this->licensed
         );
         $this->audit = $this->createMock(AuditLogService::class);
+        $this->pdf = $this->createMock(PdfService::class);
+        $this->employees = $this->createMock(EmployeeMapper::class);
     }
 
     private function service(): MonthCloseService {
@@ -51,7 +57,7 @@ class MonthCloseServiceTest extends TestCase {
         $tz = $this->createMock(UserTimeZone::class);
         $tz->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
         $today = $this->today;
-        return new class($this->mapper, $this->settings, $this->entitlement, $this->audit, $this->createMock(ArchiveQueueMapper::class), $this->createMock(PdfService::class), $this->createMock(EmployeeService::class), $tz, $l, $this->createMock(LoggerInterface::class), $today) extends MonthCloseService {
+        return new class($this->mapper, $this->settings, $this->entitlement, $this->audit, $this->createMock(ArchiveQueueMapper::class), $this->pdf, $this->employees, $tz, $l, $this->createMock(LoggerInterface::class), $today) extends MonthCloseService {
             public function __construct($m, $s, $e, $a, $q, $p, $emp, $tz, $l, $log, private string $fixedToday) {
                 parent::__construct($m, $s, $e, $a, $q, $p, $emp, $tz, $l, $log);
             }
@@ -172,5 +178,22 @@ class MonthCloseServiceTest extends TestCase {
         $this->mapper->method('findByMonth')->willReturn([$this->record(), $other]);
 
         $this->assertSame([1], array_keys($this->service()->closesForMonth([1, 2], 2026, 11)));
+    }
+
+    public function testCleanupArchiveDeletesTheReportOfTheEmployee(): void {
+        $employee = new Employee();
+        $this->settings->method('get')->with(CompanySetting::KEY_PDF_ARCHIVE_USER)->willReturn('archiv');
+        $this->employees->method('find')->with(1)->willReturn($employee);
+        $this->pdf->expects($this->once())->method('deleteArchivedReport')->with('archiv', $employee, 2026, 11);
+
+        $this->service()->cleanupArchive(1, 2026, 11);
+    }
+
+    public function testCleanupArchiveOfAMissingEmployeeDoesNotFail(): void {
+        $this->settings->method('get')->willReturn('archiv');
+        $this->employees->method('find')->willThrowException(new DoesNotExistException('gone'));
+        $this->pdf->expects($this->never())->method('deleteArchivedReport');
+
+        $this->service()->cleanupArchive(1, 2026, 11);
     }
 }

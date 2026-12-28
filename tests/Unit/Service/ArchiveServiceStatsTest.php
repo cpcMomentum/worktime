@@ -51,7 +51,7 @@ class ArchiveServiceStatsTest extends TestCase {
 
         $overtimeCalc = $this->createMock(OvertimeCalculationService::class);
         $overtimeCalc->expects($this->once())->method('getMonthlyStats')
-            ->with($employee, 2026, 8, $entries, $absences, $holidays)
+            ->with($employee, 2026, 8, $entries, $absences, $holidays, true)
             ->willReturn($stats);
 
         $allowance = $this->createMock(ExpenseAllowanceService::class);

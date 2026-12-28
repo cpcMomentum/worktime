@@ -2035,4 +2035,24 @@ class TimeEntryServiceTest extends TestCase {
 
         $this->service->update(99, (new DateTime())->format('Y-m-01'), '08:00', '12:00', 0, 4, null, 'user1', null, false, false);
     }
+
+    /** @dataProvider handedInStates */
+    public function testMonthIsHandedInOnceClosedApprovedOrSubmitted(bool $closed, bool $approvalRequired, array $summary, bool $expected): void {
+        $this->monthClose->method('isClosed')->willReturn($closed);
+        $this->boolSettings[CompanySetting::KEY_APPROVAL_REQUIRED] = $approvalRequired;
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')->willReturn($summary + ['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+
+        $this->assertSame($expected, $this->service->isMonthHandedIn(1, 2026, 12));
+    }
+
+    /** @return array<string, array{bool, bool, array<string, int>, bool}> */
+    public static function handedInStates(): array {
+        return [
+            'open' => [false, true, ['draft' => 1, 'submitted' => 2], false],
+            'empty' => [false, true, [], false],
+            'submitted' => [false, true, ['submitted' => 3], true],
+            'approved' => [false, true, ['approved' => 3], true],
+            'closed by the employee' => [true, false, ['draft' => 3], true],
+        ];
+    }
 }

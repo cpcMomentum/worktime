@@ -13,6 +13,7 @@ use DateTime;
 use OCA\WorkTime\Db\ArchiveQueue;
 use OCA\WorkTime\Db\ArchiveQueueMapper;
 use OCA\WorkTime\Db\CompanySetting;
+use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\MonthClose;
 use OCA\WorkTime\Db\MonthCloseMapper;
 use OCA\WorkTime\License\EntitlementService;
@@ -32,7 +33,7 @@ class MonthCloseService {
         private AuditLogService $auditLogService,
         private ArchiveQueueMapper $archiveQueueMapper,
         private PdfService $pdfService,
-        private EmployeeService $employeeService,
+        private EmployeeMapper $employeeMapper,
         private UserTimeZone $dateTimeZone,
         private IL10N $l,
         private LoggerInterface $logger,
@@ -188,7 +189,7 @@ class MonthCloseService {
             $this->archiveQueueMapper->deletePendingFor($employeeId, $year, $month);
             $archiveUserId = $this->settingsService->get(CompanySetting::KEY_PDF_ARCHIVE_USER);
             if (!empty($archiveUserId)) {
-                $this->pdfService->deleteArchivedReport($archiveUserId, $this->employeeService->find($employeeId), $year, $month);
+                $this->pdfService->deleteArchivedReport($archiveUserId, $this->employeeMapper->find($employeeId), $year, $month);
             }
         } catch (\Throwable $e) {
             $this->logger->warning('Archive cleanup on reopen failed', ['exception' => $e]);

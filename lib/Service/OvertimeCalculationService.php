@@ -313,6 +313,7 @@ class OvertimeCalculationService {
      * @param TimeEntry[] $timeEntries
      * @param Absence[] $absences
      * @param Holiday[] $holidays
+     * @param bool $fullMonth ignore today and count to the end of the month, for months handed in early
      * @return array<string, mixed>
      */
     public function getMonthlyStats(
@@ -321,13 +322,14 @@ class OvertimeCalculationService {
         int $month,
         array $timeEntries,
         array $absences,
-        array $holidays
+        array $holidays,
+        bool $fullMonth = false
     ): array {
         $startDate = new DateTime("$year-$month-01");
         $monthEndDate = (clone $startDate)->modify('last day of this month');
         $calendarStart = clone $startDate;
         $calendarEnd = clone $monthEndDate;
-        $today = $this->currentDate();
+        $today = $fullMonth ? max($this->currentDate(), $calendarEnd) : $this->currentDate();
         $employeeId = $employee->getId();
 
         // Clip to employee's employment period

@@ -728,7 +728,8 @@ class ReportController extends BaseController {
             $absences = $this->absenceService->findByEmployeeAndMonth($employeeId, $year, $month);
             $holidays = $this->holidayService->findByMonth($year, $month, $employee->getFederalState());
 
-            $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays);
+            $handedIn = $this->timeEntryService->isMonthHandedIn($employeeId, $year, $month);
+            $stats = $this->overtimeCalc->getMonthlyStats($employee, $year, $month, $timeEntries, $absences, $holidays, $handedIn);
             $stats['expenseAllowance'] = $this->expenseAllowanceService->summarize($timeEntries);
             $stats['vacationBalance'] = $this->absenceService->vacationBalanceAt($employeeId, (new DateTime(sprintf('%d-%02d-01', $year, $month)))->modify('last day of this month'));
 
