@@ -1049,6 +1049,16 @@ class AbsenceService {
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $rangeStart, $rangeEnd);
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
         $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $rangeStart, $rangeEnd, $allowLockedOverride);
+        $isInformational = in_array($type, [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true);
+        if (!$allowLockedOverride) {
+            $extendsSickNote = $type === $absence->getType()
+                && $isInformational
+                && $effectiveAbsenceMinutes === null
+                && $scope >= $absence->getScopeValue()
+                && $startDateObj <= $oldStart
+                && $endDateObj >= $oldEnd;
+            $this->assertEmployeeMayChange($absence, $extendsSickNote);
+        }
 
         // Calculate working days and apply scope (schedule-aware)
         $workingDays = $this->calculateWorkingDays($startDateObj, $endDateObj, $federalState, $absence->getEmployeeId());
@@ -1063,7 +1073,6 @@ class AbsenceService {
             $this->checkVacationQuota($absence->getEmployeeId(), $startDateObj, $endDateObj, $federalState, $scope, $id);
         }
 
-        $isInformational = in_array($type, [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true);
         $isPaidRelease = $type === Absence::TYPE_PAID_RELEASE;
 
         if ($isPaidRelease) {
@@ -1076,6 +1085,12 @@ class AbsenceService {
             $absence->setCentralGroup(null);
         }
 
+        if (!$isInformational && $absence->getHrOnly() !== null) {
+            $absence->setHrOnly(null);
+        }
+        if ($absence->getOriginalStart() !== null) {
+            $absence->setOriginalStart(null);
+        }
         $absence->setType($type);
         $absence->setStartDate($startDateObj);
         $absence->setEndDate($endDateObj);
@@ -1126,6 +1141,14 @@ class AbsenceService {
             }
         }
 
+        if ($isInformational && ($holidayRelevantChange || $scope !== (float)$oldValues['scope'])) {
+            try {
+                $this->notificationService->notifyAbsenceInformational($absence);
+            } catch (\Throwable $e) {
+                $this->logger->error('Failed to send absence notification', ['exception' => $e]);
+            }
+        }
+
         return $absence;
     }
 
@@ -1142,6 +1165,9 @@ class AbsenceService {
         $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate());
         $effectiveReason = $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, $allowLockedOverride, $reason);
         $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate(), $allowLockedOverride);
+        if (!$allowLockedOverride) {
+            $this->assertEmployeeMayChange($absence);
+        }
 
         // Approved absences cannot be deleted (they are cancelled instead) — except by
         // an HR correction of a CLOSED month. In open months the rule applies to
@@ -1255,9 +1281,17 @@ class AbsenceService {
 
     /**
      * @throws NotFoundException
+     * @throws ValidationException
+     * @throws ForbiddenException
      */
-    public function cancel(int $id, string $currentUserId = ''): Absence {
+    public function cancel(int $id, string $currentUserId = '', bool $allowLockedOverride = false): Absence {
         $absence = $this->find($id);
+        if (!$allowLockedOverride) {
+            $lockedMonths = $this->timeEntryService->lockedMonthsInRange($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate());
+            $this->timeEntryService->requireReasonForLockedMonths($lockedMonths, false, null);
+            $this->timeEntryService->assertNoSubmittedMonthTouched($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate(), false);
+            $this->assertEmployeeMayChange($absence);
+        }
         $oldValues = $absence->jsonSerialize();
         $wasInformational = in_array($absence->getType(), [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true);
 
@@ -1281,6 +1315,23 @@ class AbsenceService {
         }
 
         return $absence;
+    }
+
+    /** Changes that alter days already taken or cannot be undone are left to HR; extending a sick note stays open to the employee. */
+    private function assertEmployeeMayChange(Absence $absence, bool $extendsSickNote = false): void {
+        if (!$absence->isApproved()) {
+            return;
+        }
+        if (in_array($absence->getType(), [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true)) {
+            if ($absence->getHrOnly() === 1 && !$extendsSickNote) {
+                throw new ForbiddenException($this->l->t('Diese Krankmeldung hat genehmigten Urlaub gekürzt. Verkürzen oder entfernen kann sie nur HR.'));
+            }
+            return;
+        }
+        $start = $absence->getOriginalStart() ?? $absence->getStartDate();
+        if ($start->format('Y-m-d') <= LocalDate::today($this->dateTimeZone->getTimeZone())->format('Y-m-d')) {
+            throw new ForbiddenException($this->l->t('Diese genehmigte Abwesenheit hat bereits begonnen. Ändern oder stornieren kann sie nur HR.'));
+        }
     }
 
     /**
@@ -2008,6 +2059,7 @@ class AbsenceService {
         $sickStartDay = $sickStart->format('Y-m-d');
         $sickEndDay = $sickEnd->format('Y-m-d');
         $employeeId = $sick->getEmployeeId();
+        $costsVacationDays = false;
 
         foreach ($this->absenceMapper->findOverlapping($employeeId, $sickStart, $sickEnd, $sick->getId()) as $vacation) {
             if (!$this->isSplittableVacation($vacation)) {
@@ -2016,6 +2068,7 @@ class AbsenceService {
 
             $oldValues = $vacation->jsonSerialize();
             $scope = $vacation->getScopeValue();
+            $originalStart = clone ($vacation->getOriginalStart() ?? $vacation->getStartDate());
             $parts = [];
             if ($vacation->getStartDate()->format('Y-m-d') < $sickStartDay) {
                 $parts[] = [clone $vacation->getStartDate(), (clone $sickStart)->modify('-1 day')];
@@ -2031,6 +2084,8 @@ class AbsenceService {
                     $kept[] = [$partStart, $partEnd, $days];
                 }
             }
+
+            $costsVacationDays = $costsVacationDays || array_sum(array_column($kept, 2)) < $this->calculateWorkingDays($vacation->getStartDate(), $vacation->getEndDate(), $federalState, $employeeId) * $scope;
 
             if ($kept === []) {
                 $vacation->setStatus(Absence::STATUS_CANCELLED);
@@ -2061,6 +2116,7 @@ class AbsenceService {
                 $tail->setApprovedAt($vacation->getApprovedAt());
                 $tail->setIsCentral($vacation->isCentral() ? 1 : 0);
                 $tail->setCentralGroup($vacation->getCentralGroup());
+                $tail->setOriginalStart($originalStart);
                 $tail->setCreatedAt(new DateTime());
                 $tail->setUpdatedAt(new DateTime());
                 $tail = $this->absenceMapper->insert($tail);
@@ -2075,6 +2131,7 @@ class AbsenceService {
             $vacation->setStartDate($headStart);
             $vacation->setEndDate($headEnd);
             $vacation->setDays((string)$headDays);
+            $vacation->setOriginalStart($originalStart);
             $vacation->setUpdatedAt(new DateTime());
             $vacation = $this->absenceMapper->update($vacation);
             if ($currentUserId) {
@@ -2083,6 +2140,11 @@ class AbsenceService {
                 $values['causedBySickAbsenceId'] = $sick->getId();
                 $this->auditLogService->logUpdate($currentUserId, 'absence', $vacation->getId(), $oldValues, $values);
             }
+        }
+
+        if ($costsVacationDays && $sick->getHrOnly() !== 1) {
+            $sick->setHrOnly(1);
+            $this->absenceMapper->update($sick);
         }
     }
 
@@ -2132,8 +2194,17 @@ class AbsenceService {
                     $data['approvedBy'] = null;
                     $data['centralGroup'] = null;
                     $data['isCentral'] = false;
+                    $data['hrOnly'] = false;
+                    $data['originalStart'] = null;
                 }
                 if (!$unmasked && $detail !== 'detailed') {
+                    // Hours, day fractions and an immediate approval would give a sick note away.
+                    if ($data['absenceMinutes'] !== null) {
+                        $data['days'] = $data['scope'];
+                    }
+                    $data['absenceMinutes'] = null;
+                    $data['approvedAt'] = null;
+                    $data['updatedAt'] = $data['createdAt'];
                     $data['type'] = Absence::TYPE_MASKED;
                 }
                 $data['typeName'] = Absence::typeLabel($this->l, $data['type']);

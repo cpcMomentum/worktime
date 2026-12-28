@@ -16,6 +16,7 @@
             </td>
             <td v-if="!readonly" class="actions">
                 <span v-if="centralLocked" class="central-hint">{{ t('worktime', 'Zentral eingetragen') }}</span>
+                <span v-else-if="startedLocked" class="central-hint">{{ t('worktime', 'Änderung nur durch HR') }}</span>
                 <div v-else-if="canEdit || canRemove" class="actions-buttons">
                     <NcButton v-if="canEdit"
                         variant="tertiary"
@@ -255,6 +256,12 @@ export default {
         centralLocked() {
             return !!this.absence?.isCentral && this.absence.status !== 'cancelled' && !this.canManageEmployees
         },
+        startedLocked() {
+            return this.absence?.status === 'approved'
+                && !this.canManageEmployees
+                && !['sick', 'child_sick'].includes(this.absence.type)
+                && String(this.absence.originalStart || this.absence.startDate).slice(0, 10) <= getToday()
+        },
         rowClasses() {
             return {
                 'editing': this.mode !== 'view',
@@ -372,12 +379,13 @@ export default {
         canEdit() {
             // Auch genehmigte Abwesenheiten können bearbeitet werden
             // (Backend validiert welche Tage geändert werden dürfen)
-            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.startedLocked
         },
         canRemove() {
             // Ein einziger "Weg damit"-Button: alle aktiven Abwesenheiten
             // (Backend entscheidet intern, ob echtes Delete oder Cancel mit Audit-Trail)
-            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.startedLocked
+                && (!this.absence.hrOnly || this.canManageEmployees)
         },
         removeLabel() {
             if (!this.absence) return this.t('worktime', 'Entfernen')

@@ -99,4 +99,22 @@ class AbsenceControllerCentralGuardTest extends TestCase {
 
         $this->assertNotSame(403, $response->getStatus());
     }
+
+    /** @dataProvider roles */
+    public function testCancelTellsTheServiceWhoMayOverrideLocks(bool $isHr): void {
+        $this->permissionService->method('canManageEmployees')->willReturn($isHr);
+        $absence = new Absence();
+        $absence->setEmployeeId(1);
+        $service = $this->createMock(AbsenceService::class);
+        $service->method('find')->willReturn($absence);
+        $service->expects($this->once())->method('cancel')->with(5, $this->anything(), $isHr)->willReturn($absence);
+        $this->absenceService = $service;
+
+        $this->assertSame(200, $this->makeController()->cancel(5)->getStatus());
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function roles(): array {
+        return ['employee' => [false], 'hr' => [true]];
+    }
 }

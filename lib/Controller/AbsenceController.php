@@ -292,12 +292,13 @@ class AbsenceController extends BaseController {
             return $authError;
         }
 
+        $isHr = $this->permissionService->canManageEmployees($this->userId);
+
         try {
             $absence = $this->absenceService->find($id);
 
             // User can cancel their own absences, or admins/HR can cancel any
-            if (!$this->permissionService->canEditTimeEntry($this->userId, $absence->getEmployeeId()) &&
-                !$this->permissionService->canManageEmployees($this->userId)) {
+            if (!$this->permissionService->canEditTimeEntry($this->userId, $absence->getEmployeeId()) && !$isHr) {
                 return $this->forbiddenResponse();
             }
 
@@ -307,7 +308,7 @@ class AbsenceController extends BaseController {
                 return $guard;
             }
 
-            $absence = $this->absenceService->cancel($id, $this->userId);
+            $absence = $this->absenceService->cancel($id, $this->userId, $isHr);
 
             return $this->successResponse($absence);
         } catch (\Exception $e) {

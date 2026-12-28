@@ -12,7 +12,7 @@ const { usePermissionsStore } = await import('../../src/stores/permissions.ts')
 
 const HINT = 'Zentral eingetragen'
 
-function render({ isCentral, canManageEmployees, status = 'approved' }) {
+function render({ isCentral = false, canManageEmployees, status = 'approved', type = 'vacation', startDate = '2099-12-24', hrOnly = false, originalStart = null }) {
 	setActivePinia(createPinia())
 	const store = usePermissionsStore()
 	store.permissions = { ...store.permissions, canManageEmployees }
@@ -20,13 +20,15 @@ function render({ isCentral, canManageEmployees, status = 'approved' }) {
 		props: {
 			absence: {
 				id: 1,
-				type: 'vacation',
+				type,
 				status,
-				startDate: '2026-12-24',
-				endDate: '2026-12-31',
+				startDate,
+				endDate: '2099-12-31',
 				days: 5,
 				note: '',
 				isCentral,
+				hrOnly,
+				originalStart,
 			},
 			absenceTypes: { vacation: 'Urlaub' },
 		},
@@ -60,5 +62,44 @@ describe('AbsenceRow zentrale Einträge', () => {
 		const wrapper = render({ isCentral: true, canManageEmployees: false, status: 'cancelled' })
 		expect(wrapper.findAll('.nc-button')).toHaveLength(0)
 		expect(wrapper.text()).not.toContain(HINT)
+	})
+})
+
+describe('AbsenceRow begonnene und gekürzte Abwesenheiten', () => {
+	const HR_HINT = 'Änderung nur durch HR'
+	const started = { startDate: '2020-01-06' }
+	const buttons = (options) => render(options).findAll('.nc-button').length
+
+	it('zeigt Mitarbeitenden bei begonnenem genehmigtem Urlaub keine Knöpfe, sondern den Hinweis', () => {
+		const wrapper = render({ ...started, canManageEmployees: false })
+		expect(wrapper.findAll('.nc-button')).toHaveLength(0)
+		expect(wrapper.text()).toContain(HR_HINT)
+	})
+
+	it('sperrt ab dem ersten Tag', () => {
+		const now = new Date()
+		const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+		expect(buttons({ startDate: today, canManageEmployees: false })).toBe(0)
+	})
+
+	it('lässt HR, künftigen Urlaub, offene Anträge und Krankmeldungen frei', () => {
+		expect(buttons({ ...started, canManageEmployees: true })).toBe(2)
+		expect(buttons({ canManageEmployees: false })).toBe(2)
+		expect(buttons({ ...started, canManageEmployees: false, status: 'pending' })).toBe(2)
+		expect(buttons({ ...started, canManageEmployees: false, type: 'sick' })).toBe(2)
+		expect(buttons({ ...started, canManageEmployees: false, type: 'child_sick' })).toBe(2)
+	})
+
+	it('sperrt den künftigen Rest eines begonnenen Urlaubs', () => {
+		expect(buttons({ canManageEmployees: false, originalStart: '2020-01-06' })).toBe(0)
+		expect(buttons({ canManageEmployees: false, originalStart: '2099-12-01' })).toBe(2)
+		expect(buttons({ canManageEmployees: true, originalStart: '2020-01-06' })).toBe(2)
+	})
+
+	it('lässt bei einer Krankmeldung, die Urlaub gekürzt hat, nur das Bearbeiten zu', () => {
+		const wrapper = render({ ...started, canManageEmployees: false, type: 'sick', hrOnly: true })
+		expect(wrapper.findAll('.nc-button')).toHaveLength(1)
+		expect(wrapper.find('[aria-label="Bearbeiten"]').exists()).toBe(true)
+		expect(buttons({ ...started, canManageEmployees: true, type: 'sick', hrOnly: true })).toBe(2)
 	})
 })
