@@ -36,6 +36,8 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
     private OvertimeCalculationService&MockObject $overtime;
     private WorkScheduleService&MockObject $workSchedules;
 
+    private bool $handedIn = false;
+
     private function controller(): ReportController {
         $this->entries = [new TimeEntry()];
         $employee = new Employee();
@@ -49,6 +51,7 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
         $timeEntries = $this->createMock(TimeEntryService::class);
         $timeEntries->method('findByEmployeeAndMonth')->willReturn($this->entries);
         $timeEntries->method('findByEmployeeAndDateRange')->willReturn($this->entries);
+        $timeEntries->method('isMonthHandedIn')->willReturnCallback(fn (): bool => $this->handedIn);
         $permissions = $this->createMock(PermissionService::class);
         $permissions->method('canViewEmployee')->willReturn(true);
         $this->overtime = $this->createMock(OvertimeCalculationService::class);
@@ -126,5 +129,20 @@ class ReportControllerExpenseAllowanceTest extends TestCase {
             ->willReturn('%PDF');
 
         $controller->pdfRange(7, '2026-11-20', '2026-12-05');
+    }
+
+    /** @dataProvider handedInStates */
+    public function testMonthPdfCoversTheFullMonthOnceItIsHandedIn(bool $handedIn): void {
+        $this->handedIn = $handedIn;
+        $controller = $this->controller();
+        $this->overtime->expects($this->once())->method('getMonthlyStats')
+            ->with($this->anything(), 2026, 11, $this->anything(), $this->anything(), $this->anything(), $handedIn);
+
+        $controller->pdf(7, 2026, 11);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function handedInStates(): array {
+        return ['open' => [false], 'handed in' => [true]];
     }
 }

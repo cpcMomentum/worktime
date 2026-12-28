@@ -97,7 +97,8 @@ class OvertimeCalculationServiceTest extends TestCase {
                 int $month,
                 array $timeEntries,
                 array $absences,
-                array $holidays
+                array $holidays,
+                bool $fullMonth = false
             ): array {
                 return ['overtimeMinutes' => $this->perMonthOvertime];
             }

@@ -664,6 +664,50 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(360, $r['surchargeMinutes']);
     }
 
+    // Dezember 2026: 23 Wochentage minus 25.12. = 22 Tage x 8 h = 176 h Soll. Ist: 8 h Arbeit + 4 Tage Urlaub (28.-31.12.) = 40 h.
+    public function testAHandedInMonthIsCalculatedInFullBeforeItEnds(): void {
+        $service = $this->service(self::fullTime(), new DateTime('2026-12-10'));
+        $data = [
+            $this->employee(), 2026, 12,
+            [$this->worked('2026-12-01', 480)],
+            [$this->absence(Absence::TYPE_VACATION, '2026-12-28', '2026-12-31')],
+            [$this->holiday('2026-12-25')],
+        ];
+
+        $full = $service->getMonthlyStats(...$data, fullMonth: true);
+        $this->assertSame(10560, $full['adjustedTargetMinutes']);
+        $this->assertSame(2400, $full['actualMinutes']);
+        $this->assertSame(-8160, $full['overtimeMinutes']);
+
+        // Laufend bis 09.12.: 7 Tage x 8 h Soll, der Urlaub zählt noch nicht.
+        $running = $service->getMonthlyStats(...$data);
+        $this->assertSame(3360, $running['adjustedTargetMinutes']);
+        $this->assertSame(480, $running['actualMinutes']);
+        $this->assertSame(-2880, $running['overtimeMinutes']);
+    }
+
+    // Austritt 18.12.: 14 Wochentage minus 2 Tage unbezahlt (14.-15.12.) = 12 x 8 h = 96 h Soll, 8 h Ist.
+    public function testAHandedInMonthStopsAtTheExitAndDropsLaterUnpaidLeave(): void {
+        $stats = $this->service(self::fullTime(), new DateTime('2026-12-10'))->getMonthlyStats(
+            $this->employee(exit: '2026-12-18'), 2026, 12,
+            [$this->worked('2026-12-01', 480)],
+            [$this->absence(Absence::TYPE_UNPAID, '2026-12-14', '2026-12-15')],
+            [$this->holiday('2026-12-25')],
+            fullMonth: true,
+        );
+
+        $this->assertSame(5760, $stats['adjustedTargetMinutes']);
+        $this->assertSame(480, $stats['actualMinutes']);
+        $this->assertSame(-5280, $stats['overtimeMinutes']);
+    }
+
+    public function testAMonthHandedInBeforeItStartsHasItsFullTarget(): void {
+        $stats = $this->service(self::fullTime(), new DateTime('2026-11-20'))
+            ->getMonthlyStats($this->employee(), 2026, 12, [], [], [$this->holiday('2026-12-25')], fullMonth: true);
+
+        $this->assertSame(10560, $stats['adjustedTargetMinutes']);
+    }
+
     public function testTheProfileOfTheLastEmployedDayDecidesAboutTheCredit(): void {
         $later = self::fullTime();
         $later->setValidFrom(new DateTime('2026-06-15'));
