@@ -7,6 +7,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+- **Genehmigten Urlaub ändern und stornieren (#1052)**: Mitarbeitende konnten genehmigten Urlaub auch dann noch selbst stornieren, wenn er schon vorbei oder der Monat bereits genehmigt war. Ab dem ersten Tag einer genehmigten Abwesenheit kann sie jetzt nur noch HR oder Admin ändern oder stornieren. In eingereichten, genehmigten und abgeschlossenen Monaten können Mitarbeitende nichts mehr stornieren. Künftigen Urlaub, offene Anträge und Krankmeldungen können sie weiterhin selbst ändern und stornieren.
+- **Krankmeldung über genehmigtem Urlaub (#1052)**: Eine Krankmeldung kürzt genehmigten Urlaub oder storniert ihn. Wird sie entfernt, kommt der Urlaub nicht zurück. Deshalb kann eine solche Krankmeldung nur noch HR oder Admin verkürzen oder entfernen, verlängern können Mitarbeitende sie weiterhin. Den übrigen Urlaub kann ab dem ersten Tag des ursprünglichen Urlaubs ebenfalls nur HR oder Admin ändern oder stornieren. Das gilt nicht für Urlaub, den eine Krankmeldung schon vor diesem Update geteilt hat.
+- **Meldung an Vorgesetzte (#1052)**: Vorgesetzte werden jetzt auch benachrichtigt, wenn eine Krankmeldung verschoben, verlängert oder verkürzt wird, nicht nur beim ersten Eintragen.
+
+### Security
+- **Abwesenheitsübersicht**: Wer im Team nur „Abwesend“ sehen darf, bekommt keine stundenweisen Angaben mehr mitgeliefert. Daran ließ sich eine Krankmeldung erkennen.
+
 ## [0.31.1] - 2026-12-28
 
 ### Fixed

@@ -1,0 +1,55 @@
+name: app-start
+
+# Starts the app with all background jobs on the oldest and newest supported PHP and Nextcloud.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: ${{ matrix.edge }} PHP and Nextcloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edge: oldest
+            php: '8.2'
+          - edge: newest
+            php: '8.5'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: bcmath, curl, gd, intl, mbstring, pdo_sqlite, sqlite3, xml, zip
+
+      - name: Fetch Nextcloud
+        env:
+          EDGE: ${{ matrix.edge }}
+        run: |
+          version=$(php -r '$n = simplexml_load_file("appinfo/info.xml")->dependencies->nextcloud; echo (int)$n[getenv("EDGE") === "oldest" ? "min-version" : "max-version"];')
+          echo "Nextcloud $version"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://download.nextcloud.com/server/releases/latest-$version.tar.bz2"
+          curl -fsSLO "https://download.nextcloud.com/server/releases/latest-$version.tar.bz2.sha256"
+          sha256sum --check --ignore-missing "latest-$version.tar.bz2.sha256"
+          tar xjf "latest-$version.tar.bz2"
+
+      - name: Start the app
+        run: tests/start/start-check.sh "$RUNNER_TEMP/nextcloud" "$GITHUB_WORKSPACE"
