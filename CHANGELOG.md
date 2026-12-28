@@ -7,6 +7,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-28
+
 ### Fixed
 - **WorkTime startete unter PHP 8.2 und 8.3 nicht (#1064)**: Seit 0.30.0 erschien beim Öffnen ein interner Serverfehler, und die Hintergrundjobs von Nextcloud (Cron) brachen ab. Unter PHP 8.4 und neuer trat das nicht auf. Erfasste Zeiten und Abwesenheiten sind erhalten.
 - **Gesetzliche Feiertage nachgetragen (#1064)**: Wer unter PHP 8.2 oder 8.3 von 0.29.0 oder älter direkt auf 0.30.0 oder 0.31.0 aktualisiert hat, dem fehlen die mit 0.29.1 ergänzten Feiertage (zum Beispiel der Buß- und Bettag in Sachsen) in bereits erzeugten Jahren ab 2026. Dieses Update trägt sie nach und zählt Urlaub über diesen Tagen neu, auch vergangenen und genehmigten. Beides steht im Protokoll. **Bitte prüfen, wenn Mitarbeitende in Sachsen arbeiten:** Für alle, die mittwochs arbeiten, sinkt das Soll am 18.11.2026, auch wenn der Monat schon genehmigt ist. Wer den Tag mit einem Arbeitseintrag ausgeglichen hat, löscht diesen Eintrag, sonst entstehen zu viele Überstunden. Gebuchte Jahresüberträge und archivierte PDFs ändern sich nicht; ist der Übertrag nach 2027 schon gebucht, bitte prüfen.
