@@ -327,6 +327,36 @@ class PermissionServiceTest extends TestCase {
         $this->assertTrue($this->service->canApprove('deputy_user', 2));
     }
 
+    public function testDeputyCannotApproveTheirOwnRequests(): void {
+        $this->primeDeputyInTheTeam();
+
+        $this->assertFalse($this->service->canApprove('deputy_user', 5));
+        $this->assertTrue($this->service->canApprove('deputy_user', 2));
+        $this->assertSame([2], $this->service->getApprovableEmployeeIds('deputy_user'));
+    }
+
+    public function testHrManagerWhoIsDeputyKeepsApprovingEverything(): void {
+        $this->primeDeputyInTheTeam('["user:deputy_user"]');
+
+        $this->assertTrue($this->service->canApprove('deputy_user', 5));
+        $this->assertSame([2, 5], $this->service->getApprovableEmployeeIds('deputy_user'));
+    }
+
+    private function primeDeputyInTheTeam(string $hrManagers = '[]'): void {
+        $deputy = $this->makeEmployee(5, 1);
+        $member = $this->makeEmployee(2, 1);
+        $supervisor = $this->makeEmployee(1, null, 5);
+
+        $this->groupManager->method('isAdmin')->willReturn(false);
+        $this->config->method('getAppValue')->willReturn($hrManagers);
+        $this->employeeMapper->method('findByUserId')->willReturn($deputy);
+        $this->employeeMapper->method('find')->willReturnMap([[5, $deputy], [2, $member], [1, $supervisor]]);
+        $this->employeeMapper->method('findBySupervisor')->willReturnMap([[5, []], [1, [$member, $deputy]]]);
+        $this->employeeMapper->method('findByDeputy')->willReturn([$supervisor]);
+        $this->employeeMapper->method('findAllActive')->willReturn([$member, $deputy]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([$this->approvedAbsence()]);
+    }
+
     public function testDeputyCannotApproveWhenSupervisorPresent(): void {
         $deputyUser = $this->makeEmployee(5);
         $member = $this->makeEmployee(2, 1);

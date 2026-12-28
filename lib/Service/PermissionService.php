@@ -154,7 +154,8 @@ class PermissionService {
     }
 
     /**
-     * Check if user can approve time entries/absences for an employee
+     * Check if user can approve time entries/absences for an employee.
+     * Nobody but Admin/HR approves their own, not even as an active deputy.
      */
     public function canApprove(string $userId, int $employeeId): bool {
         // Admin and HR Manager can approve all
@@ -164,6 +165,10 @@ class PermissionService {
 
         $userEmployee = $this->getEmployeeForUser($userId);
         if (!$userEmployee) {
+            return false;
+        }
+
+        if ($userEmployee->getId() === $employeeId) {
             return false;
         }
 
@@ -214,8 +219,8 @@ class PermissionService {
     /**
      * Employee ids a user may currently approve for (#343): their own direct
      * team, plus — for every supervisor who named this user as their deputy and
-     * is absent today — that supervisor's whole team. Admin/HR get all active
-     * employees. Used to scope the approval queues; intentionally NOT used for
+     * is absent today — that supervisor's team except themselves. Admin/HR get
+     * all active employees. Used to scope the approval queues; intentionally NOT used for
      * calendar/evaluation visibility, so a deputy gains no permanent extra
      * insight.
      *
@@ -240,7 +245,7 @@ class PermissionService {
         );
 
         // For each supervisor who named this user as deputy and is absent today,
-        // add that supervisor's whole team.
+        // add that supervisor's team.
         foreach ($this->employeeMapper->findByDeputy($userEmployee->getId()) as $supervisor) {
             if ($this->isSupervisorAbsentToday($supervisor->getId())) {
                 foreach ($this->employeeMapper->findBySupervisor($supervisor->getId()) as $member) {
@@ -249,7 +254,7 @@ class PermissionService {
             }
         }
 
-        return array_values(array_unique($ids));
+        return array_values(array_diff(array_unique($ids), [$userEmployee->getId()]));
     }
 
     /**
