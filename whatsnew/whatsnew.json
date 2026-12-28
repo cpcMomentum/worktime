@@ -1,4 +1,46 @@
 {
+	"0.31.1": [
+		{
+			"title": {
+				"de": "Monats-PDF bei früher Abgabe",
+				"en": "Monthly PDF when handed in early",
+				"cs": "Měsíční PDF při dřívějším odevzdání"
+			},
+			"text": {
+				"de": "Wird ein Monat vor seinem Ende eingereicht oder genehmigt, rechnet das PDF jetzt mit dem ganzen Monat. Bereits archivierte PDFs solcher Monate bitte prüfen: Monat wieder öffnen und erneut genehmigen ersetzt das PDF.",
+				"en": "When a month is submitted or approved before it ends, the PDF now covers the full month. Please check archived PDFs of such months: reopening the month and approving it again replaces the PDF.",
+				"cs": "Pokud je měsíc odevzdán nebo schválen před svým koncem, PDF nyní počítá s celým měsícem. Zkontroluj prosím archivovaná PDF takových měsíců: opětovné otevření a schválení měsíce PDF nahradí."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Genehmigungen",
+				"en": "Approvals",
+				"cs": "Schválení"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Start unter PHP 8.2 und 8.3",
+				"en": "Start on PHP 8.2 and 8.3",
+				"cs": "Spuštění na PHP 8.2 a 8.3"
+			},
+			"text": {
+				"de": "WorkTime startet dort wieder. Fehlende Feiertage ab 2026 werden nachgetragen und betroffener Urlaub neu gezählt. Für Sachsen bitte den 18.11.2026 prüfen: Das Soll kann sinken.",
+				"en": "WorkTime starts there again. Missing public holidays from 2026 on are added and affected vacation is recounted. For Saxony, please check 18 November 2026: the target hours may go down.",
+				"cs": "WorkTime se tam opět spustí. Chybějící svátky od roku 2026 se doplní a dotčená dovolená se přepočítá. Pro Sasko prosím zkontroluj 18. 11. 2026: fond hodin se může snížit."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung › Feiertage",
+				"en": "Management › Public Holidays",
+				"cs": "Správa › Státní svátky"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.31.0": [
 		{
 			"title": {
