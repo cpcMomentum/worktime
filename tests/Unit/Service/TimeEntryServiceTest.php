@@ -756,6 +756,92 @@ class TimeEntryServiceTest extends TestCase {
         $this->assertTrue($result->isEmergencyApproved());
     }
 
+    /** @dataProvider approvedEmergencyEdits */
+    public function testEditingApprovedEmergencyWorkNeedsANewApproval(array $edit, bool $isHr, bool $required, bool $staysApproved, bool $isEmergency = true, bool $wasApproved = true): void {
+        $this->openMonthSetup();
+        $this->boolSettings[CompanySetting::KEY_EMERGENCY_WORK_REQUIRES_APPROVAL] = $required;
+        $this->expectActiveEmployee();
+        $entry = new TimeEntry();
+        $entry->setId(9);
+        $entry->setEmployeeId(1);
+        $entry->setDate(new DateTime($this->d(6)));
+        $entry->setStartTime(new DateTime('09:00'));
+        $entry->setEndTime(new DateTime('10:00'));
+        $entry->setBreakMinutes(0);
+        $entry->setDescription('Server aus');
+        $entry->setStatus(TimeEntry::STATUS_DRAFT);
+        $entry->setIsEmergency($isEmergency ? 1 : 0);
+        $entry->setEmergencyApproved($wasApproved ? 1 : 0);
+        $this->timeEntryMapper->method('find')->willReturn($entry);
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('update')->willReturnArgument(0);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $edit += ['day' => 6, 'start' => '09:00', 'end' => '10:00', 'break' => 0, 'text' => 'Server aus'];
+        $this->notificationService->expects($staysApproved === $wasApproved ? $this->never() : $this->once())
+            ->method('notifyEmergencyWorkRecorded')
+            ->with(1, (new DateTime($this->d($edit['day'])))->format('d.m.Y'), $edit['text']);
+
+        $result = $this->service->update(9, $this->d($edit['day']), $edit['start'], $edit['end'], $edit['break'], null, $edit['text'], 'user', null, $isHr);
+
+        $this->assertSame($staysApproved, $result->isEmergencyApproved());
+    }
+
+    /** @return array<string, array{0: array<string, int|string>, 1: bool, 2: bool, 3: bool, 4?: bool, 5?: bool}> */
+    public static function approvedEmergencyEdits(): array {
+        return [
+            'later end' => [['end' => '12:00'], false, true, false],
+            'earlier start' => [['start' => '07:00'], false, true, false],
+            'other break' => [['break' => 10], false, true, false],
+            'other day' => [['day' => 7], false, true, false],
+            'text only' => [['text' => 'Server und Netz aus'], false, true, true],
+            'edited by HR' => [['end' => '12:00'], true, true, true],
+            'no approval required' => [['end' => '12:00'], false, false, true],
+            'normal entry' => [['end' => '12:00'], false, true, true, false],
+            'still waiting for approval' => [['end' => '12:00'], false, true, false, true, false],
+        ];
+    }
+
+    /** @dataProvider impossibleTimes */
+    public function testCreateRejectsImpossibleTimes(string $start, string $end, string $field): void {
+        $this->prepareCreate();
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, $this->d(6), $start, $end, 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError($field));
+        }
+    }
+
+    /** @dataProvider impossibleTimes */
+    public function testUpdateRejectsImpossibleTimes(string $start, string $end, string $field): void {
+        $this->openMonthSetup();
+        $this->expectActiveEmployee();
+        $this->timeEntryMapper->method('find')->willReturn($this->entryOn(9, $this->d(6), '09:00', '10:00'));
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->expects($this->never())->method('update');
+
+        try {
+            $this->service->update(9, $this->d(6), $start, $end, 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError($field));
+        }
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function impossibleTimes(): array {
+        return [
+            'end one day later' => ['09:00', '34:00', 'endTime'],
+            'end three days later' => ['09:00', '82:00', 'endTime'],
+            'hour 24' => ['09:00', '24:00', 'endTime'],
+            'minute 60' => ['09:00', '10:60', 'endTime'],
+            'start one day later' => ['33:00', '10:00', 'startTime'],
+        ];
+    }
+
     public function testApproveEmergencyIsIdempotent(): void {
         $entry = new TimeEntry();
         $entry->setId(9);

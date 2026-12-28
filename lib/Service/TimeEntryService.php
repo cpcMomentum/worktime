@@ -76,6 +76,15 @@ class TimeEntryService {
         return $date;
     }
 
+    /** createFromFormat alone would roll 34:00 over to the next day. */
+    private function parseTime(string $value): ?DateTime {
+        if (preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/D', $value) !== 1) {
+            return null;
+        }
+
+        return DateTime::createFromFormat('H:i', $value) ?: null;
+    }
+
     /**
      * Get employee ID for a user ID
      */
@@ -180,8 +189,8 @@ class TimeEntryService {
         $this->assertEmployeeNotResting($employeeId, $allowLockedOverride);
 
         $dateObj = $this->parseDateOrFail($date);
-        $startTimeObj = DateTime::createFromFormat('H:i', $startTime) ?: null;
-        $endTimeObj = DateTime::createFromFormat('H:i', $endTime) ?: null;
+        $startTimeObj = $this->parseTime($startTime);
+        $endTimeObj = $this->parseTime($endTime);
 
         // #626: server decides whether this is eligible emergency work on a full
         // approved vacation day, and whether it needs approval.
@@ -300,8 +309,8 @@ class TimeEntryService {
         $oldDate = clone $entry->getDate();
 
         $dateObj = $this->parseDateOrFail($date);
-        $startTimeObj = DateTime::createFromFormat('H:i', $startTime) ?: null;
-        $endTimeObj = DateTime::createFromFormat('H:i', $endTime) ?: null;
+        $startTimeObj = $this->parseTime($startTime);
+        $endTimeObj = $this->parseTime($endTime);
 
         // #626: ein bestehender Notarbeit-Eintrag bleibt Notarbeit; sein Flag laesst
         // den Urlaubs-Konflikt beim Bearbeiten durch (sonst waere er nur loeschbar).
@@ -318,6 +327,7 @@ class TimeEntryService {
             $errors['description'] = [$this->l->t('Für Notarbeit im Urlaub ist eine Begründung erforderlich.')];
         }
 
+        $timesChanged = false;
         // Check for overlapping entries (exclude current entry; only when times are valid)
         if ($startTimeObj !== null && $endTimeObj !== null) {
             $overlapError = $this->checkOverlap($entry->getEmployeeId(), $dateObj, $startTimeObj, $endTimeObj, $id);
@@ -381,6 +391,13 @@ class TimeEntryService {
         $this->expenseAllowanceService->apply($entry, $offSite);
         $entry->setUpdatedAt(new DateTime());
 
+        // The approval covered the old times only.
+        $approvalWithdrawn = $isEmergencyEntry && $entry->isEmergencyApproved() && $timesChanged && !$allowLockedOverride
+            && $this->settingsMapper->getValueAsBool(CompanySetting::KEY_EMERGENCY_WORK_REQUIRES_APPROVAL);
+        if ($approvalWithdrawn) {
+            $entry->setEmergencyApproved(0);
+        }
+
         if ($effectiveReason !== null) {
             // HR correction in a closed month: the entry returns to draft and the
             // month is reopened for re-approval.
@@ -404,6 +421,10 @@ class TimeEntryService {
                 $newValues['reason'] = $auditReason;
             }
             $this->auditLogService->logUpdate($currentUserId, 'time_entry', $entry->getId(), $oldValues, $newValues);
+        }
+
+        if ($approvalWithdrawn) {
+            $this->notificationService->notifyEmergencyWorkRecorded($entry->getEmployeeId(), $dateObj->format('d.m.Y'), $description);
         }
 
         // Reopen the affected closed months for re-approval.
@@ -913,17 +934,9 @@ class TimeEntryService {
      *   never be undercut. 0 (default) = no personal default.
      */
     public function suggestBreak(string $startTime, string $endTime, int $personalDefaultMinutes = 0): int {
-        $startTimeObj = DateTime::createFromFormat('H:i', $startTime);
-        $startErrors = DateTime::getLastErrors();
-        $endTimeObj = DateTime::createFromFormat('H:i', $endTime);
-        $endErrors = DateTime::getLastErrors();
-
-        // createFromFormat('H:i', ...) is lenient: '25:00' rolls over to the next
-        // day instead of failing. Reject any overflow/invalid input (e.g. hour > 23)
-        // via getLastErrors so garbage does not produce a bogus break suggestion.
-        if (!$startTimeObj || !$endTimeObj
-            || ($startErrors && ($startErrors['warning_count'] || $startErrors['error_count']))
-            || ($endErrors && ($endErrors['warning_count'] || $endErrors['error_count']))) {
+        $startTimeObj = $this->parseTime($startTime);
+        $endTimeObj = $this->parseTime($endTime);
+        if ($startTimeObj === null || $endTimeObj === null) {
             return 0;
         }
 
