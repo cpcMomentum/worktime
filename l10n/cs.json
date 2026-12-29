@@ -70,6 +70,9 @@
 		"Ist / Soll · {year}": "Skutečnost / plán · {year}",
 		"Ist / Soll · {month}": "Skutečnost / plán · {month}",
 		"Freizeitausgleich reduziert die Überstunden automatisch.": "Náhradní volno automaticky snižuje přesčasy.",
+		"Diese genehmigte Abwesenheit hat bereits begonnen. Ändern oder stornieren kann sie nur HR.": "Tato schválená nepřítomnost již začala. Změnit nebo zrušit ji může pouze HR.",
+		"Diese Krankmeldung hat genehmigten Urlaub gekürzt. Verkürzen oder entfernen kann sie nur HR.": "Toto hlášení nemoci zkrátilo schválenou dovolenou. Zkrátit nebo odstranit ho může pouze HR.",
+		"Änderung nur durch HR": "Změny pouze přes HR",
 		"Dieser Zeitraum ist abgeschlossen. Bitte wende dich an HR.": "Toto období je uzavřeno. Obrať se prosím na HR.",
 		"Begründung erforderlich (mindestens 10 Zeichen).": "Vyžadováno odůvodnění (alespoň 10 znaků).",
 		"Korrigieren": "Opravit",
@@ -1321,7 +1324,8 @@
 		"Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert.": "Smazat tento odpis? Hodiny se znovu započítají do salda přesčasů. Již provedený převod zůstane beze změny.",
 		"Ausbuchung gelöscht": "Odpis smazán",
 		"(Hinweis zur Rechtsgrundlage bestätigt)": "(upozornění na právní základ potvrzeno)",
-		"Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.": "Přebytek %s hod. převyšuje dostupné saldo. Zkontrolujte prosím převod."
+		"Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.": "Přebytek %s hod. převyšuje dostupné saldo. Zkontrolujte prosím převod.",
+		"Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut.": "Tento záznam byl mezitím změněn. Zkontrolujte prosím nové časy a schvalte jej znovu."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

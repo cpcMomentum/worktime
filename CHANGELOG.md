@@ -7,6 +7,20 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.31.2] - 2026-12-29
+
+### Changed
+- **Genehmigten Urlaub ändern und stornieren (#1052)**: Mitarbeitende konnten genehmigten Urlaub auch dann noch selbst stornieren, wenn er schon vorbei oder der Monat bereits genehmigt war. Ab dem ersten Tag einer genehmigten Abwesenheit kann sie jetzt nur noch HR oder Admin ändern oder stornieren. In eingereichten, genehmigten und abgeschlossenen Monaten können Mitarbeitende nichts mehr stornieren. Künftigen Urlaub, offene Anträge und Krankmeldungen können sie weiterhin selbst ändern und stornieren.
+- **Krankmeldung über genehmigtem Urlaub (#1052)**: Eine Krankmeldung kürzt genehmigten Urlaub oder storniert ihn. Wird sie entfernt, kommt der Urlaub nicht zurück. Deshalb kann eine solche Krankmeldung nur noch HR oder Admin verkürzen oder entfernen, verlängern können Mitarbeitende sie weiterhin. Den übrigen Urlaub kann ab dem ersten Tag des ursprünglichen Urlaubs ebenfalls nur HR oder Admin ändern oder stornieren. Das gilt nicht für Urlaub, den eine Krankmeldung schon vor diesem Update geteilt hat.
+- **Meldung an Vorgesetzte (#1052)**: Vorgesetzte werden jetzt auch benachrichtigt, wenn eine Krankmeldung verschoben, verlängert oder verkürzt wird, nicht nur beim ersten Eintragen.
+
+### Security
+- **Vertretung bei Genehmigungen**: Wer eine abwesende Führungskraft vertritt, konnte auch die eigenen Zeiten und Abwesenheiten genehmigen und den eigenen Monat wieder öffnen. Das können jetzt nur noch HR oder Admin.
+- **Freigegebene Notarbeit im Urlaub**: Mitarbeitende konnten die Zeiten nach der Freigabe noch ändern, und die Freigabe blieb bestehen. Ist die Freigabe Pflicht, muss die Notarbeit jetzt neu freigegeben werden, sobald Mitarbeitende Datum, Zeiten oder Pause ändern. Vorgesetzte werden dann erneut benachrichtigt. Bis zur Freigabe zählt der Eintrag nicht zu den Überstunden. Frühere Freigaben bleiben bestehen. Wer sie prüfen möchte, findet sie im Audit-Log unter der Aktion „Notarbeit freigegeben“.
+- **Notarbeit in der Genehmigungsliste**: Änderten Mitarbeitende eine noch wartende Notarbeit, während die Liste offen war, gab der Klick auf „Genehmigen“ die neuen Zeiten ungesehen frei. WorkTime lehnt das jetzt ab und lädt die Liste neu. Die Liste zeigt außerdem Beginn, Ende und Pause.
+- **Unmögliche Uhrzeiten**: Über die Schnittstelle ließen sich Uhrzeiten wie 34:00 speichern. Angezeigt wurde dann 10:00, gezählt wurde ein ganzer Tag mehr. Solche Uhrzeiten werden jetzt abgelehnt.
+- **Abwesenheitsübersicht**: Wer im Team nur „Abwesend“ sehen darf, bekommt keine stundenweisen Angaben mehr mitgeliefert. Daran ließ sich eine Krankmeldung erkennen.
+
 ## [0.31.1] - 2026-12-28
 
 ### Fixed

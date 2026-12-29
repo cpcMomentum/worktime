@@ -512,6 +512,9 @@ OC.L10N.register(
     "Ist / Soll · {year}" : "Ist / Soll · {year}",
     "Ist / Soll · {month}" : "Ist / Soll · {month}",
     "Freizeitausgleich reduziert die Überstunden automatisch." : "Freizeitausgleich reduziert die Überstunden automatisch.",
+    "Diese genehmigte Abwesenheit hat bereits begonnen. Ändern oder stornieren kann sie nur HR." : "Diese genehmigte Abwesenheit hat bereits begonnen. Ändern oder stornieren kann sie nur HR.",
+    "Diese Krankmeldung hat genehmigten Urlaub gekürzt. Verkürzen oder entfernen kann sie nur HR." : "Diese Krankmeldung hat genehmigten Urlaub gekürzt. Verkürzen oder entfernen kann sie nur HR.",
+    "Änderung nur durch HR" : "Änderung nur durch HR",
     "Dieser Zeitraum ist abgeschlossen. Bitte wende dich an HR." : "Dieser Zeitraum ist abgeschlossen. Bitte wenden Sie sich an HR.",
     "Begründung erforderlich (mindestens 10 Zeichen)." : "Begründung erforderlich (mindestens 10 Zeichen).",
     "Ausgezahlt {year}" : "Ausgezahlt {year}",
@@ -1294,6 +1297,7 @@ OC.L10N.register(
     "Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert." : "Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert.",
     "Ausbuchung gelöscht" : "Ausbuchung gelöscht",
     "(Hinweis zur Rechtsgrundlage bestätigt)" : "(Hinweis zur Rechtsgrundlage bestätigt)",
-    "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfen Sie den Übertrag."
+    "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfen Sie den Übertrag.",
+    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "Dieser Eintrag wurde inzwischen geändert. Bitte prüfen Sie die neuen Zeiten und genehmigen Sie erneut."
 },
 "nplurals=2; plural=(n != 1);");

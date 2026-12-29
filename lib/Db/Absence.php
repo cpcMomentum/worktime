@@ -47,6 +47,10 @@ use OCP\IL10N;
  * @method void setIsCentral(int $isCentral)
  * @method string|null getCentralGroup()
  * @method void setCentralGroup(?string $centralGroup)
+ * @method int|null getHrOnly()
+ * @method void setHrOnly(?int $hrOnly)
+ * @method DateTime|null getOriginalStart()
+ * @method void setOriginalStart(?DateTime $originalStart)
  */
 class Absence extends Entity implements JsonSerializable {
 
@@ -111,6 +115,10 @@ class Absence extends Entity implements JsonSerializable {
     protected int $isCentral = 0;
     /** #15 Stufe 2: ties all entries of one central booking together (split entries per employee). */
     protected ?string $centralGroup = null;
+    /** 1 = this sick note cost vacation days that removing it would not restore; only HR may shorten or remove it. */
+    protected ?int $hrOnly = null;
+    /** First day of the approved vacation this entry was cut from by a sick note. */
+    protected ?DateTime $originalStart = null;
 
     public function __construct() {
         $this->addType('id', 'integer');
@@ -124,6 +132,8 @@ class Absence extends Entity implements JsonSerializable {
         $this->addType('absenceMinutes', 'integer');
         $this->addType('isHalfDay', 'integer');
         $this->addType('isCentral', 'integer');
+        $this->addType('hrOnly', 'integer');
+        $this->addType('originalStart', 'datetime');
     }
 
     public function isCentral(): bool {
@@ -204,6 +214,8 @@ class Absence extends Entity implements JsonSerializable {
             'updatedAt' => $this->updatedAt?->format('c'),
             'isCentral' => $this->isCentral === 1,
             'centralGroup' => $this->centralGroup,
+            'hrOnly' => $this->hrOnly === 1,
+            'originalStart' => $this->originalStart?->format('Y-m-d'),
         ];
     }
 }
