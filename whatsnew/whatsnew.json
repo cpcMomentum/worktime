@@ -1,4 +1,66 @@
 {
+	"0.31.2": [
+		{
+			"title": {
+				"de": "Genehmigten Urlaub ändern oder stornieren",
+				"en": "Change or cancel approved vacation",
+				"cs": "Změna nebo zrušení schválené dovolené"
+			},
+			"text": {
+				"de": "Künftigen Urlaub können Mitarbeitende weiterhin selbst ändern und stornieren. Ab dem ersten Urlaubstag geht das nur noch über HR oder Admin. Ist der Monat schon eingereicht oder genehmigt, ist der Urlaub für Mitarbeitende gesperrt, bis der Monat wieder offen ist.",
+				"en": "Employees can still change and cancel future vacation themselves. From its first day, only HR or an admin can. If the month is already submitted or approved, the vacation is locked for employees until the month is open again.",
+				"cs": "Budoucí dovolenou mohou zaměstnanci i nadále měnit a rušit sami. Od jejího prvního dne to může jen HR nebo administrátor. Je-li měsíc již odeslaný nebo schválený, je dovolená pro zaměstnance uzamčena, dokud se měsíc znovu neotevře."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Abwesenheiten",
+				"en": "Absences",
+				"cs": "Nepřítomnosti"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Notarbeit im Urlaub freigeben",
+				"en": "Approve emergency work during vacation",
+				"cs": "Schvalování nouzové práce během dovolené"
+			},
+			"text": {
+				"de": "Die Liste zeigt jetzt Beginn, Ende und Pause. Ist die Freigabe Pflicht und ändern Mitarbeitende danach die Zeiten, muss neu freigegeben werden.",
+				"en": "The list now shows start, end and break. If approval is required and employees change the times afterwards, the work must be approved again.",
+				"cs": "Seznam nyní zobrazuje začátek, konec a přestávku. Je-li schválení povinné a zaměstnanec poté změní časy, je nutné nové schválení."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Genehmigungen",
+				"en": "Approvals",
+				"cs": "Schválení"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Vertretung bei Genehmigungen",
+				"en": "Deputies for approvals",
+				"cs": "Zastupování při schvalování"
+			},
+			"text": {
+				"de": "Wer eine Führungskraft vertritt, kann eigene Zeiten und Abwesenheiten nicht mehr selbst genehmigen. Das macht dann die eigene Führungskraft, HR oder ein Admin.",
+				"en": "Anyone standing in for a supervisor can no longer approve their own times and absences. Their own supervisor, HR or an admin does that instead.",
+				"cs": "Kdo zastupuje nadřízeného, už nemůže schvalovat vlastní časy a nepřítomnosti. Udělá to jeho vlastní nadřízený, HR nebo administrátor."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Genehmigungen",
+				"en": "Approvals",
+				"cs": "Schválení"
+			},
+			"plus": false,
+			"adminOnly": false
+		}
+	],
 	"0.31.1": [
 		{
 			"title": {
