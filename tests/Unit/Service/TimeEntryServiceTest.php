@@ -154,6 +154,11 @@ class TimeEntryServiceTest extends TestCase {
         $this->service->create(1, '2020-01-06', '08:00', '16:00', 30);
     }
 
+    /** Past years are locked and future days refused, so only the current day is always open. */
+    private function currentDay(): string {
+        return LocalDate::today(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d');
+    }
+
     private function expectLeavingEmployee(string $exitDate): void {
         $this->expectActiveEmployee()->setExitDate(new DateTime($exitDate));
         $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
@@ -186,7 +191,7 @@ class TimeEntryServiceTest extends TestCase {
     }
 
     public function testCreateAllowedOnExitDate(): void {
-        $today = LocalDate::today(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d');
+        $today = $this->currentDay();
         $this->expectLeavingEmployee($today);
         $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
 
@@ -223,7 +228,7 @@ class TimeEntryServiceTest extends TestCase {
 
     public function testDeleteAllowedAfterExitDate(): void {
         $this->expectLeavingEmployee('2020-01-06');
-        $this->draftEntry(LocalDate::today(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d'));
+        $this->draftEntry($this->currentDay());
         $this->timeEntryMapper->expects($this->once())->method('delete');
 
         $this->service->delete(7);
@@ -264,7 +269,7 @@ class TimeEntryServiceTest extends TestCase {
             }))
             ->willReturnArgument(0);
 
-        $this->service->create(1, '2026-06-10', '08:00', '08:30', 30);
+        $this->service->create(1, $this->currentDay(), '08:00', '08:30', 30);
     }
 
     public function testUpdateRejectsEqualStartAndEnd(): void {
@@ -1171,7 +1176,7 @@ class TimeEntryServiceTest extends TestCase {
         $this->timeEntryMapper->method('insert')->willReturnArgument(0);
 
         // Must not throw a ValidationException for the missing project.
-        $entry = $service->create(5, '2026-06-10', '08:00', '14:00', 0, null, null);
+        $entry = $service->create(5, $this->currentDay(), '08:00', '14:00', 0, null, null);
         $this->assertNull($entry->getProjectId());
     }
 
