@@ -33140,7 +33140,7 @@ function hR(e, n, r, i, a, o) {
 		]))
 	]);
 }
-var gR = /*#__PURE__*/ J(pP, [["render", hR], ["__scopeId", "data-v-233b8827"]]), _R = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "", employeeId: c = 0 } = {}) {
+var gR = /*#__PURE__*/ J(pP, [["render", hR], ["__scopeId", "data-v-978e139a"]]), _R = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "", employeeId: c = 0 } = {}) {
 	try {
 		let l = {
 			limit: a,
