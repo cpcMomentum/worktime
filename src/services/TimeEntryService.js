@@ -22,9 +22,9 @@ export default {
     },
 
     // #626: eine erfasste Notarbeit freigeben.
-    async approveEmergency(id) {
+    async approveEmergency(id, { date, startTime, endTime, breakMinutes }) {
         try {
-            const response = await api.post(`/time-entries/${id}/approve-emergency`)
+            const response = await api.post(`/time-entries/${id}/approve-emergency`, { date, startTime, endTime, breakMinutes })
             return response.data
         } catch (error) {
             handleApiError(error)

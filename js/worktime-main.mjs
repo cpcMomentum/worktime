@@ -14539,9 +14539,14 @@ var q1 = /*#__PURE__*/ J(H1, [["render", K1]]), J1 = {
 			X(e);
 		}
 	},
-	async approveEmergency(e) {
+	async approveEmergency(e, { date: n, startTime: r, endTime: i, breakMinutes: a }) {
 		try {
-			return (await Y.post(`/time-entries/${e}/approve-emergency`)).data;
+			return (await Y.post(`/time-entries/${e}/approve-emergency`, {
+				date: n,
+				startTime: r,
+				endTime: i,
+				breakMinutes: a
+			})).data;
 		} catch (e) {
 			X(e);
 		}
@@ -21586,7 +21591,18 @@ var o7 = {
 				employeeName: e.employeeName,
 				employeeUserId: e.employeeUserId,
 				typeLabel: t("worktime", "Notarbeit"),
-				detail: `${x0(e.date)} · ${U0(e.workMinutes)} h`,
+				detail: [
+					x0(e.date),
+					`${e.startTime} – ${e.endTime}`,
+					...e.breakMinutes > 0 ? [t("worktime", "{min} Min Pause", { min: e.breakMinutes })] : [],
+					`${U0(e.workMinutes)} h`
+				].join(" · "),
+				seen: {
+					date: e.date,
+					startTime: e.startTime,
+					endTime: e.endTime,
+					breakMinutes: e.breakMinutes
+				},
 				note: e.description || "",
 				waitingSince: (e.date || "").slice(0, 10)
 			}));
@@ -21807,9 +21823,9 @@ var o7 = {
 		async approveEmergencyItem(e) {
 			this.processingEmergency = e.id;
 			try {
-				await X1.approveEmergency(e.id), qt(t("worktime", "Notarbeit freigegeben")), await this.loadData();
+				await X1.approveEmergency(e.id, e.seen), qt(t("worktime", "Notarbeit freigegeben")), await this.loadData();
 			} catch (e) {
-				console.error("Failed to approve emergency work:", e), nn(e.message || t("worktime", "Fehler beim Genehmigen"));
+				console.error("Failed to approve emergency work:", e), nn(e.message || t("worktime", "Fehler beim Genehmigen")), await this.loadData();
 			} finally {
 				this.processingEmergency = null;
 			}
@@ -22468,7 +22484,7 @@ function w9(e, n, r, i, a, o) {
 		])) : R("", !0)
 	]);
 }
-var T9 = /*#__PURE__*/ J(o7, [["render", w9], ["__scopeId", "data-v-916d64c5"]]), E9 = {
+var T9 = /*#__PURE__*/ J(o7, [["render", w9], ["__scopeId", "data-v-ce481d0b"]]), E9 = {
 	name: "AccountSwitchOutlineIcon",
 	emits: ["click"],
 	props: {

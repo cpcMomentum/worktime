@@ -609,7 +609,13 @@ class TimeEntryController extends BaseController {
      * #626: Notarbeit im Urlaub freigeben, damit sie in die Ueberstunden zaehlt.
      */
     #[NoAdminRequired]
-    public function approveEmergency(int $id): JSONResponse {
+    public function approveEmergency(
+        int $id,
+        ?string $date = null,
+        ?string $startTime = null,
+        ?string $endTime = null,
+        ?int $breakMinutes = null
+    ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -620,7 +626,7 @@ class TimeEntryController extends BaseController {
                 return $this->forbiddenResponse();
             }
 
-            $updated = $this->timeEntryService->approveEmergency($id, $this->userId);
+            $updated = $this->timeEntryService->approveEmergency($id, $this->userId, $date, $startTime, $endTime, $breakMinutes);
             return $this->successResponse($updated);
         } catch (\Exception $e) {
             return $this->handleException($e);

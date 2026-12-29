@@ -15,6 +15,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 ### Security
 - **Vertretung bei Genehmigungen**: Wer eine abwesende Führungskraft vertritt, konnte auch die eigenen Zeiten und Abwesenheiten genehmigen und den eigenen Monat wieder öffnen. Das können jetzt nur noch HR oder Admin.
 - **Freigegebene Notarbeit im Urlaub**: Mitarbeitende konnten die Zeiten nach der Freigabe noch ändern, und die Freigabe blieb bestehen. Ist die Freigabe Pflicht, muss die Notarbeit jetzt neu freigegeben werden, sobald Mitarbeitende Datum, Zeiten oder Pause ändern. Vorgesetzte werden dann erneut benachrichtigt. Bis zur Freigabe zählt der Eintrag nicht zu den Überstunden.
+- **Notarbeit in der Genehmigungsliste**: Änderten Mitarbeitende eine noch wartende Notarbeit, während die Liste offen war, gab der Klick auf „Genehmigen“ die neuen Zeiten ungesehen frei. WorkTime lehnt das jetzt ab und lädt die Liste neu. Die Liste zeigt außerdem Beginn, Ende und Pause.
 - **Unmögliche Uhrzeiten**: Über die Schnittstelle ließen sich Uhrzeiten wie 34:00 speichern. Angezeigt wurde dann 10:00, gezählt wurde ein ganzer Tag mehr. Solche Uhrzeiten werden jetzt abgelehnt.
 - **Abwesenheitsübersicht**: Wer im Team nur „Abwesend“ sehen darf, bekommt keine stundenweisen Angaben mehr mitgeliefert. Daran ließ sich eine Krankmeldung erkennen.
 

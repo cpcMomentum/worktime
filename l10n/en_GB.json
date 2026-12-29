@@ -1317,7 +1317,8 @@
 		"Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert.": "Delete this forfeit? The hours count towards the overtime balance again. A carryover that has already been made stays unchanged.",
 		"Ausbuchung gelöscht": "Forfeit deleted",
 		"(Hinweis zur Rechtsgrundlage bestätigt)": "(notice on the legal basis confirmed)",
-		"Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.": "The excess of %s hrs exceeds the available balance. Please check the carryover."
+		"Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.": "The excess of %s hrs exceeds the available balance. Please check the carryover.",
+		"Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut.": "This entry has been changed in the meantime. Please check the new times and approve again."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

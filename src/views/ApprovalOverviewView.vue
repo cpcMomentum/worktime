@@ -579,7 +579,13 @@ export default {
                 employeeName: e.employeeName,
                 employeeUserId: e.employeeUserId,
                 typeLabel: t('worktime', 'Notarbeit'),
-                detail: `${formatDate(e.date)} · ${formatMinutes(e.workMinutes)} h`,
+                detail: [
+                    formatDate(e.date),
+                    `${e.startTime} – ${e.endTime}`,
+                    ...(e.breakMinutes > 0 ? [t('worktime', '{min} Min Pause', { min: e.breakMinutes })] : []),
+                    `${formatMinutes(e.workMinutes)} h`,
+                ].join(' · '),
+                seen: { date: e.date, startTime: e.startTime, endTime: e.endTime, breakMinutes: e.breakMinutes },
                 note: e.description || '',
                 waitingSince: (e.date || '').slice(0, 10),
             }))
@@ -875,12 +881,13 @@ t('worktime', 'Dezember'),
         async approveEmergencyItem(item) {
             this.processingEmergency = item.id
             try {
-                await TimeEntryService.approveEmergency(item.id)
+                await TimeEntryService.approveEmergency(item.id, item.seen)
                 showSuccess(t('worktime', 'Notarbeit freigegeben'))
                 await this.loadData()
             } catch (error) {
                 console.error('Failed to approve emergency work:', error)
                 showError(error.message || t('worktime', 'Fehler beim Genehmigen'))
+                await this.loadData()
             } finally {
                 this.processingEmergency = null
             }

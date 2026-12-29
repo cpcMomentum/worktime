@@ -1297,6 +1297,7 @@ OC.L10N.register(
     "Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert." : "Smazat tento odpis? Hodiny se znovu započítají do salda přesčasů. Již provedený převod zůstane beze změny.",
     "Ausbuchung gelöscht" : "Odpis smazán",
     "(Hinweis zur Rechtsgrundlage bestätigt)" : "(upozornění na právní základ potvrzeno)",
-    "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Přebytek %s hod. převyšuje dostupné saldo. Zkontrolujte prosím převod."
+    "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Přebytek %s hod. převyšuje dostupné saldo. Zkontrolujte prosím převod.",
+    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "Tento záznam byl mezitím změněn. Zkontrolujte prosím nové časy a schvalte jej znovu."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");
