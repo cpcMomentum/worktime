@@ -743,17 +743,61 @@ class TimeEntryServiceTest extends TestCase {
         $this->assertSame(['eligible' => false, 'approved' => 1], $this->invokeResolveEmergency(true));
     }
 
-    public function testApproveEmergencySetsApproved(): void {
-        $entry = new TimeEntry();
-        $entry->setId(9);
+    private function pendingEmergencyEntry(): TimeEntry {
+        $entry = $this->entryOn(9, $this->d(6), '09:00', '10:00');
         $entry->setEmployeeId(1);
         $entry->setIsEmergency(1);
         $entry->setEmergencyApproved(0);
-        $this->timeEntryMapper->method('find')->willReturn($entry);
+        return $entry;
+    }
+
+    public function testApproveEmergencySetsApproved(): void {
+        $this->openMonthSetup();
+        $this->timeEntryMapper->method('find')->willReturn($this->pendingEmergencyEntry());
         $this->timeEntryMapper->method('update')->willReturnArgument(0);
 
-        $result = $this->service->approveEmergency(9, 'boss');
+        $result = $this->service->approveEmergency(9, 'boss', $this->d(6), '09:00', '10:00', 0);
         $this->assertTrue($result->isEmergencyApproved());
+    }
+
+    /** @dataProvider staleEmergencyViews */
+    public function testApproveEmergencyRejectsTimesTheApproverDidNotSee(?int $day, ?string $start, ?string $end, ?int $break): void {
+        $this->openMonthSetup();
+        $entry = $this->pendingEmergencyEntry();
+        $this->timeEntryMapper->method('find')->willReturn($entry);
+        $this->timeEntryMapper->expects($this->never())->method('update');
+
+        try {
+            $this->service->approveEmergency(9, 'boss', $day === null ? null : $this->d($day), $start, $end, $break);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('stale'));
+        }
+        $this->assertFalse($entry->isEmergencyApproved());
+    }
+
+    /** @return array<string, array{?int, ?string, ?string, ?int}> */
+    public static function staleEmergencyViews(): array {
+        return [
+            'other day' => [7, '09:00', '10:00', 0],
+            'other start' => [6, '08:00', '10:00', 0],
+            'other end' => [6, '09:00', '12:00', 0],
+            'other break' => [6, '09:00', '10:00', 15],
+            'no day sent' => [null, '09:00', '10:00', 0],
+            'no break sent' => [6, '09:00', '10:00', null],
+            'nothing sent' => [null, null, null, null],
+        ];
+    }
+
+    public function testPendingEmergencyListShowsTheTimes(): void {
+        $this->timeEntryMapper->method('findPendingEmergency')->willReturn([$this->pendingEmergencyEntry()]);
+
+        $item = $this->service->findPendingEmergency([1])[0];
+
+        $this->assertSame($this->d(6), $item['date']);
+        $this->assertSame('09:00', $item['startTime']);
+        $this->assertSame('10:00', $item['endTime']);
+        $this->assertSame(0, $item['breakMinutes']);
     }
 
     /** @dataProvider approvedEmergencyEdits */
@@ -850,7 +894,7 @@ class TimeEntryServiceTest extends TestCase {
         $this->timeEntryMapper->method('find')->willReturn($entry);
         $this->timeEntryMapper->expects($this->never())->method('update');
 
-        $result = $this->service->approveEmergency(9, 'boss');
+        $result = $this->service->approveEmergency(9, 'boss', null, null, null, null);
         $this->assertTrue($result->isEmergencyApproved());
     }
 
@@ -861,7 +905,7 @@ class TimeEntryServiceTest extends TestCase {
         $this->timeEntryMapper->method('find')->willReturn($entry);
 
         $this->expectException(ValidationException::class);
-        $this->service->approveEmergency(9, 'boss');
+        $this->service->approveEmergency(9, 'boss', null, null, null, null);
     }
 
     public function testApproveEmergencyBlockedOnLockedMonth(): void {
@@ -873,11 +917,18 @@ class TimeEntryServiceTest extends TestCase {
         $entry->setIsEmergency(1);
         $entry->setEmergencyApproved(0);
         $entry->setDate(new DateTime('2020-01-15'));
+        $entry->setStartTime(new DateTime('09:00'));
+        $entry->setEndTime(new DateTime('10:00'));
+        $entry->setBreakMinutes(0);
         $this->timeEntryMapper->method('find')->willReturn($entry);
         $this->timeEntryMapper->expects($this->never())->method('update');
 
-        $this->expectException(ValidationException::class);
-        $this->service->approveEmergency(9, 'boss');
+        try {
+            $this->service->approveEmergency(9, 'boss', '2020-01-15', '09:00', '10:00', 0);
+            $this->fail('Expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('month'));
+        }
     }
 
     public function testEmergencyBypassesFullVacationBlock(): void {

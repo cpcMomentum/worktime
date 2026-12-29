@@ -1297,6 +1297,7 @@ OC.L10N.register(
     "Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert." : "Diese Ausbuchung löschen? Die Stunden zählen dann wieder zum Überstundensaldo. Ein bereits durchgeführter Übertrag bleibt unverändert.",
     "Ausbuchung gelöscht" : "Ausbuchung gelöscht",
     "(Hinweis zur Rechtsgrundlage bestätigt)" : "(Hinweis zur Rechtsgrundlage bestätigt)",
-    "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfen Sie den Übertrag."
+    "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfen Sie den Übertrag.",
+    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "Dieser Eintrag wurde inzwischen geändert. Bitte prüfen Sie die neuen Zeiten und genehmigen Sie erneut."
 },
 "nplurals=2; plural=(n != 1);");

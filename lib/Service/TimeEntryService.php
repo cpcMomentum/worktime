@@ -572,10 +572,19 @@ class TimeEntryService {
     /**
      * #626: einen Notarbeit-Eintrag freigeben, sodass er in die Ueberstunden
      * zaehlt. Idempotent. Die Berechtigung (canApprove) prueft der Controller.
+     * Datum, Zeiten und Pause sind der Stand, den der Freigebende gesehen hat.
      *
      * @throws NotFoundException
+     * @throws ValidationException
      */
-    public function approveEmergency(int $id, string $currentUserId = ''): TimeEntry {
+    public function approveEmergency(
+        int $id,
+        string $currentUserId,
+        ?string $seenDate,
+        ?string $seenStartTime,
+        ?string $seenEndTime,
+        ?int $seenBreakMinutes
+    ): TimeEntry {
         $entry = $this->find($id);
 
         if (!$entry->isEmergency()) {
@@ -583,6 +592,13 @@ class TimeEntryService {
         }
         if ($entry->isEmergencyApproved()) {
             return $entry;
+        }
+
+        if ($seenDate !== $entry->getDate()?->format('Y-m-d')
+            || $seenStartTime !== $entry->getStartTime()?->format('H:i')
+            || $seenEndTime !== $entry->getEndTime()?->format('H:i')
+            || $seenBreakMinutes !== $entry->getBreakMinutes()) {
+            throw ValidationException::fromSingleError('stale', $this->l->t('Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut.'));
         }
 
         // #626: eine Freigabe wuerde die Ueberstunden erhoehen. Ist der Monat bereits
@@ -632,6 +648,9 @@ class TimeEntryService {
                 'employeeName' => $employee?->getFullName() ?? '',
                 'employeeUserId' => $employee?->getUserId() ?? '',
                 'date' => $entry->getDate()?->format('Y-m-d'),
+                'startTime' => $entry->getStartTime()?->format('H:i'),
+                'endTime' => $entry->getEndTime()?->format('H:i'),
+                'breakMinutes' => $entry->getBreakMinutes(),
                 'workMinutes' => $entry->getWorkMinutes(),
                 'description' => $entry->getDescription() ?? '',
             ];
