@@ -142,7 +142,7 @@
                     format="dd.MM.yyyy" />
             </div>
             <div v-if="isEdit" class="form-group">
-                <label for="exitDate">{{ t('worktime', 'Austrittsdatum') }} <InfoIcon>{{ t('worktime', 'Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten.') }}</InfoIcon></label>
+                <label for="exitDate">{{ t('worktime', 'Austrittsdatum') }} <InfoIcon>{{ t('worktime', 'Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.') }}</InfoIcon></label>
                 <NcDateTimePicker id="exitDate"
                     :aria-label="t('worktime', 'Austrittsdatum')"
                     v-model="form.exitDate" clearable

@@ -1,6 +1,6 @@
-import { $n as e, $r as n, $t as r, Ar as i, Bn as a, Br as o, Bt as s, Cn as c, Cr as l, Dn as u, Dt as d, En as f, Er as p, Et as m, F as h, Fn as g, Fr as _, Ft as v, Gn as y, Gr as b, Gt as x, Hn as S, Hr as C, Ir as w, Jn as T, Jr as E, Jt as ee, Kn as D, Kr as O, L as te, Lr as ne, Lt as re, Mn as ie, Mr as k, Mt as ae, N as oe, Nn as se, Nr as ce, On as le, Or as ue, Ot as de, Pn as fe, Pr as pe, Qr as me, Qt as he, R as ge, Rn as _e, Rr as A, Rt as ve, Sn as ye, Sr as j, T as be, Tn as xe, Tr as M, Tt as Se, Un as Ce, Ur as we, Vn as Te, Vr as Ee, W as De, Wr as Oe, Wt as ke, Xn as N, Yn as Ae, Yt as je, Z as Me, Zn as Ne, Zr as Pe, _n as Fe, _r as Ie, ai as Le, ar as P, at as Re, bn as ze, br as Be, bt as Ve, cr as He, ct as Ue, dr as We, dt as Ge, ei as Ke, en as qe, er as F, et as Je, fn as Ye, fr as Xe, ft as Ze, gn as Qe, gr as $e, gt as et, hr as I, ht as tt, i as nt, ii as L, in as rt, ir as it, it as at, jn as ot, jt as st, kn as ct, ln as lt, lr as ut, lt as dt, m as ft, mn as pt, mr as mt, mt as ht, ni as gt, nr as R, nt as _t, oi as vt, or as z, ot as yt, pn as bt, pr as xt, pt as St, qn as Ct, qr as wt, ri as B, rn as V, rr as H, si as U, st as Tt, ti as Et, tn as Dt, tr as W, tt as Ot, u as kt, ur as At, ut as jt, vn as Mt, vr as Nt, vt as Pt, wn as Ft, wr as G, xr as It, xt as Lt, yn as Rt, yr as zt, yt as Bt, z as Vt, zn as Ht, zr as K } from "./NcActionRouter-BFY-pi_O.chunk.mjs";
-import { _ as Ut, b as Wt, c as Gt, d as Kt, f as qt, g as Jt, h as Yt, l as Xt, m as Zt, n as Qt, p as $t, s as en, t as tn, u as nn, v as rn, y as an } from "./NcTextField-DY-ENwiu.chunk.mjs";
-import { C as on, D as sn, E as cn, O as ln, S as un, T as dn, _ as fn, b as pn, d as mn, f as hn, g as gn, h as _n, i as vn, k as yn, m as bn, n as xn, p as Sn, r as Cn, t as wn, v as Tn, w as En, x as Dn, y as On } from "./NcAvatar-DLna3RVu.chunk.mjs";
+import { $n as e, $r as n, $t as r, Ar as i, Bn as a, Br as o, Bt as s, Cn as c, Cr as l, Dn as u, Dt as d, En as f, Er as p, Et as m, F as h, Fn as g, Fr as _, Ft as v, Gn as y, Gr as b, Gt as x, Hn as S, Hr as C, Ir as w, Jn as T, Jr as E, Jt as ee, Kn as D, Kr as O, L as te, Lr as ne, Lt as re, Mn as ie, Mr as k, Mt as ae, N as oe, Nn as se, Nr as ce, On as le, Or as ue, Ot as de, Pn as fe, Pr as pe, Qr as me, Qt as he, R as ge, Rn as _e, Rr as A, Rt as ve, Sn as ye, Sr as j, T as be, Tn as xe, Tr as M, Tt as Se, Un as Ce, Ur as we, Vn as Te, Vr as Ee, W as De, Wr as Oe, Wt as ke, Xn as N, Yn as Ae, Yt as je, Z as Me, Zn as Ne, Zr as Pe, _n as Fe, _r as Ie, ai as Le, ar as P, at as Re, bn as ze, br as Be, bt as Ve, cr as He, ct as Ue, dr as We, dt as Ge, ei as Ke, en as qe, er as F, et as Je, fn as Ye, fr as Xe, ft as Ze, gn as Qe, gr as $e, gt as et, hr as I, ht as tt, i as nt, ii as L, in as rt, ir as it, it as at, jn as ot, jt as st, kn as ct, ln as lt, lr as ut, lt as dt, m as ft, mn as pt, mr as mt, mt as ht, ni as gt, nr as R, nt as _t, oi as vt, or as z, ot as yt, pn as bt, pr as xt, pt as St, qn as Ct, qr as wt, ri as B, rn as V, rr as H, si as U, st as Tt, ti as Et, tn as Dt, tr as W, tt as Ot, u as kt, ur as At, ut as jt, vn as Mt, vr as Nt, vt as Pt, wn as Ft, wr as G, xr as It, xt as Lt, yn as Rt, yr as zt, yt as Bt, z as Vt, zn as Ht, zr as K } from "./NcActionRouter-4DYbAEv3.chunk.mjs";
+import { _ as Ut, b as Wt, c as Gt, d as Kt, f as qt, g as Jt, h as Yt, l as Xt, m as Zt, n as Qt, p as $t, s as en, t as tn, u as nn, v as rn, y as an } from "./NcTextField-CU54WDXG.chunk.mjs";
+import { C as on, D as sn, E as cn, O as ln, S as un, T as dn, _ as fn, b as pn, d as mn, f as hn, g as gn, h as _n, i as vn, k as yn, m as bn, n as xn, p as Sn, r as Cn, t as wn, v as Tn, w as En, x as Dn, y as On } from "./NcAvatar-zSzymqd2.chunk.mjs";
 import { t as kn } from "./formatDistance-DJicDYcW.chunk.mjs";
 import { i as An } from "./buildMatchPatternFn-BB3ClLLf.chunk.mjs";
 import { n as jn, r as Mn, t as Nn } from "./match-BVhkiPqW.chunk.mjs";
@@ -14936,7 +14936,7 @@ var $1 = ["role"], e0 = { class: "notecard__content" }, t0 = {
 		this.title = e, this.multiSelect = n, this.mimeTypeFilter = r, this.directoriesAllowed = i, this.noMenu = a, this.path = s, this.filter = c, this.canPick = l, this.buttons = o, this.container = u, this.disabledNavigation = d;
 	}
 	async pickNodes() {
-		let { default: e } = await import("./FilePicker-qWi4RBGN-C7t09fpN.chunk.mjs"), n = await Q1(e, {
+		let { default: e } = await import("./FilePicker-qWi4RBGN-Dwmpn74S.chunk.mjs"), n = await Q1(e, {
 			allowPickDirectory: this.directoriesAllowed,
 			noMenu: this.noMenu,
 			buttons: this.buttons,
@@ -17495,8 +17495,12 @@ var w3 = {
 		isResting() {
 			return this.currentEmployee !== null && this.currentEmployee.isActive === !1;
 		},
+		hasLeft() {
+			let e = this.currentEmployee?.exitDate;
+			return !this.isCorrectionMode && !!e && this.day.date > e;
+		},
 		lockedMessage() {
-			return this.isResting ? this.t("worktime", "Profil ruhend – keine Erfassung möglich.") : this.punchOnly ? this.t("worktime", "Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.") : this.monthStatus === "closed" ? this.t("worktime", "Monat abgeschlossen – gesperrt. Änderungen nur durch HR.") : this.monthStatus === "approved" ? this.t("worktime", "Monat genehmigt – gesperrt. Korrektur nur durch HR.") : this.t("worktime", "Eingereicht – Bearbeitung erst nach Genehmigung oder Ablehnung möglich.");
+			return this.isResting ? this.t("worktime", "Profil ruhend – keine Erfassung möglich.") : this.hasLeft ? this.t("worktime", "Nach dem Austrittsdatum – keine Erfassung möglich.") : this.punchOnly ? this.t("worktime", "Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.") : this.monthStatus === "closed" ? this.t("worktime", "Monat abgeschlossen – gesperrt. Änderungen nur durch HR.") : this.monthStatus === "approved" ? this.t("worktime", "Monat genehmigt – gesperrt. Korrektur nur durch HR.") : this.t("worktime", "Eingereicht – Bearbeitung erst nach Genehmigung oder Ablehnung möglich.");
 		},
 		prefillStart() {
 			let e = this.day.entries;
@@ -17650,14 +17654,15 @@ function B3(e, n, r, i, a, o) {
 				]),
 				n[11] ||= P(),
 				o.readonly ? R("", !0) : (j(), H("div", L3, [
-					z(c, {
+					o.hasLeft ? R("", !0) : (j(), W(c, {
+						key: 0,
 						variant: "tertiary",
 						"aria-label": e.t("worktime", "Bearbeiten"),
 						onClick: (e) => o.startEdit(r)
 					}, {
 						icon: A(() => [z(d, { size: 18 })]),
 						_: 1
-					}, 8, ["aria-label", "onClick"]),
+					}, 8, ["aria-label", "onClick"])),
 					n[10] ||= P(),
 					z(c, {
 						variant: "tertiary",
@@ -17668,9 +17673,9 @@ function B3(e, n, r, i, a, o) {
 						_: 1
 					}, 8, ["aria-label", "onClick"])
 				]))
-			]))), 128))])) : !r.day.holiday && !r.day.absence && !o.readonly ? (j(), H("p", R3, U(e.t("worktime", "Noch nichts erfasst.")), 1)) : R("", !0),
+			]))), 128))])) : !r.day.holiday && !r.day.absence && !o.readonly && !o.hasLeft ? (j(), H("p", R3, U(e.t("worktime", "Noch nichts erfasst.")), 1)) : R("", !0),
 			n[12] ||= P(),
-			o.readonly ? (j(), H("div", z3, [z(m, { size: 16 }), P(" " + U(o.lockedMessage), 1)])) : (j(), W(c, {
+			o.readonly || o.hasLeft ? (j(), H("div", z3, [z(m, { size: 16 }), P(" " + U(o.lockedMessage), 1)])) : (j(), W(c, {
 				key: 3,
 				variant: "primary",
 				wide: "",
@@ -17690,7 +17695,7 @@ function B3(e, n, r, i, a, o) {
 		}, null, 8, ["onConfirm"])) : R("", !0)
 	]);
 }
-var V3 = /*#__PURE__*/ J(w3, [["render", B3], ["__scopeId", "data-v-e027c0a8"]]), H3 = br("punch", () => {
+var V3 = /*#__PURE__*/ J(w3, [["render", B3], ["__scopeId", "data-v-456abd25"]]), H3 = br("punch", () => {
 	let n = E(null), r = E(!1);
 	async function i(e) {
 		if (!e) n.value = null;
@@ -25146,7 +25151,7 @@ function qE(e, n, r, i, a, o) {
 			n[41] ||= P(),
 			o.isEdit ? (j(), H("div", RE, [
 				F("label", zE, [P(U(e.t("worktime", "Austrittsdatum")) + " ", 1), z(c, null, {
-					default: A(() => [P(U(e.t("worktime", "Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten.")), 1)]),
+					default: A(() => [P(U(e.t("worktime", "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.")), 1)]),
 					_: 1
 				})]),
 				n[40] ||= P(),
@@ -25223,7 +25228,7 @@ function qE(e, n, r, i, a, o) {
 		])
 	]);
 }
-var JE = /*#__PURE__*/ J(QT, [["render", qE], ["__scopeId", "data-v-b3889086"]]), YE = {
+var JE = /*#__PURE__*/ J(QT, [["render", qE], ["__scopeId", "data-v-b3b1f2bf"]]), YE = {
 	name: "SleepOffIcon",
 	emits: ["click"],
 	props: {
@@ -33140,7 +33145,7 @@ function hR(e, n, r, i, a, o) {
 		]))
 	]);
 }
-var gR = /*#__PURE__*/ J(pP, [["render", hR], ["__scopeId", "data-v-233b8827"]]), _R = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "", employeeId: c = 0 } = {}) {
+var gR = /*#__PURE__*/ J(pP, [["render", hR], ["__scopeId", "data-v-978e139a"]]), _R = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "", employeeId: c = 0 } = {}) {
 	try {
 		let l = {
 			limit: a,

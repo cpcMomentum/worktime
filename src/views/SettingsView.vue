@@ -2906,12 +2906,12 @@ export default {
 }
 
 .settings-table-card--compact {
-    padding: 2px 8px;
+    padding: 2px 4px;
 }
 
 .carryover-table--compact th,
 .carryover-table--compact td {
-    padding: 6px 4px;
+    padding: 6px 3px;
 }
 
 .carryover-table--compact th {
@@ -2942,7 +2942,8 @@ export default {
 }
 
 .carryover-name {
-    white-space: nowrap;
+    display: block;
+    white-space: normal;
 }
 
 .carryover-toggle {
@@ -2950,15 +2951,24 @@ export default {
     align-items: center;
     gap: 2px;
     margin: 0;
-    padding: 0 8px 0 2px;
+    padding: 0 0 0 2px;
     min-height: var(--default-clickable-area, 34px);
     border: 0;
     border-radius: var(--border-radius-element, 8px);
     background: none;
     color: var(--color-main-text);
     font: inherit;
-    white-space: nowrap;
+    white-space: normal;
+    text-align: start;
     cursor: pointer;
+}
+
+.carryover-name,
+.carryover-toggle span:not(.material-design-icon),
+.carryover-locked-note {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
 }
 
 .carryover-toggle:hover {
@@ -3087,8 +3097,9 @@ export default {
 
 .carryover-note-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 0 6px;
 }
 
 .carryover-note {
@@ -3097,11 +3108,10 @@ export default {
     text-overflow: ellipsis;
 }
 
+/* Nextcloud sets nowrap on tables; without this a long note pushes the correction button out of the card. */
 .carryover-locked-note {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 1 1 auto;
+    white-space: normal;
 }
 
 

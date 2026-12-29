@@ -184,6 +184,92 @@ class AbsenceServiceTest extends TestCase {
         $this->service->create(1, Absence::TYPE_VACATION, '2020-06-10', '2020-06-12');
     }
 
+    private function expectLeavingEmployee(string $exitDate): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setIsActive(true);
+        $employee->setExitDate(new DateTime($exitDate));
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->absenceMapper->method('insert')->willReturnArgument(0);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+    }
+
+    /** Past years are locked, so the dates have to stay ahead of the clock. */
+    private function nextYear(string $monthDay): string {
+        return ((int)date('Y') + 1) . '-' . $monthDay;
+    }
+
+    /** @return array<string, array{string}> */
+    public static function employeeAbsenceTypes(): array {
+        return ['vacation' => [Absence::TYPE_VACATION], 'sick' => [Absence::TYPE_SICK]];
+    }
+
+    /** @dataProvider employeeAbsenceTypes */
+    public function testCreateBlockedWhenEndingAfterExitDate(string $type): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, $type, $this->nextYear('06-10'), $this->nextYear('06-12'));
+            $this->fail('Expected ValidationException for an absence reaching past the exit date');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('endDate'));
+        }
+    }
+
+    public function testCreateAllowedUpToExitDate(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-12'));
+        $this->absenceMapper->expects($this->once())->method('insert');
+
+        $this->service->create(1, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'));
+    }
+
+    public function testCreateAllowedAfterExitDateWithHrOverride(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $this->absenceMapper->expects($this->once())->method('insert');
+
+        $this->service->create(1, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'), null, 'BY', '', 1.0, null, true);
+    }
+
+    public function testUpdateAllowedAfterExitDateWithHrOverride(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $this->absenceMapper->method('find')->willReturn($this->makeAbsence(
+            Absence::TYPE_SICK,
+            Absence::STATUS_APPROVED,
+            new DateTime($this->nextYear('06-10')),
+            new DateTime($this->nextYear('06-11'))
+        ));
+
+        $updated = $this->service->update(99, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'), null, 'BY', '', 1.0, null, true);
+
+        $this->assertSame($this->nextYear('06-12'), $updated->getEndDate()->format('Y-m-d'));
+    }
+
+    public function testUpdateCannotExtendPastExitDateButCanShortenToIt(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $absence = $this->makeAbsence(
+            Absence::TYPE_SICK,
+            Absence::STATUS_APPROVED,
+            new DateTime($this->nextYear('06-10')),
+            new DateTime($this->nextYear('06-15'))
+        );
+        $this->absenceMapper->method('find')->willReturn($absence);
+
+        $updated = $this->service->update(99, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-11'));
+        $this->assertSame($this->nextYear('06-11'), $updated->getEndDate()->format('Y-m-d'));
+
+        try {
+            $this->service->update(99, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'));
+            $this->fail('Expected ValidationException for an absence reaching past the exit date');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('endDate'));
+        }
+    }
+
     public function testUpdateBlockedForRestingEmployee(): void {
         $this->expectRestingEmployee();
         $absence = $this->makeAbsence(
@@ -1006,7 +1092,7 @@ class AbsenceServiceTest extends TestCase {
         $this->workScheduleService->method('countWorkingDays')->willReturn(12.0);
 
         try {
-            $this->service->create(1, Absence::TYPE_VACATION, '2026-09-01', '2026-09-16', null, 'BW');
+            $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('09-01'), $this->nextYear('09-16'), null, 'BW');
             $this->fail('Expected the quota check to reject the request');
         } catch (ValidationException $e) {
             $message = $e->getFieldErrors('vacationQuota')[0];
@@ -1349,7 +1435,7 @@ class AbsenceServiceTest extends TestCase {
      * nicht mehr in die verbleibenden 17,5.
      */
     public function testRequestingMoreThanTheReducedQuotaIsRejected(): void {
-        $this->entryYearEmployee(30, '2026-08-01', '12.5');
+        $this->entryYearEmployee(30, $this->nextYear('08-01'), '12.5');
 
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
         $this->absenceMapper->method('findOverlapping')->willReturn([]);
@@ -1365,7 +1451,7 @@ class AbsenceServiceTest extends TestCase {
         $this->workScheduleService->method('countWorkingDays')->willReturn(20.0);
 
         try {
-            $this->service->create(1, Absence::TYPE_VACATION, '2026-09-01', '2026-09-28', null, 'BW');
+            $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('09-01'), $this->nextYear('09-28'), null, 'BW');
             $this->fail('Expected the quota check to reject the request');
         } catch (ValidationException $e) {
             // Auf das Quota-Feld festnageln: der Test soll nicht versehentlich
@@ -1379,7 +1465,7 @@ class AbsenceServiceTest extends TestCase {
      * Gegenprobe: dieselbe Buchung passt, wenn nichts verbraucht ist.
      */
     public function testRequestingWithinTheFullQuotaIsAccepted(): void {
-        $this->entryYearEmployee(30, '2026-08-01', null);
+        $this->entryYearEmployee(30, $this->nextYear('08-01'), null);
 
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
         $this->absenceMapper->method('findOverlapping')->willReturn([]);
@@ -1391,7 +1477,7 @@ class AbsenceServiceTest extends TestCase {
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturn(20.0);
 
-        $absence = $this->service->create(1, Absence::TYPE_VACATION, '2026-09-01', '2026-09-28', null, 'BW');
+        $absence = $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('09-01'), $this->nextYear('09-28'), null, 'BW');
 
         $this->assertSame(Absence::TYPE_VACATION, $absence->getType());
     }
@@ -3209,7 +3295,7 @@ class AbsenceServiceTest extends TestCase {
     public function testDisplayedAvailableEqualsServerQuotaCheck(): void {
         // Anzeige 5, 3 Tage beantragt, neuer Antrag ueber 4 Tage: verfuegbar 2
         $this->employeeMapper->method('find')->willReturn($this->employeeWithVacation(5));
-        $pending = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, '2026-05-04', '2026-05-06', '3.00');
+        $pending = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, $this->nextYear('05-04'), $this->nextYear('05-06'), '3.00');
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$pending]);
         $this->absenceMapper->method('findOverlapping')->willReturn([]);
         $this->timeEntryMapper->method('getMonthlyStatusSummary')
@@ -3218,11 +3304,12 @@ class AbsenceServiceTest extends TestCase {
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
 
-        $stats = $this->service->getVacationStats(1, 2026, $this->service->effectiveVacationDays(1, 2026));
+        $year = (int)date('Y') + 1;
+        $stats = $this->service->getVacationStats(1, $year, $this->service->effectiveVacationDays(1, $year));
         $this->assertSame(2.0, $stats['available']);
 
         try {
-            $this->service->create(1, Absence::TYPE_VACATION, '2026-06-01', '2026-06-04');
+            $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('06-01'), $this->nextYear('06-04'));
             $this->fail('server must reject the 4-day request');
         } catch (ValidationException $e) {
             $this->assertStringContainsString('Verfügbar: 2.0', $e->getFieldErrors('vacationQuota')[0]);
@@ -3716,8 +3803,8 @@ class AbsenceServiceTest extends TestCase {
         $this->timeEntryMapper->method('getMonthlyStatusSummary')
             ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
         $this->employeeMapper->method('find')->willReturn($this->cvEmployee(1, 'Anna', 30));
-        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
-        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime($this->nextYear('08-03')), new DateTime($this->nextYear('08-03')));
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime($this->nextYear('08-03')), new DateTime($this->nextYear('08-03')));
         $this->absenceMapper->method('findCentralByGroup')->willReturn([$release, $vacation]);
         $this->absenceMapper->expects($this->once())->method('delete')->with($release);
         $this->auditLogService->expects($this->once())->method('logDelete')->with('hr', 'absence', 99);

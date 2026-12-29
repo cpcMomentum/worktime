@@ -1,5 +1,5 @@
 import { t as e } from "./rolldown-runtime-DKYsOz5J.chunk.mjs";
-import { $ as t, $n as n, A as r, An as i, At as a, Bn as o, C as s, Cn as c, Cr as l, D as u, Dr as d, Dt as f, E as p, En as m, Er as h, Et as g, F as ee, Fn as te, In as ne, Ir as _, L as re, Ln as ie, Mn as ae, Mr as oe, N as se, Nn as ce, O as le, Or as ue, P as de, Pn as fe, Q as pe, Rr as v, S as me, Sr as y, Tn as he, Tr as b, Ut as ge, V as x, W as _e, Xn as ve, Xr as ye, Xt as be, Yr as xe, Z as Se, Zr as S, _ as Ce, _n as we, a as Te, an as Ee, ar as De, b as Oe, br as ke, cr as C, d as Ae, dn as je, dr as Me, er as w, f as Ne, fn as Pe, g as Fe, gn as Ie, gr as Le, h as Re, hr as ze, ii as T, ir as Be, j as Ve, k as He, kt as Ue, ln as We, lr as Ge, mr as Ke, n as qe, nr as E, o as Je, oi as D, on as Ye, or as O, p as Xe, pr as k, qr as Ze, r as Qe, ri as A, rr as j, si as M, sn as $e, sr as et, t as tt, ti as N, tr as P, u as F, un as nt, v as I, vn as L, w as rt, wr as it, x as at, xn as ot, y as st, z as R, zn as z, zr as ct } from "./NcActionRouter-BFY-pi_O.chunk.mjs";
+import { $ as t, $n as n, A as r, An as i, At as a, Bn as o, C as s, Cn as c, Cr as l, D as u, Dr as d, Dt as f, E as p, En as m, Er as h, Et as g, F as ee, Fn as te, In as ne, Ir as _, L as re, Ln as ie, Mn as ae, Mr as oe, N as se, Nn as ce, O as le, Or as ue, P as de, Pn as fe, Q as pe, Rr as v, S as me, Sr as y, Tn as he, Tr as b, Ut as ge, V as x, W as _e, Xn as ve, Xr as ye, Xt as be, Yr as xe, Z as Se, Zr as S, _ as Ce, _n as we, a as Te, an as Ee, ar as De, b as Oe, br as ke, cr as C, d as Ae, dn as je, dr as Me, er as w, f as Ne, fn as Pe, g as Fe, gn as Ie, gr as Le, h as Re, hr as ze, ii as T, ir as Be, j as Ve, k as He, kt as Ue, ln as We, lr as Ge, mr as Ke, n as qe, nr as E, o as Je, oi as D, on as Ye, or as O, p as Xe, pr as k, qr as Ze, r as Qe, ri as A, rr as j, si as M, sn as $e, sr as et, t as tt, ti as N, tr as P, u as F, un as nt, v as I, vn as L, w as rt, wr as it, x as at, xn as ot, y as st, z as R, zn as z, zr as ct } from "./NcActionRouter-4DYbAEv3.chunk.mjs";
 import { n as lt, t as ut } from "./lib-BXma5zmE.chunk.mjs";
 // node_modules/vue-router/dist/typeGuards-a487bc08.js
 var dt = /#/g, ft = /&/g, pt = /\//g, mt = /=/g, ht = /\?/g, gt = /\+/g, _t = /'/g, vt = /%5B/g, yt = /%5D/g, bt = /%5E/g, xt = /%60/g, St = /%7B/g, Ct = /%7C/g, wt = /%7D/g, Tt = /%20/g;
@@ -978,7 +978,7 @@ var Qn = {
 		NcIconSvgWrapper: Ie,
 		NcLoadingIcon: se,
 		NcPopover: re,
-		NcProfileHoverCard: et(() => import("./NcProfileHoverCard-BOPEQDs_.chunk.mjs").then((e) => e.t)),
+		NcProfileHoverCard: et(() => import("./NcProfileHoverCard-CVMcz4yV.chunk.mjs").then((e) => e.t)),
 		NcUserStatusIcon: In
 	},
 	mixins: [Kn],
