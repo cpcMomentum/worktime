@@ -1,4 +1,46 @@
 {
+	"0.31.3": [
+		{
+			"title": {
+				"de": "Keine Einträge nach dem Austritt",
+				"en": "No entries after the exit date",
+				"cs": "Žádné záznamy po odchodu"
+			},
+			"text": {
+				"de": "Der Austrittstag ist jetzt der letzte Tag, für den Mitarbeitende Zeiten und Abwesenheiten eintragen können. HR und Admins können weiterhin korrigieren.",
+				"en": "The exit date is now the last day for which employees can enter times and absences. HR and admins can still make corrections.",
+				"cs": "Den odchodu je nyní posledním dnem, pro který mohou zaměstnanci zadávat časy a nepřítomnosti. HR a administrátoři mohou i nadále provádět opravy."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung › Mitarbeiter",
+				"en": "Management › Employee",
+				"cs": "Správa › Zaměstnanec"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Knopf „Korrektur“ im Jahresübertrag",
+				"en": "“Correction” button in the yearly carryover",
+				"cs": "Tlačítko „Oprava“ v ročním převodu"
+			},
+			"text": {
+				"de": "Nach dem Übertragen war der Knopf abgeschnitten oder gar nicht zu sehen. Jetzt bleibt er auch bei langen Namen und Bemerkungen sichtbar.",
+				"en": "After the transfer, the button was cut off or not visible at all. It now stays visible even with long names and notes.",
+				"cs": "Po převodu bylo tlačítko oříznuté nebo nebylo vůbec vidět. Nyní zůstává viditelné i u dlouhých jmen a poznámek."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Verwaltung › Jahresübertrag",
+				"en": "Management › Yearly Carryover",
+				"cs": "Správa › Roční převod"
+			},
+			"plus": false,
+			"adminOnly": true
+		}
+	],
 	"0.31.2": [
 		{
 			"title": {
