@@ -7,6 +7,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+- **Jahresübertrag**: Nach dem Übertragen war der Knopf „Korrektur“ am rechten Rand der Tabelle abgeschnitten, bei einer langen Bemerkung war er gar nicht zu sehen. Lange Namen und Bemerkungen brechen jetzt um, der Knopf bleibt sichtbar. Nur in schmalen Fenstern muss man die Tabelle weiterhin zur Seite scrollen.
+
 ## [0.31.2] - 2026-12-29
 
 ### Changed
