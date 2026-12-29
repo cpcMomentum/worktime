@@ -449,7 +449,6 @@
 		"Legt fest, welche gesetzlichen Feiertage für diesen Mitarbeiter gelten. Bayern hat z.B. mehr Feiertage als Hamburg.": "Legt fest, welche gesetzlichen Feiertage für diesen Mitarbeiter gelten. Bayern hat z.B. mehr Feiertage als Hamburg.",
 		"Diese Person kann die Zeiteinträge und Abwesenheitsanträge dieses Mitarbeiters einsehen und genehmigen.": "Diese Person kann die Zeiteinträge und Abwesenheitsanträge dieses Mitarbeiters einsehen und genehmigen.",
 		"Ab diesem Datum erscheint der Mitarbeiter in der Zeiterfassung. Für Monate davor werden keine Sollstunden berechnet.": "Ab diesem Datum erscheint der Mitarbeiter in der Zeiterfassung. Für Monate davor werden keine Sollstunden berechnet.",
-		"Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten.": "Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten.",
 		"Diese Abwesenheiten (z.B. Krankheit) werden nur gemeldet und brauchen keine Genehmigung. Sie werden automatisch in der Sollberechnung berücksichtigt.": "Diese Abwesenheiten (z.B. Krankheit) werden nur gemeldet und brauchen keine Genehmigung. Sie werden automatisch in der Sollberechnung berücksichtigt.",
 		"Admin: Volle Rechte (automatisch). HR-Manager: Mitarbeiter verwalten und Anträge genehmigen (manuell zuweisen). Vorgesetzter: Genehmigt Zeiten seines Teams (automatisch). Mitarbeiter: Eigene Zeiten erfassen (automatisch).": "Admin: Volle Rechte (automatisch). HR-Manager: Mitarbeiter verwalten und Anträge genehmigen (manuell zuweisen). Vorgesetzter: Genehmigt Zeiten seines Teams (automatisch). Mitarbeiter: Eigene Zeiten erfassen (automatisch).",
 		"Jahresübertrag": "Jahresübertrag",
@@ -1318,7 +1317,11 @@
 		"Ausbuchung gelöscht": "Ausbuchung gelöscht",
 		"(Hinweis zur Rechtsgrundlage bestätigt)": "(Hinweis zur Rechtsgrundlage bestätigt)",
 		"Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.": "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfen Sie den Übertrag.",
-		"Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut.": "Dieser Eintrag wurde inzwischen geändert. Bitte prüfen Sie die neuen Zeiten und genehmigen Sie erneut."
+		"Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut.": "Dieser Eintrag wurde inzwischen geändert. Bitte prüfen Sie die neuen Zeiten und genehmigen Sie erneut.",
+		"Nach dem Austrittsdatum – keine Erfassung möglich.": "Nach dem Austrittsdatum – keine Erfassung möglich.",
+		"Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.": "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.",
+		"Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich.": "Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich.",
+		"Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.": "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

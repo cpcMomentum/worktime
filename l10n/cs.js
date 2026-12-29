@@ -396,7 +396,6 @@ OC.L10N.register(
     "Legt fest, welche gesetzlichen Feiertage für diesen Mitarbeiter gelten. Bayern hat z.B. mehr Feiertage als Hamburg." : "Určuje, které svátky platí pro zaměstnance. Např. Bavorsko má více svátků než Hamburk.",
     "Diese Person kann die Zeiteinträge und Abwesenheitsanträge dieses Mitarbeiters einsehen und genehmigen." : "Tato osoba může vidět a schvalovat záznamy a žádosti zaměstnance.",
     "Ab diesem Datum erscheint der Mitarbeiter in der Zeiterfassung. Für Monate davor werden keine Sollstunden berechnet." : "Od tohoto data se zaměstnanec zobrazí v evidenci. Předchozí měsíce nemají plán.",
-    "Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten." : "Od tohoto data nelze zadávat nové záznamy. Stávající data zůstávají.",
     "Diese Abwesenheiten (z.B. Krankheit) werden nur gemeldet und brauchen keine Genehmigung. Sie werden automatisch in der Sollberechnung berücksichtigt." : "Tyto nepřítomnosti (např. nemoc) nevyžadují schválení a započítávají se automaticky.",
     "Admin: Volle Rechte (automatisch). HR-Manager: Mitarbeiter verwalten und Anträge genehmigen (manuell zuweisen). Vorgesetzter: Genehmigt Zeiten seines Teams (automatisch). Mitarbeiter: Eigene Zeiten erfassen (automatisch)." : "Admin: plná práva. HR: správa a schvalování. Nadřízený: schvaluje tým. Zaměstnanec: eviduje svůj čas.",
     "Jahresübertrag" : "Roční převod",
@@ -1298,6 +1297,10 @@ OC.L10N.register(
     "Ausbuchung gelöscht" : "Odpis smazán",
     "(Hinweis zur Rechtsgrundlage bestätigt)" : "(upozornění na právní základ potvrzeno)",
     "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "Přebytek %s hod. převyšuje dostupné saldo. Zkontrolujte prosím převod.",
-    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "Tento záznam byl mezitím změněn. Zkontrolujte prosím nové časy a schvalte jej znovu."
+    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "Tento záznam byl mezitím změněn. Zkontrolujte prosím nové časy a schvalte jej znovu.",
+    "Nach dem Austrittsdatum – keine Erfassung möglich." : "Po datu ukončení – záznam není možný.",
+    "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten." : "Poslední den zaměstnání. Pro pozdější dny již zaměstnanec nemůže zaznamenávat čas ani nepřítomnosti, HR a administrátoři mohou nadále provádět opravy. Stávající data zůstávají.",
+    "Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich." : "Nepřítomnosti jsou možné pouze do data ukončení (%s).",
+    "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden." : "Po datu ukončení (%s) již nelze zaznamenávat čas."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

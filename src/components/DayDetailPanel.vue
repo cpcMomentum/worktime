@@ -56,7 +56,8 @@
                         <div v-if="entry.description" class="dp-entry-desc">{{ entry.description }}</div>
                     </div>
                     <div v-if="!readonly" class="dp-entry-actions">
-                        <NcButton variant="tertiary"
+                        <NcButton v-if="!hasLeft"
+                            variant="tertiary"
                             :aria-label="t('worktime', 'Bearbeiten')"
                             @click="startEdit(entry)">
                             <template #icon><PencilIcon :size="18" /></template>
@@ -69,11 +70,11 @@
                     </div>
                 </li>
             </ul>
-            <p v-else-if="!day.holiday && !day.absence && !readonly" class="dp-empty">
+            <p v-else-if="!day.holiday && !day.absence && !readonly && !hasLeft" class="dp-empty">
                 {{ t('worktime', 'Noch nichts erfasst.') }}
             </p>
 
-            <div v-if="readonly" class="dp-locked">
+            <div v-if="readonly || hasLeft" class="dp-locked">
                 <LockIcon :size="16" />
                 {{ lockedMessage }}
             </div>
@@ -196,9 +197,17 @@ export default {
         isResting() {
             return this.currentEmployee !== null && this.currentEmployee.isActive === false
         },
+        // Own entries behind the exit date stay deletable, adding and editing are off.
+        hasLeft() {
+            const exitDate = this.currentEmployee?.exitDate
+            return !this.isCorrectionMode && Boolean(exitDate) && this.day.date > exitDate
+        },
         lockedMessage() {
             if (this.isResting) {
                 return this.t('worktime', 'Profil ruhend – keine Erfassung möglich.')
+            }
+            if (this.hasLeft) {
+                return this.t('worktime', 'Nach dem Austrittsdatum – keine Erfassung möglich.')
             }
             if (this.punchOnly) {
                 return this.t('worktime', 'Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.')

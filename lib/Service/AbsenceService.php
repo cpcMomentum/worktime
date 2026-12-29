@@ -114,6 +114,24 @@ class AbsenceService {
         }
     }
 
+    /** @throws ValidationException */
+    private function assertNotAfterExitDate(int $employeeId, DateTime $endDate, bool $allowCorrection): void {
+        if ($allowCorrection) {
+            return;
+        }
+        try {
+            $employee = $this->employeeMapper->find($employeeId);
+        } catch (DoesNotExistException) {
+            return;
+        }
+        if ($employee->hasLeftBefore($endDate)) {
+            throw ValidationException::fromSingleError(
+                'endDate',
+                $this->l->t('Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich.', [$employee->getExitDate()->format('d.m.Y')])
+            );
+        }
+    }
+
     /**
      * @return Absence[]
      */
@@ -210,6 +228,7 @@ class AbsenceService {
 
         $startDateObj = $this->parseDateOrFail($startDate, 'startDate');
         $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
+        $this->assertNotAfterExitDate($employeeId, $endDateObj, $allowLockedOverride);
 
         // #625: serverseitig gedeckelte Krank-Minuten (oder null, wenn n/a).
         $hourlySick = $this->resolveHourlySickMinutes($type, $startDateObj, $endDateObj, $employeeId, $absenceMinutes, $federalState);
@@ -998,6 +1017,7 @@ class AbsenceService {
 
         $startDateObj = $this->parseDateOrFail($startDate, 'startDate');
         $endDateObj = $this->parseDateOrFail($endDate, 'endDate');
+        $this->assertNotAfterExitDate($absence->getEmployeeId(), $endDateObj, $allowLockedOverride);
 
         // Validate basic rules
         $storedMinutes = $absence->getAbsenceMinutes();

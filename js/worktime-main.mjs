@@ -17495,8 +17495,12 @@ var w3 = {
 		isResting() {
 			return this.currentEmployee !== null && this.currentEmployee.isActive === !1;
 		},
+		hasLeft() {
+			let e = this.currentEmployee?.exitDate;
+			return !this.isCorrectionMode && !!e && this.day.date > e;
+		},
 		lockedMessage() {
-			return this.isResting ? this.t("worktime", "Profil ruhend – keine Erfassung möglich.") : this.punchOnly ? this.t("worktime", "Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.") : this.monthStatus === "closed" ? this.t("worktime", "Monat abgeschlossen – gesperrt. Änderungen nur durch HR.") : this.monthStatus === "approved" ? this.t("worktime", "Monat genehmigt – gesperrt. Korrektur nur durch HR.") : this.t("worktime", "Eingereicht – Bearbeitung erst nach Genehmigung oder Ablehnung möglich.");
+			return this.isResting ? this.t("worktime", "Profil ruhend – keine Erfassung möglich.") : this.hasLeft ? this.t("worktime", "Nach dem Austrittsdatum – keine Erfassung möglich.") : this.punchOnly ? this.t("worktime", "Arbeitszeiten werden nur über die Stempeluhr erfasst. Korrekturen übernimmt HR.") : this.monthStatus === "closed" ? this.t("worktime", "Monat abgeschlossen – gesperrt. Änderungen nur durch HR.") : this.monthStatus === "approved" ? this.t("worktime", "Monat genehmigt – gesperrt. Korrektur nur durch HR.") : this.t("worktime", "Eingereicht – Bearbeitung erst nach Genehmigung oder Ablehnung möglich.");
 		},
 		prefillStart() {
 			let e = this.day.entries;
@@ -17650,14 +17654,15 @@ function B3(e, n, r, i, a, o) {
 				]),
 				n[11] ||= P(),
 				o.readonly ? R("", !0) : (j(), H("div", L3, [
-					z(c, {
+					o.hasLeft ? R("", !0) : (j(), W(c, {
+						key: 0,
 						variant: "tertiary",
 						"aria-label": e.t("worktime", "Bearbeiten"),
 						onClick: (e) => o.startEdit(r)
 					}, {
 						icon: A(() => [z(d, { size: 18 })]),
 						_: 1
-					}, 8, ["aria-label", "onClick"]),
+					}, 8, ["aria-label", "onClick"])),
 					n[10] ||= P(),
 					z(c, {
 						variant: "tertiary",
@@ -17668,9 +17673,9 @@ function B3(e, n, r, i, a, o) {
 						_: 1
 					}, 8, ["aria-label", "onClick"])
 				]))
-			]))), 128))])) : !r.day.holiday && !r.day.absence && !o.readonly ? (j(), H("p", R3, U(e.t("worktime", "Noch nichts erfasst.")), 1)) : R("", !0),
+			]))), 128))])) : !r.day.holiday && !r.day.absence && !o.readonly && !o.hasLeft ? (j(), H("p", R3, U(e.t("worktime", "Noch nichts erfasst.")), 1)) : R("", !0),
 			n[12] ||= P(),
-			o.readonly ? (j(), H("div", z3, [z(m, { size: 16 }), P(" " + U(o.lockedMessage), 1)])) : (j(), W(c, {
+			o.readonly || o.hasLeft ? (j(), H("div", z3, [z(m, { size: 16 }), P(" " + U(o.lockedMessage), 1)])) : (j(), W(c, {
 				key: 3,
 				variant: "primary",
 				wide: "",
@@ -17690,7 +17695,7 @@ function B3(e, n, r, i, a, o) {
 		}, null, 8, ["onConfirm"])) : R("", !0)
 	]);
 }
-var V3 = /*#__PURE__*/ J(w3, [["render", B3], ["__scopeId", "data-v-e027c0a8"]]), H3 = br("punch", () => {
+var V3 = /*#__PURE__*/ J(w3, [["render", B3], ["__scopeId", "data-v-456abd25"]]), H3 = br("punch", () => {
 	let n = E(null), r = E(!1);
 	async function i(e) {
 		if (!e) n.value = null;
@@ -25146,7 +25151,7 @@ function qE(e, n, r, i, a, o) {
 			n[41] ||= P(),
 			o.isEdit ? (j(), H("div", RE, [
 				F("label", zE, [P(U(e.t("worktime", "Austrittsdatum")) + " ", 1), z(c, null, {
-					default: A(() => [P(U(e.t("worktime", "Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten.")), 1)]),
+					default: A(() => [P(U(e.t("worktime", "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.")), 1)]),
 					_: 1
 				})]),
 				n[40] ||= P(),
@@ -25223,7 +25228,7 @@ function qE(e, n, r, i, a, o) {
 		])
 	]);
 }
-var JE = /*#__PURE__*/ J(QT, [["render", qE], ["__scopeId", "data-v-b3889086"]]), YE = {
+var JE = /*#__PURE__*/ J(QT, [["render", qE], ["__scopeId", "data-v-b3b1f2bf"]]), YE = {
 	name: "SleepOffIcon",
 	emits: ["click"],
 	props: {

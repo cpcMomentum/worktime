@@ -16,6 +16,7 @@ use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Notification\NotificationService;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\ProjectService;
+use OCA\WorkTime\Service\LocalDate;
 use OCA\WorkTime\Service\TimeEntryService;
 use OCA\WorkTime\Service\ValidationException;
 use OCA\WorkTime\Service\ForbiddenException;
@@ -151,6 +152,88 @@ class TimeEntryServiceTest extends TestCase {
 
         $this->expectException(ForbiddenException::class);
         $this->service->create(1, '2020-01-06', '08:00', '16:00', 30);
+    }
+
+    private function expectLeavingEmployee(string $exitDate): void {
+        $this->expectActiveEmployee()->setExitDate(new DateTime($exitDate));
+        $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->absenceMapper->method('findByEmployeeAndDate')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+    }
+
+    private function draftEntry(string $date): TimeEntry {
+        $entry = new TimeEntry();
+        $entry->setId(7);
+        $entry->setEmployeeId(1);
+        $entry->setDate(new DateTime($date));
+        $entry->setStatus(TimeEntry::STATUS_DRAFT);
+        $this->timeEntryMapper->method('find')->willReturn($entry);
+
+        return $entry;
+    }
+
+    public function testCreateBlockedAfterExitDate(): void {
+        $this->expectLeavingEmployee('2020-01-06');
+        $this->timeEntryMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, '2020-01-07', '08:00', '16:00', 30);
+            $this->fail('Expected ValidationException for a day after the exit date');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('date'));
+        }
+    }
+
+    public function testCreateAllowedOnExitDate(): void {
+        $today = LocalDate::today(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d');
+        $this->expectLeavingEmployee($today);
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+
+        $this->service->create(1, $today, '08:00', '16:00', 30);
+    }
+
+    public function testCreateAllowedAfterExitDateWithHrOverride(): void {
+        $this->expectLeavingEmployee('2020-01-06');
+        $this->timeEntryMapper->expects($this->once())->method('insert')->willReturnArgument(0);
+
+        $this->service->create(1, '2020-01-07', '08:00', '16:00', 30, null, null, '', 'Nachtrag der letzten Schicht', true);
+    }
+
+    public function testUpdateCannotMoveEntryBehindExitDate(): void {
+        $this->expectLeavingEmployee('2020-01-06');
+        $this->draftEntry('2020-01-06');
+        $this->timeEntryMapper->expects($this->never())->method('update');
+
+        try {
+            $this->service->update(7, '2020-01-07', '08:00', '16:00', 30);
+            $this->fail('Expected ValidationException for a day after the exit date');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('date'));
+        }
+    }
+
+    public function testUpdateAllowedAfterExitDateWithHrOverride(): void {
+        $this->expectLeavingEmployee('2020-01-06');
+        $this->draftEntry('2020-01-07');
+        $this->timeEntryMapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+        $this->service->update(7, '2020-01-07', '08:00', '16:00', 30, null, null, '', 'Korrektur der letzten Schicht', true);
+    }
+
+    public function testDeleteAllowedAfterExitDate(): void {
+        $this->expectLeavingEmployee('2020-01-06');
+        $this->draftEntry(LocalDate::today(new \DateTimeZone('Europe/Berlin'))->format('Y-m-d'));
+        $this->timeEntryMapper->expects($this->once())->method('delete');
+
+        $this->service->delete(7);
+    }
+
+    public function testPunchInBlockedOnlyAfterExitDate(): void {
+        $this->expectLeavingEmployee('2020-01-06');
+
+        $this->assertNull($this->service->punchInBlockMessage(1, new DateTime('2020-01-06 22:30')));
+        $this->assertNotNull($this->service->punchInBlockMessage(1, new DateTime('2020-01-07 00:10')));
     }
 
     public function testCreateRejectsEqualStartAndEnd(): void {

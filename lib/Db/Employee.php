@@ -143,6 +143,11 @@ class Employee extends Entity implements JsonSerializable {
         $this->addType('defaultBreakMinutes', 'integer');
     }
 
+    /** The exit date itself is still a working day. */
+    public function hasLeftBefore(DateTime $day): bool {
+        return $this->exitDate !== null && $day->format('Y-m-d') > $this->exitDate->format('Y-m-d');
+    }
+
     public function setIsActive(bool|int $isActive): void {
         $value = is_bool($isActive) ? ($isActive ? 1 : 0) : $isActive;
         $this->isActive = $value;

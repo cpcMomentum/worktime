@@ -184,6 +184,92 @@ class AbsenceServiceTest extends TestCase {
         $this->service->create(1, Absence::TYPE_VACATION, '2020-06-10', '2020-06-12');
     }
 
+    private function expectLeavingEmployee(string $exitDate): void {
+        $employee = new Employee();
+        $employee->setId(1);
+        $employee->setIsActive(true);
+        $employee->setExitDate(new DateTime($exitDate));
+        $this->employeeMapper->method('find')->willReturn($employee);
+        $this->absenceMapper->method('findOverlapping')->willReturn([]);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->timeEntryMapper->method('getMonthlyStatusSummary')
+            ->willReturn(['draft' => 0, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
+        $this->absenceMapper->method('insert')->willReturnArgument(0);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+    }
+
+    /** Past years are locked, so the dates have to stay ahead of the clock. */
+    private function nextYear(string $monthDay): string {
+        return ((int)date('Y') + 1) . '-' . $monthDay;
+    }
+
+    /** @return array<string, array{string}> */
+    public static function employeeAbsenceTypes(): array {
+        return ['vacation' => [Absence::TYPE_VACATION], 'sick' => [Absence::TYPE_SICK]];
+    }
+
+    /** @dataProvider employeeAbsenceTypes */
+    public function testCreateBlockedWhenEndingAfterExitDate(string $type): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $this->absenceMapper->expects($this->never())->method('insert');
+
+        try {
+            $this->service->create(1, $type, $this->nextYear('06-10'), $this->nextYear('06-12'));
+            $this->fail('Expected ValidationException for an absence reaching past the exit date');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('endDate'));
+        }
+    }
+
+    public function testCreateAllowedUpToExitDate(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-12'));
+        $this->absenceMapper->expects($this->once())->method('insert');
+
+        $this->service->create(1, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'));
+    }
+
+    public function testCreateAllowedAfterExitDateWithHrOverride(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $this->absenceMapper->expects($this->once())->method('insert');
+
+        $this->service->create(1, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'), null, 'BY', '', 1.0, null, true);
+    }
+
+    public function testUpdateAllowedAfterExitDateWithHrOverride(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $this->absenceMapper->method('find')->willReturn($this->makeAbsence(
+            Absence::TYPE_SICK,
+            Absence::STATUS_APPROVED,
+            new DateTime($this->nextYear('06-10')),
+            new DateTime($this->nextYear('06-11'))
+        ));
+
+        $updated = $this->service->update(99, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'), null, 'BY', '', 1.0, null, true);
+
+        $this->assertSame($this->nextYear('06-12'), $updated->getEndDate()->format('Y-m-d'));
+    }
+
+    public function testUpdateCannotExtendPastExitDateButCanShortenToIt(): void {
+        $this->expectLeavingEmployee($this->nextYear('06-11'));
+        $absence = $this->makeAbsence(
+            Absence::TYPE_SICK,
+            Absence::STATUS_APPROVED,
+            new DateTime($this->nextYear('06-10')),
+            new DateTime($this->nextYear('06-15'))
+        );
+        $this->absenceMapper->method('find')->willReturn($absence);
+
+        $updated = $this->service->update(99, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-11'));
+        $this->assertSame($this->nextYear('06-11'), $updated->getEndDate()->format('Y-m-d'));
+
+        try {
+            $this->service->update(99, Absence::TYPE_SICK, $this->nextYear('06-10'), $this->nextYear('06-12'));
+            $this->fail('Expected ValidationException for an absence reaching past the exit date');
+        } catch (ValidationException $e) {
+            $this->assertTrue($e->hasError('endDate'));
+        }
+    }
+
     public function testUpdateBlockedForRestingEmployee(): void {
         $this->expectRestingEmployee();
         $absence = $this->makeAbsence(
