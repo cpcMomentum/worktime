@@ -55,8 +55,9 @@ setup('Testdaten anlegen', async () => {
 	const ma = await api('wt-e2e-ma')
 	const tage = werktageVormonat(2)
 	for (const date of tage) {
-		await pruefe(await ma.post(`${APP}api/time-entries`, {
-			data: { employeeId: maId, date, startTime: '08:00', endTime: '16:30', breakMinutes: 30, description: 'E2E' },
+		// Im Januar liegt der Vormonat im gesperrten Vorjahr, dort darf nur die Personalverwaltung eintragen.
+		await pruefe(await admin.post(`${APP}api/time-entries`, {
+			data: { employeeId: maId, date, startTime: '08:00', endTime: '16:30', breakMinutes: 30, description: 'E2E', reason: 'E2E: Testdaten anlegen' },
 		}), `Zeiteintrag ${date}`)
 	}
 	const [jahr, monat] = tage[0].split('-').map(Number)

@@ -1092,7 +1092,7 @@ class AbsenceServiceTest extends TestCase {
         $this->workScheduleService->method('countWorkingDays')->willReturn(12.0);
 
         try {
-            $this->service->create(1, Absence::TYPE_VACATION, '2026-09-01', '2026-09-16', null, 'BW');
+            $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('09-01'), $this->nextYear('09-16'), null, 'BW');
             $this->fail('Expected the quota check to reject the request');
         } catch (ValidationException $e) {
             $message = $e->getFieldErrors('vacationQuota')[0];
@@ -1435,7 +1435,7 @@ class AbsenceServiceTest extends TestCase {
      * nicht mehr in die verbleibenden 17,5.
      */
     public function testRequestingMoreThanTheReducedQuotaIsRejected(): void {
-        $this->entryYearEmployee(30, '2026-08-01', '12.5');
+        $this->entryYearEmployee(30, $this->nextYear('08-01'), '12.5');
 
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
         $this->absenceMapper->method('findOverlapping')->willReturn([]);
@@ -1451,7 +1451,7 @@ class AbsenceServiceTest extends TestCase {
         $this->workScheduleService->method('countWorkingDays')->willReturn(20.0);
 
         try {
-            $this->service->create(1, Absence::TYPE_VACATION, '2026-09-01', '2026-09-28', null, 'BW');
+            $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('09-01'), $this->nextYear('09-28'), null, 'BW');
             $this->fail('Expected the quota check to reject the request');
         } catch (ValidationException $e) {
             // Auf das Quota-Feld festnageln: der Test soll nicht versehentlich
@@ -1465,7 +1465,7 @@ class AbsenceServiceTest extends TestCase {
      * Gegenprobe: dieselbe Buchung passt, wenn nichts verbraucht ist.
      */
     public function testRequestingWithinTheFullQuotaIsAccepted(): void {
-        $this->entryYearEmployee(30, '2026-08-01', null);
+        $this->entryYearEmployee(30, $this->nextYear('08-01'), null);
 
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([]);
         $this->absenceMapper->method('findOverlapping')->willReturn([]);
@@ -1477,7 +1477,7 @@ class AbsenceServiceTest extends TestCase {
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturn(20.0);
 
-        $absence = $this->service->create(1, Absence::TYPE_VACATION, '2026-09-01', '2026-09-28', null, 'BW');
+        $absence = $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('09-01'), $this->nextYear('09-28'), null, 'BW');
 
         $this->assertSame(Absence::TYPE_VACATION, $absence->getType());
     }
@@ -3295,7 +3295,7 @@ class AbsenceServiceTest extends TestCase {
     public function testDisplayedAvailableEqualsServerQuotaCheck(): void {
         // Anzeige 5, 3 Tage beantragt, neuer Antrag ueber 4 Tage: verfuegbar 2
         $this->employeeMapper->method('find')->willReturn($this->employeeWithVacation(5));
-        $pending = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, '2026-05-04', '2026-05-06', '3.00');
+        $pending = $this->absenceWithDays(Absence::TYPE_VACATION, Absence::STATUS_PENDING, $this->nextYear('05-04'), $this->nextYear('05-06'), '3.00');
         $this->absenceMapper->method('findByEmployeeAndYear')->willReturn([$pending]);
         $this->absenceMapper->method('findOverlapping')->willReturn([]);
         $this->timeEntryMapper->method('getMonthlyStatusSummary')
@@ -3304,11 +3304,12 @@ class AbsenceServiceTest extends TestCase {
         $this->holidayMapper->method('findHolidaysInRange')->willReturn([]);
         $this->workScheduleService->method('countWorkingDays')->willReturn(4.0);
 
-        $stats = $this->service->getVacationStats(1, 2026, $this->service->effectiveVacationDays(1, 2026));
+        $year = (int)date('Y') + 1;
+        $stats = $this->service->getVacationStats(1, $year, $this->service->effectiveVacationDays(1, $year));
         $this->assertSame(2.0, $stats['available']);
 
         try {
-            $this->service->create(1, Absence::TYPE_VACATION, '2026-06-01', '2026-06-04');
+            $this->service->create(1, Absence::TYPE_VACATION, $this->nextYear('06-01'), $this->nextYear('06-04'));
             $this->fail('server must reject the 4-day request');
         } catch (ValidationException $e) {
             $this->assertStringContainsString('Verfügbar: 2.0', $e->getFieldErrors('vacationQuota')[0]);
@@ -3802,8 +3803,8 @@ class AbsenceServiceTest extends TestCase {
         $this->timeEntryMapper->method('getMonthlyStatusSummary')
             ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
         $this->employeeMapper->method('find')->willReturn($this->cvEmployee(1, 'Anna', 30));
-        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
-        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime('2026-08-03'), new DateTime('2026-08-03'));
+        $release = $this->makeAbsence(Absence::TYPE_PAID_RELEASE, Absence::STATUS_APPROVED, new DateTime($this->nextYear('08-03')), new DateTime($this->nextYear('08-03')));
+        $vacation = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_APPROVED, new DateTime($this->nextYear('08-03')), new DateTime($this->nextYear('08-03')));
         $this->absenceMapper->method('findCentralByGroup')->willReturn([$release, $vacation]);
         $this->absenceMapper->expects($this->once())->method('delete')->with($release);
         $this->auditLogService->expects($this->once())->method('logDelete')->with('hr', 'absence', 99);
