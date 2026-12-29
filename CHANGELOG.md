@@ -8,6 +8,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Fixed
+- **Austrittsdatum**: Mitarbeitende konnten auch nach ihrem Austrittsdatum noch Zeiten, Urlaub und Krankheit eintragen und die Stempeluhr starten, obwohl das Formular das Gegenteil versprach. Jetzt ist der Austrittstag der letzte Tag, für den sie etwas eintragen können. Eigene Einträge danach lassen sich weiter löschen oder zurückziehen, solange der Monat offen ist. HR und Admins können weiterhin korrigieren.
 - **Jahresübertrag**: Nach dem Übertragen war der Knopf „Korrektur“ am rechten Rand der Tabelle abgeschnitten, bei einer langen Bemerkung war er gar nicht zu sehen. Lange Namen und Bemerkungen brechen jetzt um, der Knopf bleibt sichtbar. Nur in schmalen Fenstern muss man die Tabelle weiterhin zur Seite scrollen.
 
 ## [0.31.2] - 2026-12-29

@@ -129,6 +129,26 @@ class TimeEntryService {
         }
     }
 
+    private function exitDateBlockMessage(int $employeeId, DateTime $date): ?string {
+        try {
+            $employee = $this->employeeMapper->find($employeeId);
+        } catch (DoesNotExistException) {
+            return null;
+        }
+
+        return $employee->hasLeftBefore($date)
+            ? $this->l->t('Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.', [$employee->getExitDate()->format('d.m.Y')])
+            : null;
+    }
+
+    /** @throws ValidationException */
+    private function assertNotAfterExitDate(int $employeeId, DateTime $date, bool $allowCorrection): void {
+        $message = $allowCorrection ? null : $this->exitDateBlockMessage($employeeId, $date);
+        if ($message !== null) {
+            throw ValidationException::fromSingleError('date', $message);
+        }
+    }
+
     /**
      * @return TimeEntry[]
      */
@@ -189,6 +209,7 @@ class TimeEntryService {
         $this->assertEmployeeNotResting($employeeId, $allowLockedOverride);
 
         $dateObj = $this->parseDateOrFail($date);
+        $this->assertNotAfterExitDate($employeeId, $dateObj, $allowLockedOverride);
         $startTimeObj = $this->parseTime($startTime);
         $endTimeObj = $this->parseTime($endTime);
 
@@ -309,6 +330,7 @@ class TimeEntryService {
         $oldDate = clone $entry->getDate();
 
         $dateObj = $this->parseDateOrFail($date);
+        $this->assertNotAfterExitDate($entry->getEmployeeId(), $dateObj, $allowLockedOverride);
         $startTimeObj = $this->parseTime($startTime);
         $endTimeObj = $this->parseTime($endTime);
 
@@ -694,7 +716,8 @@ class TimeEntryService {
      */
     public function punchInBlockMessage(int $employeeId, DateTime $date): ?string {
         $eligible = $this->isEmergencyEligible($employeeId, $date);
-        return $this->checkAbsenceConflict($employeeId, $date, 0, $eligible);
+        return $this->exitDateBlockMessage($employeeId, $date)
+            ?? $this->checkAbsenceConflict($employeeId, $date, 0, $eligible);
     }
 
     /**

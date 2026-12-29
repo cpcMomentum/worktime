@@ -440,7 +440,6 @@ OC.L10N.register(
     "Legt fest, welche gesetzlichen Feiertage für diesen Mitarbeiter gelten. Bayern hat z.B. mehr Feiertage als Hamburg." : "Determines which public holidays apply to this employee. Bavaria has more public holidays than Hamburg, for example.",
     "Diese Person kann die Zeiteinträge und Abwesenheitsanträge dieses Mitarbeiters einsehen und genehmigen." : "This person can view and approve this employee's time entries and absence requests.",
     "Ab diesem Datum erscheint der Mitarbeiter in der Zeiterfassung. Für Monate davor werden keine Sollstunden berechnet." : "The employee appears in time tracking from this date. No target hours are calculated for months before this.",
-    "Ab diesem Datum kann der Mitarbeiter keine neuen Einträge mehr erfassen. Alle bisherigen Daten bleiben erhalten." : "From this date, the employee can no longer create new entries. All existing data is preserved.",
     "Diese Abwesenheiten (z.B. Krankheit) werden nur gemeldet und brauchen keine Genehmigung. Sie werden automatisch in der Sollberechnung berücksichtigt." : "These absences (e.g. sick leave) are only reported and don't need approval. They are automatically included in target calculations.",
     "Admin: Volle Rechte (automatisch). HR-Manager: Mitarbeiter verwalten und Anträge genehmigen (manuell zuweisen). Vorgesetzter: Genehmigt Zeiten seines Teams (automatisch). Mitarbeiter: Eigene Zeiten erfassen (automatisch)." : "Admin: Full rights (automatic). HR Manager: Manage employees and approve requests (assign manually). Supervisor: Approves their team's time entries (automatic). Employee: Track own time (automatic).",
     "Jahresübertrag" : "Yearly Carryover",
@@ -1298,6 +1297,10 @@ OC.L10N.register(
     "Ausbuchung gelöscht" : "Forfeit deleted",
     "(Hinweis zur Rechtsgrundlage bestätigt)" : "(notice on the legal basis confirmed)",
     "Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag." : "The excess of %s hrs exceeds the available balance. Please check the carryover.",
-    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "This entry has been changed in the meantime. Please check the new times and approve again."
+    "Dieser Eintrag wurde inzwischen geändert. Bitte prüfe die neuen Zeiten und genehmige erneut." : "This entry has been changed in the meantime. Please check the new times and approve again.",
+    "Nach dem Austrittsdatum – keine Erfassung möglich." : "After the end date – recording is not possible.",
+    "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten." : "Last day of employment. The employee can no longer record time or absences for later days; HR and admins can still make corrections. All existing data is preserved.",
+    "Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich." : "Absences are only possible up to the end date (%s).",
+    "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden." : "No time can be recorded after the end date (%s)."
 },
 "nplurals=2; plural=(n != 1);");
