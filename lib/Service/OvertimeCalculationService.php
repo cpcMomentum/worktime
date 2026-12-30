@@ -403,13 +403,14 @@ class OvertimeCalculationService {
         return $accountStart > $periodStart ? clone $accountStart : null;
     }
 
-    /** @return array{timeBalanceStartDate: ?string, beforeTimeBalance: bool, startsWithinPeriod: bool, minutesBeforeTimeBalance: int} */
-    private function balanceStartFields(Employee $employee, bool $isEmpty = false, bool $startsWithinPeriod = false, int $minutesBefore = 0): array {
+    /** @return array{timeBalanceStartDate: ?string, beforeTimeBalance: bool, startsWithinPeriod: bool, minutesBeforeTimeBalance: int, surchargeMinutesBeforeTimeBalance: int} */
+    private function balanceStartFields(Employee $employee, bool $isEmpty = false, bool $startsWithinPeriod = false, int $minutesBefore = 0, int $surchargesBefore = 0): array {
         return [
             'timeBalanceStartDate' => $employee->getTimeBalanceStartDate()?->format('Y-m-d'),
             'beforeTimeBalance' => $isEmpty,
             'startsWithinPeriod' => $startsWithinPeriod,
             'minutesBeforeTimeBalance' => $minutesBefore,
+            'surchargeMinutesBeforeTimeBalance' => $surchargesBefore,
         ];
     }
 
@@ -420,6 +421,7 @@ class OvertimeCalculationService {
      */
     private function limitToAccount(Employee $employee, array $recorded, array $account, bool $isEmpty, DateTime $periodStart): array {
         $minutesBefore = $recorded['actualMinutes'] - $account['actualMinutes'];
+        $surchargesBefore = ($recorded['surchargeCreditedMinutes'] ?? 0) - ($account['surchargeCreditedMinutes'] ?? 0);
         foreach (self::ACCOUNT_KEYS as $key) {
             if (array_key_exists($key, $recorded)) {
                 $recorded[$key] = $account[$key];
@@ -427,7 +429,7 @@ class OvertimeCalculationService {
         }
         $firstDay = max($periodStart, $employee->getEntryDate() ?? $periodStart);
         $startsWithinPeriod = !$isEmpty && $employee->getTimeBalanceStartDate() > $firstDay;
-        return $recorded + $this->balanceStartFields($employee, $isEmpty, $startsWithinPeriod, $minutesBefore);
+        return $recorded + $this->balanceStartFields($employee, $isEmpty, $startsWithinPeriod, $minutesBefore, $surchargesBefore);
     }
 
     /**

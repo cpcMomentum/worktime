@@ -90,7 +90,7 @@ class OvertimePayoutService {
 
             $balanceStart = $this->overtimeCalc->getTimeBalanceStart($employeeId);
             if ($balanceStart !== null && $payoutDate < $balanceStart) {
-                throw new \InvalidArgumentException($this->l->t('Das Datum liegt vor dem Beginn des Stundenkontos (%s). Eine Auszahlung davor würde nicht zählen.', [$balanceStart->format('d.m.Y')]));
+                throw new \InvalidArgumentException($this->l->t('Das Datum liegt vor dem Beginn des Stundenkontos (%s). Eine Auszahlung davor würde nicht zählen.', [(new ReportFormatter($this->l))->date($balanceStart)]));
             }
 
             $available = $this->overtimeCalc->getNetOvertimeMinutes($employeeId, $year);

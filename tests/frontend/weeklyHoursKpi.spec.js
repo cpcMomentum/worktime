@@ -49,6 +49,12 @@ describe('time balance start in the Ist/Soll card', () => {
 		expect(text).not.toContain('im Plan')
 	})
 
+	it('names the start when nothing was recorded before it', () => {
+		const text = card([40], { statistics: { ...statistics, targetMinutes: 5760, beforeTimeBalance: false, startsWithinPeriod: true, minutesBeforeTimeBalance: 0 } })
+		expect(text).toContain('Soll zählt ab')
+		expect(card([40])).not.toContain('Soll zählt ab')
+	})
+
 	it('shows no percentage and no plan for a whole year before the start', () => {
 		const text = card([40], { period: 'year', yearBeforeStart: true })
 		expect(text).not.toContain('%')

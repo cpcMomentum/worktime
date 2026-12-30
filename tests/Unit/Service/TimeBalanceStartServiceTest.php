@@ -165,7 +165,7 @@ class TimeBalanceStartServiceTest extends TestCase {
         $this->assertSame(-6060, $preview['balanceBeforeStart']);
         $this->assertFalse($preview['startsInFuture']);
         $this->assertSame(['locked' => ['2026-08'], 'submitted' => ['2026-09']], $preview['months']);
-        $this->assertSame([['2026-02-02', '2026-08-31']], $this->monthRanges);
+        $this->assertSame([['2024-02-01', '2026-08-31']], $this->monthRanges);
         $this->assertNotContains('update', $this->calls);
     }
 
@@ -241,18 +241,28 @@ class TimeBalanceStartServiceTest extends TestCase {
         $this->assertSame([2026], array_column($this->service()->preview(4, '2026-05-01', 0)['years'], 'year'));
     }
 
-    public function testAnEntryDateFarInThePastCostsNoExtraMonths(): void {
+    public function testAnEntryDateFarInThePastIsCutAtTheEarliestYear(): void {
         $this->stored->setEntryDate(new DateTime('0001-01-01'));
 
         $this->service()->preview(4, '2026-09-01', 0);
 
-        $this->assertSame([['2026-02-02', '2026-08-31']], $this->monthRanges);
+        $this->assertSame([['2000-01-01', '2026-08-31']], $this->monthRanges);
     }
 
-    public function testNothingRecordedMeansNoMonthsToName(): void {
+    public function testHandedInMonthsAreNamedEvenWithoutAnyBooking(): void {
         $this->firstEntry = null;
 
-        $this->assertSame(['locked' => [], 'submitted' => []], $this->service()->preview(4, '2026-09-01', 0)['months']);
+        $this->assertSame(['2026-08'], $this->service()->preview(4, '2026-09-01', 0)['months']['locked']);
+        $this->assertSame([['2024-02-01', '2026-08-31']], $this->monthRanges);
+    }
+
+    public function testMovingTheStartEarlierNamesTheMonthsThatComeIn(): void {
+        $this->startsOn('2026-09-01', 0);
+        $this->firstEntry = '2026-09-01';
+
+        $this->service()->preview(4, '2026-03-01', 0);
+
+        $this->assertSame([['2026-03-01', '2026-08-31']], $this->monthRanges);
     }
 
     public function testTheSuggestionForNextYearIsTheBalanceNotAnOldCarryover(): void {

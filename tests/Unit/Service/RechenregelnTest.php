@@ -895,19 +895,31 @@ class RechenregelnTest extends TestCase {
 
     // Samstag 06.06. und 20.06. je 4 h mit 50 %: beide stehen in der Liste, gutgeschrieben wird nur der zweite.
     public function testSurchargesBeforeTheTimeBalanceStartAreListedButNotCredited(): void {
+        $r = $this->surchargesAcrossTheStart(credit: true);
+
+        $this->assertSame(240, $r['surchargeMinutes']);
+        $this->assertSame(120, $r['surchargeCreditedMinutes']);
+        $this->assertSame(120, $r['surchargeMinutesBeforeTimeBalance']);
+        $this->assertSame(240 + 120 - 12 * 480, $r['overtimeMinutes']);
+    }
+
+    public function testPayrollOnlySurchargesAreNotAffectedByTheTimeBalanceStart(): void {
+        $r = $this->surchargesAcrossTheStart(credit: false);
+
+        $this->assertSame([240, 0, 0], [$r['surchargeMinutes'], $r['surchargeCreditedMinutes'], $r['surchargeMinutesBeforeTimeBalance']]);
+    }
+
+    /** @return array<string, mixed> */
+    private function surchargesAcrossTheStart(bool $credit): array {
         $schedule = self::fullTime();
-        $schedule->setSurchargesAsTime(1);
+        $schedule->setSurchargesAsTime($credit ? 1 : 0);
         $marked = $this->createMock(FeatureMonths::class);
         $marked->method('isMarked')->willReturn(true);
         $employee = $this->employee();
         $employee->setTimeBalanceStartDate(new DateTime('2026-06-15'));
 
-        $r = $this->service($schedule, new DateTime('2026-12-15'), $marked, null, [self::surchargeRule('saturday', 5000)])
+        return $this->service($schedule, new DateTime('2026-12-15'), $marked, null, [self::surchargeRule('saturday', 5000)])
             ->getMonthlyStats($employee, 2026, 6, [$this->workedAt('2026-06-06', '08:00', '12:00'), $this->workedAt('2026-06-20', '08:00', '12:00')], [], []);
-
-        $this->assertSame(240, $r['surchargeMinutes']);
-        $this->assertSame(120, $r['surchargeCreditedMinutes']);
-        $this->assertSame(240 + 120 - 12 * 480, $r['overtimeMinutes']);
     }
 
     /** @return array<string, array{0: int, 1: int, 2: bool}> */

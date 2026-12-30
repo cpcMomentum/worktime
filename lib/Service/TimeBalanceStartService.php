@@ -123,7 +123,8 @@ class TimeBalanceStartService {
         $latestYear = (int)$this->today()->format('Y') + 1;
         $year = (int)$start->format('Y');
         if ($year < self::EARLIEST_YEAR || $year > $latestYear) {
-            throw $this->invalid('startDate', $this->l->t('Das Stundenkonto kann frühestens %1$s und spätestens %2$s beginnen.', ['01.01.' . self::EARLIEST_YEAR, '31.12.' . $latestYear]));
+            $dates = new ReportFormatter($this->l);
+            throw $this->invalid('startDate', $this->l->t('Das Stundenkonto kann frühestens %1$s und spätestens %2$s beginnen.', [$dates->date(new DateTime(self::EARLIEST_YEAR . '-01-01')), $dates->date(new DateTime($latestYear . '-12-31'))]));
         }
         if ($openingMinutes === null) {
             throw $this->invalid('openingMinutes', $this->l->t('Bitte den Anfangsbestand angeben. Gibt es keinen, bitte 0 eintragen.'));
@@ -161,7 +162,7 @@ class TimeBalanceStartService {
             'carryovers' => $this->carryoverChanges($old, $new, $years),
             'yearsWithoutCarryover' => $this->yearsWithoutCarryover($new),
             'payouts' => $this->payoutChanges($old, $new, array_keys($years)),
-            'months' => $this->handedInMonths($old, $new, $firstRecorded),
+            'months' => $this->handedInMonths($old, $new),
         ];
         $effects['token'] = hash('sha256', json_encode($effects, JSON_THROW_ON_ERROR));
         return $effects;
@@ -172,7 +173,7 @@ class TimeBalanceStartService {
         return $start === null ? null : (int)$start->format('Y');
     }
 
-    /** Nothing before this day can be affected, and it keeps an entry date far in the past from costing hundreds of months. */
+    /** Earlier years only show the computed minus of an unused app, which would bury the years that matter. */
     private function firstRecordedDate(int $employeeId): DateTime {
         $dates = array_filter([$this->timeEntryMapper->findFirstDate($employeeId), $this->payoutMapper->findFirstDate($employeeId)]);
         foreach ($this->carryoverService->findByEmployee($employeeId) as $carryover) {
@@ -314,10 +315,13 @@ class TimeBalanceStartService {
     }
 
     /** @return array{locked: list<string>, submitted: list<string>} already handed in months whose hours enter or leave the account */
-    private function handedInMonths(Employee $old, Employee $new, DateTime $firstRecorded): array {
-        $oldStart = $old->getTimeBalanceStartDate() ?? $firstRecorded;
-        $newStart = $new->getTimeBalanceStartDate() ?? $firstRecorded;
-        $first = max($firstRecorded, min($oldStart, $newStart));
+    private function handedInMonths(Employee $old, Employee $new): array {
+        // Months can be closed without a single booking, so the search begins with the employment.
+        $earliest = new DateTime(self::EARLIEST_YEAR . '-01-01');
+        $employedSince = max($earliest, $old->getEntryDate() ?? $earliest);
+        $oldStart = $old->getTimeBalanceStartDate() ?? $employedSince;
+        $newStart = $new->getTimeBalanceStartDate() ?? $employedSince;
+        $first = max($employedSince, min($oldStart, $newStart));
         $last = min((clone max($oldStart, $newStart))->modify('-1 day'), $this->today());
         if ($last < $first) {
             return ['locked' => [], 'submitted' => []];

@@ -552,6 +552,18 @@ class PdfServiceTest extends TestCase {
         $this->assertStringContainsString('beginnt am 15.06.2026', $text);
     }
 
+    public function testSurchargeNoteDistinguishesPayrollOnlyFromHoursBeforeTheStart(): void {
+        $start = ['timeBalanceStartDate' => '2026-06-15', 'startsWithinPeriod' => true, 'minutesBeforeTimeBalance' => 0, 'surchargeMinutes' => 240, 'surchargeCreditedMinutes' => 0,
+            'surcharges' => [['category' => 'saturday', 'workedMinutes' => 480, 'surchargeMinutes' => 240, 'percent' => 50.0]]];
+        $pdf = fn (int $before): string => $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['surchargeMinutesBeforeTimeBalance' => $before] + $start + $this->stats()
+        ));
+
+        $this->assertStringContainsString('nur für die Lohnabrechnung', $pdf(0));
+        $this->assertStringNotContainsString('davor werden nicht gutgeschrieben', $pdf(0));
+        $this->assertStringContainsString('davor werden nicht gutgeschrieben', $pdf(240));
+    }
+
     public function testMonthlyPdfAfterTheStartHasNoExtraLine(): void {
         $text = $this->pdfText($this->service->generateMonthlyReport(
             $this->employee(), 2026, 7, [], [], [], ['timeBalanceStartDate' => '2026-06-15', 'beforeTimeBalance' => false, 'minutesBeforeTimeBalance' => 0] + $this->stats()

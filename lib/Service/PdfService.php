@@ -893,8 +893,7 @@ class PdfService {
 
     private function surchargeNote(array $statistics): ?string {
         $credited = (int)($statistics['surchargeCreditedMinutes'] ?? 0);
-        $startsLater = !empty($statistics['beforeTimeBalance']) || !empty($statistics['startsWithinPeriod']);
-        if ($startsLater && $credited < (int)($statistics['surchargeMinutes'] ?? 0)) {
+        if ((int)($statistics['surchargeMinutesBeforeTimeBalance'] ?? 0) > 0) {
             return $this->l->t('Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben.', [$this->fmt->date(new DateTime($statistics['timeBalanceStartDate']))]);
         }
         return $credited > 0 ? null : $this->l->t('Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.');

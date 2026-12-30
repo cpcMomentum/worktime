@@ -30,6 +30,7 @@
                     <span :class="pacingPositive ? 'pos' : 'neg'">{{ pacingLabel }}</span>
                 </div>
                 <div v-if="minutesBefore > 0" class="kpi-sub">{{ t('worktime', '{hours} h vor Beginn des Stundenkontos am {date} zählen nicht.', { hours: hoursLabel(minutesBefore), date: startLabel }) }}</div>
+                <div v-else-if="period === 'month' && startsWithinMonth" class="kpi-sub">{{ t('worktime', 'Soll zählt ab {date}', { date: startLabel }) }}</div>
                 </template>
             </div>
 
@@ -256,7 +257,7 @@ export default {
         },
         surchargeNote() {
             const credited = this.statistics?.surchargeCreditedMinutes ?? 0
-            if ((this.beforeStart || this.startsWithinMonth) && credited < (this.statistics?.surchargeMinutes ?? 0)) {
+            if (this.statistics?.surchargeMinutesBeforeTimeBalance > 0) {
                 return this.t('worktime', 'Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben.', { date: this.startLabel })
             }
             return credited > 0 ? '' : this.t('worktime', 'Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.')
