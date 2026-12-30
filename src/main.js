@@ -8,6 +8,7 @@ import { registerModalEscape } from './utils/modalEscape.js'
 import { translate, translatePlural } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
 import '@nextcloud/dialogs/style.css'
+import './styles/table-fit.css'
 
 const app = createApp(App)
 // Pinia vor dem Router: der Routen-Waechter liest den Berechtigungs-Store

@@ -6,7 +6,8 @@
     <div class="time-surcharges">
         <NcLoadingIcon v-if="loading" :size="28" />
         <template v-else>
-            <table class="ts-table">
+            <div class="wt-fit">
+            <table class="ts-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Kategorie') }}</th>
@@ -22,7 +23,7 @@
                             {{ categoryLabel(row.category) }}
                             <small v-if="categoryHint(row.category)">{{ categoryHint(row.category) }}</small>
                         </td>
-                        <td>
+                        <td :data-label="t('worktime', 'Satz in %')">
                             <input v-model="row.percent"
                                 type="number"
                                 min="0"
@@ -32,21 +33,21 @@
                                 :disabled="!licensed"
                                 :aria-label="t('worktime', '{category}: Satz in %', { category: categoryLabel(row.category) })">
                         </td>
-                        <td>
+                        <td :data-label="t('worktime', 'Von')">
                             <input v-model="row.windowStart"
                                 type="time"
                                 class="ts-time"
                                 :disabled="!licensed"
                                 :aria-label="t('worktime', '{category}: von', { category: categoryLabel(row.category) })">
                         </td>
-                        <td>
+                        <td :data-label="t('worktime', 'Bis')">
                             <input v-model="row.windowEnd"
                                 type="time"
                                 class="ts-time"
                                 :disabled="!licensed"
                                 :aria-label="t('worktime', '{category}: bis', { category: categoryLabel(row.category) })">
                         </td>
-                        <td>
+                        <td :data-label="t('worktime', 'Gültig ab')">
                             <input v-model="row.validFrom"
                                 type="date"
                                 class="ts-date"
@@ -56,6 +57,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
             <p class="help-text">
                 {{ t('worktime', 'Leeres Zeitfenster bei Tageskategorien heißt ganzer Tag. Satz 0 schaltet eine Kategorie aus.') }}
             </p>
@@ -112,7 +114,7 @@ import TimeSurchargeService from '../services/TimeSurchargeService.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
 import { formatNumber } from '../utils/formatters.js'
-import { surchargeHistory, surchargePayload, surchargeRows, surchargeRowValid } from '../utils/timeSurcharges.js'
+import { surchargeHistory, surchargePayload, surchargeRows, surchargeRowValid, surchargeCategoryLabel } from '../utils/timeSurcharges.js'
 
 export default {
     name: 'TimeSurchargeSettings',
@@ -178,13 +180,7 @@ export default {
             return surchargeRowValid(row)
         },
         categoryLabel(category) {
-            return {
-                saturday: this.t('worktime', 'Samstag'),
-                sunday: this.t('worktime', 'Sonntag'),
-                holiday: this.t('worktime', 'Feiertag'),
-                special_day: this.t('worktime', 'Sondertage'),
-                night: this.t('worktime', 'Nacht'),
-            }[category] ?? category
+            return surchargeCategoryLabel(category, this.t)
         },
         categoryHint(category) {
             return {

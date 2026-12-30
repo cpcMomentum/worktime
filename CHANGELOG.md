@@ -11,6 +11,16 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Beginn des Stundenkontos (#624, #905)**: Für jede Person lässt sich jetzt ein Tag festlegen, ab dem Stunden für das Stundenkonto zählen, zusammen mit einem Anfangsbestand. Das hilft, wenn jemand seit Jahren beschäftigt ist, die Zeiten aber erst seit Kurzem in WorkTime stehen. Bisher entstanden dann hohe Minusstunden. Einträge davor bleiben erhalten und werden getrennt ausgewiesen, der Urlaub ändert sich nicht. Vor dem Speichern zeigt eine Vorschau den alten und den neuen Stand je Jahr und nennt gebuchte Überträge, Auszahlungen und genehmigte Monate, die betroffen sind. Festlegen können das HR und Admins im Mitarbeiterformular. Wer nichts festlegt, für den ändert sich nichts.
 - **Audit-Log (#1055)**: Ein Klick auf die ID eines Eintrags zeigt die ganze Historie dieses Datensatzes, zum Beispiel wann ein Urlaub beantragt, genehmigt und storniert wurde. Gesetzte Filter und Zeiträume spielen dabei keine Rolle und bleiben für die Rückkehr zur Liste erhalten.
 
+### Changed
+- **Audit-Log**: Änderungen stehen jetzt mit verständlichen Bezeichnungen da, zum Beispiel „Gültig ab: 01.04.2019“ statt „validFrom: 2019-04-01“.
+
+### Fixed
+- **Verwaltung**: In mehreren Listen, etwa bei Mitarbeitern, Projekten, Feiertagen und Betriebsferien, lagen die Knöpfe zum Bearbeiten und Löschen oft außerhalb des sichtbaren Bereichs, bei den Mitarbeitern auch auf großen Bildschirmen. Jetzt sind sie ohne seitliches Schieben erreichbar. In der Mitarbeiterliste stehen Bundesland, Abteilung und Personalnummer dafür unter dem Namen.
+- **Schmale Bildschirme**: Auf dem Handy waren beim Eintragen einer Abwesenheit, bei den Genehmigungen, in der Monatsprüfung und in mehreren Formularen Knöpfe und Felder abgeschnitten. Listen erscheinen dort jetzt untereinander statt als breite Tabelle.
+- **Neuerungen**: Das Fenster öffnete sich mitten im Text. Jetzt beginnt es oben mit der Überschrift.
+- **PDF über Zeitraum**: Das Menü blieb über dem geöffneten Fenster stehen. Jetzt schließt es sich.
+- **Audit-Log**: Lange Bezeichnungen liefen in die Nachbarspalte, und auf schmalen Bildschirmen war die Spalte „Änderung“ nicht zu sehen.
+
 ## [0.31.3] - 2026-12-29
 
 ### Fixed

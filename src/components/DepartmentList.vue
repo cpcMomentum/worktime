@@ -1,6 +1,7 @@
 <template>
     <div class="department-list">
-        <table v-if="departments.length > 0" class="departments-table">
+        <div v-if="departments.length > 0" class="wt-fit">
+        <table class="departments-table wt-fit-table">
             <thead>
                 <tr>
                     <th>{{ t('worktime', 'Name') }}</th>
@@ -18,7 +19,7 @@
                             {{ department.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Inaktiv') }}
                         </span>
                     </td>
-                    <td class="actions-col">
+                    <td class="actions-col wt-fit-actions">
                         <NcButton variant="tertiary"
                             :aria-label="t('worktime', 'Bearbeiten')"
                             @click="$emit('edit', department)">
@@ -37,6 +38,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
 
         <NcEmptyContent v-else
             :name="t('worktime', 'Keine Abteilungen')"
@@ -137,12 +139,14 @@ export default {
 
 .departments-table th,
 .departments-table td {
-    padding: 12px 16px;
+    padding: 12px 8px;
+    overflow-wrap: anywhere;
     text-align: left;
     border-bottom: 1px solid var(--color-border);
 }
 
 .departments-table th {
+    white-space: nowrap;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
     font-size: 0.9em;
@@ -159,13 +163,20 @@ th.actions-col {
 }
 
 td.actions-col {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* A flex cell would be lower than its row and break the row line. */
+td.actions-col > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
 }
 
 .status-badge {
     display: inline-block;
+    white-space: nowrap;
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 0.85em;

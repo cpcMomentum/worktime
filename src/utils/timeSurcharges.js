@@ -1,3 +1,4 @@
+import { t as ncT } from '@nextcloud/l10n'
 import { formatDateISO } from './dateUtils.js'
 
 export const SURCHARGE_CATEGORIES = ['saturday', 'sunday', 'holiday', 'special_day', 'night']
@@ -75,4 +76,14 @@ export function surchargePayload(rows) {
             windowEnd: row.windowEnd || null,
             validFrom: row.validFrom,
         }))
+}
+
+export function surchargeCategoryLabel(category, t = ncT) {
+    return {
+        saturday: t('worktime', 'Samstag'),
+        sunday: t('worktime', 'Sonntag'),
+        holiday: t('worktime', 'Feiertag'),
+        special_day: t('worktime', 'Sondertage'),
+        night: t('worktime', 'Nacht'),
+    }[category] ?? category
 }

@@ -4,8 +4,8 @@
 
         <NcLoadingIcon v-if="loading" :size="28" />
 
-        <div v-else>
-            <table v-if="schedules.length > 0" class="schedules-table" :class="{ 'schedules-table--wide': showIncludedColumn || showSurchargeColumn }">
+        <div v-else class="wt-fit">
+            <table v-if="schedules.length > 0" class="schedules-table wt-fit-table" :class="{ 'schedules-table--wide': showIncludedColumn || showSurchargeColumn }">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Gültig ab') }}</th>
@@ -26,18 +26,18 @@
                 <tbody>
                     <tr v-for="schedule in schedules" :key="schedule.id">
                         <td>{{ formatDate(schedule.validFrom) }}</td>
-                        <td class="text-right">{{ schedule.monHours }}</td>
-                        <td class="text-right">{{ schedule.tueHours }}</td>
-                        <td class="text-right">{{ schedule.wedHours }}</td>
-                        <td class="text-right">{{ schedule.thuHours }}</td>
-                        <td class="text-right">{{ schedule.friHours }}</td>
-                        <td class="text-right">{{ schedule.satHours }}</td>
-                        <td class="text-right">{{ schedule.sunHours }}</td>
-                        <td class="text-right"><strong>{{ schedule.weeklyHours }}</strong></td>
-                        <td class="text-right">{{ schedule.vacationDays }}</td>
-                        <td v-if="showIncludedColumn" class="text-right">{{ includedLabel(schedule) }}</td>
-                        <td v-if="showSurchargeColumn">{{ schedule.surchargesAsTime ? t('worktime', 'gutschreiben') : t('worktime', 'nur ausweisen') }}</td>
-                        <td class="actions-col">
+                        <td class="text-right day" :data-label="t('worktime', 'Mo')">{{ schedule.monHours }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Di')">{{ schedule.tueHours }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Mi')">{{ schedule.wedHours }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Do')">{{ schedule.thuHours }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Fr')">{{ schedule.friHours }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Sa')">{{ schedule.satHours }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'So')">{{ schedule.sunHours }}</td>
+                        <td class="text-right" :data-label="t('worktime', 'Woche')"><strong>{{ schedule.weeklyHours }}</strong></td>
+                        <td class="text-right" :data-label="t('worktime', 'Urlaub')">{{ schedule.vacationDays }}</td>
+                        <td v-if="showIncludedColumn" class="text-right" :data-label="t('worktime', 'Abgegolten')">{{ includedLabel(schedule) }}</td>
+                        <td v-if="showSurchargeColumn" :data-label="t('worktime', 'Zuschläge')">{{ schedule.surchargesAsTime ? t('worktime', 'gutschreiben') : t('worktime', 'nur ausweisen') }}</td>
+                        <td class="actions-col wt-fit-actions">
                             <NcButton variant="tertiary"
                                 :aria-label="t('worktime', 'Bearbeiten')"
                                 @click="startEdit(schedule)">
@@ -529,9 +529,35 @@ th.actions-col {
 }
 
 td.actions-col {
-    display: flex;
-    justify-content: center;
-    gap: 2px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+td.actions-col > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
+}
+
+@container wt-fit (max-width: 539px) {
+    .wt-fit .schedules-table.wt-fit-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+    }
+
+    .wt-fit .schedules-table.wt-fit-table tbody td {
+        grid-column: 1 / -1;
+        text-align: start;
+    }
+
+    .wt-fit .schedules-table.wt-fit-table tbody td.day {
+        grid-column: auto;
+    }
+
+    .wt-fit .schedules-table.wt-fit-table tbody td.day::before {
+        content: attr(data-label);
+        display: block;
+    }
 }
 
 .add-button {

@@ -1,6 +1,7 @@
 <template>
     <div class="project-list">
-        <table v-if="projects.length > 0" class="projects-table">
+        <div v-if="projects.length > 0" class="wt-fit">
+        <table class="projects-table wt-fit-table">
             <thead>
                 <tr>
                     <th class="color-col"></th>
@@ -21,7 +22,7 @@
                         <strong>{{ project.name }}</strong>
                         <div v-if="project.description" class="project-description">{{ project.description }}</div>
                     </td>
-                    <td>{{ project.code || '-' }}</td>
+                    <td class="code-col" :data-label="t('worktime', 'Projektcode')">{{ project.code || '-' }}</td>
                     <td>
                         <span :class="['status-badge', project.isActive ? 'active' : 'inactive']">
                             {{ project.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Inaktiv') }}
@@ -32,7 +33,7 @@
                                 : t('worktime', 'Laufzeit bis {date}', { date: formatDate(project.termEnd) }) }}
                         </div>
                     </td>
-                    <td class="actions-col">
+                    <td class="actions-col wt-fit-actions">
                         <NcButton variant="tertiary"
                             :aria-label="t('worktime', 'Bearbeiten')"
                             @click="$emit('edit', project)">
@@ -51,6 +52,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
 
         <NcEmptyContent v-else
             :name="t('worktime', 'Keine Projekte')"
@@ -154,12 +156,14 @@ export default {
 
 .projects-table th,
 .projects-table td {
-    padding: 12px 16px;
+    padding: 12px 8px;
+    overflow-wrap: anywhere;
     text-align: left;
     border-bottom: 1px solid var(--color-border);
 }
 
 .projects-table th {
+    white-space: nowrap;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
     font-size: 0.9em;
@@ -173,6 +177,10 @@ export default {
 .color-col {
     width: 40px;
     text-align: center;
+}
+
+.code-col {
+    min-width: 6rem;
 }
 
 .color-dot {
@@ -194,13 +202,20 @@ th.actions-col {
 }
 
 td.actions-col {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* A flex cell would be lower than its row and break the row line. */
+td.actions-col > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
 }
 
 .status-badge {
     display: inline-block;
+    white-space: nowrap;
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 0.85em;

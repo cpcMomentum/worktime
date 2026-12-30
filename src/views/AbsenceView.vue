@@ -106,7 +106,8 @@
                 </button>
             </div>
             <NcLoadingIcon v-if="loading" :size="44" />
-            <table v-else-if="absences.length > 0 || isCreating" class="absence-table">
+            <div v-else-if="absences.length > 0 || isCreating" class="wt-fit">
+            <table class="absence-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Zeitraum') }}</th>
@@ -147,6 +148,7 @@
                         @remove="confirmRemove" />
                 </tbody>
             </table>
+            </div>
             <NcEmptyContent v-else :name="t('worktime', 'Keine Abwesenheiten')">
                 <template #icon>
                     <CalendarIcon />
@@ -692,6 +694,7 @@ export default {
 /* Kopfzeile der Abwesenheitsliste mit Aktion (#252.10) */
 .list-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;

@@ -10,15 +10,13 @@
                 class="dept-filter-select" />
         </div>
 
-        <table v-if="employees.length > 0" class="employees-table">
+        <div v-if="employees.length > 0" class="wt-fit">
+        <table class="employees-table wt-fit-table">
             <thead>
                 <tr>
                     <th>{{ t('worktime', 'Name') }}</th>
-                    <th>{{ t('worktime', 'Personalnr.') }}</th>
                     <th class="text-right">{{ t('worktime', 'Wochenstd.') }}</th>
                     <th class="text-right">{{ t('worktime', 'Urlaubstage') }}</th>
-                    <th>{{ t('worktime', 'Bundesland') }}</th>
-                    <th v-if="hasDepartments">{{ t('worktime', 'Abteilung') }}</th>
                     <th>{{ t('worktime', 'Status') }}</th>
                     <th class="actions-col">{{ t('worktime', 'Aktionen') }}</th>
                 </tr>
@@ -27,13 +25,11 @@
                 <tr v-for="employee in filteredEmployees" :key="employee.id">
                     <td>
                         <strong>{{ employee.fullName }}</strong>
-                        <div v-if="employee.email" class="employee-email">{{ employee.email }}</div>
+                        <div v-if="employee.email" class="employee-details">{{ employee.email }}</div>
+                        <div class="employee-details">{{ employeeDetails(employee) }}</div>
                     </td>
-                    <td>{{ employee.personnelNumber || '-' }}</td>
-                    <td class="text-right">{{ employee.weeklyHours }}</td>
-                    <td class="text-right">{{ employee.vacationDays }}</td>
-                    <td>{{ employee.federalStateName }}</td>
-                    <td v-if="hasDepartments">{{ departmentName(employee.departmentId) }}</td>
+                    <td class="text-right" :data-label="t('worktime', 'Wochenstd.')">{{ employee.weeklyHours }}</td>
+                    <td class="text-right" :data-label="t('worktime', 'Urlaubstage')">{{ employee.vacationDays }}</td>
                     <td>
                         <span :class="['status-badge', employee.isActive ? 'active' : 'inactive']">
                             {{ employee.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Ruhend') }}
@@ -42,7 +38,7 @@
                             {{ employee.lockedReason }}
                         </div>
                     </td>
-                    <td class="actions-col">
+                    <td class="actions-col wt-fit-actions">
                         <NcButton variant="tertiary"
                             :aria-label="t('worktime', 'Korrigieren')"
                             :title="t('worktime', 'Zeiten/Abwesenheiten dieses Mitarbeiters korrigieren')"
@@ -78,6 +74,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
 
         <p v-if="employees.length > 0 && filteredEmployees.length === 0" class="no-filter-match">
             {{ t('worktime', 'Keine Mitarbeitenden in dieser Abteilung.') }}
@@ -346,11 +343,12 @@ export default {
         }
     },
     methods: {
-        departmentName(departmentId) {
-            if (departmentId == null) {
-                return '–'
-            }
-            return this.departmentsById[departmentId]?.name || '–'
+        employeeDetails(employee) {
+            return [
+                employee.federalStateName,
+                this.departmentsById[employee.departmentId]?.name,
+                employee.personnelNumber && this.t('worktime', 'Personalnr. {number}', { number: employee.personnelNumber }),
+            ].filter(Boolean).join(' · ')
         },
         async confirmResting(employee) {
             this.employeeToRest = employee
@@ -441,6 +439,7 @@ export default {
 <style scoped>
 .list-filter {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-top: 16px;
@@ -462,20 +461,17 @@ export default {
 
 .employee-list {
     margin-top: 16px;
-    /* Die vierte Aktion (#486) sprengt bei schmalem Fenster die Breite —
-       die Tabelle scrollt in sich statt die Seite zu verschieben. */
-    overflow-x: auto;
 }
 
 .employees-table {
     width: 100%;
-    min-width: 56rem;
     border-collapse: collapse;
 }
 
 .employees-table th,
 .employees-table td {
-    padding: 12px 16px;
+    padding: 12px 8px;
+    overflow-wrap: anywhere;
     text-align: left;
     border-bottom: 1px solid var(--color-border);
 }
@@ -491,7 +487,8 @@ export default {
     background: var(--color-background-hover);
 }
 
-.employee-email {
+.employee-details {
+    overflow-wrap: anywhere;
     font-size: 0.85em;
     color: var(--color-text-maxcontrast);
 }
@@ -500,19 +497,30 @@ export default {
     text-align: right;
 }
 
+.employees-table th:not(:first-child) {
+    width: 1%;
+    white-space: nowrap;
+}
+
 th.actions-col {
-    width: 9rem;
     text-align: center;
 }
 
 td.actions-col {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* A flex cell would be lower than its row and break the row line. */
+td.actions-col > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
 }
 
 .status-badge {
     display: inline-block;
+    white-space: nowrap;
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 0.85em;
@@ -529,6 +537,7 @@ td.actions-col {
 }
 
 .locked-reason {
+    overflow-wrap: break-word;
     font-size: 0.85em;
     color: var(--color-text-maxcontrast);
     margin-top: 2px;

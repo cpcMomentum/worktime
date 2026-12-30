@@ -118,7 +118,8 @@
             <p v-if="!groups.length" class="help-text">
                 {{ t('worktime', 'Noch keine Betriebsferien eingetragen.') }}
             </p>
-            <table v-else class="bf-table">
+            <div v-else class="wt-fit">
+            <table class="bf-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Zeitraum') }}</th>
@@ -131,12 +132,12 @@
                     <template v-for="g in groups" :key="g.key">
                         <tr>
                             <td>{{ g.label }}</td>
-                            <td>{{ g.note || '–' }}</td>
-                            <td>
+                            <td :data-label="t('worktime', 'Bemerkung')">{{ g.note || '–' }}</td>
+                            <td :data-label="t('worktime', 'Mitarbeiter')">
                                 {{ g.count }}
                                 <span class="bf-names">{{ g.members.map(m => m.name).join(', ') }}</span>
                             </td>
-                            <td class="bf-actions">
+                            <td class="bf-actions wt-fit-actions">
                                 <NcButton v-if="g.group" variant="tertiary" @click="toggleEdit(g)">
                                     {{ t('worktime', 'Bearbeiten') }}
                                 </NcButton>
@@ -190,6 +191,7 @@
                     </template>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </template>

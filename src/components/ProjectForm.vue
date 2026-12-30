@@ -570,6 +570,23 @@ export default {
 
 .form-row .form-group {
     flex: 1;
+    min-width: 0;
+}
+
+.form-group :deep(.v-select) {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .form-row .form-group {
+        width: 100%;
+    }
 }
 
 .input-field {
