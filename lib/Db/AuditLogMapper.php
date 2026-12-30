@@ -120,7 +120,8 @@ class AuditLogMapper extends QBMapper {
         int $limit = 500,
         int $offset = 0,
         ?string $userId = null,
-        ?int $affectedEmployeeId = null
+        ?int $affectedEmployeeId = null,
+        ?int $entityId = null
     ): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
@@ -128,6 +129,7 @@ class AuditLogMapper extends QBMapper {
             ->orderBy('created_at', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
+        $qb->addOrderBy('id', 'DESC');
 
         if ($action !== null) {
             $qb->andWhere($qb->expr()->eq('action', $qb->createNamedParameter($action)));
@@ -148,6 +150,9 @@ class AuditLogMapper extends QBMapper {
         }
         if ($affectedEmployeeId !== null) {
             $qb->andWhere($this->aboutEmployee($qb, $affectedEmployeeId));
+        }
+        if ($entityId !== null) {
+            $qb->andWhere($qb->expr()->eq('entity_id', $qb->createNamedParameter($entityId, IQueryBuilder::PARAM_INT)));
         }
 
         return $this->findEntities($qb);

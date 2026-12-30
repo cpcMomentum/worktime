@@ -7,6 +7,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Audit-Log (#1055)**: Ein Klick auf die ID eines Eintrags zeigt die ganze Historie dieses Datensatzes, zum Beispiel wann ein Urlaub beantragt, genehmigt und storniert wurde. Gesetzte Filter und Zeiträume spielen dabei keine Rolle und bleiben für die Rückkehr zur Liste erhalten.
+
 ## [0.31.3] - 2026-12-29
 
 ### Fixed

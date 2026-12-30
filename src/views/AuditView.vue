@@ -4,7 +4,17 @@
             <h2>{{ t('worktime', 'Audit-Log') }}</h2>
         </div>
 
-        <div class="view-toolbar">
+        <div v-if="history" class="history-bar">
+            <NcButton variant="secondary" @click="closeHistory">
+                {{ t('worktime', 'Zurück zur Liste') }}
+            </NcButton>
+            <h3 ref="historyTitle" class="history-title" tabindex="-1">
+                {{ t('worktime', 'Historie: {type} {id}', { type: translateEntityType(history.entityType), id: history.entityId }) }}
+                <span v-if="history.name" class="history-name">{{ history.name }}</span>
+            </h3>
+        </div>
+
+        <div v-else class="view-toolbar">
             <div class="view-header__controls">
                 <NcSelect label-outside
                     :aria-label-combobox="t('worktime', 'Betroffene Person')"
@@ -55,7 +65,7 @@
         </div>
 
         <NcEmptyContent v-else-if="entries.length === 0"
-            :name="t('worktime', 'Keine Einträge')">
+            :name="loadFailed ? t('worktime', 'Fehler beim Laden') : t('worktime', 'Keine Einträge')">
             <template #icon>
                 <ShieldIcon />
             </template>
@@ -77,9 +87,9 @@
                     <tr v-for="entry in entries"
                         :key="entry.id"
                         class="audit-row"
-                        role="button"
+                        :data-entry-id="entry.id"
                         tabindex="0"
-                        :aria-label="t('worktime', 'Details anzeigen')"
+                        :title="t('worktime', 'Details anzeigen')"
                         @click="openDetail(entry)"
                         @keydown.enter="openDetail(entry)"
                         @keydown.space.prevent="openDetail(entry)">
@@ -92,7 +102,17 @@
                         </td>
                         <td>{{ translateEntityType(entry.entityType) }}</td>
                         <td>
-                            {{ entry.entityId || '-' }}
+                            <button v-if="entry.entityId && !history"
+                                type="button"
+                                class="entity-link"
+                                :title="t('worktime', 'Historie zu ID {id} anzeigen', { id: entry.entityId })"
+                                :aria-label="t('worktime', 'Historie zu ID {id} anzeigen', { id: entry.entityId })"
+                                @click.stop="openHistory(entry)"
+                                @keydown.enter.stop
+                                @keydown.space.stop>
+                                {{ entry.entityId }}
+                            </button>
+                            <template v-else>{{ entry.entityId || '-' }}</template>
                             <div v-if="affectedName(entry)" class="affected-name">
                                 {{ affectedName(entry) }}
                             </div>
@@ -119,7 +139,10 @@
             </table>
         </div>
 
-        <p v-if="entries.length >= 200" class="limit-hint">
+        <p v-if="history && entries.length >= historyLimit" class="limit-hint">
+            {{ t('worktime', 'Es werden nur die neuesten {count} Einträge angezeigt.', { count: historyLimit }) }}
+        </p>
+        <p v-else-if="!history && entries.length >= 200" class="limit-hint">
             {{ t('worktime', 'Es werden maximal 200 Einträge angezeigt. Bitte Filter verwenden um die Ergebnisse einzuschränken.') }}
         </p>
 
@@ -140,11 +163,14 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import ShieldIcon from 'vue-material-design-icons/Shield.vue'
 import AuditService from '../services/AuditService.js'
 import AuditDetailModal from '../components/AuditDetailModal.vue'
+import { showErrorMessage } from '../utils/errorHandler.js'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
 import { auditActionLabel, auditActionOptions } from '../utils/auditActions.js'
 import { auditEntityTypeLabel, auditEntityTypeOptions } from '../utils/auditEntityTypes.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
+
+const HISTORY_LIMIT = 500
 
 export default {
     name: 'AuditView',
@@ -167,6 +193,10 @@ export default {
             filterFrom: null,
             filterTo: null,
             selectedEntry: null,
+            history: null,
+            historyLimit: HISTORY_LIMIT,
+            requestId: 0,
+            loadFailed: false,
         }
     },
     computed: {
@@ -208,17 +238,50 @@ export default {
         openDetail(entry) {
             this.selectedEntry = entry
         },
-        async load() {
-            this.loading = true
-            this.entries = await AuditService.getFiltered({
+        openHistory(entry) {
+            this.history = { entityType: entry.entityType, entityId: entry.entityId, name: this.affectedName(entry), originId: entry.id, list: this.entries }
+            this.load()
+            this.$nextTick(() => this.$refs.historyTitle?.focus())
+        },
+        closeHistory() {
+            const { originId, list } = this.history
+            this.requestId++
+            this.loading = false
+            this.loadFailed = false
+            this.entries = list
+            this.history = null
+            this.$nextTick(() => this.$el.querySelector(`[data-entry-id="${originId}"] .entity-link`)?.focus())
+        },
+        query() {
+            if (this.history) {
+                const { entityType, entityId } = this.history
+                return { entityType, entityId, limit: HISTORY_LIMIT }
+            }
+            return {
                 action: this.filterAction?.id || '',
                 entityType: this.filterEntityType?.id || '',
                 from: this.filterFrom ? formatDateISO(this.filterFrom) : '',
                 to: this.filterTo ? formatDateISO(this.filterTo) : '',
                 userId: this.filterEmployee?.id || '',
                 employeeId: this.filterAffected?.id || 0,
-            }) || []
-            this.loading = false
+            }
+        },
+        async load() {
+            const requestId = ++this.requestId
+            this.loading = true
+            this.loadFailed = false
+            this.entries = []
+            try {
+                const entries = await AuditService.getFiltered(this.query()) || []
+                if (requestId === this.requestId) this.entries = entries
+            } catch (error) {
+                if (requestId === this.requestId) {
+                    this.loadFailed = true
+                    showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'))
+                }
+            } finally {
+                if (requestId === this.requestId) this.loading = false
+            }
         },
         translateAction(action) {
             return auditActionLabel(action, this.t)
@@ -296,6 +359,49 @@ export default {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+}
+
+.history-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.history-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    outline: none;
+}
+
+.history-name {
+    margin-inline-start: 8px;
+    color: var(--color-text-maxcontrast);
+    font-weight: normal;
+}
+
+/* Nextcloud styles bare buttons with a more specific selector. */
+.audit-table td button.entity-link {
+    min-height: 34px;
+    margin: -7px 0 -7px -8px;
+    padding: 0 8px;
+    border: none;
+    border-radius: var(--border-radius, 4px);
+    background: transparent;
+    color: var(--color-primary-element);
+    font-weight: normal;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.audit-table td button.entity-link:hover {
+    background: var(--color-background-dark);
+}
+
+.audit-table td button.entity-link:focus-visible {
+    outline: 2px solid var(--color-primary-element);
 }
 
 .audit-table {
