@@ -15,8 +15,11 @@ test('HR legt den Beginn des Stundenkontos fest und entfernt ihn wieder', async 
 	await bereich.getByRole('button', { name: 'Beginn festlegen' }).click()
 	const dialog = page.getByRole('dialog', { name: 'Beginn des Stundenkontos' })
 	const datum = dialog.locator('.vue-date-time-picker input')
+	// Input typed before the dialog has set the focus is lost.
+	await expect(datum).toBeFocused()
 	await datum.fill(`01.01.${JAHR}`)
 	await datum.press('Enter')
+	await expect(datum).toHaveValue(`01.01.${JAHR}`)
 	await expect(dialog, 'Der Anfangsbestand ist Pflicht').toContainText('Sobald sich Beginn oder Anfangsbestand ändern')
 	await dialog.locator('input[name="opening"]').fill('12:30')
 	await expect(dialog.getByRole('row', { name: /Anfangsbestand/ })).toContainText('+12:30')
