@@ -35,6 +35,21 @@ describe('time surcharges in the month view', () => {
         expect(text).not.toContain('nur für die Lohnabrechnung')
     })
 
+    it('distinguishes payroll-only surcharges from those before the time balance start', async () => {
+        const statistics = {
+            surchargeMinutes: 90,
+surchargeCreditedMinutes: 0,
+overtimeMinutes: 0,
+timeBalanceStartDate: '2026-06-15',
+startsWithinPeriod: true,
+            surcharges: [{ category: 'night', workedMinutes: 360, surchargeMinutes: 90, percent: 25 }],
+        }
+        const payrollOnly = await details({ ...statistics, surchargeMinutesBeforeTimeBalance: 0 })
+        expect(payrollOnly).toContain('nur für die Lohnabrechnung')
+        expect(payrollOnly).not.toContain('Zuschläge davor')
+        expect(await details({ ...statistics, surchargeMinutesBeforeTimeBalance: 90 })).toContain('Zuschläge davor werden nicht gutgeschrieben')
+    })
+
     it('marks surcharges that are only shown for payroll', async () => {
         const text = await details({
             surchargeMinutes: 90,

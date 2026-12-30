@@ -39,6 +39,7 @@
                         :default-federal-state="settings.default_federal_state || 'BY'"
                         @saved="onEmployeeSaved"
                         @schedule-updated="onScheduleUpdated"
+                        @balance-start-updated="onBalanceStartUpdated"
                         @cancel="closeEmployeeForm" />
                 </NcModal>
             </SettingsCard>
@@ -822,7 +823,8 @@
                                 <span v-else class="value-na">–</span>
                             </td>
                             <td class="text-right">
-                                <template v-if="!emp.isLocked && settlesExcess(emp)">
+                                <span v-if="emp.openingBalanceCounts" class="carryover-opening">{{ t('worktime', 'Stundenkonto ab {date}', { date: formatDateDisplay(emp.timeBalanceStartDate) }) }}</span>
+                                <template v-else-if="!emp.isLocked && settlesExcess(emp)">
                                     <span class="carryover-capped">{{ carryoverHours(carryoverCapHours) }}</span>
                                     <span class="carryover-capped-label">{{ t('worktime', 'Grenze') }}</span>
                                 </template>
@@ -891,7 +893,7 @@
                                                 <td class="text-right">{{ carryoverHours(emp.breakdown.overtimeEarnedHours) }}</td>
                                             </tr>
                                             <tr>
-                                                <td>{{ t('worktime', 'Übertrag aus {year}', { year: carryoverYear - 2 }) }}</td>
+                                                <td>{{ emp.sourceHasOpeningBalance ? t('worktime', 'Anfangsbestand ab {date}', { date: formatDateDisplay(emp.timeBalanceStartDate) }) : t('worktime', 'Übertrag aus {year}', { year: carryoverYear - 2 }) }}</td>
                                                 <td class="text-right">{{ carryoverHours(emp.breakdown.overtimeCarryoverHours) }}</td>
                                             </tr>
                                             <tr>
@@ -1012,7 +1014,10 @@
                         <p class="cancel-modal__hint">
                             {{ t('worktime', 'Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.') }}
                         </p>
-                        <div class="form-group">
+                        <p v-if="cancellingEmployee?.openingBalanceCounts" class="cancel-modal__hint">
+                            {{ t('worktime', 'Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Überstunden lassen sich hier nicht ändern.') }}
+                        </p>
+                        <div v-else class="form-group">
                             <label>{{ t('worktime', 'Neue Überstunden (Std.)') }}</label>
                             <input v-model.number="cancelForm.overtimeHours"
                                 type="number"
@@ -1107,6 +1112,7 @@
                             <td class="text-right">{{ formatAbsHours(p.minutes) }} h</td>
                             <td class="payout-note">
                                 <span v-if="p.kind === 'forfeit'" class="payout-kind">{{ t('worktime', 'Ausgebucht') }}</span>
+                                <span v-if="p.beforeTimeBalance" class="payout-kind">{{ t('worktime', 'Zählt nicht, vor Beginn des Stundenkontos') }}</span>
                                 {{ p.note }}
                             </td>
                             <td class="carryover-actions">
@@ -1246,7 +1252,7 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
 import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, isReplacedByOpeningBalance, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
 const RANGE_CHECKED_KEYS = ['carryover_cap_hours', 'min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
@@ -1827,6 +1833,11 @@ export default {
         onScheduleUpdated() {
             useEmployeesStore().fetchEmployees()
         },
+        async onBalanceStartUpdated() {
+            await useEmployeesStore().fetchEmployees()
+            this.loadCarryovers()
+            this.loadPayouts()
+        },
         async onEmployeeSaved() {
             const wasEditing = !!this.editingEmployee
             this.closeEmployeeForm()
@@ -2214,7 +2225,8 @@ export default {
                     const existing = carryoverMap[emp.id]
                     const wasActive = wasEmployedInYear(emp, sourceYear) && emp.id in actualsMap
                     const actuals = actualsMap[emp.id] || {}
-                    const overtimeHours = prefilledOvertimeHours(existing, actuals, wasActive)
+                    const openingBalanceCounts = isReplacedByOpeningBalance(emp, this.carryoverYear)
+                    const overtimeHours = openingBalanceCounts ? existing?.overtimeHours ?? 0 : prefilledOvertimeHours(existing, actuals, wasActive)
                     const vacationDays = prefilledVacationDays(existing, actuals, wasActive)
                     const note = existing ? (existing.note || '') : ''
                     return {
@@ -2222,6 +2234,9 @@ export default {
                         carryoverId: existing ? existing.id : null,
                         fullName: `${emp.firstName} ${emp.lastName}`,
                         overtimeHours,
+                        openingBalanceCounts,
+                        sourceHasOpeningBalance: sourceYear === Number(emp.timeBalanceStartDate?.slice(0, 4)),
+                        timeBalanceStartDate: emp.timeBalanceStartDate,
                         vacationDays,
                         note,
                         isLocked: existing ? existing.isLocked : false,
@@ -2265,7 +2280,7 @@ export default {
             return !emp.isLocked && emp.hasValues && !this.needsExcessDecision(emp)
         },
         excessHours(emp) {
-            return carryoverExcessHours(emp.overtimeHours, this.carryoverCapHours)
+            return emp.openingBalanceCounts ? 0 : carryoverExcessHours(emp.overtimeHours, this.carryoverCapHours)
         },
         needsExcessDecision(emp) {
             return !emp.isLocked && this.excessHours(emp) > 0 && !emp.excess
@@ -2407,10 +2422,15 @@ export default {
                 }))
 
                 const nameMap = {}
-                this.employees.forEach(e => { nameMap[e.id] = `${e.firstName} ${e.lastName}` })
+                const startMap = {}
+                this.employees.forEach(e => {
+                    nameMap[e.id] = `${e.firstName} ${e.lastName}`
+                    startMap[e.id] = e.timeBalanceStartDate
+                })
                 this.payoutHistory = (payouts || []).map(p => ({
                     ...p,
                     employeeName: nameMap[p.employeeId] || `#${p.employeeId}`,
+                    beforeTimeBalance: !!startMap[p.employeeId] && p.payoutDate < startMap[p.employeeId],
                 }))
             } catch (error) {
                 console.error('Failed to load payouts:', error)
@@ -3119,6 +3139,12 @@ export default {
     color: var(--color-text-maxcontrast);
 }
 
+.carryover-opening {
+    display: block;
+    white-space: normal;
+}
+
+.carryover-opening,
 .carryover-locked-value,
 .carryover-locked-note {
     color: var(--color-text-maxcontrast);

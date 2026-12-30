@@ -125,6 +125,24 @@ export default {
         }
     },
 
+    async previewTimeBalanceStart(id, startDate, openingMinutes) {
+        try {
+            const response = await api.post(`/employees/${id}/time-balance-start/preview`, { startDate, openingMinutes })
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
+    async updateTimeBalanceStart(id, startDate, openingMinutes, previewToken) {
+        try {
+            const response = await api.put(`/employees/${id}/time-balance-start`, { startDate, openingMinutes, previewToken })
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
     async updateMyDefaults(data) {
         try {
             const response = await api.put('/employees/me/defaults', data)

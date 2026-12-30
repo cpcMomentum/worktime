@@ -470,7 +470,7 @@ class ReportControllerTest extends TestCase {
         $permissionService->method('canViewEmployee')->willReturn(true);
         $calc = $this->yearBalanceCalc(employeeId: 1, year: 2025, months: 720, carryover: 120, paidOut: 300, forfeited: 60);
         $calc->method('getMonthlyStats')->willReturn([
-            'targetMinutes' => 9600, 'actualMinutes' => 9660, 'overtimeBeforeRulesMinutes' => 60, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => 60,
+            'targetMinutes' => 9600, 'actualMinutes' => 9660, 'overtimeBeforeRulesMinutes' => 60, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => 60, 'beforeTimeBalance' => false, 'startsWithinPeriod' => false, 'minutesBeforeTimeBalance' => 0,
         ]);
 
         $controller = new ReportController(
@@ -514,7 +514,7 @@ class ReportControllerTest extends TestCase {
         $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
         $this->absenceMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
         $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: -180, carryover: 90, paidOut: 30, forfeited: 15);
-        $calc->method('getMonthlyStats')->willReturn(['overtimeBeforeRulesMinutes' => -15, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => -15]);
+        $calc->method('getMonthlyStats')->willReturn(['overtimeBeforeRulesMinutes' => -15, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => -15, 'beforeTimeBalance' => false, 'startsWithinPeriod' => false, 'minutesBeforeTimeBalance' => 0]);
         $this->overtimeCalc = $calc;
 
         $row = $this->controllerWith($this->l10n('de', 'de_DE'))->teamYear(2025)->getData()[0];
@@ -536,7 +536,7 @@ class ReportControllerTest extends TestCase {
         $this->timeEntryMapper->method('getMonthlyStatusSummaryBatch')->willReturn([]);
         $this->absenceMapper->method('findByEmployeeIdsAndYear')->willReturn([]);
         $calc = $this->yearBalanceCalc(employeeId: 5, year: 2025, months: 0, carryover: 0, paidOut: 0);
-        $calc->method('getMonthlyStats')->willReturn(['overtimeBeforeRulesMinutes' => 0, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => 0]);
+        $calc->method('getMonthlyStats')->willReturn(['overtimeBeforeRulesMinutes' => 0, 'includedOvertimeMinutes' => 0, 'surchargeMinutes' => 0, 'surchargeCreditedMinutes' => 0, 'overtimeMinutes' => 0, 'beforeTimeBalance' => false, 'startsWithinPeriod' => false, 'minutesBeforeTimeBalance' => 0]);
         $this->overtimeCalc = $calc;
         $absence = $this->createMock(AbsenceService::class);
         $absence->method('getVacationStats')->willReturn(['total' => 10.0, 'used' => 0.0, 'remaining' => 10.0]);
@@ -553,9 +553,10 @@ class ReportControllerTest extends TestCase {
     /** Pins the arguments the controller passes and answers with the real chain arithmetic. */
     private function yearBalanceCalc(int $employeeId, int $year, int $months, int $carryover, int $paidOut, int $forfeited = 0): OvertimeCalculationService&\PHPUnit\Framework\MockObject\MockObject {
         $calc = $this->createMock(OvertimeCalculationService::class);
-        $calc->expects($this->once())->method('getYearOvertimeBalance')->with($employeeId, $year, $months)->willReturn([
+        $calc->expects($this->once())->method('getYearOvertimeBalance')->with($this->callback(static fn (Employee $e): bool => $e->getId() === $employeeId), $year, $months)->willReturn([
             'monthsOvertimeMinutes' => $months,
             'carryoverMinutes' => $carryover,
+            'carryoverIsOpeningBalance' => false,
             'paidOutMinutes' => $paidOut,
             'forfeitedMinutes' => $forfeited,
             'totalOvertimeMinutes' => \OCA\WorkTime\Service\OvertimeRuleChain::yearBalance($months, $carryover, $paidOut, $forfeited),

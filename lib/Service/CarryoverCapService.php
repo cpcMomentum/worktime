@@ -81,7 +81,8 @@ class CarryoverCapService {
     // Re-read inside the transaction to narrow the window for a value saved meanwhile; the row itself is not locked.
     private function lockInTransaction(int $id, ?string $excess, bool $settles, bool $forfeitConfirmed, string $currentUserId): YearlyCarryover {
         $carryover = $this->carryovers->find($id);
-        if ($carryover->isLocked() || $carryover->isCancelled()) {
+        if ($carryover->isLocked() || $carryover->isCancelled()
+            || $this->carryovers->isReplacedByOpeningBalance($carryover->getEmployeeId(), $carryover->getYear())) {
             return $this->carryovers->lock($id, $currentUserId);
         }
         if ($settles && !$this->isLicensed()) {

@@ -9,6 +9,8 @@ export interface Soll {
 	soll: number[]
 	ist: number[]
 	fehltage: number[]
+	/** Stunden vor dem Beginn des Stundenkontos, sichtbar, aber nicht im Ist. */
+	vorBeginn?: number[]
 	jahressaldo: number
 	urlaub: Urlaub
 	urlaub2026?: Urlaub
@@ -141,6 +143,14 @@ payoutDate: s.datum,
 minutes: Number(s.stunden) * 60,
 note: GRUND,
 		}),
+		stundenkonto: async (s) => {
+			const wunsch = {
+				startDate: s.ab,
+openingMinutes: s.stunden === null ? null : Number(s.stunden) * 60,
+			}
+			const vorschau = await rufe(admin, 'post', `employees/${employeeId}/time-balance-start/preview`, wunsch)
+			await rufe(admin, 'put', `employees/${employeeId}/time-balance-start`, { ...wunsch, previewToken: vorschau.token })
+		},
 		genehmigen: async (s) => {
 			const [year, month] = String(s.monat).split('-').map(Number)
 			await rufe(admin, 'post', 'time-entries/submit-month', { employeeId, year, month })

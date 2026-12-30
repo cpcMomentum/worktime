@@ -9,6 +9,10 @@
                     <th>{{ t('worktime', 'Monat') }}</th>
                     <th class="text-right">{{ t('worktime', 'Soll') }}</th>
                     <th class="text-right">{{ t('worktime', 'Ist') }}</th>
+                    <th v-if="hasBefore" class="text-right">
+                        {{ t('worktime', 'Vor Beginn erfasst') }}
+                        <InfoIcon>{{ t('worktime', 'Das Stundenkonto beginnt am {date}. Stunden davor bleiben erfasst, zählen aber nicht zu den Überstunden.', { date: startLabel }) }}</InfoIcon>
+                    </th>
                     <th v-if="hasIncluded" class="text-right">
                         {{ t('worktime', 'Mit Gehalt abgegolten') }}
                         <InfoIcon>{{ t('worktime', 'Plusstunden, die laut Arbeitsvertrag mit dem Gehalt bezahlt sind. Sie sind in den Überstunden bereits abgezogen.') }}</InfoIcon>
@@ -37,11 +41,15 @@
                         <span v-if="isCurrentMonth(m.month)" class="now-pill">{{ t('worktime', 'Jetzt') }}</span>
                     </td>
                     <td class="text-right num">
-                        <template v-if="!isFutureMonth(m.month)">{{ formatMin(m.targetMinutes) }}</template>
+                        <template v-if="counts(m)">{{ formatMin(m.targetMinutes) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td class="text-right num">
-                        <template v-if="!isFutureMonth(m.month)">{{ formatMin(m.actualMinutes) }}</template>
+                        <template v-if="counts(m)">{{ formatMin(m.actualMinutes) }}</template>
+                        <template v-else>–</template>
+                    </td>
+                    <td v-if="hasBefore" class="text-right num before-cell">
+                        <template v-if="!isFutureMonth(m.month) && m.minutesBeforeTimeBalance > 0">{{ formatMin(m.minutesBeforeTimeBalance) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td v-if="hasIncluded" class="text-right num">
@@ -53,7 +61,7 @@
                         <template v-else>–</template>
                     </td>
                     <td class="text-right num">
-                        <template v-if="!isFutureMonth(m.month)">
+                        <template v-if="counts(m)">
                             <span :class="overtimeClass(m.overtimeMinutes)">
                                 {{ formatOvertime(m.overtimeMinutes) }}
                             </span>
@@ -63,10 +71,11 @@
                 </tr>
             </tbody>
             <tfoot>
-                <tr v-if="carryoverMinutes !== 0" class="carryover-row">
-                    <td>{{ t('worktime', 'Übertrag Vorjahr') }}</td>
+                <tr v-if="carryoverMinutes !== 0 || carryoverIsOpeningBalance" class="carryover-row">
+                    <td>{{ carryoverIsOpeningBalance ? t('worktime', 'Anfangsbestand ab {date}', { date: startLabel }) : t('worktime', 'Übertrag Vorjahr') }}</td>
                     <td></td>
                     <td></td>
+                    <td v-if="hasBefore"></td>
                     <td v-if="hasIncluded"></td>
                     <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
@@ -79,6 +88,7 @@
                     <td>{{ t('worktime', 'Ausgezahlt') }}</td>
                     <td></td>
                     <td></td>
+                    <td v-if="hasBefore"></td>
                     <td v-if="hasIncluded"></td>
                     <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
@@ -91,6 +101,7 @@
                     <td>{{ t('worktime', 'Ausgebucht') }}</td>
                     <td></td>
                     <td></td>
+                    <td v-if="hasBefore"></td>
                     <td v-if="hasIncluded"></td>
                     <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
@@ -103,6 +114,7 @@
                     <td>{{ t('worktime', 'Gesamt bis heute') }}</td>
                     <td class="text-right num">{{ formatMin(totalTarget) }}</td>
                     <td class="text-right num">{{ formatMin(totalActual) }}</td>
+                    <td v-if="hasBefore" class="text-right num before-cell">{{ formatMin(totalBefore) }}</td>
                     <td v-if="hasIncluded" class="text-right num">-{{ formatMin(totalIncluded) }}</td>
                     <td v-if="hasSurcharges" class="text-right num">+{{ formatMin(totalSurcharges) }}</td>
                     <td class="text-right num">
@@ -113,6 +125,9 @@
                 </tr>
             </tfoot>
         </table>
+        <div v-if="startsLater" class="year-foot-note year-foot-note--start">
+            {{ t('worktime', 'Das Stundenkonto beginnt am {date}. Stunden davor bleiben erfasst, zählen aber nicht zu den Überstunden.', { date: startLabel }) }}
+        </div>
         <div class="year-foot-note">
             {{ t('worktime', 'Klick auf einen Monat öffnet ihn in der Liste-Ansicht.') }}
         </div>
@@ -120,7 +135,7 @@
 </template>
 
 <script>
-import { getMonthName, getCurrentYear, getCurrentMonth } from '../utils/dateUtils.js'
+import { formatDate, getMonthName, getCurrentYear, getCurrentMonth } from '../utils/dateUtils.js'
 import { formatMinutesWithUnit } from '../utils/timeUtils.js'
 import InfoIcon from '../components/InfoIcon.vue'
 
@@ -141,6 +156,14 @@ export default {
         carryoverMinutes: {
             type: Number,
             default: 0,
+        },
+        carryoverIsOpeningBalance: {
+            type: Boolean,
+            default: false,
+        },
+        timeBalanceStartDate: {
+            type: String,
+            default: null,
         },
         paidOutMinutes: {
             type: Number,
@@ -173,7 +196,7 @@ export default {
         },
         isEmpty() {
             if (this.year >= this.currentYear) return false
-            return this.months.every(m => (m.actualMinutes || 0) === 0)
+            return this.months.every(m => !m.actualMinutes && !m.minutesBeforeTimeBalance)
         },
         pastMonths() {
             return this.allMonths.filter(m => !this.isFutureMonth(m.month))
@@ -183,6 +206,18 @@ export default {
         },
         totalActual() {
             return this.pastMonths.reduce((sum, m) => sum + (m.actualMinutes || 0), 0)
+        },
+        startLabel() {
+            return formatDate(this.timeBalanceStartDate)
+        },
+        startsLater() {
+            return this.pastMonths.some(m => m.beforeTimeBalance || m.startsWithinPeriod)
+        },
+        hasBefore() {
+            return this.pastMonths.some(m => m.minutesBeforeTimeBalance > 0)
+        },
+        totalBefore() {
+            return this.pastMonths.reduce((sum, m) => sum + (m.minutesBeforeTimeBalance || 0), 0)
         },
         hasIncluded() {
             return this.pastMonths.some(m => (m.includedOvertimeMinutes || 0) > 0)
@@ -212,6 +247,9 @@ export default {
             if (this.year > this.currentYear) return true
             return month > this.currentMonth
         },
+        counts(m) {
+            return !this.isFutureMonth(m.month) && !m.beforeTimeBalance
+        },
         onMonthClick(month) {
             if (this.isFutureMonth(month)) return
             this.$emit('select-month', month)
@@ -234,6 +272,10 @@ export default {
 </script>
 
 <style scoped>
+.before-cell {
+    color: var(--color-text-maxcontrast);
+}
+
 .year-overview-card {
     background: var(--color-main-background);
     border: 1px solid var(--color-border-dark, var(--color-border));

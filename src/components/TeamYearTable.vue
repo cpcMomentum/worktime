@@ -10,6 +10,7 @@
                     :size="44" />
                 <span class="member-card__name">{{ member.employee.fullName }}</span>
                 <span class="member-card__hours">{{ member.employee.weeklyHours }} {{ t('worktime', 'Std./Woche') }}</span>
+                <span v-if="member.timeBalanceStartDate" class="member-card__hours">{{ t('worktime', 'Stundenkonto ab {date}', { date: formatDate(member.timeBalanceStartDate) }) }}</span>
             </div>
 
             <!-- Data table -->
@@ -44,8 +45,8 @@
                         <td v-for="m in member.months"
                             :key="m.month"
                             class="col-month"
-                            :class="overtimeClass(m.overtimeMinutes)">
-                            <span v-if="m.overtimeMinutes !== null">{{ formatOvertimeShort(m.overtimeMinutes) }}</span>
+                            :class="m.beforeTimeBalance ? '' : overtimeClass(m.overtimeMinutes)">
+                            <span v-if="m.overtimeMinutes !== null && !m.beforeTimeBalance">{{ formatOvertimeShort(m.overtimeMinutes) }}</span>
                         </td>
                         <td class="col-total" :class="overtimeClass(member.totalOvertimeMinutes)">
                             <strong>{{ formatOvertimeShort(member.totalOvertimeMinutes) }}</strong>
@@ -83,7 +84,7 @@ import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import CheckCircleIcon from 'vue-material-design-icons/CheckCircle.vue'
 import ClockOutlineIcon from 'vue-material-design-icons/ClockOutline.vue'
 import CloseCircleIcon from 'vue-material-design-icons/CloseCircle.vue'
-import { getMonthNameShort } from '../utils/dateUtils.js'
+import { formatDate, getMonthNameShort } from '../utils/dateUtils.js'
 import { formatMinutes } from '../utils/timeUtils.js'
 
 export default {
@@ -105,6 +106,7 @@ export default {
         },
     },
     methods: {
+        formatDate,
         getMonthNameShort,
         formatOvertimeShort(minutes) {
             if (minutes === null || minutes === undefined) return '--'

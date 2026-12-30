@@ -174,9 +174,13 @@
             </div>
         </div>
 
-        <RestingPeriodEditor v-if="isEdit && restingEmployee"
-            :employee="restingEmployee"
+        <RestingPeriodEditor v-if="isEdit && storedEmployee"
+            :employee="storedEmployee"
             @updated="onRestingUpdated" />
+
+        <TimeBalanceStartEditor v-if="isEdit && storedEmployee"
+            :employee="storedEmployee"
+            @updated="onBalanceStartUpdated" />
 
         <WorkScheduleEditor v-if="isEdit && employee"
             :employee-id="employee.id"
@@ -201,6 +205,7 @@ import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import WorkScheduleEditor from './WorkScheduleEditor.vue'
 import RestingPeriodEditor from './RestingPeriodEditor.vue'
+import TimeBalanceStartEditor from './TimeBalanceStartEditor.vue'
 import { mapState, mapActions } from 'pinia'
 import { useDepartmentsStore } from '../stores/departments.ts'
 import { useEmployeesStore } from '../stores/employees.ts'
@@ -214,9 +219,10 @@ import DayHoursInput from './DayHoursInput.vue'
 
 export default {
     name: 'EmployeeForm',
-    emits: ['cancel', 'saved', 'schedule-updated'],
+    emits: ['cancel', 'saved', 'schedule-updated', 'balance-start-updated'],
     components: {
         RestingPeriodEditor,
+        TimeBalanceStartEditor,
         InfoIcon,
         NcButton,
         NcSelect,
@@ -241,7 +247,7 @@ export default {
     data() {
         return {
             form: this.emptyForm(),
-            restingEmployee: this.employee,
+            storedEmployee: this.employee,
             maxDailyHours: 10,
             saving: false,
             defaults: profileDefaults(),
@@ -384,7 +390,7 @@ export default {
         employee: {
             immediate: true,
             handler(employee) {
-                this.restingEmployee = employee
+                this.storedEmployee = employee
                 if (employee) {
                     this.form = {
                         userId: employee.userId,
@@ -421,8 +427,12 @@ export default {
     },
     methods: {
         onRestingUpdated(updated) {
-            this.restingEmployee = { ...this.restingEmployee, restingFrom: updated.restingFrom, restingUntil: updated.restingUntil }
+            this.storedEmployee = { ...this.storedEmployee, restingFrom: updated.restingFrom, restingUntil: updated.restingUntil }
             this.$emit('schedule-updated')
+        },
+        onBalanceStartUpdated(updated) {
+            this.storedEmployee = { ...this.storedEmployee, timeBalanceStartDate: updated.timeBalanceStartDate, timeBalanceOpeningMinutes: updated.timeBalanceOpeningMinutes }
+            this.$emit('balance-start-updated')
         },
         ...mapActions(useEmployeesStore, ['createEmployee', 'updateEmployee']),
         emptyForm() {

@@ -15,15 +15,23 @@
                         </template>
                     </NcButton>
                 </div>
+                <template v-if="beforeStart">
+                    <div class="kpi-num">{{ hoursLabel(minutesBefore) }} <small>h {{ t('worktime', 'erfasst') }}</small></div>
+                    <div class="kpi-sub">{{ t('worktime', 'Zählt nicht, das Stundenkonto beginnt am {date}.', { date: startLabel }) }}</div>
+                </template>
+                <template v-else>
                 <div class="kpi-pm">
                     <span class="kpi-num">{{ hoursLabel(actualMinutes) }} h <small>/ {{ t('worktime', '{hours} h Soll', { hours: hoursLabel(periodSoll) }) }}</small></span>
-                    <span class="kpi-pct">{{ percent }} %</span>
+                    <span v-if="hasPlan" class="kpi-pct">{{ percent }} %</span>
                 </div>
                 <div class="kpi-bar"><span :style="{ width: barWidth + '%' }" /></div>
-                <div class="kpi-bf">
+                <div v-if="hasPlan" class="kpi-bf">
                     <span>{{ remainingLabel }}</span>
                     <span :class="pacingPositive ? 'pos' : 'neg'">{{ pacingLabel }}</span>
                 </div>
+                <div v-if="minutesBefore > 0" class="kpi-sub">{{ t('worktime', '{hours} h vor Beginn des Stundenkontos am {date} zählen nicht.', { hours: hoursLabel(minutesBefore), date: startLabel }) }}</div>
+                <div v-else-if="period === 'month' && startsWithinMonth" class="kpi-sub">{{ t('worktime', 'Soll zählt ab {date}', { date: startLabel }) }}</div>
+                </template>
             </div>
 
             <!-- Urlaub: Rest / Anspruch -->
@@ -49,6 +57,10 @@
         <div v-if="showDetails && statistics" class="overtime-details">
             <div class="overtime-details__section">
                 <h4>{{ t('worktime', 'Soll-Berechnung') }}</h4>
+                <div v-if="startsWithinMonth" class="detail-row info">
+                    <span>{{ t('worktime', 'Soll zählt ab {date}', { date: startLabel }) }}</span>
+                    <span class="detail-value"></span>
+                </div>
                 <div class="detail-row">
                     <span>{{ t('worktime', 'Arbeitstage ({count})', { count: dayCount(statistics.workingDays) }) }}</span>
                     <span class="detail-value">{{ formatMinutes(statistics.monthlyTargetMinutes) }}</span>
@@ -61,7 +73,7 @@
                     <span>{{ t('worktime', 'Ruhend, ohne Soll ({count} Tage)', { count: statistics.restingDays }) }}</span>
                     <span class="detail-value"></span>
                 </div>
-                <div v-if="statistics.targetReductionDays > 0" class="detail-row subtract">
+                <div v-if="statistics.targetReductionDays > 0 && !beforeStart" class="detail-row subtract">
                     <span>{{ t('worktime', 'Soll-Reduktion ({count} Tage)', { count: statistics.targetReductionDays }) }}</span>
                     <span class="detail-value">-{{ formatMinutes(statistics.monthlyTargetMinutes - statistics.targetMinutes) }}</span>
                 </div>
@@ -84,6 +96,10 @@
                 <div v-if="statistics.compensatoryDays > 0" class="detail-row info">
                     <span>{{ t('worktime', 'Freizeitausgleich ({count} Tage, nicht gutgeschrieben)', { count: statistics.compensatoryDays }) }} <InfoIcon>{{ t('worktime', 'Freizeitausgleich wird nicht als Arbeitszeit gutgeschrieben. Das Soll bleibt bestehen, dadurch sinken die Überstunden.') }}</InfoIcon></span>
                     <span class="detail-value"></span>
+                </div>
+                <div v-if="minutesBefore > 0" class="detail-row subtract">
+                    <span>{{ t('worktime', 'Vor Beginn des Stundenkontos') }}</span>
+                    <span class="detail-value">-{{ formatMinutes(minutesBefore) }}</span>
                 </div>
                 <div class="detail-row detail-row--total">
                     <span>{{ t('worktime', 'Ist') }}</span>
@@ -137,8 +153,8 @@
                         </tr>
                     </tfoot>
                 </table>
-                <p v-if="!(statistics.surchargeCreditedMinutes > 0)" class="surcharge-note">
-                    {{ t('worktime', 'Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.') }}
+                <p v-if="surchargeNote" class="surcharge-note">
+                    {{ surchargeNote }}
                 </p>
             </div>
         </div>
@@ -150,7 +166,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import { formatMinutesWithUnit, formatMinutes as formatHM } from '../utils/timeUtils.js'
-import { getLocale, getMonthName } from '../utils/dateUtils.js'
+import { formatDate, getLocale, getMonthName } from '../utils/dateUtils.js'
 import { formatNumber } from '../utils/formatters.js'
 import InfoIcon from '../components/InfoIcon.vue'
 
@@ -207,6 +223,11 @@ export default {
             type: Object,
             default: null,
         },
+        // Whole year before the time balance start: nothing to compare with.
+        yearBeforeStart: {
+            type: Boolean,
+            default: false,
+        },
         period: {
             type: String,
             default: 'month',
@@ -219,6 +240,28 @@ export default {
         }
     },
     computed: {
+        beforeStart() {
+            return this.period === 'month' && !!this.statistics?.beforeTimeBalance
+        },
+        minutesBefore() {
+            return this.period === 'month' ? this.statistics?.minutesBeforeTimeBalance ?? 0 : 0
+        },
+        startLabel() {
+            return formatDate(this.statistics?.timeBalanceStartDate)
+        },
+        startsWithinMonth() {
+            return !!this.statistics?.startsWithinPeriod
+        },
+        hasPlan() {
+            return !this.yearBeforeStart
+        },
+        surchargeNote() {
+            const credited = this.statistics?.surchargeCreditedMinutes ?? 0
+            if (this.statistics?.surchargeMinutesBeforeTimeBalance > 0) {
+                return this.t('worktime', 'Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben.', { date: this.startLabel })
+            }
+            return credited > 0 ? '' : this.t('worktime', 'Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.')
+        },
         surcharges() {
             return this.statistics?.surcharges ?? []
         },

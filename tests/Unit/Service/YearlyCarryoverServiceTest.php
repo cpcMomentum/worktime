@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Tests\Unit\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Employee;
+use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\YearlyCarryover;
 use OCA\WorkTime\Db\YearlyCarryoverMapper;
 use OCA\WorkTime\Migration\Version000036Date20261123000000;
@@ -22,14 +24,16 @@ class YearlyCarryoverServiceTest extends TestCase {
 
 	private YearlyCarryoverMapper $mapper;
 	private AuditLogService $audit;
+	private EmployeeMapper $employees;
 	private YearlyCarryoverService $service;
 
 	protected function setUp(): void {
 		$this->mapper = $this->createMock(YearlyCarryoverMapper::class);
 		$this->audit = $this->createMock(AuditLogService::class);
+		$this->employees = $this->createMock(EmployeeMapper::class);
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
-		$this->service = new YearlyCarryoverService($this->mapper, $this->audit, $l);
+		$this->service = new YearlyCarryoverService($this->mapper, $this->audit, $l, $this->employees);
 	}
 
 	private function row(int $id, ?DateTime $updatedAt = null, bool $locked = false): YearlyCarryover {
@@ -127,5 +131,50 @@ class YearlyCarryoverServiceTest extends TestCase {
 		$rows = [$old, $recent, $locked];
 		usort($rows, [Version000036Date20261123000000::class, 'compareKeeper']);
 		$this->assertSame(4, $rows[0]->getId());
+	}
+
+	private function balanceStartsOn(string $date): void {
+		$employee = new Employee();
+		$employee->setTimeBalanceStartDate(new DateTime($date));
+		$this->employees->method('find')->with(4)->willReturn($employee);
+	}
+
+	public function testHoursOfTheStartYearCannotBeChangedButVacationCan(): void {
+		$this->balanceStartsOn('2026-09-01');
+		$row = $this->row(7);
+		$row->setOvertimeMinutes(-300);
+		$this->mapper->method('findActiveByEmployeeAndYear')->willReturn($row);
+		$this->mapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+		$this->assertSame('4.0', $this->service->upsert(4, 2026, -300, 4.0, null, 'admin')->getVacationDays());
+
+		$this->expectException(\RuntimeException::class);
+		$this->service->upsert(4, 2026, 0, 4.0, null, 'admin');
+	}
+
+	public function testANewCarryoverUpToTheStartYearTakesNoHours(): void {
+		$this->balanceStartsOn('2026-09-01');
+		$this->mapper->method('findActiveByEmployeeAndYear')->willThrowException(new DoesNotExistException(''));
+		$this->mapper->expects($this->never())->method('insert');
+
+		$this->expectException(\RuntimeException::class);
+		$this->service->upsert(4, 2025, 60, 0.0, null, 'admin');
+	}
+
+	public function testTheYearAfterTheStartStaysEditable(): void {
+		$this->balanceStartsOn('2025-09-01');
+		$this->mapper->method('findActiveByEmployeeAndYear')->willReturn($this->row(7));
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$this->assertSame(90, $this->service->upsert(4, 2026, 90, 0.0, null, 'admin')->getOvertimeMinutes());
+	}
+
+	public function testACorrectionOfTheStartYearKeepsTheHours(): void {
+		$this->balanceStartsOn('2026-09-01');
+		$this->mapper->method('find')->willReturn($this->row(7, null, true));
+		$this->mapper->expects($this->never())->method('insert');
+
+		$this->expectException(\RuntimeException::class);
+		$this->service->cancelAndReplace(7, 90, 1.0, 'Korrektur', 'admin');
 	}
 }

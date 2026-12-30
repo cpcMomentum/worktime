@@ -331,6 +331,19 @@ class TimeEntryMapper extends QBMapper {
         return $this->findEntities($qb);
     }
 
+    public function findFirstDate(int $employeeId): ?DateTime {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select($qb->func()->min('date'))
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)));
+
+        $result = $qb->executeQuery();
+        $value = $result->fetchOne();
+        $result->closeCursor();
+
+        return $value === null || $value === false || $value === '' ? null : new DateTime((string)$value);
+    }
+
     /**
      * #453: latest date of an APPROVED time entry for an employee, or null if
      * none. Used to protect already-approved periods when back-dating a work

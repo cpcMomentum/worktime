@@ -88,3 +88,45 @@ describe('YearOverviewTable credited surcharges', () => {
 		expect(wrapper.get('thead').text()).not.toContain('Zeitzuschläge gutgeschrieben')
 	})
 })
+
+describe('YearOverviewTable time balance start', () => {
+	const started = [
+		{ month: 1, targetMinutes: 0, actualMinutes: 0, overtimeMinutes: 0, beforeTimeBalance: true, minutesBeforeTimeBalance: 6000 },
+		{ month: 2, targetMinutes: 4800, actualMinutes: 4860, overtimeMinutes: 60, beforeTimeBalance: false, minutesBeforeTimeBalance: 1200 },
+	]
+	const props = { months: started, carryoverIsOpeningBalance: true, timeBalanceStartDate: '2025-02-15', carryoverMinutes: 0, totalOvertimeMinutes: 60 }
+
+	it('shows hours before the start in their own column and no balance for the month before', () => {
+		const wrapper = render(props)
+		expect(wrapper.get('thead').text()).toContain('Vor Beginn erfasst')
+		const [january, february] = wrapper.findAll('tbody tr')
+		expect(january.text()).toContain('100:00')
+		expect(january.findAll('td').at(-1).text()).toBe('–')
+		expect(february.text()).toContain('20:00')
+		expect(wrapper.get('tr.total-row').text()).toContain('120:00')
+	})
+
+	it('names the start even when nothing was recorded before it', () => {
+		const months = [{ month: 3, targetMinutes: 5760, actualMinutes: 5760, overtimeMinutes: 0, startsWithinPeriod: true, minutesBeforeTimeBalance: 0 }]
+		const wrapper = render({ ...props, months })
+		expect(wrapper.get('.year-foot-note--start').text()).toContain('Das Stundenkonto beginnt am')
+		expect(wrapper.get('thead').text()).not.toContain('Vor Beginn erfasst')
+		expect(render({ ...props, months: [{ ...months[0], startsWithinPeriod: false }] }).find('.year-foot-note--start').exists()).toBe(false)
+	})
+
+	it('names the opening balance even when it is 0', () => {
+		expect(render(props).get('tr.carryover-row').text()).toContain('Anfangsbestand')
+	})
+
+	it('keeps every row as wide as the header', () => {
+		const wrapper = render({ ...props, paidOutMinutes: 60, forfeitedMinutes: 30 })
+		const columns = wrapper.findAll('thead th').length
+		for (const row of wrapper.findAll('tbody tr, tfoot tr')) {
+			expect(row.findAll('td').length).toBe(columns)
+		}
+	})
+
+	it('is not an empty year when only hours before the start exist', () => {
+		expect(render({ ...props, months: [started[0]] }).find('.empty-year').exists()).toBe(false)
+	})
+})

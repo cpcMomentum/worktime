@@ -105,6 +105,12 @@ class OvertimeCalculationServiceTest extends TestCase {
         };
     }
 
+    private function employeeWithId(int $id): Employee {
+        $employee = new Employee();
+        $employee->setId($id);
+        return $employee;
+    }
+
     public function testNetBalanceSumsMonthsPlusCarryoverMinusPaidOut(): void {
         // "today" = 2026-03-15 → months Jan/Feb/Mar accrue, April onward is skipped.
         $service = $this->makeService(perMonthOvertime: 100, today: '2026-03-15');
@@ -113,6 +119,17 @@ class OvertimeCalculationServiceTest extends TestCase {
 
         // 3 × 100 + 50 − 120 = 230
         $this->assertSame(230, $service->getNetOvertimeMinutes(1, 2026));
+    }
+
+    public function testCalculateYearUsesTheGivenEmployeeInsteadOfTheStoredOne(): void {
+        $service = $this->makeService(perMonthOvertime: 100, today: '2026-03-15');
+        $this->carryoverService->method('getOvertimeCarryoverMinutes')->willReturn(50);
+        $changed = $this->employeeWithId(1);
+        $changed->setTimeBalanceStartDate(new DateTime('2026-02-01'));
+        $changed->setTimeBalanceOpeningMinutes(1000);
+
+        $this->assertSame(1300, $service->calculateYear($changed, 2026)['totalOvertimeMinutes']);
+        $this->assertSame(350, $service->getNetOvertimeMinutes(1, 2026));
     }
 
     public function testFutureMonthsAreExcludedFromBalance(): void {
@@ -142,10 +159,11 @@ class OvertimeCalculationServiceTest extends TestCase {
         $this->assertSame([
             'monthsOvertimeMinutes' => 300,
             'carryoverMinutes' => 50,
+            'carryoverIsOpeningBalance' => false,
             'paidOutMinutes' => 120,
             'forfeitedMinutes' => 0,
             'totalOvertimeMinutes' => 230,
-        ], $service->getYearOvertimeBalance(7, 2025, 300));
+        ], $service->getYearOvertimeBalance($this->employeeWithId(7), 2025, 300));
     }
 
     public function testYearBalanceSplitsForfeitedFromPaidOutHours(): void {
@@ -157,10 +175,11 @@ class OvertimeCalculationServiceTest extends TestCase {
         $this->assertSame([
             'monthsOvertimeMinutes' => 300,
             'carryoverMinutes' => 50,
+            'carryoverIsOpeningBalance' => false,
             'paidOutMinutes' => 90,
             'forfeitedMinutes' => 30,
             'totalOvertimeMinutes' => 230,
-        ], $service->getYearOvertimeBalance(7, 2025, 300));
+        ], $service->getYearOvertimeBalance($this->employeeWithId(7), 2025, 300));
     }
 
     public function testNetBalanceEqualsYearBalanceTotal(): void {
@@ -169,7 +188,7 @@ class OvertimeCalculationServiceTest extends TestCase {
         $this->payoutMapper->method('sumMinutesByEmployeeAndYear')->willReturn(30);
 
         $this->assertSame(
-            $service->getYearOvertimeBalance(1, 2026, 5 * -45)['totalOvertimeMinutes'],
+            $service->getYearOvertimeBalance($this->employeeWithId(1), 2026, 5 * -45)['totalOvertimeMinutes'],
             $service->getNetOvertimeMinutes(1, 2026),
         );
     }

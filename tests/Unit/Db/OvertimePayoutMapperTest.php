@@ -76,6 +76,19 @@ class OvertimePayoutMapperTest extends TestCase {
         $this->assertSame('forfeit', $kinds[0][2]['value']);
     }
 
+    /** @dataProvider sinceDates */
+    public function testBothSumsCanStartWithinTheYear(string $since, string $expected): void {
+        foreach (['sumMinutesByEmployeeAndYear', 'sumForfeitedMinutesByEmployeeAndYear'] as $sum) {
+            $this->mapper()->$sum(7, 2025, new DateTime($since));
+            $from = array_values(array_filter($this->conditions, static fn ($c) => $c[0] === 'gte'))[0][2]['value'];
+            $this->assertSame($expected, $from->format('Y-m-d'));
+        }
+    }
+
+    public static function sinceDates(): array {
+        return ['im Jahr' => ['2025-09-15', '2025-09-15'], 'davor' => ['2024-03-01', '2025-01-01'], 'danach' => ['2026-02-01', '2026-02-01']];
+    }
+
     public function testFindByEmployeeAndYearUsesTheSameRange(): void {
         $this->assertSame([], $this->mapper()->findByEmployeeAndYear(7, 2025));
         $this->assertYearRange(2025);

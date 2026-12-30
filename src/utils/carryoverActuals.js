@@ -85,3 +85,7 @@ export function wasEmployedInYear(employee, year) {
 	if (employee?.exitDate && employee.exitDate < `${year}-01-01`) return false
 	return true
 }
+
+export function isReplacedByOpeningBalance(employee, year) {
+	return !!employee?.timeBalanceStartDate && year <= Number(employee.timeBalanceStartDate.slice(0, 4))
+}

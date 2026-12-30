@@ -7,6 +7,7 @@ const PERSONEN = [
 	{ id: 1, firstName: 'Anna', lastName: 'Becker', gesperrt: true, note: null, overtimeMinutes: 690, vacationDays: 7.5 },
 	{ id: 2, firstName: 'Christoph-Alexander', lastName: 'Schwarzenbergerhausen', gesperrt: true, note: 'Minusstunden nach Absprache mit der Geschäftsführung vollständig erlassen', overtimeMinutes: -27187, vacationDays: 12.5 },
 	{ id: 4, firstName: 'Neu', lastName: 'Schwarzenbergerhausenmüller', gesperrt: false, note: null, overtimeMinutes: 0, vacationDays: 0 },
+	{ id: 5, firstName: 'Lea', lastName: 'Sommer', gesperrt: true, note: null, overtimeMinutes: 0, vacationDays: 3, kontoAb: `${JAHR}-09-01` },
 	{ id: 3, firstName: 'Jonas', lastName: 'Weber', gesperrt: false, note: 'offen', overtimeMinutes: -300, vacationDays: 4 },
 ]
 
@@ -17,7 +18,7 @@ for (const breite of [1920, 1440, 1280]) {
 	test(`Korrektur ist nach dem Jahresübertrag ohne Scrollen erreichbar (${breite} px)`, async ({ page }) => {
 		await page.setViewportSize({ width: breite, height: 900 })
 		await page.route(/\/api\/employees(\?.*)?$/, (route) => route.fulfill({
-			json: PERSONEN.map(({ id, firstName, lastName }) => ({ id, firstName, lastName, fullName: `${firstName} ${lastName}`, userId: `p${id}`, isActive: true, weeklyHours: 40, vacationDays: 30, federalState: 'BY', entryDate: `${JAHR - 2}-01-01`, exitDate: null })),
+			json: PERSONEN.map(({ id, firstName, lastName, kontoAb }) => ({ timeBalanceStartDate: kontoAb ?? null, id, firstName, lastName, fullName: `${firstName} ${lastName}`, userId: `p${id}`, isActive: true, weeklyHours: 40, vacationDays: 30, federalState: 'BY', entryDate: `${JAHR - 2}-01-01`, exitDate: null })),
 		}))
 		await page.route('**/api/carryover/*', (route) => route.fulfill({
 			json: PERSONEN.map(({ id, gesperrt, note, overtimeMinutes, vacationDays }) => ({ id, employeeId: id, year: JAHR, overtimeMinutes, overtimeHours: overtimeMinutes / 60, vacationDays, note, isLocked: gesperrt, isCancelled: false })),
@@ -39,7 +40,7 @@ for (const breite of [1920, 1440, 1280]) {
 		await page.locator('.settings-layout').getByText('Jahresübertrag', { exact: true }).locator('visible=true').first().click()
 		const karte = page.locator('#sec-jahresuebertrag .settings-table-card')
 		const korrektur = karte.getByRole('button', { name: 'Korrektur' })
-		await expect(korrektur).toHaveCount(2)
+		await expect(korrektur).toHaveCount(3)
 		await expect(karte.locator('span.carryover-name')).toHaveCount(1)
 
 		const rechterRand = await karte.evaluate((el) => el.getBoundingClientRect().left + el.clientWidth)
