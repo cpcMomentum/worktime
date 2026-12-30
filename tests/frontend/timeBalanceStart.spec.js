@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 vi.mock('../../src/services/EmployeeService.js', () => ({ default: { previewTimeBalanceStart: vi.fn(), updateTimeBalanceStart: vi.fn() } }))
@@ -8,7 +8,12 @@ const slots = async (tag, props = []) => {
 	const { h } = await import('vue')
 	return { default: { props, emits: ['click', 'update:modelValue'], render() { return h(tag, {}, [this.$slots.default?.(), this.$slots.actions?.()]) } } }
 }
-vi.mock('@nextcloud/vue/components/NcDialog', () => slots('section', ['name', 'size', 'noClose']))
+vi.mock('@nextcloud/vue/components/NcModal', () => slots('section', ['labelId', 'noClose']))
+vi.mock('@nextcloud/vue/components/NcLoadingIcon', () => slots('i', ['size']))
+vi.mock('@nextcloud/vue/components/NcDateTimePicker', async () => {
+	const { h } = await import('vue')
+	return { default: { props: ['modelValue'], emits: ['update:modelValue'], render() { return h('input', { name: 'startDate', onInput: (e) => this.$emit('update:modelValue', new Date(`${e.target.value}T00:00:00`)) }) } } }
+})
 vi.mock('@nextcloud/vue/components/NcNoteCard', () => slots('aside', ['type']))
 vi.mock('@nextcloud/vue/components/NcButton', async () => {
 	const { h } = await import('vue')
@@ -46,27 +51,39 @@ const render = (props = {}) => mount(TimeBalanceStartDialog, {
 const button = (wrapper, label) => wrapper.findAll('button').find((b) => b.text() === label)
 const disabled = (wrapper, label) => button(wrapper, label).attributes('disabled') !== undefined
 
+async function settle() {
+	await vi.advanceTimersByTimeAsync(400)
+	await flushPromises()
+}
+
 async function show(wrapper, answer) {
 	EmployeeService.previewTimeBalanceStart.mockResolvedValue(answer)
 	await wrapper.find('input[name="startDate"]').setValue('2026-09-01')
 	await wrapper.find('input[name="opening"]').setValue('40')
-	await button(wrapper, 'Auswirkungen anzeigen').trigger('click')
-	await flushPromises()
+	await settle()
 }
 
 describe('TimeBalanceStartDialog', () => {
+	afterEach(() => vi.useRealTimers())
 	beforeEach(() => {
+		vi.useFakeTimers()
 		EmployeeService.previewTimeBalanceStart.mockReset()
 		EmployeeService.updateTimeBalanceStart.mockReset()
 	})
 
-	it('requires a date and an explicitly typed opening balance', async () => {
+	it('loads the preview only once both date and opening balance are there', async () => {
+		EmployeeService.previewTimeBalanceStart.mockResolvedValue(preview())
 		const wrapper = render()
 		await wrapper.find('input[name="startDate"]').setValue('2026-09-01')
-		expect(disabled(wrapper, 'Auswirkungen anzeigen')).toBe(true)
-		await wrapper.find('input[name="opening"]').setValue('0')
-		expect(disabled(wrapper, 'Auswirkungen anzeigen')).toBe(false)
+		await settle()
+		expect(EmployeeService.previewTimeBalanceStart).not.toHaveBeenCalled()
+		await wrapper.find('input[name="opening"]').setValue('1')
+		await wrapper.find('input[name="opening"]').setValue('12:30')
 		expect(disabled(wrapper, 'Speichern')).toBe(true)
+		await settle()
+		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenCalledTimes(1)
+		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenCalledWith(28, '2026-09-01', 750)
+		expect(disabled(wrapper, 'Speichern')).toBe(false)
 	})
 
 	it('shows old and new balance and saves exactly the previewed values', async () => {
@@ -96,7 +113,8 @@ describe('TimeBalanceStartDialog', () => {
 		let answer
 		EmployeeService.previewTimeBalanceStart.mockReturnValue(new Promise((resolve) => { answer = resolve }))
 		const wrapper = render({ timeBalanceStartDate: '2026-09-01', timeBalanceOpeningMinutes: 0 })
-		await button(wrapper, 'Auswirkungen anzeigen').trigger('click')
+		await wrapper.find('input[name="opening"]').setValue('4')
+		await settle()
 		await wrapper.find('input[name="opening"]').setValue('5')
 		answer(preview())
 		await flushPromises()
@@ -134,7 +152,7 @@ describe('TimeBalanceStartDialog', () => {
 		const wrapper = render()
 		await show(wrapper, preview({ balanceBeforeStart: -90 }))
 		expect(wrapper.find('input[name="opening"]').element.value).toBe('40')
-		await button(wrapper, 'Als Anfangsbestand übernehmen').trigger('click')
+		await button(wrapper, 'Übernehmen').trigger('click')
 		await flushPromises()
 		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenLastCalledWith(28, '2026-09-01', -90)
 	})
@@ -143,7 +161,9 @@ describe('TimeBalanceStartDialog', () => {
 		const wrapper = render({ timeBalanceStartDate: '2026-09-01', timeBalanceOpeningMinutes: 2400 })
 		await wrapper.find('input[name="startDate"]').setValue('2026-01-01')
 		expect(wrapper.find('input[name="opening"]').element.value).toBe('')
-		expect(disabled(wrapper, 'Auswirkungen anzeigen')).toBe(true)
+		await settle()
+		expect(EmployeeService.previewTimeBalanceStart).not.toHaveBeenCalled()
+		expect(disabled(wrapper, 'Speichern')).toBe(true)
 	})
 
 	it('removes a stored start after a preview', async () => {
@@ -157,7 +177,35 @@ describe('TimeBalanceStartDialog', () => {
 		expect(EmployeeService.updateTimeBalanceStart).toHaveBeenCalledWith(28, null, null, 'abc')
 	})
 
-	it('shows the reason and asks for a new preview when the figures changed', async () => {
+	it('keeps the preview when the date picker reports the same date again', async () => {
+		const wrapper = render()
+		await show(wrapper, preview())
+		await wrapper.find('input[name="startDate"]').setValue('2026-09-01')
+		expect(disabled(wrapper, 'Speichern')).toBe(false)
+		await settle()
+		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenCalledTimes(1)
+	})
+
+	it('names the date and opening balance the preview belongs to', async () => {
+		const wrapper = render()
+		await show(wrapper, preview())
+		expect(wrapper.text()).toMatch(/Stundenkonto ab .*2026 mit \+40:00 Std\./)
+	})
+
+	it('locks both fields while saving', async () => {
+		let finish
+		EmployeeService.updateTimeBalanceStart.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+		const wrapper = render()
+		await show(wrapper, preview())
+		const locked = () => wrapper.find('.balance-dialog__fields').attributes('inert') !== undefined
+		expect(locked()).toBe(false)
+		await button(wrapper, 'Speichern').trigger('click')
+		expect(locked()).toBe(true)
+		finish({})
+		await flushPromises()
+	})
+
+	it('shows the reason and offers a new preview when the figures changed', async () => {
 		EmployeeService.updateTimeBalanceStart.mockRejectedValue(new Error('Die Zahlen haben sich geändert'))
 		const wrapper = render()
 		await show(wrapper, preview())
@@ -166,5 +214,11 @@ describe('TimeBalanceStartDialog', () => {
 		expect(wrapper.text()).toContain('Die Zahlen haben sich geändert')
 		expect(disabled(wrapper, 'Speichern')).toBe(true)
 		expect(wrapper.emitted('saved')).toBeUndefined()
+
+		await button(wrapper, 'Vorschau neu laden').trigger('click')
+		await flushPromises()
+		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenLastCalledWith(28, '2026-09-01', 2400)
+		expect(wrapper.text()).not.toContain('Die Zahlen haben sich geändert')
+		expect(disabled(wrapper, 'Speichern')).toBe(false)
 	})
 })

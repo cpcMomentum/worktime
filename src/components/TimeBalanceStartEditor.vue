@@ -7,7 +7,7 @@
                 : t('worktime', 'Zählt ab dem Eintritt. Wer schon länger beschäftigt ist, aber erst später mit WorkTime begonnen hat, bekommt hier einen eigenen Beginn mit Anfangsbestand.') }}
         </p>
         <NcButton variant="secondary" @click="open">
-            {{ t('worktime', 'Beginn festlegen') }}
+            {{ employee.timeBalanceStartDate ? t('worktime', 'Beginn ändern') : t('worktime', 'Beginn festlegen') }}
         </NcButton>
         <TimeBalanceStartDialog v-if="showDialog"
             :employee="employee"
