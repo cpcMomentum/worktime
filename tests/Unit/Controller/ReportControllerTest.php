@@ -553,9 +553,10 @@ class ReportControllerTest extends TestCase {
     /** Pins the arguments the controller passes and answers with the real chain arithmetic. */
     private function yearBalanceCalc(int $employeeId, int $year, int $months, int $carryover, int $paidOut, int $forfeited = 0): OvertimeCalculationService&\PHPUnit\Framework\MockObject\MockObject {
         $calc = $this->createMock(OvertimeCalculationService::class);
-        $calc->expects($this->once())->method('getYearOvertimeBalance')->with($employeeId, $year, $months)->willReturn([
+        $calc->expects($this->once())->method('getYearOvertimeBalance')->with($this->callback(static fn (Employee $e): bool => $e->getId() === $employeeId), $year, $months)->willReturn([
             'monthsOvertimeMinutes' => $months,
             'carryoverMinutes' => $carryover,
+            'carryoverIsOpeningBalance' => false,
             'paidOutMinutes' => $paidOut,
             'forfeitedMinutes' => $forfeited,
             'totalOvertimeMinutes' => \OCA\WorkTime\Service\OvertimeRuleChain::yearBalance($months, $carryover, $paidOut, $forfeited),

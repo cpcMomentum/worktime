@@ -74,7 +74,7 @@
                         <span class="substat__v">{{ signedHours(-overtimeForfeitedMin) }}</span>
                     </div>
                     <div class="substat">
-                        <span class="substat__l">{{ t('worktime', 'Übertrag Vorjahr') }}</span>
+                        <span class="substat__l">{{ overtime.carryoverIsOpeningBalance ? t('worktime', 'Anfangsbestand ab {date}', { date: formatDate(overtime.timeBalanceStartDate) }) : t('worktime', 'Übertrag Vorjahr') }}</span>
                         <span class="substat__v">{{ overtimeCarryMin !== 0 ? signedHours(overtimeCarryMin) : '–' }}</span>
                     </div>
                 </div>
@@ -248,7 +248,7 @@ import AbsenceRow from '../components/AbsenceRow.vue'
 import CorrectionReasonModal from '../components/CorrectionReasonModal.vue'
 import YearPicker from '../components/YearPicker.vue'
 import InfoIcon from '../components/InfoIcon.vue'
-import { getCurrentYear } from '../utils/dateUtils.js'
+import { formatDate, getCurrentYear } from '../utils/dateUtils.js'
 import { formatMinutes } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
@@ -369,6 +369,7 @@ export default {
         },
     },
     methods: {
+        formatDate,
         formatDaysLabel,
         ...mapActions(useAbsencesStore, [
             'fetchAbsences',

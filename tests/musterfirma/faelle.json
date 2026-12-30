@@ -453,5 +453,116 @@
 			"jahressaldo": -1729,
 			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
 		}
+	},
+	{
+		"kennung": "mf23",
+		"fall": "Stundenkonto ab 01.09. mit 40 h Anfangsbestand: Übertrag, Auszahlung und Stunden davor zählen nicht, der Urlaub schon",
+		"land": "NI",
+		"eintritt": "2019-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"uebertrag","jahr":2025,"stunden":2500,"urlaub":2.5},
+			{"tu":"auszahlung","datum":"2025-06-30","stunden":10},
+			{"tu":"arbeit","datum":"2025-08-20","von":"08:00","bis":"13:00","pause":0},
+			{"tu":"abwesend","art":"sick","von":"2025-08-20","bis":"2025-08-20","minuten":180},
+			{"tu":"abwesend","art":"vacation","von":"2025-08-28","bis":"2025-09-03"},
+			{"tu":"stundenkonto","ab":"2025-09-01","stunden":40}
+		],
+		"rechenweg": "Soll nur ab 01.09. in Niedersachsen: September 22 Tage, Oktober 23 minus 03. und 31.10. = 21, November 20, Dezember 23 minus 25., 26. und zwei halbe Tage = 20, je 8 h. Vor dem Beginn im August: 5 h Arbeit + 3 h krank + 2 Urlaubstage 16 h = 24 h. Fehltage August 3/8 + 2 = 2,375. Im Konto: 3 Urlaubstage im September = 24 h. Saldo 40 + 24 - (176 + 168 + 160 + 160) = -600; der Übertrag von 2500 h und die Auszahlung vom 30.06. zählen nicht. Urlaub 30 + 2,5 Übertrag - 5 = 27,5.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,0,176,168,160,160],
+			"ist": [0,0,0,0,0,0,0,0,24,0,0,0],
+			"vorBeginn": [0,0,0,0,0,0,0,24,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,2.375,3,0,0,0],
+			"jahressaldo": -600,
+			"urlaub": {"anspruch":30,"genommen":5,"rest":27.5}
+		}
+	},
+	{
+		"kennung": "mf24",
+		"fall": "Stundenkonto ab Montag, 15.09. mit -10 h: unbezahlt über den Beginn, danach Wechsel in Teilzeit",
+		"land": "NI",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"profil","ab":"2025-10-01","tage":[8,8,8,8,0,0,0],"urlaub":24},
+			{"tu":"arbeit","datum":"2025-09-10","von":"08:00","bis":"17:30","pause":30},
+			{"tu":"abwesend","art":"unpaid","von":"2025-09-11","bis":"2025-09-16"},
+			{"tu":"arbeit","datum":"2025-09-17","von":"08:00","bis":"17:30","pause":30},
+			{"tu":"stundenkonto","ab":"2025-09-15","stunden":-10}
+		],
+		"rechenweg": "15.-30.09. sind 12 Werktage, davon 15. und 16. unbezahlt: 10 x 8 = 80 h. Ab Oktober Mo-Do: Oktober 4 + 4 + 5 + 5 = 18 Tage (03. und 31.10. sind Freitage), November 16, Dezember 19 minus 25. minus zwei halbe Tage = 17, je 8 h. 9 h am 10.09. liegen vor dem Beginn. Saldo -10 + 9 - (80 + 144 + 128 + 136) = -489. Anspruch 30 x 195/261 + 24 x 53/209 = 28,5, aufgerundet 29.",
+		"erwartet": {
+			"soll": [0,0,0,0,0,0,0,0,80,144,128,136],
+			"ist": [0,0,0,0,0,0,0,0,9,0,0,0],
+			"vorBeginn": [0,0,0,0,0,0,0,0,9,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,4,0,0,0],
+			"jahressaldo": -489,
+			"urlaub": {"anspruch":29,"genommen":0,"rest":29}
+		}
+	},
+	{
+		"kennung": "mf25",
+		"fall": "Stundenkonto ab 03.03. mitten in der Ruhezeit, krank davor, später Austritt über das normale Formular",
+		"land": "NI",
+		"eintritt": "2020-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"abwesend","art":"sick","von":"2025-02-10","bis":"2025-02-11"},
+			{"tu":"ruhend","von":"2025-02-17","bis":"2025-03-14"},
+			{"tu":"stundenkonto","ab":"2025-03-03","stunden":12},
+			{"tu":"arbeit","datum":"2025-04-07","von":"08:00","bis":"16:30","pause":30},
+			{"tu":"austritt","datum":"2025-08-31"}
+		],
+		"rechenweg": "März: ruhend bis 14.03., im Konto 17.-31.03. = 11 Tage = 88 h. April bis August 20, 20, 20, 23, 21 Tage x 8 h, danach ausgetreten. Februar: 2 Kranktage = 16 h vor dem Beginn. Saldo 12 + 8 - (88 + 160 + 160 + 160 + 184 + 168) = -900. Das Speichern des Austritts lässt den Beginn stehen. Austritt nach dem 30.06.: voller Anspruch.",
+		"erwartet": {
+			"soll": [0,0,88,160,160,160,184,168,0,0,0,0],
+			"ist": [0,0,0,8,0,0,0,0,0,0,0,0],
+			"vorBeginn": [0,16,0,0,0,0,0,0,0,0,0,0],
+			"fehltage": [0,2,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -900,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
+	},
+	{
+		"kennung": "mf26",
+		"fall": "Stundenkonto ab 01.01.: der Anfangsbestand ersetzt ein falsch übertragenes Minus, der Urlaubsübertrag bleibt",
+		"land": "NI",
+		"eintritt": "2020-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"uebertrag","jahr":2025,"stunden":-300,"urlaub":3},
+			{"tu":"stundenkonto","ab":"2025-01-01","stunden":40}
+		],
+		"rechenweg": "Volles Jahressoll in Niedersachsen: 22, 20, 21, 20, 20, 20, 23, 21, 22, 21, 20, 20 Tage x 8 h = 2000 h. Saldo 40 - 2000 = -1960, die -300 h zählen nicht. Urlaub 30 + 3 = 33.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,160,184,168,176,168,160,160],
+			"ist": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -1960,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":33}
+		}
+	},
+	{
+		"kennung": "mf27",
+		"fall": "Stundenkonto gesetzt, verschoben und wieder entfernt: alles rechnet wie ohne Beginn",
+		"land": "NI",
+		"eintritt": "2024-01-01",
+		"profil": {"tage":[8,8,8,8,8,0,0],"urlaub":30},
+		"schritte": [
+			{"tu":"uebertrag","jahr":2025,"stunden":100,"urlaub":0},
+			{"tu":"arbeit","datum":"2025-03-04","von":"08:00","bis":"18:45","pause":45},
+			{"tu":"stundenkonto","ab":"2025-09-01","stunden":5},
+			{"tu":"stundenkonto","ab":"2025-06-16","stunden":7},
+			{"tu":"stundenkonto","ab":null,"stunden":null}
+		],
+		"rechenweg": "Volles Jahressoll 2000 h, 10 h Arbeit im März, der Übertrag von 100 h lebt wieder auf: 100 + 10 - 2000 = -1890.",
+		"erwartet": {
+			"soll": [176,160,168,160,160,160,184,168,176,168,160,160],
+			"ist": [0,0,10,0,0,0,0,0,0,0,0,0],
+			"fehltage": [0,0,0,0,0,0,0,0,0,0,0,0],
+			"jahressaldo": -1890,
+			"urlaub": {"anspruch":30,"genommen":0,"rest":30}
+		}
 	}
 ]

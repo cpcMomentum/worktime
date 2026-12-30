@@ -991,6 +991,8 @@ class ReportController extends BaseController {
                     'surchargeMinutes' => $stats['surchargeMinutes'],
                     'surchargeCreditedMinutes' => $stats['surchargeCreditedMinutes'],
                     'overtimeMinutes' => $stats['overtimeMinutes'],
+                    'beforeTimeBalance' => $stats['beforeTimeBalance'],
+                    'minutesBeforeTimeBalance' => $stats['minutesBeforeTimeBalance'],
                     'vacationDays' => $vacationDays,
                     'status' => $status,
                     'canApprove' => $statusSummary['submitted'] > 0,
@@ -1011,7 +1013,7 @@ class ReportController extends BaseController {
             $vacationStats['usedBeforeEntry'] = $this->absenceService->vacationDaysUsedInYear($empId, $year);
             $vacationStats['baseEntitlement'] = $this->absenceService->baseVacationEntitlement($empId, $year);
 
-            $balance = $this->overtimeCalc->getYearOvertimeBalance($empId, $year, $totalOvertimeMinutes);
+            $balance = $this->overtimeCalc->getYearOvertimeBalance($employee, $year, $totalOvertimeMinutes);
 
             $report[] = [
                 'employee' => [
@@ -1028,6 +1030,8 @@ class ReportController extends BaseController {
                 'months' => $months,
                 'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
                 'carryoverMinutes' => $balance['carryoverMinutes'],
+                'carryoverIsOpeningBalance' => $balance['carryoverIsOpeningBalance'],
+                'timeBalanceStartDate' => $employee->getTimeBalanceStartDate()?->format('Y-m-d'),
                 'paidOutMinutes' => $balance['paidOutMinutes'],
                 'forfeitedMinutes' => $balance['forfeitedMinutes'],
                 'totalOvertimeMinutes' => $balance['totalOvertimeMinutes'],
@@ -1079,12 +1083,14 @@ class ReportController extends BaseController {
                     'surchargeMinutes' => $stats['surchargeMinutes'],
                     'surchargeCreditedMinutes' => $stats['surchargeCreditedMinutes'],
                     'overtimeMinutes' => $stats['overtimeMinutes'],
+                    'beforeTimeBalance' => $stats['beforeTimeBalance'],
+                    'minutesBeforeTimeBalance' => $stats['minutesBeforeTimeBalance'],
                 ];
 
                 $totalOvertime += $stats['overtimeMinutes'];
             }
 
-            $balance = $this->overtimeCalc->getYearOvertimeBalance($employeeId, $year, $totalOvertime);
+            $balance = $this->overtimeCalc->getYearOvertimeBalance($employee, $year, $totalOvertime);
             $netOvertime = $balance['totalOvertimeMinutes'];
 
             return $this->successResponse([
@@ -1093,6 +1099,8 @@ class ReportController extends BaseController {
                 'monthly' => $monthlyData,
                 'monthsOvertimeMinutes' => $balance['monthsOvertimeMinutes'],
                 'carryoverMinutes' => $balance['carryoverMinutes'],
+                'carryoverIsOpeningBalance' => $balance['carryoverIsOpeningBalance'],
+                'timeBalanceStartDate' => $employee->getTimeBalanceStartDate()?->format('Y-m-d'),
                 'paidOutMinutes' => $balance['paidOutMinutes'],
                 'forfeitedMinutes' => $balance['forfeitedMinutes'],
                 'totalOvertimeMinutes' => $netOvertime,

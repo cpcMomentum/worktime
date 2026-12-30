@@ -78,7 +78,7 @@ class EmployeeController extends BaseController {
             // weeklyHours / workingDaysPerWeek, which is wrong for non-uniform
             // weeks (showed 7:30 on a 0h Wednesday for a 30h/4-day part-timer).
             $data = $employee->jsonSerialize();
-            $data['todayTargetMinutes'] = $this->workScheduleService->getTodayTargetMinutes($employee->getId());
+            $data['todayTargetMinutes'] = $this->workScheduleService->getTodayTargetMinutes($employee->getId(), $employee->getTimeBalanceStartDate());
             return $this->successResponse($data);
         } catch (\Exception $e) {
             return $this->handleException($e);

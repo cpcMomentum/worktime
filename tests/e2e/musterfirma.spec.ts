@@ -77,6 +77,7 @@ pdf_archive_user: '',
 			expect(ids[`wt-${fall.kennung}`], 'Person gibt es schon: Wegwerf-Instanz neu aufsetzen').toBeUndefined()
 			const id = ids[`wt-${fall.kennung}`] = await lege(admin, fall)
 			const saldo = erwartet.ist.map((ist, i) => min(ist) - min(erwartet.soll[i]))
+			const vorBeginn = MONATE.map((m) => min(erwartet.vorBeginn?.[m - 1] ?? 0))
 			const weich = expect.configure({ soft: true })
 
 			await test.step('Monatsbericht', async () => {
@@ -87,18 +88,20 @@ pdf_archive_user: '',
 ist: s.actualMinutes,
 saldo: s.overtimeMinutes,
 fehltage: s.absenceDays,
+vorBeginn: s.minutesBeforeTimeBalance,
 					}, `Monatsbericht ${monat}/${JAHR}`).toEqual({
 						soll: min(erwartet.soll[monat - 1]),
 ist: min(erwartet.ist[monat - 1]),
 saldo: saldo[monat - 1],
 fehltage: erwartet.fehltage[monat - 1],
+vorBeginn: vorBeginn[monat - 1],
 					})
 					if (erwartet.wochenstunden?.[monat]) {
 						weich(s.weeklyHours, `Wochenstunden ${monat}/${JAHR}`).toEqual(erwartet.wochenstunden[monat])
 					}
 					if (!erwartet.fehltage[monat - 1]) {
 						const kurz = await rufe(admin, 'get', `time-entries/stats/monthly?employeeId=${id}&year=${JAHR}&month=${monat}`)
-						weich(kurz.totalWorkMinutes, `Arbeitszeit ${monat}/${JAHR}`).toBe(min(erwartet.ist[monat - 1]))
+						weich(kurz.totalWorkMinutes, `Arbeitszeit ${monat}/${JAHR}`).toBe(min(erwartet.ist[monat - 1]) + vorBeginn[monat - 1])
 					}
 				}
 			})
@@ -108,6 +111,7 @@ fehltage: erwartet.fehltage[monat - 1],
 				weich(jahr.monthly.map((m: { targetMinutes: number }) => m.targetMinutes), 'Soll je Monat').toEqual(erwartet.soll.map(min))
 				weich(jahr.monthly.map((m: { actualMinutes: number }) => m.actualMinutes), 'Ist je Monat').toEqual(erwartet.ist.map(min))
 				weich(jahr.monthly.map((m: { overtimeMinutes: number }) => m.overtimeMinutes), 'Saldo je Monat').toEqual(saldo)
+				weich(jahr.monthly.map((m: { minutesBeforeTimeBalance: number }) => m.minutesBeforeTimeBalance), 'Vor Beginn je Monat').toEqual(vorBeginn)
 				weich(jahr.totalOvertimeMinutes, 'Jahressaldo').toBe(min(erwartet.jahressaldo))
 			})
 
@@ -168,7 +172,7 @@ fehltage: Math.round(fehltage * 10) / 10,
 		})
 	}
 
-	for (const kennung of ['mf10', 'mf14']) {
+	for (const kennung of ['mf10', 'mf14', 'mf27']) {
 		test(`${kennung}: Jahresansicht am Bildschirm`, async ({ page: seite }) => {
 			const { erwartet } = FAELLE.find((f) => f.kennung === kennung)!
 			test.skip(!ids[`wt-${kennung}`], 'Die Person wird im Test des Falls angelegt')

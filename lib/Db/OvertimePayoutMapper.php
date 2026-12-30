@@ -72,14 +72,14 @@ class OvertimePayoutMapper extends QBMapper {
     }
 
     /**
-     * Sum of all deducted minutes (payouts and forfeits) for an employee in a given year.
+     * Sum of all deducted minutes (payouts and forfeits) for an employee in a given year, optionally only from a day on.
      */
-    public function sumMinutesByEmployeeAndYear(int $employeeId, int $year): int {
+    public function sumMinutesByEmployeeAndYear(int $employeeId, int $year, ?DateTime $since = null): int {
         $qb = $this->db->getQueryBuilder();
         $qb->select($qb->func()->sum('minutes'))
             ->from($this->getTableName())
             ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
-            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter(self::firstDay($year, $since), IQueryBuilder::PARAM_DATE)))
             ->andWhere($qb->expr()->lt('payout_date', $qb->createNamedParameter(new DateTime(($year + 1) . '-01-01'), IQueryBuilder::PARAM_DATE)));
 
         $result = $qb->executeQuery();
@@ -89,13 +89,13 @@ class OvertimePayoutMapper extends QBMapper {
         return (int)($sum ?? 0);
     }
 
-    public function sumForfeitedMinutesByEmployeeAndYear(int $employeeId, int $year): int {
+    public function sumForfeitedMinutesByEmployeeAndYear(int $employeeId, int $year, ?DateTime $since = null): int {
         $qb = $this->db->getQueryBuilder();
         $qb->select($qb->func()->sum('minutes'))
             ->from($this->getTableName())
             ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)))
             ->andWhere($qb->expr()->eq('kind', $qb->createNamedParameter(OvertimePayout::KIND_FORFEIT)))
-            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter(new DateTime("$year-01-01"), IQueryBuilder::PARAM_DATE)))
+            ->andWhere($qb->expr()->gte('payout_date', $qb->createNamedParameter(self::firstDay($year, $since), IQueryBuilder::PARAM_DATE)))
             ->andWhere($qb->expr()->lt('payout_date', $qb->createNamedParameter(new DateTime(($year + 1) . '-01-01'), IQueryBuilder::PARAM_DATE)));
 
         $result = $qb->executeQuery();
@@ -154,4 +154,8 @@ class OvertimePayoutMapper extends QBMapper {
         return $ids;
     }
 
+    private static function firstDay(int $year, ?DateTime $since): DateTime {
+        $yearStart = new DateTime("$year-01-01");
+        return $since === null ? $yearStart : max($yearStart, $since);
+    }
 }

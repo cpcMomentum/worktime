@@ -203,6 +203,34 @@ describe('SettingsView carryover dialog', () => {
 		expect(emp.vacationDays).toBe(4)
 	})
 
+	it('locks the hours where the opening balance counts, keeps vacation editable and never prefills hours', async () => {
+		const year = new Date().getFullYear()
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test', timeBalanceStartDate: `${year}-01-01` }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+
+		const inputs = wrapper.findAll('table.carryover-table input.carryover-input')
+		expect(inputs).toHaveLength(1)
+		expect(wrapper.get('.carryover-opening').text()).toContain(`01.01.${year}`)
+		await inputs[0].setValue('5')
+		await inputs[0].trigger('change')
+		await flushPromises()
+		expect(calls.at(-1)).toEqual(['upsert', 1, year, 0, 5, null])
+	})
+
+	it('names the opening balance in the breakdown of the start year', async () => {
+		const year = new Date().getFullYear()
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test', timeBalanceStartDate: `${year - 1}-09-01` }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await wrapper.get('.carryover-toggle').trigger('click')
+
+		expect(wrapper.findAll('table.carryover-table input.carryover-input')).toHaveLength(2)
+		expect(wrapper.get('.carryover-breakdown').text()).toContain(`Anfangsbestand ab 01.09.${year - 1}`)
+	})
+
 	it('saves a prefilled unsaved row before locking it', async () => {
 		data.carryovers = []
 		const wrapper = await mountView()

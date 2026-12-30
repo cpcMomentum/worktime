@@ -534,6 +534,24 @@ class PdfServiceTest extends TestCase {
         $this->assertStringNotContainsString('Zeitzuschl', $text);
     }
 
+    public function testMonthlyPdfShowsTheHoursBeforeTheTimeBalanceStart(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['timeBalanceStartDate' => '2026-06-15', 'beforeTimeBalance' => false, 'minutesBeforeTimeBalance' => 4530] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('Erfasst vor Beginn des Stundenkontos:', $text);
+        $this->assertStringContainsString('75:30', $text);
+        $this->assertStringContainsString('beginnt am 15.06.2026', $text);
+    }
+
+    public function testMonthlyPdfAfterTheStartHasNoExtraLine(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 7, [], [], [], ['timeBalanceStartDate' => '2026-06-15', 'beforeTimeBalance' => false, 'minutesBeforeTimeBalance' => 0] + $this->stats()
+        ));
+
+        $this->assertStringNotContainsString('Stundenkonto', $text);
+    }
+
     public function testRangePdfNamesTheValueBeforeMonthlyRules(): void {
         $text = $this->pdfText($this->service->generateRangeReport(
             $this->employee(), new DateTime('2026-06-15'), new DateTime('2026-07-10'), [], [], [], ['monthlyRulesExcluded' => true] + $this->stats()

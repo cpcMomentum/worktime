@@ -767,14 +767,198 @@ class RechenregelnTest extends TestCase {
         $this->assertFalse($touches('2026-08-01', '2026-07-31'));
     }
 
-    // Ausgebuchte Stunden mindern den Jahressaldo wie eine Auszahlung, stehen aber als eigene Zeile da.
-    public function testForfeitedHoursReduceTheYearBalanceButAreNotPaidOut(): void {
+    // Stundenkonto ab 15.06.2026 (Montag): 15. bis 30.06. sind 12 Arbeitstage, davor zählt nichts im Konto.
+    public function testHoursBeforeTheTimeBalanceStartStayOutOfTheAccount(): void {
+        $r = $this->accountFrom('2026-06-15', [$this->worked('2026-06-08', 480), $this->worked('2026-06-15', 540)]);
+
+        $this->assertSame(12 * 480, $r['targetMinutes']);
+        $this->assertSame(540, $r['actualMinutes']);
+        $this->assertSame(540 - 12 * 480, $r['overtimeMinutes']);
+        $this->assertSame(480, $r['minutesBeforeTimeBalance']);
+        $this->assertFalse($r['beforeTimeBalance']);
+        $this->assertSame(1020, $r['workedMinutes'], 'Die erfassten Zeiten bleiben vollständig sichtbar');
+        $this->assertSame(2, $r['entryCount']);
+    }
+
+    public function testVacationAcrossTheTimeBalanceStartCreditsOnlyTheDaysAfter(): void {
+        $r = $this->accountFrom('2026-06-15', [], [$this->absence(Absence::TYPE_VACATION, '2026-06-11', '2026-06-16')]);
+
+        $this->assertSame(12 * 480, $r['targetMinutes']);
+        $this->assertSame(2 * 480, $r['actualMinutes']);
+        $this->assertSame(2 * 480, $r['minutesBeforeTimeBalance']);
+        $this->assertEqualsWithDelta(4.0, $r['absenceDays'], 0.0001);
+        $this->assertSame(['2026-06-11' => 480, '2026-06-12' => 480, '2026-06-15' => 480, '2026-06-16' => 480], $r['paidAbsenceByDay']);
+    }
+
+    public function testUnpaidLeaveAcrossTheTimeBalanceStartReducesOnlyTheTargetAfter(): void {
+        $r = $this->accountFrom('2026-06-15', [], [$this->absence(Absence::TYPE_UNPAID, '2026-06-11', '2026-06-16')]);
+
+        $this->assertSame(10 * 480, $r['targetMinutes']);
+        $this->assertSame(0, $r['minutesBeforeTimeBalance']);
+        $this->assertEqualsWithDelta(4.0, $r['absenceDays'], 0.0001);
+    }
+
+    public function testHourlySickBeforeTheTimeBalanceStartIsNotCredited(): void {
+        $r = $this->accountFrom('2026-06-15', [], [$this->hourlySick('2026-06-10', 240)]);
+
+        $this->assertSame(0, $r['actualMinutes']);
+        $this->assertSame(240, $r['minutesBeforeTimeBalance']);
+        $this->assertEqualsWithDelta(0.5, $r['absenceDays'], 0.0001);
+    }
+
+    // Ruhend vom 10. bis 17.06.: im Konto bleiben der 18., 19. und 22. bis 30.06., also 9 Tage.
+    public function testRestingAcrossTheTimeBalanceStartIsSubtractedOnce(): void {
+        $r = $this->accountFrom('2026-06-15', [], [], ['2026-06-10', '2026-06-17']);
+
+        $this->assertSame(9 * 480, $r['targetMinutes']);
+    }
+
+    public function testAMonthBeforeTheTimeBalanceStartIsEmptyInTheAccountButKeepsItsRecords(): void {
+        $r = $this->accountFrom('2026-07-01', [$this->worked('2026-06-08', 480)], [$this->absence(Absence::TYPE_SICK, '2026-06-09', '2026-06-09')]);
+
+        $this->assertTrue($r['beforeTimeBalance']);
+        $this->assertSame([0, 0, 0], [$r['targetMinutes'], $r['actualMinutes'], $r['overtimeMinutes']]);
+        $this->assertSame(960, $r['minutesBeforeTimeBalance']);
+        $this->assertSame(480, $r['workedMinutes']);
+        $this->assertEqualsWithDelta(1.0, $r['absenceDays'], 0.0001);
+        $this->assertFalse($r['isFutureMonth']);
+    }
+
+    public function testATimeBalanceStartOnTheFirstDayChangesNothingInThatMonth(): void {
+        $entries = [$this->worked('2026-06-08', 500)];
+        $with = $this->accountFrom('2026-06-01', $entries);
+        $without = $this->accountFrom(null, $entries);
+
+        $this->assertSame(22 * 480, $with['targetMinutes']);
+        unset($with['timeBalanceStartDate'], $without['timeBalanceStartDate']);
+        $this->assertEquals($without, $with);
+    }
+
+    // Eintritt nachträglich auf den 22.06. verschoben, der Beginn 15.06. bleibt gespeichert: 22. bis 30.06. sind 7 Tage.
+    public function testALaterEntryDateCutsTheAccountWindow(): void {
+        $r = $this->accountFrom('2026-06-15', [], [], null, '2026-06-22');
+
+        $this->assertSame(7 * 480, $r['targetMinutes']);
+    }
+
+    public function testATimeBalanceStartAfterTheExitLeavesTheAccountEmpty(): void {
+        $r = $this->accountFrom('2026-06-20', [$this->worked('2026-06-08', 480)], [], null, null, '2026-06-12');
+
+        $this->assertSame([0, 0, 0], [$r['targetMinutes'], $r['actualMinutes'], $r['overtimeMinutes']]);
+        $this->assertTrue($r['beforeTimeBalance']);
+    }
+
+    // Heute ist der 10.06., das Konto beginnt am 15.: Das Monatssoll steht schon da, ein Saldo entsteht noch nicht.
+    public function testBeforeTheStartInTheRunningMonthNoBalanceBuildsUp(): void {
+        $employee = $this->employee();
+        $employee->setTimeBalanceStartDate(new DateTime('2026-06-15'));
+        $r = $this->service(self::fullTime(), new DateTime('2026-06-10'))
+            ->getMonthlyStats($employee, 2026, 6, [$this->worked('2026-06-08', 480)], [], []);
+
+        $this->assertSame(12 * 480, $r['targetMinutes']);
+        $this->assertSame([0, 0], [$r['actualMinutes'], $r['overtimeMinutes']]);
+        $this->assertSame(480, $r['minutesBeforeTimeBalance']);
+    }
+
+    public function testWithoutATimeBalanceStartAnEntryBeforeTheEntryDateCountsAsBefore(): void {
+        $r = $this->accountFrom(null, [$this->worked('2026-06-08', 480)], [], null, '2026-06-22');
+
+        $this->assertSame(7 * 480, $r['targetMinutes']);
+        $this->assertSame(480, $r['actualMinutes']);
+        $this->assertSame(0, $r['minutesBeforeTimeBalance']);
+    }
+
+    // 10 h mit dem Gehalt abgegolten bei 22 Tagen, im Konto liegen 11 Tage (16. bis 30.06.): 5 h.
+    public function testTheTimeBalanceStartReducesTheIncludedOvertimeProportionally(): void {
+        $schedule = self::fullTime();
+        $schedule->setIncludedOvertimeMinutes(600);
+        $marked = $this->createMock(FeatureMonths::class);
+        $marked->method('isMarked')->willReturn(true);
+        $employee = $this->employee();
+        $employee->setTimeBalanceStartDate(new DateTime('2026-06-16'));
+
+        $r = $this->service($schedule, new DateTime('2026-12-15'), $marked)
+            ->getMonthlyStats($employee, 2026, 6, [$this->worked('2026-06-16', 11 * 480 + 400)], [], []);
+
+        $this->assertSame(400, $r['overtimeBeforeRulesMinutes']);
+        $this->assertSame(300, $r['includedOvertimeMinutes']);
+        $this->assertSame(100, $r['overtimeMinutes']);
+    }
+
+    // Samstag 06.06. und 20.06. je 4 h mit 50 %: beide stehen in der Liste, gutgeschrieben wird nur der zweite.
+    public function testSurchargesBeforeTheTimeBalanceStartAreListedButNotCredited(): void {
+        $schedule = self::fullTime();
+        $schedule->setSurchargesAsTime(1);
+        $marked = $this->createMock(FeatureMonths::class);
+        $marked->method('isMarked')->willReturn(true);
+        $employee = $this->employee();
+        $employee->setTimeBalanceStartDate(new DateTime('2026-06-15'));
+
+        $r = $this->service($schedule, new DateTime('2026-12-15'), $marked, null, [self::surchargeRule('saturday', 5000)])
+            ->getMonthlyStats($employee, 2026, 6, [$this->workedAt('2026-06-06', '08:00', '12:00'), $this->workedAt('2026-06-20', '08:00', '12:00')], [], []);
+
+        $this->assertSame(240, $r['surchargeMinutes']);
+        $this->assertSame(120, $r['surchargeCreditedMinutes']);
+        $this->assertSame(240 + 120 - 12 * 480, $r['overtimeMinutes']);
+    }
+
+    /** @return array<string, array{0: int, 1: int, 2: bool}> */
+    public static function openingBalanceYears(): array {
+        return [
+            'im Startjahr ersetzt der Anfangsbestand den Übertrag' => [2026, 2400, true],
+            'davor zählt kein Übertrag' => [2025, 0, false],
+            'danach zählt der Übertrag' => [2027, -6000, false],
+        ];
+    }
+
+    /** @dataProvider openingBalanceYears */
+    public function testTheOpeningBalanceReplacesTheCarryoverOfTheStartYear(int $year, int $carryover, bool $isOpening): void {
         $payouts = $this->createMock(OvertimePayoutMapper::class);
-        $payouts->method('sumMinutesByEmployeeAndYear')->with(7, 2026)->willReturn(300);
-        $payouts->method('sumForfeitedMinutesByEmployeeAndYear')->with(7, 2026)->willReturn(120);
+        $from = null;
+        $payouts->method('sumMinutesByEmployeeAndYear')->willReturnCallback(function (int $id, int $year, ?DateTime $since) use (&$from): int {
+            $from = $since?->format('Y-m-d');
+            return 0;
+        });
         $carryovers = $this->createMock(YearlyCarryoverService::class);
-        $carryovers->method('getOvertimeCarryoverMinutes')->willReturn(60);
-        $service = new OvertimeCalculationService(
+        $carryovers->method('getOvertimeCarryoverMinutes')->willReturn(-6000);
+        $employee = $this->employee();
+        $employee->setTimeBalanceStartDate(new DateTime('2026-09-15'));
+        $employee->setTimeBalanceOpeningMinutes(2400);
+
+        $balance = $this->balanceService($payouts, $carryovers)->getYearOvertimeBalance($employee, $year, 100);
+
+        $this->assertSame($carryover, $balance['carryoverMinutes']);
+        $this->assertSame($isOpening, $balance['carryoverIsOpeningBalance']);
+        $this->assertSame(100 + $carryover, $balance['totalOvertimeMinutes']);
+        $this->assertSame('2026-09-15', $from, 'Auszahlungen vor dem Beginn dürfen nicht zählen');
+    }
+
+    /**
+     * Juni 2026, Monat und Zeitraum müssen übereinstimmen.
+     *
+     * @param TimeEntry[] $entries
+     * @param Absence[] $absences
+     * @param array{0: string, 1: ?string}|null $resting
+     * @return array<string, mixed>
+     */
+    private function accountFrom(?string $start, array $entries, array $absences = [], ?array $resting = null, ?string $entry = null, ?string $exit = null): array {
+        $employee = $this->employee($resting, $entry, $exit);
+        $employee->setTimeBalanceStartDate($start === null ? null : new DateTime($start));
+        $service = $this->service(self::fullTime(), new DateTime('2026-12-15'));
+        $monthly = $service->getMonthlyStats($employee, 2026, 6, $entries, $absences, []);
+        $range = $service->getRangeStats($employee, new DateTime('2026-06-01'), new DateTime('2026-06-30'), $entries, $absences, []);
+
+        $this->assertSame($monthly['targetMinutes'], $range['adjustedTargetMinutes'], 'Soll: Monat und Zeitraum weichen ab');
+        foreach (['actualMinutes', 'overtimeMinutes', 'minutesBeforeTimeBalance', 'beforeTimeBalance', 'paidAbsenceByDay'] as $key) {
+            $this->assertSame($monthly[$key], $range[$key], "$key: Monat und Zeitraum weichen ab");
+        }
+        $this->assertSame($monthly['actualMinutes'] - $monthly['targetMinutes'], $monthly['overtimeMinutes'], 'Saldo ist nicht Ist minus Soll');
+        $this->assertSame($monthly['workedMinutes'] + $monthly['paidAbsenceMinutes'], $monthly['actualMinutes'] + $monthly['minutesBeforeTimeBalance'], 'Stunden gehen verloren');
+        return $monthly;
+    }
+
+    private function balanceService(OvertimePayoutMapper $payouts, YearlyCarryoverService $carryovers): OvertimeCalculationService {
+        return new OvertimeCalculationService(
             $this->createMock(WorkScheduleService::class),
             $carryovers,
             $payouts,
@@ -786,8 +970,20 @@ class RechenregelnTest extends TestCase {
             $this->createMock(FeatureMonths::class),
             $this->createMock(TimeSurchargeService::class),
         );
+    }
 
-        $balance = $service->getYearOvertimeBalance(7, 2026, 1000);
+    // Ausgebuchte Stunden mindern den Jahressaldo wie eine Auszahlung, stehen aber als eigene Zeile da.
+    public function testForfeitedHoursReduceTheYearBalanceButAreNotPaidOut(): void {
+        $payouts = $this->createMock(OvertimePayoutMapper::class);
+        $payouts->method('sumMinutesByEmployeeAndYear')->with(7, 2026)->willReturn(300);
+        $payouts->method('sumForfeitedMinutesByEmployeeAndYear')->with(7, 2026)->willReturn(120);
+        $carryovers = $this->createMock(YearlyCarryoverService::class);
+        $carryovers->method('getOvertimeCarryoverMinutes')->willReturn(60);
+        $service = $this->balanceService($payouts, $carryovers);
+        $employee = new Employee();
+        $employee->setId(7);
+
+        $balance = $service->getYearOvertimeBalance($employee, 2026, 1000);
 
         $this->assertSame(180, $balance['paidOutMinutes']);
         $this->assertSame(120, $balance['forfeitedMinutes']);

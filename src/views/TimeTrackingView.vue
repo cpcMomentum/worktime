@@ -146,6 +146,8 @@
             :months="yearlyMonths"
             :year="overviewYear"
             :carryover-minutes="carryoverMinutes"
+            :carryover-is-opening-balance="carryoverIsOpeningBalance"
+            :time-balance-start-date="timeBalanceStartDate"
             :paid-out-minutes="paidOutMinutes"
             :forfeited-minutes="forfeitedMinutes"
             :total-overtime-minutes="totalOvertimeMinutes"
@@ -327,6 +329,8 @@ export default {
             vacationTotal: null,
             yearlyMonths: [],
             carryoverMinutes: 0,
+            carryoverIsOpeningBalance: false,
+            timeBalanceStartDate: null,
             paidOutMinutes: 0,
             forfeitedMinutes: 0,
             // #358: kumulierter Überstunden-Kontostand (bis heute + Übertrag), wie in der Abwesenheiten-Card.
@@ -689,6 +693,8 @@ export default {
                 const overtime = await ReportService.getOvertime(this.activeEmployeeId, this.overviewYear)
                 this.yearlyMonths = overtime?.monthly || []
                 this.carryoverMinutes = overtime?.carryoverMinutes || 0
+                this.carryoverIsOpeningBalance = overtime?.carryoverIsOpeningBalance ?? false
+                this.timeBalanceStartDate = overtime?.timeBalanceStartDate ?? null
                 this.paidOutMinutes = overtime?.paidOutMinutes || 0
                 this.forfeitedMinutes = overtime?.forfeitedMinutes || 0
                 this.totalOvertimeMinutes = overtime?.totalOvertimeMinutes ?? null
