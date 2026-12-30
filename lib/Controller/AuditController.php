@@ -36,7 +36,8 @@ class AuditController extends BaseController {
         int $limit = 200,
         int $offset = 0,
         string $userId = '',
-        int $employeeId = 0
+        int $employeeId = 0,
+        int $entityId = 0
     ): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
@@ -58,6 +59,7 @@ class AuditController extends BaseController {
             $offset,
             $userId !== '' ? $userId : null,
             $employeeId > 0 ? $employeeId : null,
+            $entityId > 0 ? $entityId : null,
         );
 
         return $this->successResponse(array_map(fn($e) => $e->jsonSerialize(), $entries));

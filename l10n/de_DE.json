@@ -1321,7 +1321,11 @@
 		"Nach dem Austrittsdatum – keine Erfassung möglich.": "Nach dem Austrittsdatum – keine Erfassung möglich.",
 		"Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.": "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.",
 		"Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich.": "Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich.",
-		"Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.": "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden."
+		"Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.": "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.",
+		"Zurück zur Liste": "Zurück zur Liste",
+		"Historie: {type} {id}": "Historie: {type} {id}",
+		"Historie zu ID {id} anzeigen": "Historie zu ID {id} anzeigen",
+		"Es werden nur die neuesten {count} Einträge angezeigt.": "Es werden nur die neuesten {count} Einträge angezeigt."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

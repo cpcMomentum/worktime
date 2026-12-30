@@ -1328,7 +1328,11 @@
 		"Nach dem Austrittsdatum – keine Erfassung möglich.": "Po datu ukončení – záznam není možný.",
 		"Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten.": "Poslední den zaměstnání. Pro pozdější dny již zaměstnanec nemůže zaznamenávat čas ani nepřítomnosti, HR a administrátoři mohou nadále provádět opravy. Stávající data zůstávají.",
 		"Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich.": "Nepřítomnosti jsou možné pouze do data ukončení (%s).",
-		"Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.": "Po datu ukončení (%s) již nelze zaznamenávat čas."
+		"Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden.": "Po datu ukončení (%s) již nelze zaznamenávat čas.",
+		"Zurück zur Liste": "Zpět na seznam",
+		"Historie: {type} {id}": "Historie: {type} {id}",
+		"Historie zu ID {id} anzeigen": "Zobrazit historii pro ID {id}",
+		"Es werden nur die neuesten {count} Einträge angezeigt.": "Zobrazují se pouze nejnovější záznamy ({count})."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

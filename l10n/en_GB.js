@@ -1301,6 +1301,10 @@ OC.L10N.register(
     "Nach dem Austrittsdatum – keine Erfassung möglich." : "After the end date – recording is not possible.",
     "Letzter Tag der Beschäftigung. Für Tage danach kann der Mitarbeiter keine Zeiten und Abwesenheiten mehr erfassen, HR und Admins können weiter korrigieren. Alle bisherigen Daten bleiben erhalten." : "Last day of employment. The employee can no longer record time or absences for later days; HR and admins can still make corrections. All existing data is preserved.",
     "Abwesenheiten sind nur bis zum Austrittsdatum (%s) möglich." : "Absences are only possible up to the end date (%s).",
-    "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden." : "No time can be recorded after the end date (%s)."
+    "Nach dem Austrittsdatum (%s) können keine Zeiten mehr erfasst werden." : "No time can be recorded after the end date (%s).",
+    "Zurück zur Liste" : "Back to list",
+    "Historie: {type} {id}" : "History: {type} {id}",
+    "Historie zu ID {id} anzeigen" : "Show history for ID {id}",
+    "Es werden nur die neuesten {count} Einträge angezeigt." : "Only the latest {count} entries are shown."
 },
 "nplurals=2; plural=(n != 1);");
