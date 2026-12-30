@@ -125,6 +125,9 @@
                 </tr>
             </tfoot>
         </table>
+        <div v-if="startsLater" class="year-foot-note year-foot-note--start">
+            {{ t('worktime', 'Das Stundenkonto beginnt am {date}. Stunden davor bleiben erfasst, zählen aber nicht zu den Überstunden.', { date: startLabel }) }}
+        </div>
         <div class="year-foot-note">
             {{ t('worktime', 'Klick auf einen Monat öffnet ihn in der Liste-Ansicht.') }}
         </div>
@@ -207,8 +210,11 @@ export default {
         startLabel() {
             return formatDate(this.timeBalanceStartDate)
         },
+        startsLater() {
+            return this.pastMonths.some(m => m.beforeTimeBalance || m.startsWithinPeriod)
+        },
         hasBefore() {
-            return this.pastMonths.some(m => m.beforeTimeBalance || m.minutesBeforeTimeBalance > 0)
+            return this.pastMonths.some(m => m.minutesBeforeTimeBalance > 0)
         },
         totalBefore() {
             return this.pastMonths.reduce((sum, m) => sum + (m.minutesBeforeTimeBalance || 0), 0)

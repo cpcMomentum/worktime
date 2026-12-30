@@ -1383,7 +1383,9 @@
 		"Bitte den Anfangsbestand angeben. Gibt es keinen, bitte 0 eintragen.": "Please enter the opening balance. If there is none, please enter 0.",
 		"Der Anfangsbestand ist zu groß.": "The opening balance is too large.",
 		"Der Beginn liegt nach dem Austritt. Der Anfangsbestand muss dann 0 sein.": "The start is after the exit date. The opening balance must then be 0.",
-		"Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern.": "The opening balance of the hours account applies to this year. Carried over overtime cannot be changed here."
+		"Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern.": "The opening balance of the hours account applies to this year. Carried over overtime cannot be changed here.",
+		"Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben.": "The hours account starts on {date}. Surcharges before that are not credited.",
+		"Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben.": "The hours account starts on %s. Surcharges before that are not credited."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

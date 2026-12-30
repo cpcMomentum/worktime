@@ -522,7 +522,6 @@ class WorkScheduleService {
      * Thu-Fri part-timer) it must return 0, not the weekly mean. Consumed by
      * EmployeeController::me() as `todayTargetMinutes` so the mobile client no
      * longer has to (and must not) reconstruct the Soll itself.
-     * Before the time balance start there is no target yet.
      */
     public function getTodayTargetMinutes(int $employeeId, ?DateTime $timeBalanceStart = null): int {
         if ($timeBalanceStart !== null && $this->today() < $timeBalanceStart) {

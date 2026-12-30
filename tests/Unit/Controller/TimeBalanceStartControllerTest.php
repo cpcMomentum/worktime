@@ -15,6 +15,7 @@ use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\StalePreviewException;
 use OCA\WorkTime\Service\TimeBalanceStartService;
 use OCA\WorkTime\Service\ValidationException;
+use OCP\IL10N;
 use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -27,10 +28,14 @@ class TimeBalanceStartControllerTest extends TestCase {
         $this->service = $this->createMock(TimeBalanceStartService::class);
     }
 
-    private function controller(bool $isHr = true, ?string $userId = 'hr'): TimeBalanceStartController {
+    private function controller(bool $isHr = true, ?string $userId = 'hr', mixed $rawOpening = null): TimeBalanceStartController {
         $permissions = $this->createMock(PermissionService::class);
         $permissions->method('canManageEmployees')->willReturn($isHr);
-        return new TimeBalanceStartController($this->createMock(IRequest::class), $userId, $this->service, $permissions);
+        $request = $this->createMock(IRequest::class);
+        $request->method('getParam')->willReturnMap([['openingMinutes', null, $rawOpening]]);
+        $l = $this->createMock(IL10N::class);
+        $l->method('t')->willReturnArgument(0);
+        return new TimeBalanceStartController($request, $userId, $this->service, $permissions, $l);
     }
 
     public function testHrGetsThePreviewAndSaves(): void {
@@ -58,6 +63,18 @@ class TimeBalanceStartControllerTest extends TestCase {
 
         $this->assertSame(409, $response->getStatus());
         $this->assertSame('neu laden', $response->getData()['error']);
+    }
+
+    /** @return array<string, array{0: mixed, 1: bool}> */
+    public static function rawOpeningBalances(): array {
+        return ['Zahl' => [-450, true], 'Zahl als Text' => ['60', true], 'Text' => ['abc', false], 'Kommazahl' => [12.9, false], 'Liste' => [[1], false]];
+    }
+
+    /** @dataProvider rawOpeningBalances */
+    public function testAnOpeningBalanceThatIsNoWholeNumberIsRejected(mixed $raw, bool $isValid): void {
+        $this->service->expects($isValid ? $this->once() : $this->never())->method('preview')->willReturn([]);
+
+        $this->assertSame($isValid ? 200 : 400, $this->controller(rawOpening: $raw)->preview(28, '2026-09-01', 0)->getStatus());
     }
 
     public function testInvalidInputIsABadRequest(): void {

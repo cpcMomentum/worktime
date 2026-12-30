@@ -15,6 +15,7 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
+use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Db\YearlyCarryover;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\OvertimeCalculationService;
@@ -39,6 +40,7 @@ class TimeBalanceStartServiceTest extends TestCase {
     /** @var list<string> */
     private array $calls = [];
     private int $drift = 0;
+    private ?string $firstEntry = '2026-02-02';
     /** @var array<int, array{0: string, 1: string}> */
     private array $monthRanges = [];
 
@@ -86,6 +88,12 @@ class TimeBalanceStartServiceTest extends TestCase {
             static fn (OvertimePayout $p): bool => (int)$p->getPayoutDate()->format('Y') === $year,
         )));
 
+        $payouts->method('findFirstDate')->willReturnCallback(fn (): ?DateTime => $this->payouts === [] ? null
+            : min(array_map(static fn (OvertimePayout $p): DateTime => $p->getPayoutDate(), $this->payouts)));
+
+        $entryMapper = $this->createMock(TimeEntryMapper::class);
+        $entryMapper->method('findFirstDate')->willReturnCallback(fn (): ?DateTime => $this->firstEntry === null ? null : new DateTime($this->firstEntry));
+
         $entries = $this->createMock(TimeEntryService::class);
         $entries->method('reopenableLockedMonthsInRange')->willReturnCallback(function (int $id, DateTime $first, DateTime $last): array {
             $this->monthRanges[] = [$first->format('Y-m-d'), $last->format('Y-m-d')];
@@ -112,7 +120,7 @@ class TimeBalanceStartServiceTest extends TestCase {
         $log = function (string $call): void {
             $this->calls[] = $call;
         };
-        return new class($log, $employees, $calc, $carryovers, $payouts, $entries, $audit, $db, $l, $this->createMock(UserTimeZone::class)) extends TimeBalanceStartService {
+        return new class($log, $employees, $calc, $carryovers, $payouts, $entryMapper, $entries, $audit, $db, $l, $this->createMock(UserTimeZone::class)) extends TimeBalanceStartService {
             public function __construct(private \Closure $log, mixed ...$deps) {
                 parent::__construct(...$deps);
             }
@@ -157,7 +165,7 @@ class TimeBalanceStartServiceTest extends TestCase {
         $this->assertSame(-6060, $preview['balanceBeforeStart']);
         $this->assertFalse($preview['startsInFuture']);
         $this->assertSame(['locked' => ['2026-08'], 'submitted' => ['2026-09']], $preview['months']);
-        $this->assertSame([['2024-02-01', '2026-08-31']], $this->monthRanges);
+        $this->assertSame([['2026-02-02', '2026-08-31']], $this->monthRanges);
         $this->assertNotContains('update', $this->calls);
     }
 
@@ -213,6 +221,44 @@ class TimeBalanceStartServiceTest extends TestCase {
         $this->assertSame(['2026-12-31', '2026-06-30'], array_column($payouts, 'date'));
         $this->assertSame([true, 'forfeit', true], [$payouts[0]['counts'], $payouts[0]['kind'], $payouts[0]['isYearEnd']]);
         $this->assertSame([true, false], [$payouts[1]['countedBefore'], $payouts[1]['counts']]);
+    }
+
+    public function testBookingsAndBalancesOfYearsBeforeTheStartYearAreShown(): void {
+        $this->payout('2025-12-31', OvertimePayout::KIND_FORFEIT);
+
+        $preview = $this->service()->preview(4, '2026-01-01', 0);
+
+        $this->assertSame([2025, 2026], array_column($preview['years'], 'year'));
+        $this->assertSame([-6000, 0], [$preview['years'][0]['old']['totalOvertimeMinutes'], $preview['years'][0]['new']['totalOvertimeMinutes']]);
+        $this->assertSame(['2025-12-31'], array_column($preview['payouts'], 'date'));
+        $this->assertSame([true, false], [$preview['payouts'][0]['countedBefore'], $preview['payouts'][0]['counts']]);
+    }
+
+    public function testEarlierYearsThatStayTheSameAreLeftOut(): void {
+        $this->firstEntry = '2024-02-01';
+        $this->startsOn('2026-03-01', 0);
+
+        $this->assertSame([2026], array_column($this->service()->preview(4, '2026-05-01', 0)['years'], 'year'));
+    }
+
+    public function testAnEntryDateFarInThePastCostsNoExtraMonths(): void {
+        $this->stored->setEntryDate(new DateTime('0001-01-01'));
+
+        $this->service()->preview(4, '2026-09-01', 0);
+
+        $this->assertSame([['2026-02-02', '2026-08-31']], $this->monthRanges);
+    }
+
+    public function testNothingRecordedMeansNoMonthsToName(): void {
+        $this->firstEntry = null;
+
+        $this->assertSame(['locked' => [], 'submitted' => []], $this->service()->preview(4, '2026-09-01', 0)['months']);
+    }
+
+    public function testTheSuggestionForNextYearIsTheBalanceNotAnOldCarryover(): void {
+        $this->carryover(2027, 900, locked: false);
+
+        $this->assertSame(-6000, $this->service()->preview(4, '2027-01-01', 0)['balanceBeforeStart']);
     }
 
     public function testAStartNextYearEmptiesTheRunningAccountAtOnce(): void {

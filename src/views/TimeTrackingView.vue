@@ -378,6 +378,7 @@ export default {
                     targetMinutes: this.yearTargetMinutes,
                     actualMinutes: this.yearActualMinutes,
                     overtimeMinutes: this.yearOvertimeMinutes,
+                    yearBeforeStart: this.pastYearlyMonths.length > 0 && this.pastYearlyMonths.every(m => m.beforeTimeBalance),
                     year: this.overviewYear,
                 }
             }

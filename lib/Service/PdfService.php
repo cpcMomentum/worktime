@@ -139,7 +139,7 @@ class PdfService {
         $this->addSummary($pdf, $employee, $statistics, $workingDaysLabel, $isRange);
 
         if (($statistics['surcharges'] ?? []) !== []) {
-            $this->addSurcharges($pdf, $statistics['surcharges'], (int)($statistics['surchargeCreditedMinutes'] ?? 0) > 0);
+            $this->addSurcharges($pdf, $statistics['surcharges'], $this->surchargeNote($statistics));
         }
 
         if (isset($statistics['vacationBalance']['year'])) {
@@ -881,14 +881,23 @@ class PdfService {
     private function beforeTimeBalanceLines(array $statistics): ?array {
         $start = $statistics['timeBalanceStartDate'] ?? null;
         $minutes = (int)($statistics['minutesBeforeTimeBalance'] ?? 0);
-        if ($start === null || ($minutes === 0 && empty($statistics['beforeTimeBalance']))) {
+        if ($start === null || ($minutes === 0 && empty($statistics['beforeTimeBalance']) && empty($statistics['startsWithinPeriod']))) {
             return null;
         }
         return [
             $this->l->t('Erfasst vor Beginn des Stundenkontos:'),
             $this->formatMinutes($minutes),
-            $this->l->t('Das Stundenkonto beginnt am %s. Soll, Ist und Überstunden zählen erst ab diesem Tag.', [(new DateTime($start))->format('d.m.Y')]),
+            $this->l->t('Das Stundenkonto beginnt am %s. Soll, Ist und Überstunden zählen erst ab diesem Tag.', [$this->fmt->date(new DateTime($start))]),
         ];
+    }
+
+    private function surchargeNote(array $statistics): ?string {
+        $credited = (int)($statistics['surchargeCreditedMinutes'] ?? 0);
+        $startsLater = !empty($statistics['beforeTimeBalance']) || !empty($statistics['startsWithinPeriod']);
+        if ($startsLater && $credited < (int)($statistics['surchargeMinutes'] ?? 0)) {
+            return $this->l->t('Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben.', [$this->fmt->date(new DateTime($statistics['timeBalanceStartDate']))]);
+        }
+        return $credited > 0 ? null : $this->l->t('Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.');
     }
 
     /**
@@ -1009,7 +1018,7 @@ class PdfService {
     }
 
     /** @param list<array{category: string, workedMinutes: int, surchargeMinutes: int, percent: ?float}> $surcharges */
-    private function addSurcharges(ReportPdf $pdf, array $surcharges, bool $credited): void {
+    private function addSurcharges(ReportPdf $pdf, array $surcharges, ?string $note): void {
         $this->ensureSpace($pdf, 24 + 6 * count($surcharges));
         $labels = [
             'holiday' => $this->l->t('Feiertag'),
@@ -1039,9 +1048,9 @@ class PdfService {
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
         $pdf->Cell(135, 6, $this->l->t('Summe'), 'T', 0);
         $pdf->Cell(30, 6, $this->formatMinutes($total), 'T', 1, 'R');
-        if (!$credited) {
+        if ($note !== null) {
             $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
-            $pdf->Cell(0, 6, $this->l->t('Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.'), 0, 1);
+            $pdf->Cell(0, 6, $note, 0, 1);
         }
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
         $pdf->Ln(4);

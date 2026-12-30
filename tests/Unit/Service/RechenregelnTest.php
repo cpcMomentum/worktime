@@ -776,8 +776,15 @@ class RechenregelnTest extends TestCase {
         $this->assertSame(540 - 12 * 480, $r['overtimeMinutes']);
         $this->assertSame(480, $r['minutesBeforeTimeBalance']);
         $this->assertFalse($r['beforeTimeBalance']);
+        $this->assertTrue($r['startsWithinPeriod']);
         $this->assertSame(1020, $r['workedMinutes'], 'Die erfassten Zeiten bleiben vollständig sichtbar');
         $this->assertSame(2, $r['entryCount']);
+    }
+
+    public function testOnlyTheMonthOfTheStartNamesIt(): void {
+        $this->assertFalse($this->accountFrom('2026-06-01', [])['startsWithinPeriod']);
+        $this->assertFalse($this->accountFrom('2026-07-01', [])['startsWithinPeriod']);
+        $this->assertTrue($this->accountFrom('2026-07-01', [])['beforeTimeBalance']);
     }
 
     public function testVacationAcrossTheTimeBalanceStartCreditsOnlyTheDaysAfter(): void {
@@ -795,6 +802,7 @@ class RechenregelnTest extends TestCase {
 
         $this->assertSame(10 * 480, $r['targetMinutes']);
         $this->assertSame(0, $r['minutesBeforeTimeBalance']);
+        $this->assertTrue($r['startsWithinPeriod'], 'Auch ohne Stunden davor beginnt das Konto in diesem Monat');
         $this->assertEqualsWithDelta(4.0, $r['absenceDays'], 0.0001);
     }
 

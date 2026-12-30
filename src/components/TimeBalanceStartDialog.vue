@@ -11,7 +11,7 @@
             <div class="balance-dialog__fields">
                 <label>
                     {{ t('worktime', 'Stundenkonto ab') }}
-                    <input v-model="startDate" name="startDate" type="date" :min="employee.entryDate || undefined" @input="reset">
+                    <input v-model="startDate" name="startDate" type="date" :min="employee.entryDate || undefined" @input="onDateChange">
                 </label>
                 <label>
                     {{ t('worktime', 'Anfangsbestand (Std.)') }}
@@ -176,6 +176,13 @@ export default {
         formatDate,
         hours(minutes) {
             return formatSignedDuration(minutes ?? 0)
+        },
+        onDateChange() {
+            // The stored opening balance belongs to the day before the stored start.
+            if (this.startDate !== this.employee.timeBalanceStartDate && this.openingMinutes === this.employee.timeBalanceOpeningMinutes) {
+                this.opening = ''
+            }
+            this.reset()
         },
         reset() {
             this.previewRequest++

@@ -22,10 +22,10 @@
                 <template v-else>
                 <div class="kpi-pm">
                     <span class="kpi-num">{{ hoursLabel(actualMinutes) }} h <small>/ {{ t('worktime', '{hours} h Soll', { hours: hoursLabel(periodSoll) }) }}</small></span>
-                    <span class="kpi-pct">{{ percent }} %</span>
+                    <span v-if="hasPlan" class="kpi-pct">{{ percent }} %</span>
                 </div>
                 <div class="kpi-bar"><span :style="{ width: barWidth + '%' }" /></div>
-                <div class="kpi-bf">
+                <div v-if="hasPlan" class="kpi-bf">
                     <span>{{ remainingLabel }}</span>
                     <span :class="pacingPositive ? 'pos' : 'neg'">{{ pacingLabel }}</span>
                 </div>
@@ -72,7 +72,7 @@
                     <span>{{ t('worktime', 'Ruhend, ohne Soll ({count} Tage)', { count: statistics.restingDays }) }}</span>
                     <span class="detail-value"></span>
                 </div>
-                <div v-if="statistics.targetReductionDays > 0" class="detail-row subtract">
+                <div v-if="statistics.targetReductionDays > 0 && !beforeStart" class="detail-row subtract">
                     <span>{{ t('worktime', 'Soll-Reduktion ({count} Tage)', { count: statistics.targetReductionDays }) }}</span>
                     <span class="detail-value">-{{ formatMinutes(statistics.monthlyTargetMinutes - statistics.targetMinutes) }}</span>
                 </div>
@@ -152,8 +152,8 @@
                         </tr>
                     </tfoot>
                 </table>
-                <p v-if="!(statistics.surchargeCreditedMinutes > 0)" class="surcharge-note">
-                    {{ t('worktime', 'Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.') }}
+                <p v-if="surchargeNote" class="surcharge-note">
+                    {{ surchargeNote }}
                 </p>
             </div>
         </div>
@@ -222,6 +222,11 @@ export default {
             type: Object,
             default: null,
         },
+        // Whole year before the time balance start: nothing to compare with.
+        yearBeforeStart: {
+            type: Boolean,
+            default: false,
+        },
         period: {
             type: String,
             default: 'month',
@@ -244,8 +249,17 @@ export default {
             return formatDate(this.statistics?.timeBalanceStartDate)
         },
         startsWithinMonth() {
-            const start = this.statistics?.timeBalanceStartDate
-            return !!start && !start.endsWith('-01') && start.startsWith(`${this.year}-${String(this.month).padStart(2, '0')}-`)
+            return !!this.statistics?.startsWithinPeriod
+        },
+        hasPlan() {
+            return !this.yearBeforeStart
+        },
+        surchargeNote() {
+            const credited = this.statistics?.surchargeCreditedMinutes ?? 0
+            if ((this.beforeStart || this.startsWithinMonth) && credited < (this.statistics?.surchargeMinutes ?? 0)) {
+                return this.t('worktime', 'Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben.', { date: this.startLabel })
+            }
+            return credited > 0 ? '' : this.t('worktime', 'Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.')
         },
         surcharges() {
             return this.statistics?.surcharges ?? []

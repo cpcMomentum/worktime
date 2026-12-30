@@ -13,15 +13,13 @@ use DateTime;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
+use OCA\WorkTime\Db\TimeEntryMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IL10N;
 
-/**
- * Sets the day from which hours count toward the time balance, together with the opening balance.
- * Carryovers and payouts are never changed here; the preview only shows which of them need attention.
- */
+/** Never changes carryovers or payouts; the preview only names the ones that need attention. */
 class TimeBalanceStartService {
 
     private const MAX_OPENING_MINUTES = 10000 * 60;
@@ -32,6 +30,7 @@ class TimeBalanceStartService {
         private OvertimeCalculationService $overtimeCalc,
         private YearlyCarryoverService $carryoverService,
         private OvertimePayoutMapper $payoutMapper,
+        private TimeEntryMapper $timeEntryMapper,
         private TimeEntryService $timeEntryService,
         private AuditLogService $auditLogService,
         private IDBConnection $db,
@@ -148,7 +147,8 @@ class TimeBalanceStartService {
 
     /** @return array<string, mixed> */
     private function effects(Employee $old, Employee $new): array {
-        $years = $this->yearChanges($old, $new);
+        $firstRecorded = $this->firstRecordedDate($old->getId());
+        $years = $this->yearChanges($old, $new, $firstRecorded);
         $effects = [
             'employeeId' => $old->getId(),
             'startDate' => $new->getTimeBalanceStartDate()?->format('Y-m-d'),
@@ -157,11 +157,11 @@ class TimeBalanceStartService {
             'oldOpeningMinutes' => $old->getTimeBalanceOpeningMinutes(),
             'startsInFuture' => $new->getTimeBalanceStartDate() > $this->today(),
             'balanceBeforeStart' => $this->balanceBeforeStart($old, $new, $years),
-            'years' => array_values($years),
+            'years' => $this->yearsToShow($old, $new, $years),
             'carryovers' => $this->carryoverChanges($old, $new, $years),
             'yearsWithoutCarryover' => $this->yearsWithoutCarryover($new),
             'payouts' => $this->payoutChanges($old, $new, array_keys($years)),
-            'months' => $this->handedInMonths($old, $new),
+            'months' => $this->handedInMonths($old, $new, $firstRecorded),
         ];
         $effects['token'] = hash('sha256', json_encode($effects, JSON_THROW_ON_ERROR));
         return $effects;
@@ -172,10 +172,19 @@ class TimeBalanceStartService {
         return $start === null ? null : (int)$start->format('Y');
     }
 
-    /** @return array<int, array{year: int, old: array<string, mixed>, new: array<string, mixed>}> from the earlier start year on */
-    private function yearChanges(Employee $old, Employee $new): array {
+    /** Nothing before this day can be affected, and it keeps an entry date far in the past from costing hundreds of months. */
+    private function firstRecordedDate(int $employeeId): DateTime {
+        $dates = array_filter([$this->timeEntryMapper->findFirstDate($employeeId), $this->payoutMapper->findFirstDate($employeeId)]);
+        foreach ($this->carryoverService->findByEmployee($employeeId) as $carryover) {
+            $dates[] = new DateTime($carryover->getYear() . '-01-01');
+        }
+        return max(new DateTime(self::EARLIEST_YEAR . '-01-01'), min([$this->today(), ...$dates]));
+    }
+
+    /** @return array<int, array{year: int, old: array<string, mixed>, new: array<string, mixed>}> */
+    private function yearChanges(Employee $old, Employee $new, DateTime $firstRecorded): array {
         $currentYear = (int)$this->today()->format('Y');
-        $edges = array_filter([$currentYear, $this->startYear($old), $this->startYear($new)]);
+        $edges = array_filter([$currentYear, (int)$firstRecorded->format('Y'), $this->startYear($old), $this->startYear($new)]);
         $changes = [];
         for ($year = min($edges); $year <= max($edges); $year++) {
             $changes[$year] = [
@@ -188,7 +197,15 @@ class TimeBalanceStartService {
     }
 
     /**
-     * Balance up to the day before the new start as shown until now, a suggestion for the opening balance.
+     * @param array<int, array{year: int, old: array<string, mixed>, new: array<string, mixed>}> $years
+     * @return list<array{year: int, old: array<string, mixed>, new: array<string, mixed>}> without earlier years that stay as they are
+     */
+    private function yearsToShow(Employee $old, Employee $new, array $years): array {
+        $first = min(array_filter([(int)$this->today()->format('Y'), $this->startYear($old), $this->startYear($new)]));
+        return array_values(array_filter($years, static fn (array $change): bool => $change['year'] >= $first || $change['old'] !== $change['new']));
+    }
+
+    /**
      * The hours that drop out of the start year are exactly the ones collected before the start.
      *
      * @param array<int, array{year: int, old: array<string, mixed>, new: array<string, mixed>}> $years
@@ -198,13 +215,11 @@ class TimeBalanceStartService {
         if ($year === null || $new->getTimeBalanceStartDate() < $old->getTimeBalanceStartDate()) {
             return null;
         }
-        $change = $years[$year];
-        $total = $change['old']['totalOvertimeMinutes'] - $change['new']['totalOvertimeMinutes'] + $change['new']['carryoverMinutes'];
-        $isNextYear = $year > (int)$this->today()->format('Y');
-        if ($isNextYear && $this->carryoverService->findActiveByEmployeeAndYear($old->getId(), $year) === null) {
+        if ($year > (int)$this->today()->format('Y')) {
             return $years[$year - 1]['old']['totalOvertimeMinutes'];
         }
-        return $total;
+        ['old' => $before, 'new' => $after] = $years[$year];
+        return $before['totalOvertimeMinutes'] - $after['totalOvertimeMinutes'] + $after['carryoverMinutes'];
     }
 
     private function countsCarryover(Employee $employee, int $year): bool {
@@ -299,11 +314,10 @@ class TimeBalanceStartService {
     }
 
     /** @return array{locked: list<string>, submitted: list<string>} already handed in months whose hours enter or leave the account */
-    private function handedInMonths(Employee $old, Employee $new): array {
-        $employmentStart = $old->getEntryDate() ?? new DateTime(self::EARLIEST_YEAR . '-01-01');
-        $oldStart = $old->getTimeBalanceStartDate() ?? $employmentStart;
-        $newStart = $new->getTimeBalanceStartDate() ?? $employmentStart;
-        $first = min($oldStart, $newStart);
+    private function handedInMonths(Employee $old, Employee $new, DateTime $firstRecorded): array {
+        $oldStart = $old->getTimeBalanceStartDate() ?? $firstRecorded;
+        $newStart = $new->getTimeBalanceStartDate() ?? $firstRecorded;
+        $first = max($firstRecorded, min($oldStart, $newStart));
         $last = min((clone max($oldStart, $newStart))->modify('-1 day'), $this->today());
         if ($last < $first) {
             return ['locked' => [], 'submitted' => []];

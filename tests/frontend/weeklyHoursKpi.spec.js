@@ -49,6 +49,12 @@ describe('time balance start in the Ist/Soll card', () => {
 		expect(text).not.toContain('im Plan')
 	})
 
+	it('shows no percentage and no plan for a whole year before the start', () => {
+		const text = card([40], { period: 'year', yearBeforeStart: true })
+		expect(text).not.toContain('%')
+		expect(text).not.toContain('im Plan')
+	})
+
 	it('names the hours before the start within the start month', () => {
 		const text = card([40], { statistics: { ...statistics, targetMinutes: 4800, beforeTimeBalance: false } })
 		expect(text).toContain('100:00 h vor Beginn des Stundenkontos')

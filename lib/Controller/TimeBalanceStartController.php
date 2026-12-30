@@ -15,6 +15,7 @@ use OCA\WorkTime\Service\TimeBalanceStartService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 
 class TimeBalanceStartController extends BaseController {
@@ -24,6 +25,7 @@ class TimeBalanceStartController extends BaseController {
         ?string $userId,
         private TimeBalanceStartService $service,
         private PermissionService $permissionService,
+        private IL10N $l,
     ) {
         parent::__construct($request, $userId);
     }
@@ -44,6 +46,11 @@ class TimeBalanceStartController extends BaseController {
         }
         if (!$this->permissionService->canManageEmployees($this->userId)) {
             return $this->forbiddenResponse();
+        }
+        // Nextcloud casts "abc" to 0, which would silently become a valid opening balance.
+        $openingMinutes = $this->request->getParam('openingMinutes');
+        if ($openingMinutes !== null && filter_var($openingMinutes, FILTER_VALIDATE_INT) === false) {
+            return new JSONResponse(['error' => $this->l->t('Bitte den Anfangsbestand angeben. Gibt es keinen, bitte 0 eintragen.')], Http::STATUS_BAD_REQUEST);
         }
         try {
             return $this->successResponse($action());

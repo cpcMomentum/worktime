@@ -1363,6 +1363,8 @@ OC.L10N.register(
     "Bitte den Anfangsbestand angeben. Gibt es keinen, bitte 0 eintragen." : "Zadejte prosím počáteční stav. Pokud žádný není, zadejte 0.",
     "Der Anfangsbestand ist zu groß." : "Počáteční stav je příliš velký.",
     "Der Beginn liegt nach dem Austritt. Der Anfangsbestand muss dann 0 sein." : "Začátek je po datu odchodu. Počáteční stav pak musí být 0.",
-    "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern." : "Pro tento rok platí počáteční stav konta hodin. Převedené přesčasy zde nelze změnit."
+    "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern." : "Pro tento rok platí počáteční stav konta hodin. Převedené přesčasy zde nelze změnit.",
+    "Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben." : "Konto hodin začíná {date}. Příplatky předtím se nepřipisují.",
+    "Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben." : "Konto hodin začíná %s. Příplatky předtím se nepřipisují."
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

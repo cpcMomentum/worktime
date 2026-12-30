@@ -139,6 +139,13 @@ describe('TimeBalanceStartDialog', () => {
 		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenLastCalledWith(28, '2026-09-01', -90)
 	})
 
+	it('clears the stored opening balance when only the date moves', async () => {
+		const wrapper = render({ timeBalanceStartDate: '2026-09-01', timeBalanceOpeningMinutes: 2400 })
+		await wrapper.find('input[name="startDate"]').setValue('2026-01-01')
+		expect(wrapper.find('input[name="opening"]').element.value).toBe('')
+		expect(disabled(wrapper, 'Auswirkungen anzeigen')).toBe(true)
+	})
+
 	it('removes a stored start after a preview', async () => {
 		EmployeeService.previewTimeBalanceStart.mockResolvedValue(preview({ startDate: null, openingMinutes: null, balanceBeforeStart: null }))
 		EmployeeService.updateTimeBalanceStart.mockResolvedValue({ id: 28 })

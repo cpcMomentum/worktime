@@ -97,7 +97,6 @@ class OvertimeCalculationService {
 
     /**
      * Year balance from the summed monthly overtime; every report and the payout guard use this one formula.
-     * With a time balance start the opening balance replaces the carryover of that year, earlier carryovers do not count.
      *
      * @return array{monthsOvertimeMinutes:int, carryoverMinutes:int, carryoverIsOpeningBalance:bool, paidOutMinutes:int, forfeitedMinutes:int, totalOvertimeMinutes:int}
      */
@@ -210,7 +209,7 @@ class OvertimeCalculationService {
             ? ['adjustedTargetMinutes' => 0, 'actualMinutes' => 0, 'overtimeMinutes' => 0]
             : $this->calculateRange($employee, $accountStart, $endDate, $this->entriesFrom($timeEntries, $accountStart), $this->absencesFrom($absences, $accountStart), $holidays);
 
-        return $this->limitToAccount($employee, $recorded, $account, $isEmpty);
+        return $this->limitToAccount($employee, $recorded, $account, $isEmpty, $startDate);
     }
 
     /** @return array<string, mixed> */
@@ -391,7 +390,7 @@ class OvertimeCalculationService {
             ? $this->zeroMonthStats()
             : $this->calculateMonth($employee, $year, $month, $this->entriesFrom($timeEntries, $accountStart), $this->absencesFrom($absences, $accountStart), $holidays, $fullMonth, $accountStart);
 
-        return $this->limitToAccount($employee, $recorded, $account, $isEmpty);
+        return $this->limitToAccount($employee, $recorded, $account, $isEmpty, $monthStart);
     }
 
     /** First counted day if it lies after the given first day, otherwise the whole period belongs to the account. */
@@ -404,11 +403,12 @@ class OvertimeCalculationService {
         return $accountStart > $periodStart ? clone $accountStart : null;
     }
 
-    /** @return array{timeBalanceStartDate: ?string, beforeTimeBalance: bool, minutesBeforeTimeBalance: int} */
-    private function balanceStartFields(Employee $employee, bool $isEmpty = false, int $minutesBefore = 0): array {
+    /** @return array{timeBalanceStartDate: ?string, beforeTimeBalance: bool, startsWithinPeriod: bool, minutesBeforeTimeBalance: int} */
+    private function balanceStartFields(Employee $employee, bool $isEmpty = false, bool $startsWithinPeriod = false, int $minutesBefore = 0): array {
         return [
             'timeBalanceStartDate' => $employee->getTimeBalanceStartDate()?->format('Y-m-d'),
             'beforeTimeBalance' => $isEmpty,
+            'startsWithinPeriod' => $startsWithinPeriod,
             'minutesBeforeTimeBalance' => $minutesBefore,
         ];
     }
@@ -418,14 +418,16 @@ class OvertimeCalculationService {
      * @param array<string, mixed> $account the same period from the time balance start on
      * @return array<string, mixed>
      */
-    private function limitToAccount(Employee $employee, array $recorded, array $account, bool $isEmpty): array {
+    private function limitToAccount(Employee $employee, array $recorded, array $account, bool $isEmpty, DateTime $periodStart): array {
         $minutesBefore = $recorded['actualMinutes'] - $account['actualMinutes'];
         foreach (self::ACCOUNT_KEYS as $key) {
             if (array_key_exists($key, $recorded)) {
                 $recorded[$key] = $account[$key];
             }
         }
-        return $recorded + $this->balanceStartFields($employee, $isEmpty, $minutesBefore);
+        $firstDay = max($periodStart, $employee->getEntryDate() ?? $periodStart);
+        $startsWithinPeriod = !$isEmpty && $employee->getTimeBalanceStartDate() > $firstDay;
+        return $recorded + $this->balanceStartFields($employee, $isEmpty, $startsWithinPeriod, $minutesBefore);
     }
 
     /**

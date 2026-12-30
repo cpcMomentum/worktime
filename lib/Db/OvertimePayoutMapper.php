@@ -116,6 +116,19 @@ class OvertimePayoutMapper extends QBMapper {
         return $qb->executeStatement();
     }
 
+    public function findFirstDate(int $employeeId): ?DateTime {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select($qb->func()->min('payout_date'))
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)));
+
+        $result = $qb->executeQuery();
+        $value = $result->fetchOne();
+        $result->closeCursor();
+
+        return $value === null || $value === false || $value === '' ? null : new DateTime((string)$value);
+    }
+
     public function countByEmployeeId(int $employeeId): int {
         $qb = $this->db->getQueryBuilder();
         $qb->select($qb->func()->count('id'))

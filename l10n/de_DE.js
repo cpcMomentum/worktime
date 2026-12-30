@@ -1363,6 +1363,8 @@ OC.L10N.register(
     "Bitte den Anfangsbestand angeben. Gibt es keinen, bitte 0 eintragen." : "Bitte den Anfangsbestand angeben. Gibt es keinen, bitte 0 eintragen.",
     "Der Anfangsbestand ist zu groß." : "Der Anfangsbestand ist zu groß.",
     "Der Beginn liegt nach dem Austritt. Der Anfangsbestand muss dann 0 sein." : "Der Beginn liegt nach dem Austritt. Der Anfangsbestand muss dann 0 sein.",
-    "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern." : "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern."
+    "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern." : "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern.",
+    "Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben." : "Das Stundenkonto beginnt am {date}. Zuschläge davor werden nicht gutgeschrieben.",
+    "Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben." : "Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben."
 },
 "nplurals=2; plural=(n != 1);");

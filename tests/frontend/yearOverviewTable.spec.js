@@ -106,6 +106,14 @@ describe('YearOverviewTable time balance start', () => {
 		expect(wrapper.get('tr.total-row').text()).toContain('120:00')
 	})
 
+	it('names the start even when nothing was recorded before it', () => {
+		const months = [{ month: 3, targetMinutes: 5760, actualMinutes: 5760, overtimeMinutes: 0, startsWithinPeriod: true, minutesBeforeTimeBalance: 0 }]
+		const wrapper = render({ ...props, months })
+		expect(wrapper.get('.year-foot-note--start').text()).toContain('Das Stundenkonto beginnt am')
+		expect(wrapper.get('thead').text()).not.toContain('Vor Beginn erfasst')
+		expect(render({ ...props, months: [{ ...months[0], startsWithinPeriod: false }] }).find('.year-foot-note--start').exists()).toBe(false)
+	})
+
 	it('names the opening balance even when it is 0', () => {
 		expect(render(props).get('tr.carryover-row').text()).toContain('Anfangsbestand')
 	})

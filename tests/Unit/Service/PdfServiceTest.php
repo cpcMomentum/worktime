@@ -544,6 +544,14 @@ class PdfServiceTest extends TestCase {
         $this->assertStringContainsString('beginnt am 15.06.2026', $text);
     }
 
+    public function testMonthlyPdfNamesTheStartEvenWithoutHoursBeforeIt(): void {
+        $text = $this->pdfText($this->service->generateMonthlyReport(
+            $this->employee(), 2026, 6, [], [], [], ['timeBalanceStartDate' => '2026-06-15', 'beforeTimeBalance' => false, 'startsWithinPeriod' => true, 'minutesBeforeTimeBalance' => 0] + $this->stats()
+        ));
+
+        $this->assertStringContainsString('beginnt am 15.06.2026', $text);
+    }
+
     public function testMonthlyPdfAfterTheStartHasNoExtraLine(): void {
         $text = $this->pdfText($this->service->generateMonthlyReport(
             $this->employee(), 2026, 7, [], [], [], ['timeBalanceStartDate' => '2026-06-15', 'beforeTimeBalance' => false, 'minutesBeforeTimeBalance' => 0] + $this->stats()
