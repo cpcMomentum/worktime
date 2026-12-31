@@ -401,7 +401,7 @@ export default {
 
 .field-hint {
     margin: 4px 0 0 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -420,7 +420,7 @@ export default {
 
 .break-hint {
     margin-top: 4px;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 

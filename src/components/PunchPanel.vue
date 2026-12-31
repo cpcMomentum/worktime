@@ -31,7 +31,7 @@
 					<span v-if="startedLabel" class="punch-panel__since">
 						{{ t('worktime', 'seit {time}', { time: startedLabel }) }}
 					</span>
-					<span v-if="isPunchPaused" class="punch-panel__paused-badge">
+					<span v-if="isPunchPaused" class="wt-badge wt-badge--warning">
 						{{ t('worktime', 'In Pause') }}
 					</span>
 				</div>
@@ -294,19 +294,10 @@ export default {
 }
 
 .punch-panel__time {
-	font-size: 1.6em;
+	font-size: 24px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	color: var(--color-main-text);
-}
-
-.punch-panel__paused-badge {
-	padding: 2px 10px;
-	border-radius: var(--border-radius-pill, 16px);
-	background: var(--color-warning, #c7870e);
-	color: #fff;
-	font-size: 0.85em;
-	font-weight: 600;
 }
 
 .punch-panel__actions {

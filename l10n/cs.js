@@ -785,7 +785,6 @@ OC.L10N.register(
     "Lege Mitarbeiter an, um die Zeiterfassung zu nutzen." : "Přidejte zaměstnance pro používání evidence pracovní doby.",
     "Möchtest du den Mitarbeiter \"{name}\" wirklich löschen?" : "Opravdu chcete smazat zaměstnance \"{name}\"?",
     "Möchtest du dieses Arbeitszeitprofil wirklich löschen?" : "Opravdu chcete smazat tento pracovní rozvrh?",
-    "Möchtest du den Feiertag \"{name}\" ({count} Bundesländer) wirklich löschen?" : "Opravdu chcete smazat státní svátek \"{name}\" ({count} spolkových zemí)?",
     "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden." : "Poznámka: Změny se projeví pouze u nově generovaných svátků. Pro jejich aplikaci je znovu vygenerujte.",
     "PDFs werden in deinem persönlichen Ordner gespeichert. Nur du hast Zugriff." : "PDF soubory jsou ukládány do vaší osobní složky. Přístup máte pouze vy.",
     "Lege fest, wer deine Abwesenheiten in der Abwesenheitsübersicht sehen kann. Vorgesetzte und HR sehen deine Abwesenheiten immer." : "Určete, kdo může vidět vaše nepřítomnosti v přehledu. Nadřízení a HR je vidí vždy.",
@@ -1433,6 +1432,11 @@ OC.L10N.register(
     "Favorisierte Projekte" : "Oblíbené projekty",
     "Erste Buchung je Mitarbeiter (ID)" : "První záznam podle zaměstnance (ID)",
     "Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)" : "Hodiny nemoci pro tento den, např. 2:15 (prázdné = celý den)",
-    "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen." : "Zadejte prosím hodiny jako 12:30 nebo 12,5. Předchozí hodnota zůstává."
+    "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen." : "Zadejte prosím hodiny jako 12:30 nebo 12,5. Předchozí hodnota zůstává.",
+    "Alle Abwesenheiten sind ausgeblendet" : "Všechny nepřítomnosti jsou skryté",
+    "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten." : "V tomto roce jsou jen stornované nebo zamítnuté nepřítomnosti.",
+    "Alle anzeigen" : "Zobrazit vše",
+    "_%n Bundesland_::_%n Bundesländer_" : ["%n spolková země","%n spolkové země","%n spolkových zemí"],
+    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Opravdu chcete smazat státní svátek \"{name}\" (%n spolková země)?","Opravdu chcete smazat státní svátek \"{name}\" (%n spolkové země)?","Opravdu chcete smazat státní svátek \"{name}\" (%n spolkových zemí)?"]
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

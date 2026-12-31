@@ -587,7 +587,7 @@ export default {
     background: var(--color-main-background);
     color: var(--color-main-text);
     cursor: pointer;
-    font-size: 0.9em;
+    font-size: 13px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
 }

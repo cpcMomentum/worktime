@@ -96,7 +96,7 @@
                         <td class="nowrap">{{ formatDateTime(entry.createdAt) }}</td>
                         <td :data-label="t('worktime', 'Geändert von')">{{ entry.userId }}</td>
                         <td>
-                            <span class="action-badge" :class="'action-' + entry.action">
+                            <span class="wt-badge" :class="'wt-badge--' + auditActionTone(entry.action)">
                                 {{ translateAction(entry.action) }}
                             </span>
                         </td>
@@ -165,7 +165,7 @@ import AuditService from '../services/AuditService.js'
 import AuditDetailModal from '../components/AuditDetailModal.vue'
 import { showErrorMessage } from '../utils/errorHandler.js'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
-import { auditActionLabel, auditActionOptions } from '../utils/auditActions.js'
+import { auditActionLabel, auditActionOptions, auditActionTone } from '../utils/auditActions.js'
 import { auditEntityTypeLabel, auditEntityTypeOptions } from '../utils/auditEntityTypes.js'
 import { auditChanges, auditValues } from '../utils/auditFields.js'
 import { mapState, mapActions } from 'pinia'
@@ -226,6 +226,7 @@ export default {
         this.load()
     },
     methods: {
+        auditActionTone,
         ...mapActions(useEmployeesStore, ['fetchEmployees']),
         employeeLabel(e) {
             return e.displayName || (e.firstName + ' ' + e.lastName).trim() || e.userId
@@ -308,7 +309,7 @@ export default {
 <style scoped>
 .affected-name {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     overflow-wrap: anywhere;
 }
 
@@ -403,7 +404,7 @@ export default {
 
 .audit-table th:nth-child(1) { width: 140px; } /* Zeitpunkt */
 .audit-table th:nth-child(2) { width: 130px; } /* Geändert von */
-.audit-table th:nth-child(3) { width: 140px; } /* Aktion */
+.audit-table th:nth-child(3) { width: 180px; } /* Aktion */
 .audit-table th:nth-child(4) { width: 150px; } /* Typ */
 .audit-table th:nth-child(5) { width: 150px; } /* ID und betroffene Person */
 /* Spalte 6 (Änderung) nimmt die Restbreite und bricht um */
@@ -428,6 +429,10 @@ export default {
     cursor: pointer;
 }
 
+.audit-row .wt-badge {
+    white-space: normal;
+}
+
 .audit-row:hover {
     background: var(--color-background-hover);
 }
@@ -440,26 +445,6 @@ export default {
 .nowrap {
     white-space: nowrap;
 }
-
-.action-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.82em;
-    font-weight: 500;
-}
-
-.action-create { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-update { background: var(--color-primary-element, #2563eb); color: #fff; }
-.action-delete { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-submit { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-approve { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-reject { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-close_month { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-reopen_month { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-reopen { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-cancel { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-approve_emergency { background: var(--wt-vacation, #4a9d63); color: #fff; }
 
 @container wt-fit (min-width: 540px) and (max-width: 899px) {
     .audit-table,
@@ -490,7 +475,7 @@ export default {
 }
 
 .diff-cell {
-    font-size: 0.8em;
+    font-size: 12px;
     font-family: monospace;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -546,7 +531,7 @@ export default {
 
 .limit-hint {
     margin-top: 12px;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 </style>

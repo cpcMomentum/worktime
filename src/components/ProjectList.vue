@@ -24,7 +24,7 @@
                     </td>
                     <td class="code-col" :data-label="t('worktime', 'Projektcode')">{{ project.code || '-' }}</td>
                     <td>
-                        <span :class="['status-badge', project.isActive ? 'active' : 'inactive']">
+                        <span :class="['wt-badge', project.isActive ? 'wt-badge--success' : 'wt-badge--neutral']">
                             {{ project.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Inaktiv') }}
                         </span>
                         <div v-if="project.termEnd" class="project-term" :class="{ 'project-term--ended': termLicensed && termEndedBefore(project.termEnd, today) }">
@@ -137,7 +137,7 @@ export default {
 <style scoped>
 .project-term {
     margin-top: 4px;
-    font-size: 0.9em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -166,7 +166,7 @@ export default {
     white-space: nowrap;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 
@@ -192,7 +192,7 @@ export default {
 }
 
 .project-description {
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -213,43 +213,8 @@ td.actions-col > * {
     vertical-align: middle;
 }
 
-.status-badge {
-    display: inline-block;
-    white-space: nowrap;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.active {
-    background: var(--wt-vacation, #4a9d63);
-    color: white;
-}
-
-.status-badge.inactive {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
-.billable-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.billable-badge.yes {
-    background: var(--color-primary-element, #1565c0);
-    color: var(--color-primary-element-text, white);
-}
-
-.billable-badge.no {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
 .delete-warning {
     color: var(--color-error-text);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 </style>

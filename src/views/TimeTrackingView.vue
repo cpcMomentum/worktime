@@ -31,8 +31,8 @@
             </div>
 
             <div class="header-actions__right">
-                <span v-if="monthStatus && !isYearMode" class="month-badge" :class="monthStatus">
-                    <span class="badge-dot" />
+                <span v-if="monthStatus && !isYearMode" class="wt-badge" :class="'wt-badge--' + monthStatusTone">
+                    <span class="wt-badge__dot" />
                     {{ monthStatusLabel }}
                 </span>
 
@@ -464,6 +464,9 @@ export default {
                 : this.t('worktime', 'am {date}', { date: closedAtLabel })
             return { closedAtLabel, line, title: line }
         },
+        monthStatusTone() {
+            return { submitted: 'warning', approved: 'success', closed: 'success' }[this.monthStatus] ?? 'neutral'
+        },
         monthStatusLabel() {
             return {
                 draft: this.t('worktime', 'Entwurf'),
@@ -856,42 +859,8 @@ export default {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-.month-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12.5px;
-    font-weight: 600;
-    border-radius: var(--border-radius-element, 8px);
-    padding: 5px 12px;
-}
-
-.month-badge .badge-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.7;
-}
-
-.month-badge.draft {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
-.month-badge.submitted {
-    background: var(--color-background-hover);
-    color: var(--wt-holiday);
-}
-
-.month-badge.closed,
-.month-badge.approved {
-    background: var(--color-background-hover);
-    color: var(--wt-vacation);
-}
-
 .approved-by {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 

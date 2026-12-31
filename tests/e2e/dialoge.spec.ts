@@ -18,6 +18,8 @@ for (const breite of [1360, 390]) {
 		await page.locator('#sec-mitarbeiter').getByRole('button', { name: 'Bearbeiten' }).first().click()
 		await expect(dialog(page).getByRole('heading', { name: 'Mitarbeiter bearbeiten' })).toBeVisible()
 
+		// A field under the pointer would show its hover border.
+		await page.mouse.move(0, 0)
 		const masse = await dialog(page).evaluate((el) => {
 			const rahmen = (e: Element) => {
 				const s = getComputedStyle(e)

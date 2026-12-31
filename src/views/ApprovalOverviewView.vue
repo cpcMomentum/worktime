@@ -76,8 +76,8 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="kind" :class="item.kind">
-                                    <span class="kind-dot"></span>
+                                <span class="wt-badge" :class="'wt-badge--' + kindTone(item.kind)">
+                                    <span class="wt-badge__dot"></span>
                                     {{ item.kind === 'month' ? t('worktime', 'Monat') : item.typeLabel }}
                                 </span>
                             </td>
@@ -150,7 +150,7 @@
                                     <span class="employee-name">{{ absence.employeeName }}</span>
                                 </div>
                             </td>
-                            <td><span class="kind sick"><span class="kind-dot"></span>{{ getAbsenceTypeLabel(absence.type) }}</span></td>
+                            <td><span class="wt-badge wt-badge--error"><span class="wt-badge__dot"></span>{{ getAbsenceTypeLabel(absence.type) }}</span></td>
                             <td class="detail">{{ formatDate(absence.startDate) }} – {{ formatDate(absence.endDate) }} · {{ formatDaysLabel(absence.days) }}</td>
                             <td class="actions-col wt-fit-actions"></td>
                         </tr>
@@ -266,8 +266,8 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="kind" :class="item.kind">
-                                    <span class="kind-dot"></span>
+                                <span class="wt-badge" :class="'wt-badge--' + kindTone(item.kind)">
+                                    <span class="wt-badge__dot"></span>
                                     {{ item.typeLabel }}
                                 </span>
                             </td>
@@ -695,6 +695,9 @@ export default {
         }
     },
     methods: {
+        kindTone(kind) {
+            return { absence: 'success', month: 'info', emergency: 'warning' }[kind] ?? 'neutral'
+        },
         formatDaysLabel,
         getAbsenceTypeLabel,
         formatDate,
@@ -1051,7 +1054,7 @@ t('worktime', 'Dezember'),
 
 .dept-filter label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     font-weight: 500;
 }
 
@@ -1147,59 +1150,6 @@ t('worktime', 'Dezember'),
     font-weight: 600;
 }
 
-.kind {
-    font-size: 11.5px;
-    font-weight: 600;
-    border-radius: var(--border-radius);
-    padding: 3px 9px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-}
-
-.kind-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
-.kind.absence {
-    background: var(--color-background-hover);
-    color: #2f7d49;
-}
-
-.kind.absence .kind-dot {
-    background: #4a9d63;
-}
-
-.kind.month {
-    background: var(--color-primary-element-light);
-    color: var(--color-primary-element);
-}
-
-.kind.month .kind-dot {
-    background: var(--color-primary-element);
-}
-
-.kind.sick {
-    background: var(--color-background-hover);
-    color: #b03b33;
-}
-
-.kind.sick .kind-dot {
-    background: #cc4b42;
-}
-
-.kind.emergency {
-    background: var(--color-background-hover);
-    color: #b5730f;
-}
-
-.kind.emergency .kind-dot {
-    background: #e9a13b;
-}
-
 .detail {
     color: var(--color-main-text);
 }
@@ -1208,7 +1158,7 @@ t('worktime', 'Dezember'),
     margin-top: 2px;
     color: var(--color-text-maxcontrast);
     font-style: italic;
-    font-size: 0.9em;
+    font-size: 13px;
     white-space: normal;
     overflow-wrap: anywhere;
 }

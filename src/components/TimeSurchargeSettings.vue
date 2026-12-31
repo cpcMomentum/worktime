@@ -226,7 +226,7 @@ export default {
 .ts-table td small {
     display: block;
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
 }
 
 .time-surcharges {
@@ -263,7 +263,7 @@ export default {
     padding-left: 18px;
     list-style: disc;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .ts-history {

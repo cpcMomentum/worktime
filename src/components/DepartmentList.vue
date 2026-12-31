@@ -15,7 +15,7 @@
                         <strong>{{ department.name }}</strong>
                     </td>
                     <td>
-                        <span :class="['status-badge', department.isActive ? 'active' : 'inactive']">
+                        <span :class="['wt-badge', department.isActive ? 'wt-badge--success' : 'wt-badge--neutral']">
                             {{ department.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Inaktiv') }}
                         </span>
                     </td>
@@ -149,7 +149,7 @@ export default {
     white-space: nowrap;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 
@@ -174,26 +174,8 @@ td.actions-col > * {
     vertical-align: middle;
 }
 
-.status-badge {
-    display: inline-block;
-    white-space: nowrap;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.active {
-    background: var(--wt-vacation, #4a9d63);
-    color: white;
-}
-
-.status-badge.inactive {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
 .delete-warning {
     color: var(--color-error-text);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 </style>

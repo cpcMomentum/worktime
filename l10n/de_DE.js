@@ -785,7 +785,6 @@ OC.L10N.register(
     "Lege Mitarbeiter an, um die Zeiterfassung zu nutzen." : "Legen Sie Mitarbeiter an, um die Zeiterfassung zu nutzen.",
     "Möchtest du den Mitarbeiter \"{name}\" wirklich löschen?" : "Möchten Sie den Mitarbeiter \"{name}\" wirklich löschen?",
     "Möchtest du dieses Arbeitszeitprofil wirklich löschen?" : "Möchten Sie dieses Arbeitszeitprofil wirklich löschen?",
-    "Möchtest du den Feiertag \"{name}\" ({count} Bundesländer) wirklich löschen?" : "Möchten Sie den Feiertag \"{name}\" ({count} Bundesländer) wirklich löschen?",
     "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden." : "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generieren Sie die Feiertage erneut, um die Änderungen anzuwenden.",
     "PDFs werden in deinem persönlichen Ordner gespeichert. Nur du hast Zugriff." : "PDFs werden in Ihrem persönlichen Ordner gespeichert. Nur Sie haben Zugriff.",
     "Lege fest, wer deine Abwesenheiten in der Abwesenheitsübersicht sehen kann. Vorgesetzte und HR sehen deine Abwesenheiten immer." : "Legen Sie fest, wer Ihre Abwesenheiten in der Abwesenheitsübersicht sehen kann. Vorgesetzte und HR sehen Ihre Abwesenheiten immer.",
@@ -1433,6 +1432,11 @@ OC.L10N.register(
     "Favorisierte Projekte" : "Favorisierte Projekte",
     "Erste Buchung je Mitarbeiter (ID)" : "Erste Buchung je Mitarbeiter (ID)",
     "Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)" : "Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)",
-    "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen." : "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen."
+    "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen." : "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen.",
+    "Alle Abwesenheiten sind ausgeblendet" : "Alle Abwesenheiten sind ausgeblendet",
+    "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten." : "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten.",
+    "Alle anzeigen" : "Alle anzeigen",
+    "_%n Bundesland_::_%n Bundesländer_" : ["%n Bundesland","%n Bundesländer"],
+    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Möchten Sie den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?","Möchten Sie den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?"]
 },
 "nplurals=2; plural=(n != 1);");

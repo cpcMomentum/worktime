@@ -117,8 +117,8 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <span v-if="row.openMonths > 0" class="ev-stchip ev-stchip--open">{{ t('worktime', 'Offen: {n}', { n: row.openMonths }) }}</span>
-                                    <span v-else class="ev-stchip ev-stchip--ok">{{ t('worktime', '✓ aktuell') }}</span>
+                                    <span v-if="row.openMonths > 0" class="wt-badge wt-badge--warning">{{ t('worktime', 'Offen: {n}', { n: row.openMonths }) }}</span>
+                                    <span v-else class="wt-badge wt-badge--success">{{ t('worktime', '✓ aktuell') }}</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -943,7 +943,7 @@ period: this.period,
 }
 
 .period-nav__label {
-    font-size: 1.1em;
+    font-size: 16px;
     font-weight: 500;
     min-width: 11rem;
     text-align: center;
@@ -956,7 +956,7 @@ period: this.period,
 
 .ev-filter__label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     margin-bottom: 8px;
 }
 
@@ -969,7 +969,7 @@ period: this.period,
 
 .ev-dept-filter label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     font-weight: 500;
 }
 
@@ -1039,7 +1039,7 @@ period: this.period,
 .ev-ccust {
     color: var(--color-text-maxcontrast);
     font-weight: normal;
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .ev-x {
@@ -1082,7 +1082,7 @@ period: this.period,
     border-radius: 50%;
     background: var(--color-background-dark);
     color: var(--color-text-maxcontrast);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -1112,12 +1112,12 @@ period: this.period,
 
 .kpi-lab {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     margin-bottom: 4px;
 }
 
 .kpi-num {
-    font-size: 1.5em;
+    font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -1126,7 +1126,7 @@ period: this.period,
 .kpi-num.kpi-neg { color: var(--color-error-text, #b03b33); }
 
 .kpi-sub {
-    font-size: 0.62em;
+    font-size: 14px;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
 }
@@ -1155,7 +1155,7 @@ period: this.period,
 }
 
 .ev-emp-sub {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -1186,25 +1186,6 @@ period: this.period,
     background: var(--wt-vacation, #4a9d63);
 }
 
-/* Status-Pillen wie in den anderen Tabellen (AbsenceRow .status-badge) */
-.ev-stchip {
-    display: inline-block;
-    white-space: nowrap;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.ev-stchip--open {
-    background: var(--color-warning-hover);
-    color: var(--color-warning-text);
-}
-
-.ev-stchip--ok {
-    background: var(--color-success-hover);
-    color: var(--color-success-text);
-}
-
 .ev-tabs {
     display: flex;
     align-items: center;
@@ -1223,7 +1204,7 @@ period: this.period,
 
 .ev-export-absences .help-text {
     margin: 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 

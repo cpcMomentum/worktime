@@ -442,7 +442,7 @@ export default {
 
 .hint {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     margin: 0 0 16px 0;
 }
 

@@ -481,7 +481,7 @@ export default {
 .bf-selected-count {
     margin: 0;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 .bf-employees {
     max-height: 240px;
@@ -522,7 +522,7 @@ export default {
 .bf-names {
     display: block;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 .bf-members {
     list-style: none;

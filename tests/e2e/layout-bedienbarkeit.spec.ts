@@ -262,7 +262,7 @@ for (const breite of [1360, 768, 600, 390]) {
 		test('Auswertung: Übersicht ohne Schieben lesbar', async ({ page }) => {
 			await page.goto(`${APP}#/evaluation`)
 			const zeile = page.locator('.ev-table tbody tr', { hasText: 'Mia E2E' }).first()
-			await ohneSchieben(zeile.locator('.ev-stchip'))
+			await ohneSchieben(zeile.locator('.wt-badge'))
 			const sortieren = page.locator('.ev-table th', { hasText: 'Überstunden' })
 			await sortieren.click()
 			await expect(sortieren).toContainText('▲')

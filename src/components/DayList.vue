@@ -233,7 +233,7 @@ export default {
     padding: 1px 6px;
     background: var(--color-primary-element);
     color: var(--color-primary-element-text, #ffffff);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.3px;
     border-radius: var(--border-radius-element, 6px);

@@ -32,8 +32,8 @@ test('Klick auf die ID zeigt die ganze Historie des Eintrags', async ({ page, ba
 	await expect(page.locator('.history-title')).toContainText(`Abwesenheit ${id}`)
 	await expect(page.locator('.history-title')).toBeFocused()
 	await expect(page.getByRole('dialog')).toHaveCount(0)
-	await expect(page.locator('.audit-row .action-create')).toHaveCount(1)
-	await expect(page.locator('.audit-row .action-cancel')).toHaveCount(1)
+	await expect(page.locator('.audit-row .wt-badge', { hasText: 'Erstellt' })).toHaveCount(1)
+	await expect(page.locator('.audit-row .wt-badge', { hasText: 'Storniert' })).toHaveCount(1)
 	const ids = await page.locator('.audit-row td:nth-child(5)').allInnerTexts()
 	expect(ids.every((text) => text.trim().startsWith(String(id)))).toBe(true)
 

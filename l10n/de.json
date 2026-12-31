@@ -805,7 +805,6 @@
 		"Trage Betriebsferien zentral für alle oder ausgewählte Mitarbeiter als Urlaub ein.": "Trage Betriebsferien zentral für alle oder ausgewählte Mitarbeiter als Urlaub ein.",
 		"Lege fest, wie Heiligabend und Silvester behandelt werden.": "Lege fest, wie Heiligabend und Silvester behandelt werden.",
 		"Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden.": "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden.",
-		"Möchtest du den Feiertag \"{name}\" ({count} Bundesländer) wirklich löschen?": "Möchtest du den Feiertag \"{name}\" ({count} Bundesländer) wirklich löschen?",
 		"Möchtest du die Zeiteinträge für {month} einreichen? Die eingereichten Einträge werden zur Genehmigung übermittelt.": "Möchtest du die Zeiteinträge für {month} einreichen? Die eingereichten Einträge werden zur Genehmigung übermittelt.",
 		"Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte verwirf die Stempelung und erfasse die Zeit manuell.": "Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte verwirf die Stempelung und erfasse die Zeit manuell.",
 		"An diesem Tag hast du %s. Bitte storniere zuerst die Abwesenheit.": "An diesem Tag hast du %s. Bitte storniere zuerst die Abwesenheit.",
@@ -1453,7 +1452,18 @@
 		"Favorisierte Projekte": "Favorisierte Projekte",
 		"Erste Buchung je Mitarbeiter (ID)": "Erste Buchung je Mitarbeiter (ID)",
 		"Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)": "Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)",
-		"Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen.": "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen."
+		"Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen.": "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen.",
+		"Alle Abwesenheiten sind ausgeblendet": "Alle Abwesenheiten sind ausgeblendet",
+		"In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten.": "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten.",
+		"Alle anzeigen": "Alle anzeigen",
+		"_%n Bundesland_::_%n Bundesländer_": [
+			"%n Bundesland",
+			"%n Bundesländer"
+		],
+		"_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_": [
+			"Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?",
+			"Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?"
+		]
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
