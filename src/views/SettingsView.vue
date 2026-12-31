@@ -3156,6 +3156,7 @@ export default {
 
 .carryover-opening {
     display: block;
+    font-size: 13px;
     white-space: normal;
 }
 

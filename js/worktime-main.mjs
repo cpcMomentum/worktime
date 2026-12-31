@@ -33423,7 +33423,7 @@ var pG = [
 			])
 		]))
 	]);
-}], ["__scopeId", "data-v-a5586b4d"]]), 
+}], ["__scopeId", "data-v-d0606a8b"]]), 
 // src/services/AuditService.js
 NX = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "", employeeId: c = 0, entityId: l = 0 } = {}) {
 	try {
