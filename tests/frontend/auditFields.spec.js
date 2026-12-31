@@ -76,6 +76,11 @@ describe('audit rows', () => {
 		expect(rows).toEqual([{ key: 'note', label: 'Bemerkung', old: 'a', new: 'b' }])
 	})
 
+	it('reports a change inside an object value', () => {
+		const rows = auditChanges({ oldValues: { rule: { from: 1 }, same: { a: 1 } }, newValues: { rule: { from: 2 }, same: { a: 1 } } }, t)
+		expect(rows.map((r) => r.key)).toEqual(['rule'])
+	})
+
 	it('mentions the approval only for emergency work', () => {
 		expect(auditValues({ isEmergency: false, emergencyApproved: true }, t).map((r) => r.key)).toEqual(['isEmergency'])
 		expect(auditValues({ isEmergency: true, emergencyApproved: true }, t).map((r) => r.key)).toEqual(['isEmergency', 'emergencyApproved'])

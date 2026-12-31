@@ -220,7 +220,7 @@ for (const breite of [1360, 768, 600, 390]) {
 
 		test('Genehmigt: Zurücknehmen ist ohne Schieben erreichbar', async ({ page }) => {
 			await page.route('**/api/time-entries/approved-months*', (route) => route.fulfill({
-				json: [{ employeeId: 2, employeeName: 'Christoph-Alexander Schwarzenbergerhausen', employeeUserId: 'p2', year: 2026, month: 9, entryCount: 22, totalMinutes: 10560, approvedAt: '2026-10-02T08:00:00+00:00', approvedByName: 'Chef E2E' }],
+				json: [{ employeeId: 2, employeeName: 'Christoph-Alexander Schwarzenbergerhausen', employeeUserId: 'p2', year: 2026, month: 9, entryCount: 22, actualMinutes: 10560, approvedAt: '2026-10-02T08:00:00+00:00' }],
 			}))
 			await page.route('**/api/absences/approved*', (route) => route.fulfill({
 				json: [{ id: 901, employeeId: 3, employeeName: 'Bernd Yildirim-Oppermann', employeeUserId: 'p3', type: 'vacation', startDate: '2026-11-09', endDate: '2026-11-13', days: 5, note: 'Herbsturlaub', approvedAt: '2026-10-05T08:00:00+00:00', approvedByName: 'Chef E2E' }],
