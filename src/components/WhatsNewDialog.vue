@@ -177,7 +177,7 @@ export default {
 .whatsnew__version {
     margin: 2px 0 4px;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 .whatsnew__empty {
     margin: 8px 0;
@@ -216,7 +216,7 @@ export default {
 }
 .whatsnew__entry-title {
     margin: 0 0 4px;
-    font-size: 1.05em;
+    font-size: 16px;
     font-weight: 600;
     display: flex;
     align-items: center;
@@ -228,7 +228,7 @@ export default {
 }
 .whatsnew__where {
     margin: 6px 0 0;
-    font-size: 0.92em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 .whatsnew__where b {
@@ -243,7 +243,7 @@ export default {
     border-radius: 10px;
     background: var(--color-primary-element, #0082c9);
     color: var(--color-primary-element-text, #fff);
-    font-size: 0.75em;
+    font-size: 11px;
     font-weight: 600;
 }
 .whatsnew__link {

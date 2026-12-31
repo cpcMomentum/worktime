@@ -62,7 +62,7 @@ export default {
 }
 
 .year-picker__label {
-    font-size: 1.1em;
+    font-size: 16px;
     font-weight: 500;
     min-width: 4rem;
     text-align: center;

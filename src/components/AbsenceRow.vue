@@ -7,10 +7,10 @@
                 <span class="type-label"><span class="type-dot" :class="'type-' + absence.type"></span><span>{{ translatedTypeName }}</span></span>
                 <div v-if="absence.note" class="note-inline">{{ absence.note }}</div>
             </td>
-            <td :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? formatHours(absence.absenceMinutes) : absence.days }}</td>
+            <td class="days-cell" :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? formatHours(absence.absenceMinutes) : absence.days }}</td>
             <td class="note-cell" :data-label="t('worktime', 'Bemerkung')"><span class="note-text">{{ absence.note || '-' }}</span></td>
             <td>
-                <span class="status-badge" :class="absence.status">
+                <span class="wt-badge" :class="'wt-badge--' + statusTone">
                     {{ getStatusLabel(absence.status) }}
                 </span>
             </td>
@@ -241,6 +241,9 @@ export default {
         }
     },
     computed: {
+        statusTone() {
+            return { pending: 'warning', approved: 'success', rejected: 'error' }[this.absence?.status] ?? 'neutral'
+        },
         ...mapState(usePermissionsStore, ['canManageEmployees']),
         centralLocked() {
             return !!this.absence?.isCentral && this.absence.status !== 'cancelled' && !this.canManageEmployees
@@ -550,13 +553,16 @@ export default {
 </script>
 
 <style scoped>
+.days-cell {
+    white-space: nowrap;
+}
+
 tr {
     border-bottom: 1px solid var(--color-border);
 }
 
 tr td {
     padding: 14px 12px;
-    font-size: 16px;
     border-bottom: 1px solid var(--color-border);
     /* Alle Zelltexte oben ausrichten — bei hohen Zeilen (lange Bemerkung) bleibt
        so alles bündig oben statt vertikal zentriert. */
@@ -726,44 +732,17 @@ tr.creating {
     }
 }
 
-.status-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.pending {
-    background: var(--color-warning-hover);
-    color: var(--color-warning-text);
-}
-
-.status-badge.approved {
-    background: var(--color-success-hover);
-    color: var(--color-success-text);
-}
-
-.status-badge.rejected {
-    background: var(--color-error-hover);
-    color: var(--color-error-text);
-}
-
-.status-badge.cancelled {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
 /* Hinweise unter der Edit-Zeile: volle Breite, vollständig umgebrochen (#361). */
 .edit-hint {
     margin: 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-main-text);
     font-style: italic;
 }
 
 .quota-hint {
     margin: 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
     font-weight: 500;
     overflow-wrap: anywhere;

@@ -15,6 +15,24 @@ const LABELS = {
     reopen_month: (t) => t('worktime', 'Monat wieder geöffnet'),
 }
 
+const TONES = {
+    create: 'success',
+    update: 'info',
+    delete: 'error',
+    submit: 'warning',
+    approve: 'success',
+    approve_emergency: 'success',
+    reject: 'error',
+    cancel: 'error',
+    reopen: 'warning',
+    close_month: 'success',
+    reopen_month: 'warning',
+}
+
+export function auditActionTone(action) {
+    return TONES[action] ?? 'neutral'
+}
+
 export const AUDIT_ACTIONS = Object.keys(LABELS).map((id) => ({ id }))
 
 export function auditActionLabel(action, t = ncT) {

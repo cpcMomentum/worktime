@@ -1,7 +1,7 @@
 <template>
     <div class="absence-view">
         <div class="view-header">
-            <h2>{{ t('worktime', 'Abwesenheit') }}</h2>
+            <h2>{{ t('worktime', 'Abwesenheiten') }}</h2>
         </div>
 
         <div class="view-toolbar">
@@ -106,7 +106,7 @@
                 </button>
             </div>
             <NcLoadingIcon v-if="loading" :size="44" />
-            <div v-else-if="absences.length > 0 || isCreating" class="wt-fit">
+            <div v-else-if="visibleAbsences.length > 0 || isCreating" class="wt-fit">
             <table class="absence-table wt-fit-table">
                 <thead>
                     <tr>
@@ -149,6 +149,19 @@
                 </tbody>
             </table>
             </div>
+            <NcEmptyContent v-else-if="hiddenCount > 0" :name="t('worktime', 'Alle Abwesenheiten sind ausgeblendet')">
+                <template #icon>
+                    <CalendarIcon />
+                </template>
+                <template #description>
+                    {{ t('worktime', 'In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten.') }}
+                </template>
+                <template #action>
+                    <NcButton @click="hideCancelledRejected = false">
+                        {{ t('worktime', 'Alle anzeigen') }}
+                    </NcButton>
+                </template>
+            </NcEmptyContent>
             <NcEmptyContent v-else :name="t('worktime', 'Keine Abwesenheiten')">
                 <template #icon>
                     <CalendarIcon />
@@ -609,13 +622,13 @@ export default {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     margin: 0 0 12px;
 }
 
 .konto-hero {
-    font-size: 34px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -631,7 +644,7 @@ export default {
 .konto-hero--neg { color: var(--color-error-text); }
 
 .konto-barlab {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
     margin-top: 6px;
 }
@@ -645,7 +658,7 @@ export default {
 
 .substat__l {
     display: block;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -658,7 +671,7 @@ export default {
 }
 
 .substat__v small {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 400;
     color: var(--color-text-maxcontrast);
 }
@@ -726,7 +739,7 @@ export default {
 }
 
 .list-title {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     margin: 4px 0 12px;
 }
@@ -751,7 +764,7 @@ export default {
 }
 
 .absence-table th {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     color: var(--color-main-text);
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
@@ -775,7 +788,7 @@ export default {
 }
 
 .absence-legend h3 {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     margin-bottom: 12px;
 }

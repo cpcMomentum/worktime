@@ -362,7 +362,7 @@ export default {
 .pr-selected-count {
     margin: 0;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 .pr-employees {
     max-height: 240px;

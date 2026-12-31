@@ -16,8 +16,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Stunden**: Stunden stehen in der ganzen App gleich da, zum Beispiel „8:30 h“ und bei Salden „+12:30 h“. Bisher gab es daneben „8,50 Std.“ und „8 h 30 min“. Nur vertragliche Stunden bleiben dezimal („38,5 h“). PDF und CSV sind unverändert.
 - **Jahresübertrag, Krankheit und Freistellung**: Stunden lassen sich als „12:30“ oder als „12,5“ eintragen.
 - **Dialoge**: Alle Eingabefenster haben denselben Aufbau, gleich hohe Felder und dieselbe Datumsauswahl. Schlägt das Speichern fehl, steht der Grund im Fenster und die Eingaben bleiben stehen.
+- **Verwaltung und Einstellungen am Handy**: Statt der langen Liste steht oben ein Auswahlfeld, der Inhalt ist gleich zu sehen.
+- **Marken**: Status und Aktionen sind in der ganzen App gleich gestaltet und besser lesbar, auch im dunklen Design.
 
 ### Fixed
+- **Abwesenheiten**: Sind alle Einträge ausgeblendet, steht das jetzt da, statt einer leeren Tabelle.
+- **Kleinigkeiten**: Bei Feiertagen steht „1 Bundesland“ statt „1 Bundesländer“, und die Teamansicht zeigt keine leere Legende mehr.
 - **Verwaltung**: In mehreren Listen, etwa bei Mitarbeitern, Projekten, Feiertagen und Betriebsferien, lagen die Knöpfe zum Bearbeiten und Löschen oft außerhalb des sichtbaren Bereichs, bei den Mitarbeitern auch auf großen Bildschirmen. Jetzt sind sie ohne seitliches Schieben erreichbar. In der Mitarbeiterliste stehen Bundesland, Abteilung und Personalnummer dafür unter dem Namen.
 - **Schmale Bildschirme**: Auf dem Handy waren beim Eintragen einer Abwesenheit, bei den Genehmigungen, in der Monatsprüfung und in mehreren Formularen Knöpfe und Felder abgeschnitten. Listen erscheinen dort jetzt untereinander statt als breite Tabelle.
 - **Auswertung**: Auf Handy und Tablet waren in der Übersicht, bei den Projekten und bei den Budgets Spalten und Knöpfe abgeschnitten. Jetzt sind sie vollständig zu sehen. Nur die Einzelbuchungen auf dem Tablet und das Monatsdetail muss man weiterhin zur Seite schieben.

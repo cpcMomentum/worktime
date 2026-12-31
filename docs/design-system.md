@@ -15,7 +15,7 @@ Die Routen behalten ihre alten Pfade, damit bestehende Links und Benachrichtigun
 
 ## Bausteine
 
-- `src/components/SettingsNav.vue`: Gruppen-Navigation beider Seiten (Abschnitt 3, Navigation).
+- `src/components/SettingsNav.vue`: Gruppen-Navigation beider Seiten (Abschnitt 3, Navigation). Unter 900 px Breite ein Auswahlfeld statt der Liste, damit der Inhalt gleich zu sehen ist.
 - `src/components/SettingsCard.vue`: Abschnitt als Karte (Abschnitt 3, Abschnitt).
 - `src/components/FormDialog.vue`: Vorlage für alle Eingabedialoge (siehe unten), Regeln dazu in `src/styles/form.css`.
 - `src/components/DateField.vue`: Datumsfeld für Werte im Format `JJJJ-MM-TT`.
@@ -25,6 +25,32 @@ Die Routen behalten ihre alten Pfade, damit bestehende Links und Benachrichtigun
 ## Eigene Farben
 
 Die Abwesenheitsarten haben fachliche Farben als `--wt-*`-Variablen, festgelegt an einer Stelle in `src/App.vue`.
+
+## Marken
+
+Zustände und Arten stehen in einer Marke der Klasse `wt-badge` aus `src/styles/badge.css`, nie in weißer Schrift auf einer `--wt-*`-Farbe.
+
+| Klasse | Bedeutung |
+|---|---|
+| `wt-badge--success` | genehmigt, aktiv, abgeschlossen |
+| `wt-badge--warning` | wartet, wieder geöffnet, Notarbeit |
+| `wt-badge--error` | abgelehnt, gelöscht, storniert (Audit-Log) |
+| `wt-badge--info` | bearbeitet, Monat, von Hand angelegt |
+| `wt-badge--neutral` | inaktiv, Entwurf, storniert (Liste) |
+
+## Schriftgrößen
+
+| Größe | Verwendung |
+|---|---|
+| 11 px | Kürzel in engen Rastern, Gruppentitel |
+| 12 px | Marken, dichte Tabellen |
+| 13 px | Hinweise, Beschriftungen, Tabellenköpfe |
+| 14 px | Navigation, Tabellen in Karten |
+| `var(--default-font-size)` | normaler Text, gilt ohne eigene Angabe |
+| 16 px | Zwischentitel |
+| 24 px | große Kennzahlen |
+
+Andere Größen und `em`-Werte lässt `tests/frontend/designTokens.spec.js` nicht zu.
 
 ## Eingabedialoge
 

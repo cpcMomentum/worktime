@@ -581,11 +581,11 @@
                                 <td>{{ formatDate(group.date) }}</td>
                                 <td>{{ group.name }}</td>
                                 <td>
-                                    <span class="state-count">{{ group.states.length }} {{ t('worktime', 'Bundesländer') }}</span>
+                                    <span class="state-count">{{ n('worktime', '%n Bundesland', '%n Bundesländer', group.states.length) }}</span>
                                 </td>
                                 <td :data-label="t('worktime', 'Umfang')">{{ group.scope < 1.0 ? t('worktime', '½ Tag') : t('worktime', '1 Tag') }}</td>
                                 <td>
-                                    <span :class="['holiday-type', group.isManual ? 'manual' : 'auto']">
+                                    <span :class="['wt-badge', group.isManual ? 'wt-badge--info' : 'wt-badge--neutral']">
                                         {{ group.isManual ? t('worktime', 'Manuell') : t('worktime', 'Auto') }}
                                     </span>
                                 </td>
@@ -2139,10 +2139,7 @@ export default {
             this.showHolidayForm = true
         },
         async confirmDeleteHolidayGroup(group) {
-            const message = this.t('worktime', 'Möchtest du den Feiertag "{name}" ({count} Bundesländer) wirklich löschen?', {
-                name: group.name,
-                count: group.states.length,
-            })
+            const message = this.n('worktime', 'Möchtest du den Feiertag "{name}" (%n Bundesland) wirklich löschen?', 'Möchtest du den Feiertag "{name}" (%n Bundesländer) wirklich löschen?', group.states.length, { name: group.name })
 
             const dialog = new DialogBuilder()
                 .setName(this.t('worktime', 'Feiertag löschen'))
@@ -2631,12 +2628,12 @@ export default {
 
 .principal-sublabel {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .help-text {
     margin-top: 4px;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -2809,23 +2806,6 @@ export default {
     vertical-align: middle;
 }
 
-.holiday-type {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: var(--border-radius);
-    font-size: 0.85em;
-}
-
-.holiday-type.auto {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
-.holiday-type.manual {
-    background: var(--color-primary-element-light);
-    color: var(--color-primary-element);
-}
-
 .state-selection {
     display: flex;
     gap: 8px;
@@ -2880,7 +2860,7 @@ export default {
 
 .state-count {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .state-chips {
@@ -2901,7 +2881,7 @@ export default {
     background: var(--color-primary-element-light);
     color: var(--color-primary-element);
     border-radius: 12px;
-    font-size: 0.85em;
+    font-size: 13px;
 }
 
 .carryover-table {
@@ -3214,7 +3194,7 @@ export default {
 
 .payout-hist-title {
     margin: 24px 0 8px;
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
 }
 

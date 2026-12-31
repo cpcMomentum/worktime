@@ -419,7 +419,7 @@ export default {
 }
 
 .kpi-num {
-    font-size: 25px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1;
     margin-top: 7px;
@@ -454,7 +454,7 @@ export default {
 }
 
 .kpi-pm .kpi-num {
-    font-size: 23px;
+    font-size: 24px;
     margin-top: 0;
 }
 
@@ -510,7 +510,7 @@ export default {
 .surcharge-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.95em;
+    font-size: 14px;
 }
 
 .surcharge-table th,
@@ -537,7 +537,7 @@ export default {
 .surcharge-note {
     margin: 6px 0 0;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .overtime-details__section {
@@ -562,7 +562,7 @@ export default {
     display: flex;
     justify-content: space-between;
     padding: 4px 0;
-    font-size: 15px;
+    font-size: var(--default-font-size);
 }
 
 .detail-row.subtract .detail-value {

@@ -148,7 +148,7 @@ export default {
 }
 
 .member-card__name {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     color: var(--color-main-text);
 }
@@ -190,7 +190,7 @@ table {
     text-align: center;
     min-width: 44px;
     padding: 9px 3px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -199,7 +199,7 @@ table {
     text-align: center;
     min-width: 62px;
     padding: 9px 4px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     border-left: 1px solid var(--color-border);

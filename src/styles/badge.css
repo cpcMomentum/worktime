@@ -1,0 +1,44 @@
+/* Status badges, see docs/design-system.md. The text colors reach 4.5:1 in the light and the dark theme. */
+.wt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.wt-badge__dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.wt-badge--success {
+    background: var(--color-success-hover);
+    color: var(--color-success-text);
+}
+
+.wt-badge--warning {
+    background: var(--color-warning-hover);
+    color: var(--color-warning-text);
+}
+
+.wt-badge--error {
+    background: var(--color-error-hover);
+    color: var(--color-error-text);
+}
+
+.wt-badge--info {
+    background: var(--color-primary-element-light);
+    color: var(--color-primary-element-light-text);
+}
+
+.wt-badge--neutral {
+    background: var(--color-background-dark);
+    color: var(--color-text-maxcontrast);
+}

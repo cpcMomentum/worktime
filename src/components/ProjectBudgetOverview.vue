@@ -342,12 +342,12 @@ export default {
 
 .pb-kpi__lab {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     margin-bottom: 4px;
 }
 
 .pb-kpi__num {
-    font-size: 1.5em;
+    font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }

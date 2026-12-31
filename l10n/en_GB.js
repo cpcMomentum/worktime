@@ -785,7 +785,6 @@ OC.L10N.register(
     "Lege Mitarbeiter an, um die Zeiterfassung zu nutzen." : "Add employees to start using time tracking.",
     "Möchtest du den Mitarbeiter \"{name}\" wirklich löschen?" : "Do you really want to delete the employee \"{name}\"?",
     "Möchtest du dieses Arbeitszeitprofil wirklich löschen?" : "Do you really want to delete this work schedule?",
-    "Möchtest du den Feiertag \"{name}\" ({count} Bundesländer) wirklich löschen?" : "Do you really want to delete the public holiday \"{name}\" ({count} federal states)?",
     "Hinweis: Änderungen wirken sich auf neu generierte Feiertage aus. Generiere die Feiertage erneut, um die Änderungen anzuwenden." : "Note: Changes affect newly generated public holidays. Regenerate public holidays to apply the changes.",
     "PDFs werden in deinem persönlichen Ordner gespeichert. Nur du hast Zugriff." : "PDFs are saved in your personal folder. Only you have access.",
     "Lege fest, wer deine Abwesenheiten in der Abwesenheitsübersicht sehen kann. Vorgesetzte und HR sehen deine Abwesenheiten immer." : "Define who can see your absences in the absence overview. Supervisors and HR can always see your absences.",
@@ -1433,6 +1432,11 @@ OC.L10N.register(
     "Favorisierte Projekte" : "Favorite projects",
     "Erste Buchung je Mitarbeiter (ID)" : "First booking per employee (ID)",
     "Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)" : "Sick hours for this day, e.g. 2:15 (empty = full day)",
-    "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen." : "Please enter hours like 12:30 or 12.5. The previous value is kept."
+    "Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen." : "Please enter hours like 12:30 or 12.5. The previous value is kept.",
+    "Alle Abwesenheiten sind ausgeblendet" : "All absences are hidden",
+    "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten." : "This year only has cancelled or rejected absences.",
+    "Alle anzeigen" : "Show all",
+    "_%n Bundesland_::_%n Bundesländer_" : ["%n federal state","%n federal states"],
+    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Do you really want to delete the public holiday \"{name}\" (%n federal state)?","Do you really want to delete the public holiday \"{name}\" (%n federal states)?"]
 },
 "nplurals=2; plural=(n != 1);");

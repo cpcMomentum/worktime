@@ -10,6 +10,7 @@ import { loadState } from '@nextcloud/initial-state'
 import '@nextcloud/dialogs/style.css'
 import './styles/table-fit.css'
 import './styles/form.css'
+import './styles/badge.css'
 
 const app = createApp(App)
 // Pinia vor dem Router: der Routen-Waechter liest den Berechtigungs-Store

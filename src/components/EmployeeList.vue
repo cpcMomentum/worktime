@@ -31,7 +31,7 @@
                     <td class="text-right" :data-label="t('worktime', 'Wochenstd.')">{{ formatContractHours(employee.weeklyHours) }}</td>
                     <td class="text-right" :data-label="t('worktime', 'Urlaubstage')">{{ employee.vacationDays }}</td>
                     <td>
-                        <span :class="['status-badge', employee.isActive ? 'active' : 'inactive']">
+                        <span :class="['wt-badge', employee.isActive ? 'wt-badge--success' : 'wt-badge--neutral']">
                             {{ employee.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Ruhend') }}
                         </span>
                         <div v-if="!employee.isActive && employee.lockedReason" class="locked-reason">
@@ -510,7 +510,7 @@ export default {
 .employees-table th {
     font-weight: 600;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 
@@ -520,7 +520,7 @@ export default {
 
 .employee-details {
     overflow-wrap: anywhere;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -549,34 +549,16 @@ td.actions-col > * {
     vertical-align: middle;
 }
 
-.status-badge {
-    display: inline-block;
-    white-space: nowrap;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.active {
-    background: var(--wt-vacation, #4a9d63);
-    color: white;
-}
-
-.status-badge.inactive {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
 .locked-reason {
     overflow-wrap: break-word;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
     margin-top: 2px;
 }
 
 .impact-loading {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .impact-block {

@@ -19,7 +19,7 @@
                     <div class="meta-row">
                         <dt>{{ t('worktime', 'Aktion') }}</dt>
                         <dd>
-                            <span class="action-badge" :class="'action-' + entry.action">{{ actionLabel }}</span>
+                            <span class="wt-badge" :class="'wt-badge--' + actionTone">{{ actionLabel }}</span>
                         </dd>
                     </div>
                     <div class="meta-row">
@@ -78,6 +78,7 @@
 <script>
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import { auditActionTone } from '../utils/auditActions.js'
 import { auditChanges, auditValues } from '../utils/auditFields.js'
 
 export default {
@@ -106,6 +107,9 @@ export default {
     },
     emits: ['close'],
     computed: {
+        actionTone() {
+            return auditActionTone(this.entry.action)
+        },
         diffRows() {
             return auditChanges(this.entry, this.t)
         },
@@ -156,26 +160,6 @@ export default {
     padding: 0;
     overflow-wrap: anywhere;
 }
-
-.action-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.82em;
-    font-weight: 500;
-}
-
-.action-create { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-update { background: var(--color-primary-element, #2563eb); color: #fff; }
-.action-delete { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-submit { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-approve { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-reject { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-close_month { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-reopen_month { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-reopen { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-cancel { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-approve_emergency { background: var(--wt-vacation, #4a9d63); color: #fff; }
 
 .audit-detail__changes {
     width: 100%;
