@@ -27,6 +27,7 @@ permissionsStore.setRequiredFields({
 	requireDescription: loadState('worktime', 'requireDescription', false),
 })
 permissionsStore.setHourlySickEnabled(loadState('worktime', 'hourlySickEnabled', false))
+permissionsStore.setApprovedAbsencesHrOnly(loadState('worktime', 'approvedAbsencesHrOnly', false))
 permissionsStore.setEmergencyWorkEnabled(loadState('worktime', 'emergencyWorkEnabled', false))
 
 app.use(router)

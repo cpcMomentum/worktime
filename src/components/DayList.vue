@@ -34,11 +34,9 @@
                                 {{ t('worktime', '{n} Einträge', { n: day.entries.length }) }}
                             </span>
                         </template>
-                        <template v-else-if="day.holiday">
-                            <span class="dl-tag"><span class="dot holiday" /> {{ day.holiday.name }}</span>
-                        </template>
-                        <template v-else-if="day.absence">
-                            <span class="dl-tag">
+                        <template v-else-if="day.holiday || day.absence">
+                            <span v-if="day.holiday" class="dl-tag"><span class="dot holiday" /> {{ day.holiday.name }}</span>
+                            <span v-if="day.absence" class="dl-tag">
                                 <span class="dot" :class="absenceColorClass(day.absence.type)" />
                                 {{ day.absence.typeName }}
                             </span>
@@ -285,6 +283,7 @@ export default {
 
 .dl-mid-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }

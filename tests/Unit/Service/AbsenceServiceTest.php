@@ -4164,6 +4164,74 @@ class AbsenceServiceTest extends TestCase {
         }
     }
 
+    /** @dataProvider hrOnlyMatrix */
+    public function testApprovedAbsencesHrOnlySetting(string $type, string $status, bool $isHr, string $action, bool $allowed): void {
+        $this->companySettingsService->method('areApprovedAbsencesHrOnly')->willReturn(true);
+        $day = $this->futureDate('06-10');
+        if (!$allowed) {
+            $this->absenceMapper->expects($this->never())->method('update');
+            $this->expectException(ForbiddenException::class);
+        }
+        $absence = $this->makeAbsence($type, $status, $day, clone $day);
+
+        $this->runAction($action, $absence, $isHr);
+
+        $this->assertSame($action === 'cancel', $absence->getStatus() === Absence::STATUS_CANCELLED);
+    }
+
+    /** @return iterable<string, array{string, string, bool, string, bool}> */
+    public static function hrOnlyMatrix(): iterable {
+        foreach (['update', 'cancel'] as $action) {
+            yield "employee, approved special leave, $action" => [Absence::TYPE_SPECIAL, Absence::STATUS_APPROVED, false, $action, false];
+            yield "HR, approved special leave, $action" => [Absence::TYPE_SPECIAL, Absence::STATUS_APPROVED, true, $action, true];
+            yield "employee, pending special leave, $action" => [Absence::TYPE_SPECIAL, Absence::STATUS_PENDING, false, $action, true];
+            yield "employee, sick note, $action" => [Absence::TYPE_SICK, Absence::STATUS_APPROVED, false, $action, true];
+        }
+        yield 'employee, approved vacation, cancel' => [Absence::TYPE_VACATION, Absence::STATUS_APPROVED, false, 'cancel', false];
+    }
+
+    public function testCancellingAnApprovedVacationInformsTheSupervisor(): void {
+        $this->expectCancel(Absence::TYPE_VACATION, $this->futureDate('06-10'), $this->futureDate('06-12'));
+        $this->notificationService->expects($this->once())->method('notifyAbsenceCancelled')->with($this->isInstanceOf(Absence::class), 'lea');
+
+        $this->service->cancel(99, 'lea');
+    }
+
+    /** @dataProvider neverApproved */
+    public function testCancellingWhatWasNotApprovedInformsNobody(string $status): void {
+        $this->expectCancel(Absence::TYPE_VACATION, $this->futureDate('06-10'), $this->futureDate('06-12'), $status);
+        $this->notificationService->expects($this->never())->method('notifyAbsenceCancelled');
+
+        $this->service->cancel(99, 'lea');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function neverApproved(): array {
+        return [
+            'pending' => [Absence::STATUS_PENDING],
+            'rejected' => [Absence::STATUS_REJECTED],
+            'cancelled' => [Absence::STATUS_CANCELLED],
+        ];
+    }
+
+    /** @dataProvider resubmission */
+    public function testChangingAnApprovedAbsenceAsksTheSupervisorAgain(string $type, string $status, bool $isHr, int $notices): void {
+        $day = $this->futureDate('06-10');
+        $this->notificationService->expects($this->exactly($notices))->method('notifyAbsenceResubmitted')->with($this->isInstanceOf(Absence::class), 'user');
+
+        $this->runAction('update', $this->makeAbsence($type, $status, $day, clone $day), $isHr);
+    }
+
+    /** @return array<string, array{string, string, bool, int}> */
+    public static function resubmission(): array {
+        return [
+            'employee, approved' => [Absence::TYPE_SPECIAL, Absence::STATUS_APPROVED, false, 1],
+            'employee, still pending' => [Absence::TYPE_SPECIAL, Absence::STATUS_PENDING, false, 0],
+            'HR, approved' => [Absence::TYPE_SPECIAL, Absence::STATUS_APPROVED, true, 1],
+            'sick note' => [Absence::TYPE_SICK, Absence::STATUS_APPROVED, false, 0],
+        ];
+    }
+
     public function testEmployeeCanExtendASickNoteThatHrOnly(): void {
         $today = new DateTime('today', new \DateTimeZone('Europe/Berlin'));
         $day = new DateTime($today->format('Y-m-d'));

@@ -16,7 +16,7 @@
             </td>
             <td v-if="!readonly" class="actions wt-fit-actions">
                 <span v-if="centralLocked" class="central-hint">{{ t('worktime', 'Zentral eingetragen') }}</span>
-                <span v-else-if="startedLocked" class="central-hint">{{ t('worktime', 'Änderung nur durch HR') }}</span>
+                <span v-else-if="approvedLocked" class="central-hint">{{ t('worktime', 'Änderung nur durch HR') }}</span>
                 <div v-else-if="canEdit || canRemove" class="actions-buttons">
                     <NcButton v-if="canEdit"
                         variant="tertiary"
@@ -244,15 +244,16 @@ export default {
         statusTone() {
             return { pending: 'warning', approved: 'success', rejected: 'error' }[this.absence?.status] ?? 'neutral'
         },
-        ...mapState(usePermissionsStore, ['canManageEmployees']),
+        ...mapState(usePermissionsStore, ['canManageEmployees', 'approvedAbsencesHrOnly']),
         centralLocked() {
             return !!this.absence?.isCentral && this.absence.status !== 'cancelled' && !this.canManageEmployees
         },
-        startedLocked() {
+        approvedLocked() {
             return this.absence?.status === 'approved'
                 && !this.canManageEmployees
                 && !['sick', 'child_sick'].includes(this.absence.type)
-                && String(this.absence.originalStart || this.absence.startDate).slice(0, 10) <= getToday()
+                && (this.approvedAbsencesHrOnly
+                    || String(this.absence.originalStart || this.absence.startDate).slice(0, 10) <= getToday())
         },
         rowClasses() {
             return {
@@ -371,12 +372,12 @@ export default {
         canEdit() {
             // Auch genehmigte Abwesenheiten können bearbeitet werden
             // (Backend validiert welche Tage geändert werden dürfen)
-            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.startedLocked
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.approvedLocked
         },
         canRemove() {
             // Ein einziger "Weg damit"-Button: alle aktiven Abwesenheiten
             // (Backend entscheidet intern, ob echtes Delete oder Cancel mit Audit-Trail)
-            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.startedLocked
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.approvedLocked
                 && (!this.absence.hrOnly || this.canManageEmployees)
         },
         removeLabel() {

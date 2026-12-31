@@ -12,10 +12,11 @@ const { usePermissionsStore } = await import('../../src/stores/permissions.ts')
 
 const HINT = 'Zentral eingetragen'
 
-function render({ isCentral = false, canManageEmployees, status = 'approved', type = 'vacation', startDate = '2099-12-24', hrOnly = false, originalStart = null }) {
+function render({ isCentral = false, canManageEmployees, status = 'approved', type = 'vacation', startDate = '2099-12-24', hrOnly = false, originalStart = null, approvedAbsencesHrOnly = false }) {
 	setActivePinia(createPinia())
 	const store = usePermissionsStore()
 	store.permissions = { ...store.permissions, canManageEmployees }
+	store.setApprovedAbsencesHrOnly(approvedAbsencesHrOnly)
 	return mount(AbsenceRow, {
 		props: {
 			absence: {
@@ -101,5 +102,21 @@ describe('AbsenceRow begonnene und gekürzte Abwesenheiten', () => {
 		expect(wrapper.findAll('.nc-button')).toHaveLength(1)
 		expect(wrapper.find('[aria-label="Bearbeiten"]').exists()).toBe(true)
 		expect(buttons({ ...started, canManageEmployees: true, type: 'sick', hrOnly: true })).toBe(2)
+	})
+})
+
+describe('AbsenceRow, wenn nur HR genehmigte Abwesenheiten ändern darf', () => {
+	const buttons = (options) => render({ approvedAbsencesHrOnly: true, canManageEmployees: false, ...options }).findAll('.nc-button').length
+
+	it('sperrt künftigen genehmigten Urlaub mit Hinweis', () => {
+		const wrapper = render({ approvedAbsencesHrOnly: true, canManageEmployees: false })
+		expect(wrapper.findAll('.nc-button')).toHaveLength(0)
+		expect(wrapper.text()).toContain('Änderung nur durch HR')
+	})
+
+	it('lässt offene Anträge, Krankmeldungen und HR unberührt', () => {
+		expect(buttons({ status: 'pending' })).toBe(2)
+		expect(buttons({ type: 'sick' })).toBe(2)
+		expect(buttons({ canManageEmployees: true })).toBe(2)
 	})
 })

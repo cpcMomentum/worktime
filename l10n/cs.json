@@ -429,7 +429,6 @@
 		"Halbtägige Abwesenheit (%s) und Zeiteintrag am selben Tag.": "Půldenní absence (%s) a záznam času ve stejný den.",
 		"Ein Profil mit diesem Gültig-ab Datum existiert bereits": "Profil s tímto datem platnosti-od již existuje",
 		"Begründung erforderlich": "Odůvodnění je povinné",
-		"Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden.": "Řídí na úrovni firmy, zda zaznamenané časy musí být schváleny nadřízenými. Toto nastavení se týká všech zaměstnanců.",
 		"Genehmigung aktivieren": "Aktivovat schvalování",
 		"Genehmigung deaktivieren": "Deaktivovat schvalování",
 		"Ab jetzt müssen Zeiten eingereicht und durch Vorgesetzte freigegeben werden.": "Od nynějška musí být časy odeslány a schváleny nadřízenými.",
@@ -1472,7 +1471,13 @@
 			"Opravdu chcete smazat státní svátek \"{name}\" (%n spolková země)?",
 			"Opravdu chcete smazat státní svátek \"{name}\" (%n spolkové země)?",
 			"Opravdu chcete smazat státní svátek \"{name}\" (%n spolkových zemí)?"
-		]
+		],
+		"Steuert firmenweit, ob Vorgesetzte erfasste Zeiten freigeben und wer genehmigte Abwesenheiten ändern darf.": "Určuje pro celou firmu, zda nadřízení schvalují zaznamenané časy a kdo smí měnit schválené nepřítomnosti.",
+		"Genehmigte Abwesenheiten": "Schválené nepřítomnosti",
+		"Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren": "Zaměstnanci smějí sami měnit a rušit schválené nepřítomnosti",
+		"Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.": "Týká se dovolené a dalších schválených nepřítomností, které ještě nezačaly. Je-li vypnuto, mohou to provádět pouze HR a administrátoři. Nevyřízené žádosti a hlášení nemoci mohou zaměstnanci nadále měnit.",
+		"Genehmigte Abwesenheiten kann nur HR ändern oder stornieren.": "Schválené nepřítomnosti může měnit nebo rušit pouze HR.",
+		"Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert": "Nepřítomnost zaměstnance %1$s (%2$s, %3$s - %4$s) byla zrušena"
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

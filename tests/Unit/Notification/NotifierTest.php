@@ -322,6 +322,18 @@ class NotifierTest extends TestCase {
         return (string)$rendered;
     }
 
+    public function testCancellationNamesTheEmployeeOnlyWhenTheyCancelled(): void {
+        $params = ['employeeName' => 'Erika Muster', 'absenceType' => 'vacation', 'typeName' => 'Urlaub', 'startDate' => '01.08.', 'endDate' => '05.08.'];
+
+        $own = 'Erika Muster hat Abwesenheit (Urlaub, 01.08. - 05.08.) storniert';
+        $this->assertSame($own, $this->renderSubject('absence_cancelled', $params + ['byEmployee' => true]));
+        $this->assertSame($own, $this->renderSubject('absence_cancelled', $params));
+        $this->assertSame(
+            'Die Abwesenheit von Erika Muster (Urlaub, 01.08. - 05.08.) wurde storniert',
+            $this->renderSubject('absence_cancelled', $params + ['byEmployee' => false])
+        );
+    }
+
     public function testRejectedShowsReason(): void {
         $this->assertStringContainsString(
             'Bitte 14.10. prüfen',

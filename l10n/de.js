@@ -484,7 +484,6 @@ OC.L10N.register(
     "Halbtägige Abwesenheit (%s) und Zeiteintrag am selben Tag." : "Halbtägige Abwesenheit (%s) und Zeiteintrag am selben Tag.",
     "Ein Profil mit diesem Gültig-ab Datum existiert bereits" : "Ein Profil mit diesem Gültig-ab Datum existiert bereits",
     "Begründung erforderlich" : "Begründung erforderlich",
-    "Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden." : "Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden.",
     "Genehmigung aktivieren" : "Genehmigung aktivieren",
     "Genehmigung deaktivieren" : "Genehmigung deaktivieren",
     "Ab jetzt müssen Zeiten eingereicht und durch Vorgesetzte freigegeben werden." : "Ab jetzt müssen Zeiten eingereicht und durch Vorgesetzte freigegeben werden.",
@@ -1437,6 +1436,12 @@ OC.L10N.register(
     "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten." : "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten.",
     "Alle anzeigen" : "Alle anzeigen",
     "_%n Bundesland_::_%n Bundesländer_" : ["%n Bundesland","%n Bundesländer"],
-    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?","Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?"]
+    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?","Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?"],
+    "Steuert firmenweit, ob Vorgesetzte erfasste Zeiten freigeben und wer genehmigte Abwesenheiten ändern darf." : "Steuert firmenweit, ob Vorgesetzte erfasste Zeiten freigeben und wer genehmigte Abwesenheiten ändern darf.",
+    "Genehmigte Abwesenheiten" : "Genehmigte Abwesenheiten",
+    "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren" : "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren",
+    "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar." : "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.",
+    "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren.",
+    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert"
 },
 "nplurals=2; plural=(n != 1);");
