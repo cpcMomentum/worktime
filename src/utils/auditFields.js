@@ -201,11 +201,17 @@ function visibleKeys(...sources) {
         && !(k === 'federalState' && keys.includes('federalStateName')))
 }
 
+// String() turns every object into "[object Object]", so compare objects as JSON.
+function comparable(value) {
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) return JSON.stringify(value)
+    return String(value ?? '')
+}
+
 export function auditChanges(entry, t = ncT) {
     const before = entry.oldValues || {}
     const after = entry.newValues || {}
     return visibleKeys(before, after)
-        .filter((k) => String(before[k] ?? '') !== String(after[k] ?? ''))
+        .filter((k) => comparable(before[k]) !== comparable(after[k]))
         .map((k) => ({ key: k, label: auditFieldLabel(k, t), old: auditFieldValue(k, before[k], t), new: auditFieldValue(k, after[k], t) }))
 }
 
