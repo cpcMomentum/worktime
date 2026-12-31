@@ -562,7 +562,7 @@ tr {
 }
 
 tr td {
-    padding: 14px 12px;
+    padding: 14px 10px;
     border-bottom: 1px solid var(--color-border);
     /* Alle Zelltexte oben ausrichten — bei hohen Zeilen (lange Bemerkung) bleibt
        so alles bündig oben statt vertikal zentriert. */

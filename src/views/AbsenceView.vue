@@ -759,12 +759,12 @@ export default {
 
 .absence-table th,
 .absence-table td {
-    padding: 10px 12px;
+    padding: 10px;
     text-align: left;
 }
 
 .absence-table th {
-    font-size: var(--default-font-size);
+    font-size: 13px;
     font-weight: 600;
     color: var(--color-main-text);
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));

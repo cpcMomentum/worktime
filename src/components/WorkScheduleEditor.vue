@@ -517,7 +517,7 @@ export default {
 .schedules-table th {
     font-weight: 600;
     color: var(--color-text-maxcontrast);
-    font-size: 13px;
+    font-size: 12px;
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 

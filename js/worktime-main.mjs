@@ -19622,7 +19622,7 @@ vC = {
 					requested: o.formatDays(a.previewDays)
 				})), 1)) : r.absence && r.absence.status === "approved" && !o.isDirectlyApprovedType(r.absence.type) ? (j(), H("p", _C, U(e.t("worktime", "Erneute Genehmigung erforderlich")), 1)) : R("", !0)
 			])]))], 2);
-		}], ["__scopeId", "data-v-2c343a5f"]]),
+		}], ["__scopeId", "data-v-9259faea"]]),
 		CorrectionReasonModal: d5,
 		YearPicker: u3,
 		InfoIcon: f2
@@ -20177,7 +20177,7 @@ vC = {
 			onClose: n[3] ||= (e) => a.pendingCorrection = null
 		}, null, 8, ["onConfirm"])) : R("", !0)
 	]);
-}], ["__scopeId", "data-v-0073295b"]]), 
+}], ["__scopeId", "data-v-c0c93f0b"]]), 
 // node_modules/vue-material-design-icons/FlagOutline.vue
 oT = {
 	name: "FlagOutlineIcon",
@@ -24352,7 +24352,7 @@ var zM = {
 			_: 1
 		}, 8, ["name"])) : R("", !0)
 	]);
-}], ["__scopeId", "data-v-745a18be"]]), 
+}], ["__scopeId", "data-v-2ff7f92c"]]), 
 // src/components/RestingPeriodEditor.vue
 lP = {
 	name: "RestingPeriodEditor",
