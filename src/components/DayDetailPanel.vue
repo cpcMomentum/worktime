@@ -105,7 +105,7 @@ import { useTimeEntriesStore } from '../stores/timeEntries.ts'
 import TimeEntryForm from './TimeEntryForm.vue'
 import CorrectionReasonModal from './CorrectionReasonModal.vue'
 import { formatDateWithWeekday, getToday } from '../utils/dateUtils.js'
-import { followUpEndTime, formatMinutes, getCurrentTime } from '../utils/timeUtils.js'
+import { followUpEndTime, formatHours, getCurrentTime } from '../utils/timeUtils.js'
 import { getAbsenceColorClass } from '../utils/formatters.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
 
@@ -243,7 +243,7 @@ export default {
     methods: {
         ...mapActions(useTimeEntriesStore, ['deleteTimeEntry']),
         hoursLabel(minutes) {
-            return `${formatMinutes(minutes)} h`
+            return formatHours(minutes)
         },
         projectName(entry) {
             if (!entry || !entry.projectId) return ''

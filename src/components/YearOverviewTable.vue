@@ -41,29 +41,29 @@
                         <span v-if="isCurrentMonth(m.month)" class="now-pill">{{ t('worktime', 'Jetzt') }}</span>
                     </td>
                     <td class="text-right num">
-                        <template v-if="counts(m)">{{ formatMin(m.targetMinutes) }}</template>
+                        <template v-if="counts(m)">{{ formatHours(m.targetMinutes) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td class="text-right num">
-                        <template v-if="counts(m)">{{ formatMin(m.actualMinutes) }}</template>
+                        <template v-if="counts(m)">{{ formatHours(m.actualMinutes) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td v-if="hasBefore" class="text-right num before-cell">
-                        <template v-if="!isFutureMonth(m.month) && m.minutesBeforeTimeBalance > 0">{{ formatMin(m.minutesBeforeTimeBalance) }}</template>
+                        <template v-if="!isFutureMonth(m.month) && m.minutesBeforeTimeBalance > 0">{{ formatHours(m.minutesBeforeTimeBalance) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td v-if="hasIncluded" class="text-right num">
-                        <template v-if="!isFutureMonth(m.month) && m.includedOvertimeMinutes > 0">-{{ formatMin(m.includedOvertimeMinutes) }}</template>
+                        <template v-if="!isFutureMonth(m.month) && m.includedOvertimeMinutes > 0">{{ formatHours(-m.includedOvertimeMinutes) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td v-if="hasSurcharges" class="text-right num">
-                        <template v-if="!isFutureMonth(m.month) && m.surchargeCreditedMinutes > 0">+{{ formatMin(m.surchargeCreditedMinutes) }}</template>
+                        <template v-if="!isFutureMonth(m.month) && m.surchargeCreditedMinutes > 0">{{ formatSignedHours(m.surchargeCreditedMinutes) }}</template>
                         <template v-else>–</template>
                     </td>
                     <td class="text-right num">
                         <template v-if="counts(m)">
                             <span :class="overtimeClass(m.overtimeMinutes)">
-                                {{ formatOvertime(m.overtimeMinutes) }}
+                                {{ formatSignedHours(m.overtimeMinutes) }}
                             </span>
                         </template>
                         <template v-else>–</template>
@@ -80,7 +80,7 @@
                     <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
                         <span :class="overtimeClass(carryoverMinutes)">
-                            {{ formatOvertime(carryoverMinutes) }}
+                            {{ formatSignedHours(carryoverMinutes) }}
                         </span>
                     </td>
                 </tr>
@@ -93,7 +93,7 @@
                     <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
                         <span class="negative">
-                            {{ formatOvertime(-paidOutMinutes) }}
+                            {{ formatSignedHours(-paidOutMinutes) }}
                         </span>
                     </td>
                 </tr>
@@ -106,20 +106,20 @@
                     <td v-if="hasSurcharges"></td>
                     <td class="text-right num">
                         <span class="negative">
-                            {{ formatOvertime(-forfeitedMinutes) }}
+                            {{ formatSignedHours(-forfeitedMinutes) }}
                         </span>
                     </td>
                 </tr>
                 <tr class="total-row">
                     <td>{{ t('worktime', 'Gesamt bis heute') }}</td>
-                    <td class="text-right num">{{ formatMin(totalTarget) }}</td>
-                    <td class="text-right num">{{ formatMin(totalActual) }}</td>
-                    <td v-if="hasBefore" class="text-right num before-cell">{{ formatMin(totalBefore) }}</td>
-                    <td v-if="hasIncluded" class="text-right num">-{{ formatMin(totalIncluded) }}</td>
-                    <td v-if="hasSurcharges" class="text-right num">+{{ formatMin(totalSurcharges) }}</td>
+                    <td class="text-right num">{{ formatHours(totalTarget) }}</td>
+                    <td class="text-right num">{{ formatHours(totalActual) }}</td>
+                    <td v-if="hasBefore" class="text-right num before-cell">{{ formatHours(totalBefore) }}</td>
+                    <td v-if="hasIncluded" class="text-right num">{{ formatHours(-totalIncluded) }}</td>
+                    <td v-if="hasSurcharges" class="text-right num">{{ formatSignedHours(totalSurcharges) }}</td>
                     <td class="text-right num">
                         <span :class="overtimeClass(balanceMinutes)">
-                            {{ formatOvertime(balanceMinutes) }}
+                            {{ formatSignedHours(balanceMinutes) }}
                         </span>
                     </td>
                 </tr>
@@ -136,7 +136,7 @@
 
 <script>
 import { formatDate, getMonthName, getCurrentYear, getCurrentMonth } from '../utils/dateUtils.js'
-import { formatMinutesWithUnit } from '../utils/timeUtils.js'
+import { formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import InfoIcon from '../components/InfoIcon.vue'
 
 export default {
@@ -254,14 +254,8 @@ export default {
             if (this.isFutureMonth(month)) return
             this.$emit('select-month', month)
         },
-        formatMin(minutes) {
-            return formatMinutesWithUnit(minutes || 0)
-        },
-        formatOvertime(minutes) {
-            if (!minutes) return formatMinutesWithUnit(0)
-            const sign = minutes > 0 ? '+' : ''
-            return sign + formatMinutesWithUnit(minutes)
-        },
+        formatHours,
+        formatSignedHours,
         overtimeClass(minutes) {
             if (minutes > 0) return 'positive'
             if (minutes < 0) return 'negative'

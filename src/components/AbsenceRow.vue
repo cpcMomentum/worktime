@@ -7,7 +7,7 @@
                 <span class="type-label"><span class="type-dot" :class="'type-' + absence.type"></span><span>{{ translatedTypeName }}</span></span>
                 <div v-if="absence.note" class="note-inline">{{ absence.note }}</div>
             </td>
-            <td :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? t('worktime', '{duration} Std.', { duration: formatDuration(absence.absenceMinutes) }) : absence.days }}</td>
+            <td :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? formatHours(absence.absenceMinutes) : absence.days }}</td>
             <td class="note-cell" :data-label="t('worktime', 'Bemerkung')"><span class="note-text">{{ absence.note || '-' }}</span></td>
             <td>
                 <span class="status-badge" :class="absence.status">
@@ -80,31 +80,18 @@
                         </div>
                         <div class="field days-cell">
                             <div class="scope-row">
-                                <template v-if="showHourlySick">
+                                <template v-if="showHourlySick || showReleaseDuration">
                                     <input
-                                        v-model.number="form.absenceHours"
-                                        type="number"
-                                        min="0"
-                                        max="24"
-                                        step="0.25"
-                                        class="inline-input hours-input"
-                                        :placeholder="t('worktime', 'Std.')"
-                                        :title="t('worktime', 'Krank-Stunden für diesen Tag (leer = ganzer Tag)')">
-                                    <span class="days-value">{{ t('worktime', 'Std. krank') }}</span>
-                                </template>
-                                <template v-else-if="showReleaseDuration">
-                                    <input
-                                        v-model="form.releaseDuration"
+                                        v-model="form.duration"
                                         type="text"
-                                        inputmode="numeric"
                                         class="inline-input duration-input"
                                         :class="{ 'duration-input--invalid': !durationValid }"
                                         :placeholder="t('worktime', 'h:mm')"
-                                        :title="t('worktime', 'Dauer der Freistellung, z. B. 2:15 (leer = ganzer Tag)')">
-                                    <span class="days-value">{{ t('worktime', 'Std. frei') }}</span>
+                                        :title="showHourlySick ? t('worktime', 'Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)') : t('worktime', 'Dauer der Freistellung, z. B. 2:15 (leer = ganzer Tag)')">
+                                    <span class="days-value">{{ showHourlySick ? t('worktime', 'h krank') : t('worktime', 'h frei') }}</span>
                                 </template>
                                 <span v-else-if="keepsStoredSickHours" class="days-value">
-                                    {{ t('worktime', '{hours} Std. krank', { hours: storedSickHours }) }}
+                                    {{ t('worktime', '{hours} h krank', { hours: storedSickHours }) }}
                                 </span>
                                 <template v-else>
                                     <NcSelect label-outside
@@ -171,6 +158,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import ContentSaveIcon from 'vue-material-design-icons/ContentSave.vue'
 import { formatDateISO, getLocale, getToday, parseISODate } from '../utils/dateUtils.js'
 import { formatDuration, parseDuration } from '../utils/duration.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { formatDateWithWeekday, formatDaysLabel, getAbsenceTypeLabel, getStatusLabel } from '../utils/formatters.js'
 import AbsenceService from '../services/AbsenceService.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
@@ -236,9 +224,8 @@ export default {
                 endDate: parseISODate(getToday()),
                 note: '',
                 scope: 1.0,
-                // #625: krank-Stunden fuer einen Einzeltag (null = ganzer Tag).
-                absenceHours: null,
-                releaseDuration: '',
+                // Stunden an einem Einzeltag, leer = ganzer Tag
+                duration: '',
             },
             // Tracks whether the user deliberately picked an end date. While false,
             // the end date follows the start date (single day is the default outcome).
@@ -324,7 +311,7 @@ export default {
             return this.form.type === 'paid_release' && this.isSingleDay
         },
         durationValid() {
-            return !this.form.releaseDuration.trim() || parseDuration(this.form.releaseDuration) !== null
+            return !this.form.duration.trim() || parseDuration(this.form.duration) !== null
         },
         // Feature aus: das Backend behält beim Bearbeiten die gespeicherten Krank-Stunden
         keepsStoredSickHours() {
@@ -333,7 +320,7 @@ export default {
                 && this.form.type === 'sick' && this.isSingleDay
         },
         storedSickHours() {
-            return this.formatDays((this.absence?.absenceMinutes || 0) / 60)
+            return formatDuration(this.absence?.absenceMinutes || 0)
         },
         // Der Server rechnet wie beim Speichern: Feiertage, Sondertage, Arbeitszeitmodell
         previewKey() {
@@ -374,7 +361,7 @@ export default {
         },
         isValid() {
             if (!this.form.type || !this.form.startDate || !this.form.endDate) return false
-            if (this.showReleaseDuration && !this.durationValid) return false
+            if ((this.showHourlySick || this.showReleaseDuration) && !this.durationValid) return false
             // Der Resturlaub-Hinweis blockiert nicht; die Quote prüft das Backend
             return formatDateISO(this.form.startDate) <= formatDateISO(this.form.endDate)
         },
@@ -440,7 +427,7 @@ export default {
     },
     methods: {
         getStatusLabel,
-        formatDuration,
+        formatHours,
         isDirectlyApprovedType(type) {
             return type === 'sick' || type === 'child_sick' || type === 'paid_release'
         },
@@ -486,9 +473,7 @@ export default {
                 endDate: parseISODate(absence.endDate),
                 note: absence.note || '',
                 scope: absence.scope ?? 1.0,
-                // #625: bestehende stundenweise Krank -> Stunden aus Minuten.
-                absenceHours: absence.absenceMinutes ? absence.absenceMinutes / 60 : null,
-                releaseDuration: absence.type === 'paid_release' && absence.absenceMinutes ? formatDuration(absence.absenceMinutes) : '',
+                duration: absence.absenceMinutes ? formatDuration(absence.absenceMinutes) : '',
             }
             // Existing absence already has an explicit end date -> don't auto-clobber it.
             this.endTouched = true
@@ -500,8 +485,7 @@ export default {
                 endDate: parseISODate(getToday()),
                 note: '',
                 scope: 1.0,
-                absenceHours: null,
-                releaseDuration: '',
+                duration: '',
             }
             // Fresh form: end date follows the start until the user picks one.
             this.endTouched = false
@@ -548,17 +532,10 @@ export default {
                 scope: this.form.scope,
             }
 
-            // #625: stundenweise Krank -> Minuten mitsenden; scope bleibt 1.0.
-            // Der Server ist Autoritaet (Gate, Typ, Einzeltag, Deckelung auf Tagessoll).
-            if (this.showHourlySick && this.form.absenceHours > 0) {
-                data.absenceMinutes = Math.round(this.form.absenceHours * 60)
-                data.scope = 1.0
-            }
-
-            // Bezahlte Freistellung: Dauer als Minuten, leer = ganzer Tag. Der Server deckelt auf das Tagessoll.
-            const releaseMinutes = this.showReleaseDuration ? parseDuration(this.form.releaseDuration) : null
-            if (releaseMinutes !== null) {
-                data.absenceMinutes = releaseMinutes
+            // Stundenweise krank oder freigestellt: leer = ganzer Tag. Der Server prüft und deckelt auf das Tagessoll.
+            const minutes = this.showHourlySick || this.showReleaseDuration ? parseDuration(this.form.duration) : null
+            if (minutes !== null) {
+                data.absenceMinutes = minutes
                 data.scope = 1.0
             }
 
@@ -701,7 +678,6 @@ tr.creating {
     min-width: 7rem;
 }
 
-.hours-input,
 .duration-input {
     width: 5rem;
 }

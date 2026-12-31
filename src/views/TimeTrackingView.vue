@@ -191,61 +191,61 @@
             </div>
         </NcModal>
 
-        <NcModal v-if="showReopenModal" label-id="wt-month-reopen-title" size="small" @close="closeReopenModal">
-            <div class="range-modal">
-                <h3 id="wt-month-reopen-title">{{ t('worktime', 'Monat wieder öffnen') }}</h3>
-                <p class="range-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.') }}</p>
+        <FormDialog v-if="showReopenModal"
+            label-id="wt-month-reopen-title"
+            :title="t('worktime', 'Monat wieder öffnen')"
+            :hint="t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.')"
+            :error="reopenError"
+            :saving="reopening"
+            @close="closeReopenModal">
+            <div class="form-group">
                 <label for="month-reopen-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="month-reopen-reason" v-model="reopenReason" rows="3" class="reopen-reason"
+                <textarea id="month-reopen-reason"
+                    v-model="reopenReason"
+                    rows="3"
+                    class="input-field"
                     :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')" />
-                <div class="range-actions">
-                    <NcButton variant="tertiary" @click="closeReopenModal">
-                        {{ t('worktime', 'Abbrechen') }}
-                    </NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!reopenReason.trim() || reopening"
-                        @click="submitReopen">
-                        {{ t('worktime', 'Wieder öffnen') }}
-                    </NcButton>
-                </div>
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="reopening" @click="closeReopenModal">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!reopenReason.trim() || reopening"
+                    @click="submitReopen">
+                    {{ t('worktime', 'Wieder öffnen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
-        <NcModal v-if="showRangeModal"
-            size="small"
+        <FormDialog v-if="showRangeModal"
             label-id="wt-range-modal-title"
+            :title="t('worktime', 'Arbeitszeitnachweis über Zeitraum')"
+            :hint="t('worktime', 'Erzeugt einen Arbeitszeitnachweis als PDF für einen frei wählbaren Zeitraum (z. B. vom 20. bis zum 20.).')"
+            :error="rangeInvalid ? t('worktime', 'Das Enddatum darf nicht vor dem Startdatum liegen.') : ''"
             @close="showRangeModal = false">
-            <div class="range-modal">
-                <h3 id="wt-range-modal-title">{{ t('worktime', 'Arbeitszeitnachweis über Zeitraum') }}</h3>
-                <p class="range-hint">
-                    {{ t('worktime', 'Erzeugt einen Arbeitszeitnachweis als PDF für einen frei wählbaren Zeitraum (z. B. vom 20. bis zum 20.).') }}
-                </p>
-                <div class="range-fields">
-                    <div class="form-group">
-                        <label>{{ t('worktime', 'Von') }}</label>
-                        <NcDateTimePicker v-model="rangeStart" :aria-label="t('worktime', 'Von')" clearable type="date" format="dd.MM.yyyy" />
-                    </div>
-                    <div class="form-group">
-                        <label>{{ t('worktime', 'Bis') }}</label>
-                        <NcDateTimePicker v-model="rangeEnd" :aria-label="t('worktime', 'Bis')" clearable type="date" format="dd.MM.yyyy" />
-                    </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="range-start">{{ t('worktime', 'Von') }}</label>
+                    <NcDateTimePicker id="range-start" v-model="rangeStart" :aria-label="t('worktime', 'Von')" clearable type="date" format="dd.MM.yyyy" />
                 </div>
-                <p v-if="rangeInvalid" class="range-error">
-                    {{ t('worktime', 'Das Enddatum darf nicht vor dem Startdatum liegen.') }}
-                </p>
-                <div class="range-actions">
-                    <NcButton variant="tertiary" @click="showRangeModal = false">
-                        {{ t('worktime', 'Abbrechen') }}
-                    </NcButton>
-                    <NcButton variant="primary" :disabled="!rangeStart || !rangeEnd || rangeInvalid" @click="exportRangePdf">
-                        <template #icon>
-                            <FilePdfBox :size="20" />
-                        </template>
-                        {{ t('worktime', 'PDF erstellen') }}
-                    </NcButton>
+                <div class="form-group">
+                    <label for="range-end">{{ t('worktime', 'Bis') }}</label>
+                    <NcDateTimePicker id="range-end" v-model="rangeEnd" :aria-label="t('worktime', 'Bis')" clearable type="date" format="dd.MM.yyyy" />
                 </div>
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" @click="showRangeModal = false">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary" :disabled="!rangeStart || !rangeEnd || rangeInvalid" @click="exportRangePdf">
+                    <template #icon>
+                        <FilePdfBox :size="20" />
+                    </template>
+                    {{ t('worktime', 'PDF erstellen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
     </div>
 </template>
 
@@ -284,6 +284,7 @@ import DayList from '../components/DayList.vue'
 import { markRestingDays } from '../utils/restingDays.js'
 import MonthCalendar from '../components/MonthCalendar.vue'
 import { panelTargetAfterSave } from '../utils/entryDate.js'
+import FormDialog from '../components/FormDialog.vue'
 import DayDetailPanel from '../components/DayDetailPanel.vue'
 import PunchPanel from '../components/PunchPanel.vue'
 import ReportService from '../services/ReportService.js'
@@ -299,6 +300,7 @@ export default {
         NcActionButton,
         NcLoadingIcon,
         NcModal,
+        FormDialog,
         NcDateTimePicker,
         SendIcon,
         RestoreIcon,
@@ -352,6 +354,7 @@ export default {
             showReopenModal: false,
             reopenReason: '',
             reopening: false,
+            reopenError: '',
         }
     },
     computed: {
@@ -668,6 +671,7 @@ export default {
         },
         openReopenModal() {
             this.reopenReason = ''
+            this.reopenError = ''
             this.showReopenModal = true
         },
         closeReopenModal() {
@@ -676,6 +680,7 @@ export default {
         },
         async submitReopen() {
             if (!this.reopenReason.trim()) return
+            this.reopenError = ''
             this.reopening = true
             try {
                 await MonthCloseService.reopen(this.activeEmployeeId, this.selectedMonth.year, this.selectedMonth.month, this.reopenReason.trim())
@@ -683,7 +688,7 @@ export default {
                 this.closeReopenModal()
                 await this.refreshKeepingScroll()
             } catch (error) {
-                showError(error.message || this.t('worktime', 'Fehler beim Öffnen des Monats.'))
+                this.reopenError = error.message || this.t('worktime', 'Fehler beim Öffnen des Monats.')
             } finally {
                 this.reopening = false
             }
@@ -950,53 +955,5 @@ export default {
 
 .modal-panel {
     padding: 22px;
-}
-
-.range-modal {
-    padding: 22px;
-}
-
-.range-modal h3 {
-    margin: 0 0 8px 0;
-}
-
-.range-hint {
-    color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
-    margin: 0 0 16px 0;
-}
-
-.range-fields {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-}
-
-.range-fields .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.range-fields label {
-    font-weight: 500;
-}
-
-.range-error {
-    color: var(--color-error-text);
-    font-size: 0.9em;
-    margin: 12px 0 0 0;
-}
-
-.reopen-reason {
-    width: 100%;
-    margin-top: 4px;
-}
-
-.range-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 20px;
 }
 </style>

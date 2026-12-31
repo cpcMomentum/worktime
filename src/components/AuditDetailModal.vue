@@ -1,7 +1,9 @@
 <template>
     <NcModal label-id="wt-audit-detail-title" @close="$emit('close')">
-        <div class="audit-detail">
-            <h3 id="wt-audit-detail-title">{{ t('worktime', 'Audit-Eintrag') }}</h3>
+        <div class="wt-dialog wt-form">
+            <div class="wt-dialog__head">
+                <h3 id="wt-audit-detail-title">{{ t('worktime', 'Audit-Eintrag') }}</h3>
+            </div>
 
             <!-- Metadaten -->
             <div class="audit-detail__card">
@@ -32,8 +34,8 @@
             </div>
 
             <!-- Vollständige Änderung -->
-            <h4 class="audit-detail__subhead">{{ t('worktime', 'Änderung') }}</h4>
-
+            <section class="wt-dialog__section">
+            <h4>{{ t('worktime', 'Änderung') }}</h4>
             <div class="audit-detail__card">
                 <table v-if="entry.action === 'update' && diffRows.length" class="audit-detail__changes">
                     <thead>
@@ -62,7 +64,9 @@
                 <p v-else class="audit-detail__empty">{{ t('worktime', 'Keine Detaildaten vorhanden.') }}</p>
             </div>
 
-            <div class="audit-detail__actions">
+            </section>
+
+            <div class="form-actions">
                 <NcButton variant="primary" @click="$emit('close')">
                     {{ t('worktime', 'Schließen') }}
                 </NcButton>
@@ -114,20 +118,6 @@ export default {
 </script>
 
 <style scoped>
-.audit-detail {
-    padding: 20px 24px 24px;
-}
-
-.audit-detail h3 {
-    margin: 0 0 16px;
-}
-
-.audit-detail__subhead {
-    margin: 20px 0 8px;
-    font-size: 15px;
-    font-weight: 600;
-}
-
 /* Card-Optik wie in den Views (.audit-card etc.) */
 .audit-detail__card {
     background: var(--color-main-background);
@@ -270,11 +260,5 @@ export default {
 
 .audit-detail__empty {
     color: var(--color-text-maxcontrast);
-}
-
-.audit-detail__actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 24px;
 }
 </style>

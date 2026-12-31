@@ -1,5 +1,5 @@
 <template>
-    <div class="work-schedule-editor">
+    <div class="wt-dialog__section">
         <h4>{{ t('worktime', 'Arbeitszeitprofile') }}</h4>
 
         <NcLoadingIcon v-if="loading" :size="28" />
@@ -25,14 +25,14 @@
                     <template v-for="schedule in schedules" :key="schedule.id">
                     <tr :class="{ 'has-extras': showIncluded || showSurcharge }">
                         <td>{{ formatDate(schedule.validFrom) }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'Mo')">{{ schedule.monHours }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'Di')">{{ schedule.tueHours }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'Mi')">{{ schedule.wedHours }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'Do')">{{ schedule.thuHours }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'Fr')">{{ schedule.friHours }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'Sa')">{{ schedule.satHours }}</td>
-                        <td class="text-right day" :data-label="t('worktime', 'So')">{{ schedule.sunHours }}</td>
-                        <td class="text-right" :data-label="t('worktime', 'Woche')"><strong>{{ schedule.weeklyHours }}</strong></td>
+                        <td class="text-right day" :data-label="t('worktime', 'Mo')">{{ formatContractHours(schedule.monHours) }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Di')">{{ formatContractHours(schedule.tueHours) }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Mi')">{{ formatContractHours(schedule.wedHours) }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Do')">{{ formatContractHours(schedule.thuHours) }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Fr')">{{ formatContractHours(schedule.friHours) }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'Sa')">{{ formatContractHours(schedule.satHours) }}</td>
+                        <td class="text-right day" :data-label="t('worktime', 'So')">{{ formatContractHours(schedule.sunHours) }}</td>
+                        <td class="text-right" :data-label="t('worktime', 'Woche')"><strong>{{ formatContractHours(schedule.weeklyHours) }}</strong></td>
                         <td class="text-right" :data-label="t('worktime', 'Urlaub')">{{ schedule.vacationDays }}</td>
                         <td class="actions-col wt-fit-actions">
                             <NcButton variant="tertiary"
@@ -75,8 +75,9 @@
                 <h5>{{ editingSchedule ? t('worktime', 'Profil bearbeiten') : t('worktime', 'Neues Profil anlegen') }}</h5>
 
                 <div v-if="!editingSchedule" class="form-group">
-                    <label>{{ t('worktime', 'Gültig ab') }} *</label>
-                    <NcDateTimePicker v-model="form.validFrom" clearable
+                    <label for="schedule-valid-from">{{ t('worktime', 'Gültig ab') }} *</label>
+                    <NcDateTimePicker id="schedule-valid-from"
+                        v-model="form.validFrom" clearable
                         :aria-label="t('worktime', 'Gültig ab')"
                         type="date"
                         format="dd.MM.yyyy"
@@ -87,17 +88,18 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>{{ t('worktime', 'Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Voller Jahresanspruch bei diesem Arbeitsmuster. Bei unterjährigem Wechsel wird der tatsächliche Jahresanspruch zeitanteilig aus allen Profilen des Jahres berechnet.') }}</InfoIcon> *</label>
-                        <input v-model.number="form.vacationDays"
+                        <label for="schedule-vacation">{{ t('worktime', 'Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Voller Jahresanspruch bei diesem Arbeitsmuster. Bei unterjährigem Wechsel wird der tatsächliche Jahresanspruch zeitanteilig aus allen Profilen des Jahres berechnet.') }}</InfoIcon> *</label>
+                        <input id="schedule-vacation"
+                            v-model.number="form.vacationDays"
                             type="number"
                             min="0"
                             max="365"
-                            class="input-field input-small"
+                            class="input-field input-short"
                             @input="vacationTouched = true">
-                        <p v-if="!editingSchedule && !vacationTouched" class="hint">
+                        <p v-if="!editingSchedule && !vacationTouched" class="field-hint">
                             {{ t('worktime', 'Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.', { days: suggestedVacationDays, base: base.vacationDays, count: workingDaysInForm, standard: base.workingDays }) }}
                         </p>
-                        <p v-if="vacationHint !== null" class="hint hint--check">
+                        <p v-if="vacationHint !== null" class="field-hint hint--check">
                             {{ t('worktime', 'Bei {count} Arbeitstagen ergibt der Firmenstandard {days} Tage, eingetragen sind {current}. Bitte prüfen.', { count: workingDaysInForm, days: vacationHint, current: form.vacationDays }) }}
                         </p>
                     </div>
@@ -126,7 +128,7 @@
                             min="0.25"
                             max="200"
                             step="0.25"
-                            class="input-field input-medium"
+                            class="input-field input-short"
                             :aria-label="t('worktime', 'Stunden je Monat')">
                         <input v-if="form.included.mode === 'percent'"
                             v-model.number="form.included.percent"
@@ -134,13 +136,13 @@
                             min="0.01"
                             max="100"
                             step="0.01"
-                            class="input-field input-medium"
+                            class="input-field input-short"
                             :aria-label="t('worktime', 'Prozent vom Monats-Soll')">
-                        <p v-if="form.included.mode !== 'none'" class="hint hint--below">
+                        <p v-if="form.included.mode !== 'none'" class="field-hint">
                             {{ t('worktime', 'Gilt nur, wenn der Arbeitsvertrag diese Regel enthält. In Monaten mit Ein- oder Austritt, Ruhezeit oder unbezahltem Urlaub gilt der Anteil am Monats-Soll.') }}
                         </p>
                     </template>
-                    <p v-else class="hint hint--below werkplus-hint">
+                    <p v-else class="field-hint werkplus-hint">
                         <span v-if="storedIncludedLabel" class="stored-value">{{ t('worktime', 'Gespeichert: {value}', { value: storedIncludedLabel }) }}</span>
                         {{ t('worktime', 'Abgegoltene Überstunden sind Teil von WerkPlus') }}.
                         {{ t('worktime', 'Gespeicherte Werte bleiben erhalten.') }}
@@ -154,11 +156,11 @@
                         <NcCheckboxRadioSwitch v-model="form.surchargesAsTime" type="switch">
                             {{ t('worktime', 'Zeitzuschläge dem Stundenkonto gutschreiben') }}
                         </NcCheckboxRadioSwitch>
-                        <p class="hint hint--below">
+                        <p class="field-hint">
                             {{ t('worktime', 'Aus: Zuschläge werden nur als Stunden ausgewiesen, etwa für die Lohnabrechnung. An: Sie erhöhen zusätzlich die Überstunden.') }}
                         </p>
                     </template>
-                    <p v-else class="hint hint--below werkplus-hint">
+                    <p v-else class="field-hint werkplus-hint">
                         <span v-if="storedSurchargesAsTime" class="stored-value">{{ t('worktime', 'Gespeichert: {value}', { value: t('worktime', 'gutschreiben') }) }}</span>
                         {{ t('worktime', 'Zeitzuschläge sind Teil von WerkPlus') }}.
                         {{ t('worktime', 'Gespeicherte Werte bleiben erhalten.') }}
@@ -210,7 +212,8 @@ import { includedOvertimeForm, includedOvertimePayload, includedOvertimeValid } 
 import { mapState, mapActions } from 'pinia'
 import { useWorkSchedulesStore } from '../stores/workSchedules.ts'
 import { showError, showWarning } from '@nextcloud/dialogs'
-import { formatDateISO, getLocale } from '../utils/dateUtils.js'
+import { formatDate, formatDateISO, getLocale } from '../utils/dateUtils.js'
+import { formatContractHours } from '../utils/timeUtils.js'
 import { countWorkingDays, sum } from '../utils/dayHours.js'
 import { defaultDayHours, profileDefaults, suggestionBase, suggestVacationDays, unconvertedVacationHint } from '../utils/vacationSuggestion.js'
 import SettingsService from '../services/SettingsService.js'
@@ -343,6 +346,7 @@ export default {
         },
     },
     methods: {
+        formatContractHours,
         ...mapActions(useWorkSchedulesStore, ['fetchSchedules', 'createSchedule', 'updateSchedule', 'deleteSchedule']),
         getEmptyForm() {
             return {
@@ -362,18 +366,14 @@ export default {
         includedLabel(schedule) {
             const form = includedOvertimeForm(schedule)
             if (form.mode === 'hours') {
-                return t('worktime', '{hours} h/Monat', { hours: form.hours.toLocaleString(getLocale(), { maximumFractionDigits: 2 }) })
+                return t('worktime', '{hours} h/Monat', { hours: formatContractHours(form.hours) })
             }
             if (form.mode === 'percent') {
                 return t('worktime', '{percent} %', { percent: form.percent.toLocaleString(getLocale(), { maximumFractionDigits: 2 }) })
             }
             return '–'
         },
-        formatDate(dateStr) {
-            if (!dateStr) return '-'
-            const d = new Date(dateStr + 'T00:00:00')
-            return d.toLocaleDateString(getLocale())
-        },
+        formatDate,
         startCreate() {
             this.editingSchedule = null
             this.vacationTouched = false
@@ -486,17 +486,6 @@ export default {
 </script>
 
 <style scoped>
-.work-schedule-editor {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border);
-}
-
-.work-schedule-editor h4 {
-    margin: 0 0 12px 0;
-    font-size: 1em;
-}
-
 .schedules-table {
     width: 100%;
     border-collapse: collapse;
@@ -597,49 +586,6 @@ td.actions-col > * {
     margin: 0 0 12px 0;
 }
 
-.form-group {
-    margin-bottom: 16px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 500;
-}
-
-.form-row {
-    display: flex;
-    gap: 16px;
-}
-
-.form-row .form-group {
-    flex: 1;
-}
-
-.input-field {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    background: var(--color-main-background);
-    color: var(--color-main-text);
-    text-align: center;
-}
-
-.input-small {
-    width: 3.5rem;
-}
-
-.hint {
-    margin: -8px 0 12px 0;
-    font-size: 0.8em;
-    color: var(--color-text-maxcontrast);
-}
-
-.hint--below {
-    margin: 4px 0 0 0;
-}
-
 .werkplus-hint {
     font-style: italic;
 }
@@ -666,20 +612,9 @@ td.actions-col > * {
     margin-bottom: 4px;
 }
 
-.input-medium {
-    width: 6rem;
-}
-
 .hint--check {
     color: var(--color-main-text);
     border-left: 3px solid var(--color-warning);
     padding-left: 8px;
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
 }
 </style>

@@ -27,6 +27,7 @@ const global = {
 		NcDialog: true,
 		NcLoadingIcon: true,
 		InfoIcon: true,
+		NcModal: { template: '<section><slot /></section>' },
 		NcButton: { template: '<button @click="$emit(\'click\')"><slot /><slot name="icon" /></button>', emits: ['click'] },
 	},
 }
@@ -108,7 +109,7 @@ vacationDays: 22,
 workingDaysPerWeek: 4,
 ...overrides,
 	})
-	const vacation = wrapper => wrapper.find('.schedule-form input.input-small')
+	const vacation = wrapper => wrapper.find('#schedule-vacation')
 
 	async function open(schedules, button) {
 		scheduleService.getAll.mockResolvedValue(schedules)

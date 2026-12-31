@@ -257,7 +257,7 @@ class CarryoverCapServiceTest extends TestCase {
 			$this->service()->lock(9, null, false, 'hr');
 			$this->fail('expected a refusal');
 		} catch (\InvalidArgumentException $e) {
-			$this->assertStringContainsString('3:30 Std.', $e->getMessage());
+			$this->assertStringContainsString('3:30 h', $e->getMessage());
 		}
 	}
 

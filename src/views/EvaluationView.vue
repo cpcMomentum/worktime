@@ -105,7 +105,7 @@
                                         <NcAvatar :user="row.userId" :display-name="row.name" :size="30" />
                                         <div>
                                             <div class="ev-emp-name">{{ row.name }}</div>
-                                            <div class="ev-emp-sub">{{ weeklyLabel(row.weeklyHours) }} {{ t('worktime', 'Std./Woche') }}</div>
+                                            <div class="ev-emp-sub">{{ weeklyLabel(row.weeklyHours) }} {{ t('worktime', 'h/Woche') }}</div>
                                         </div>
                                     </div>
                                 </td>
@@ -272,7 +272,7 @@
                 <tr v-for="r in aggRows" :key="r.id">
                     <td>
                         <div class="ev-emp-name">{{ r.name }}</div>
-                        <div v-if="weeklyLabel(r.weeklyHours)" class="ev-emp-sub">{{ weeklyLabel(r.weeklyHours) }} {{ t('worktime', 'Std./Woche') }}</div>
+                        <div v-if="weeklyLabel(r.weeklyHours)" class="ev-emp-sub">{{ weeklyLabel(r.weeklyHours) }} {{ t('worktime', 'h/Woche') }}</div>
                     </td>
                     <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(r.minutes) }}</td>
                     <td :data-label="t('worktime', 'Anteil')">
@@ -371,7 +371,7 @@ import ProjectBudgetOverview from '../components/ProjectBudgetOverview.vue'
 import CashIcon from 'vue-material-design-icons/Cash.vue'
 import TeamYearTable from '../components/TeamYearTable.vue'
 import ReportService from '../services/ReportService.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatContractHours, formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
 import { formatDate as formatDateUtil, getMonthName } from '../utils/dateUtils.js'
 import { textColorOn } from '../utils/colorUtils.js'
@@ -724,7 +724,7 @@ export default {
             this.teamYear = year
             this.loadTeamReport()
         },
-        hours(minutes) { return `${formatMinutes(minutes || 0)} h` },
+        hours: formatHours,
         // Tatsächliche Buchungszeit "08:00–09:00"; "–" wenn keine Uhrzeit erfasst
         // (manuelle Dauer-Nachträge ohne Start/Ende).
         timeRange(entry) {
@@ -732,16 +732,8 @@ export default {
             const e = entry.endTime
             return (s && e) ? `${s}–${e}` : '–'
         },
-        // Wochenstunden ohne überflüssige Nullen: "40.00" → "40", "37.50" → "37.5"
-        weeklyLabel(h) {
-            if (h == null || h === '') return ''
-            const n = parseFloat(h)
-            return Number.isNaN(n) ? '' : String(n)
-        },
-        signedHours(minutes) {
-            const sign = minutes < 0 ? '−' : '+'
-            return `${sign}${formatMinutes(Math.abs(minutes || 0))} h`
-        },
+        weeklyLabel: formatContractHours,
+        signedHours: formatSignedHours,
         teamSortBy(key) {
             if (this.teamSort.key === key) {
                 this.teamSort = { key, dir: this.teamSort.dir * -1 }

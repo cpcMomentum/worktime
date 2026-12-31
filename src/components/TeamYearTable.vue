@@ -9,7 +9,7 @@
                     :display-name="member.employee.fullName"
                     :size="44" />
                 <span class="member-card__name">{{ member.employee.fullName }}</span>
-                <span class="member-card__hours">{{ member.employee.weeklyHours }} {{ t('worktime', 'Std./Woche') }}</span>
+                <span class="member-card__hours">{{ formatContractHours(member.employee.weeklyHours) }} {{ t('worktime', 'h/Woche') }}</span>
                 <span v-if="member.timeBalanceStartDate" class="member-card__hours">{{ t('worktime', 'Stundenkonto ab {date}', { date: formatDate(member.timeBalanceStartDate) }) }}</span>
             </div>
 
@@ -85,7 +85,8 @@ import CheckCircleIcon from 'vue-material-design-icons/CheckCircle.vue'
 import ClockOutlineIcon from 'vue-material-design-icons/ClockOutline.vue'
 import CloseCircleIcon from 'vue-material-design-icons/CloseCircle.vue'
 import { formatDate, getMonthNameShort } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatSignedDuration } from '../utils/duration.js'
+import { formatContractHours } from '../utils/timeUtils.js'
 
 export default {
     name: 'TeamYearTable',
@@ -107,11 +108,11 @@ export default {
     },
     methods: {
         formatDate,
+        formatContractHours,
         getMonthNameShort,
         formatOvertimeShort(minutes) {
             if (minutes === null || minutes === undefined) return '--'
-            const sign = minutes >= 0 ? '+' : ''
-            return sign + formatMinutes(minutes)
+            return formatSignedDuration(minutes)
         },
         overtimeClass(minutes) {
             if (minutes === null || minutes === undefined) return ''

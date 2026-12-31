@@ -1,7 +1,9 @@
 <template>
     <NcModal size="large" label-id="wt-month-approval-title" @close="$emit('close')">
-        <div class="month-detail">
-            <h3 id="wt-month-approval-title">{{ item.employeeName }} · {{ monthLabel }}</h3>
+        <div class="wt-dialog">
+            <div class="wt-dialog__head">
+                <h3 id="wt-month-approval-title">{{ item.employeeName }} · {{ monthLabel }}</h3>
+            </div>
 
             <div class="month-detail__summary">
                 <span>{{ entries.length }} {{ t('worktime', 'Einträge') }}</span>
@@ -74,7 +76,7 @@ import { showError } from '@nextcloud/dialogs'
 import TimeEntryService from '../services/TimeEntryService.js'
 import ReportService from '../services/ReportService.js'
 import { formatDate, getMonthName } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatHours } from '../utils/timeUtils.js'
 
 export default {
     name: 'MonthApprovalModal',
@@ -117,7 +119,7 @@ export default {
         },
         totalLabel() {
             const total = this.entries.reduce((sum, e) => sum + (e.workMinutes || 0), 0)
-            return `${formatMinutes(total)} h`
+            return formatHours(total)
         },
     },
     async mounted() {
@@ -139,21 +141,13 @@ export default {
             ReportService.downloadPdf(this.item.employeeId, this.item.year, this.item.month)
         },
         hoursLabel(minutes) {
-            return `${formatMinutes(minutes || 0)} h`
+            return formatHours(minutes)
         },
     },
 }
 </script>
 
 <style scoped>
-.month-detail {
-    padding: 20px 24px 24px;
-}
-
-.month-detail h3 {
-    margin: 0 0 6px;
-}
-
 .month-detail__summary {
     display: flex;
     align-items: baseline;
@@ -236,8 +230,8 @@ export default {
     gap: 8px;
     position: sticky;
     bottom: 0;
-    margin: 16px -24px -24px;
-    padding: 14px 24px;
+    margin: 16px calc(-1 * var(--wt-dialog-padding)) calc(-1 * var(--wt-dialog-padding));
+    padding: 14px var(--wt-dialog-padding);
     background: var(--color-main-background);
     border-top: 1px solid var(--color-border);
 }

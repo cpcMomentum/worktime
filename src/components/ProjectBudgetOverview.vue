@@ -143,6 +143,7 @@ import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import ProjectBudgetService from '../services/ProjectBudgetService.js'
 import { getLocale, getMonthName } from '../utils/dateUtils.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { budgetLevel, budgetPercent } from '../utils/projectBudget.js'
 
 export default {
@@ -195,7 +196,7 @@ export default {
             return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
         },
         hours(value) {
-            return this.t('worktime', '{hours} Std.', { hours: this.number(value, 2) })
+            return formatHours(value * 60)
         },
         euro(value) {
             return new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }).format(value)

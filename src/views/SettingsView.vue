@@ -31,17 +31,13 @@
                     @reactivate="handleReactivate"
                     @delete="handleDeleteEmployee" />
 
-                <NcModal v-if="showEmployeeForm"
-                    label-id="wt-employee-form-title"
-                    @close="closeEmployeeForm">
-                    <EmployeeForm
-                        :employee="editingEmployee"
-                        :default-federal-state="settings.default_federal_state || 'BY'"
-                        @saved="onEmployeeSaved"
-                        @schedule-updated="onScheduleUpdated"
-                        @balance-start-updated="onBalanceStartUpdated"
-                        @cancel="closeEmployeeForm" />
-                </NcModal>
+                <EmployeeForm v-if="showEmployeeForm"
+                    :employee="editingEmployee"
+                    :default-federal-state="settings.default_federal_state || 'BY'"
+                    @saved="onEmployeeSaved"
+                    @schedule-updated="onScheduleUpdated"
+                    @balance-start-updated="onBalanceStartUpdated"
+                    @cancel="closeEmployeeForm" />
             </SettingsCard>
 
             <SettingsCard v-if="canManageEmployees"
@@ -61,14 +57,10 @@
                     @edit="editDepartment"
                     @delete="handleDeleteDepartment" />
 
-                <NcModal v-if="showDepartmentForm"
-                    label-id="wt-department-form-title"
-                    @close="closeDepartmentForm">
-                    <DepartmentForm
-                        :department="editingDepartment"
-                        @saved="onDepartmentSaved"
-                        @cancel="closeDepartmentForm" />
-                </NcModal>
+                <DepartmentForm v-if="showDepartmentForm"
+                    :department="editingDepartment"
+                    @saved="onDepartmentSaved"
+                    @cancel="closeDepartmentForm" />
             </SettingsCard>
 
             <SettingsCard v-if="canManageProjects"
@@ -88,14 +80,10 @@
                     @edit="editProject"
                     @delete="handleDeleteProject" />
 
-                <NcModal v-if="showProjectForm"
-                    label-id="wt-project-form-title"
-                    @close="closeProjectForm">
-                    <ProjectForm
-                        :project="editingProject"
-                        @saved="onProjectSaved"
-                        @cancel="closeProjectForm" />
-                </NcModal>
+                <ProjectForm v-if="showProjectForm"
+                    :project="editingProject"
+                    @saved="onProjectSaved"
+                    @cancel="closeProjectForm" />
             </SettingsCard>
 
             <SettingsCard v-if="canManageSettings"
@@ -478,7 +466,7 @@
                 :description="t('worktime', 'Lege fest, wie Heiligabend und Silvester behandelt werden.')">
                 <div class="form-group">
                     <label class="special-day-label">
-                        {{ t('worktime', 'Heiligabend (24.12.)') }} <InfoIcon>{{ t('worktime', 'Halber freier Tag halbiert das Tagessoll, ganzer freier Tag setzt es auf null. Beispiel: Bei 8 Std./Tag werden 4 Std. bzw. 0 Std. als Soll angerechnet.') }}</InfoIcon>
+                        {{ t('worktime', 'Heiligabend (24.12.)') }} <InfoIcon>{{ t('worktime', 'Halber freier Tag halbiert das Tagessoll, ganzer freier Tag setzt es auf null. Beispiel: Bei 8 h/Tag werden 4 h bzw. 0 h als Soll angerechnet.') }}</InfoIcon>
                     </label>
                     <div class="special-day-options">
                         <NcCheckboxRadioSwitch v-model="settings.christmas_eve_half_day"
@@ -500,7 +488,7 @@
                 </div>
                 <div class="form-group">
                     <label class="special-day-label">
-                        {{ t('worktime', 'Silvester (31.12.)') }} <InfoIcon>{{ t('worktime', 'Halber freier Tag halbiert das Tagessoll, ganzer freier Tag setzt es auf null. Beispiel: Bei 8 Std./Tag werden 4 Std. bzw. 0 Std. als Soll angerechnet.') }}</InfoIcon>
+                        {{ t('worktime', 'Silvester (31.12.)') }} <InfoIcon>{{ t('worktime', 'Halber freier Tag halbiert das Tagessoll, ganzer freier Tag setzt es auf null. Beispiel: Bei 8 h/Tag werden 4 h bzw. 0 h als Soll angerechnet.') }}</InfoIcon>
                     </label>
                     <div class="special-day-options">
                         <NcCheckboxRadioSwitch v-model="settings.new_years_eve_half_day"
@@ -640,74 +628,74 @@
                     </template>
                 </NcEmptyContent>
 
-                <NcModal v-if="showHolidayForm"
+                <FormDialog v-if="showHolidayForm"
                     label-id="wt-holiday-form-title"
+                    :title="editingHoliday ? t('worktime', 'Feiertag bearbeiten') : t('worktime', 'Neuer Feiertag')"
+                    :error="dialogError"
+                    :saving="dialogSaving"
                     @close="closeHolidayForm">
-                    <div class="holiday-form-modal">
-                        <h3 id="wt-holiday-form-title">{{ editingHoliday ? t('worktime', 'Feiertag bearbeiten') : t('worktime', 'Neuer Feiertag') }}</h3>
-                        <div class="form-group">
-                            <label for="holidayDate">{{ t('worktime', 'Datum') }}</label>
-                            <NcDateTimePicker id="holidayDate"
-                                :aria-label="t('worktime', 'Datum')"
-                                v-model="holidayFormData.date" clearable
-                                type="date"
-                                format="dd.MM.yyyy" />
-                        </div>
-                        <div class="form-group">
-                            <label for="holidayName">{{ t('worktime', 'Name') }}</label>
-                            <input id="holidayName"
-                                v-model="holidayFormData.name"
-                                type="text"
-                                class="input-field"
-                                :placeholder="t('worktime', 'z.B. Brückentag')">
-                        </div>
-                        <div v-if="!editingHoliday" class="form-group">
-                            <label>{{ t('worktime', 'Bundesländer') }}</label>
-                            <div class="state-selection">
-                                <NcButton variant="tertiary" @click="selectAllStates">
-                                    {{ t('worktime', 'Alle auswählen') }}
-                                </NcButton>
-                                <NcButton variant="tertiary" @click="deselectAllStates">
-                                    {{ t('worktime', 'Alle abwählen') }}
-                                </NcButton>
-                            </div>
-                            <div class="state-checkboxes">
-                                <NcCheckboxRadioSwitch v-for="(label, id) in federalStates"
-                                    :key="id"
-                                    :model-value="holidayFormData.federalStates.includes(id)"
-                                    @update:model-value="toggleState(id, $event)">
-                                    {{ label }}
-                                </NcCheckboxRadioSwitch>
-                            </div>
-                        </div>
-                        <div v-else class="form-group">
-                            <label>{{ t('worktime', 'Bundesländer') }}</label>
-                            <div class="state-chips readonly">
-                                <span v-for="state in holidayFormData.federalStates" :key="state" class="state-chip">
-                                    {{ federalStates[state] || state }}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label for="holidayScope">{{ t('worktime', 'Umfang') }}</label>
-                            <NcSelect label-outside
-                                input-id="holidayScope"
-                                v-model="selectedHolidayScope"
-                                :options="scopeOptions"
-                                :clearable="false" />
-                        </div>
-                        <div class="form-actions">
-                            <NcButton variant="tertiary" @click="closeHolidayForm">
-                                {{ t('worktime', 'Abbrechen') }}
+                    <div class="form-group">
+                        <label for="holidayDate">{{ t('worktime', 'Datum') }}</label>
+                        <NcDateTimePicker id="holidayDate"
+                            :aria-label="t('worktime', 'Datum')"
+                            v-model="holidayFormData.date" clearable
+                            type="date"
+                            format="dd.MM.yyyy" />
+                    </div>
+                    <div class="form-group">
+                        <label for="holidayName">{{ t('worktime', 'Name') }}</label>
+                        <input id="holidayName"
+                            v-model="holidayFormData.name"
+                            type="text"
+                            class="input-field"
+                            :placeholder="t('worktime', 'z.B. Brückentag')">
+                    </div>
+                    <div v-if="!editingHoliday" class="form-group">
+                        <label>{{ t('worktime', 'Bundesländer') }}</label>
+                        <div class="state-selection">
+                            <NcButton variant="tertiary" @click="selectAllStates">
+                                {{ t('worktime', 'Alle auswählen') }}
                             </NcButton>
-                            <NcButton variant="primary"
-                                :disabled="!isHolidayFormValid"
-                                @click="saveHoliday">
-                                {{ editingHoliday ? t('worktime', 'Speichern') : t('worktime', 'Erstellen') }}
+                            <NcButton variant="tertiary" @click="deselectAllStates">
+                                {{ t('worktime', 'Alle abwählen') }}
                             </NcButton>
+                        </div>
+                        <div class="state-checkboxes">
+                            <NcCheckboxRadioSwitch v-for="(label, id) in federalStates"
+                                :key="id"
+                                :model-value="holidayFormData.federalStates.includes(id)"
+                                @update:model-value="toggleState(id, $event)">
+                                {{ label }}
+                            </NcCheckboxRadioSwitch>
                         </div>
                     </div>
-                </NcModal>
+                    <div v-else class="form-group">
+                        <label>{{ t('worktime', 'Bundesländer') }}</label>
+                        <div class="state-chips readonly">
+                            <span v-for="state in holidayFormData.federalStates" :key="state" class="state-chip">
+                                {{ federalStates[state] || state }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="holidayScope">{{ t('worktime', 'Umfang') }}</label>
+                        <NcSelect label-outside
+                            input-id="holidayScope"
+                            v-model="selectedHolidayScope"
+                            :options="scopeOptions"
+                            :clearable="false" />
+                    </div>
+                    <template #actions>
+                        <NcButton variant="tertiary" :disabled="dialogSaving" @click="closeHolidayForm">
+                            {{ t('worktime', 'Abbrechen') }}
+                        </NcButton>
+                        <NcButton variant="primary"
+                            :disabled="!isHolidayFormValid || dialogSaving"
+                            @click="saveHoliday">
+                            {{ editingHoliday ? t('worktime', 'Speichern') : t('worktime', 'Erstellen') }}
+                        </NcButton>
+                    </template>
+                </FormDialog>
 
                 </SettingsCard>
 
@@ -716,7 +704,7 @@
                 id="sec-jahresuebertrag" :name="t('worktime', 'Jahresübertrag')"
                 :description="t('worktime', '„Stand 31.12.“ zeigt den Stand am Ende von {year}. „Übertrag“ ist der Wert, der ins Jahr {next} übernommen wird. Vorausgefüllt ist der Stand. Ändere den Wert, wenn weniger oder mehr übernommen werden soll, und notiere den Grund. Wähle dann die Mitarbeiter aus und übertrage sie. Ein durchgeführter Übertrag ist verbindlich.', { year: carryoverYear - 1, next: carryoverYear })">
                 <div class="form-group carryover-cap">
-                    <label for="carryoverCap">{{ t('worktime', 'Höchstgrenze Überstunden-Übertrag (Std.)') }} <InfoIcon>{{ t('worktime', 'Leer heißt unbegrenzt. Wer darüber liegt, für den entscheidest du beim Übertrag, was mit dem Überhang passiert. Es wird nichts automatisch gekürzt.') }}</InfoIcon></label>
+                    <label for="carryoverCap">{{ t('worktime', 'Höchstgrenze Überstunden-Übertrag (h)') }} <InfoIcon>{{ t('worktime', 'Leer heißt unbegrenzt. Wer darüber liegt, für den entscheidest du beim Übertrag, was mit dem Überhang passiert. Es wird nichts automatisch gekürzt.') }}</InfoIcon></label>
                     <input id="carryoverCap"
                         v-model="settings.carryover_cap_hours"
                         type="number"
@@ -769,7 +757,7 @@
                         <tr class="carryover-group-row">
                             <th />
                             <th />
-                            <th colspan="2" class="carryover-group">{{ t('worktime', 'Überstunden (Std.)') }}</th>
+                            <th colspan="2" class="carryover-group">{{ t('worktime', 'Überstunden (h)') }}</th>
                             <th colspan="2" class="carryover-group">{{ t('worktime', 'Urlaub (Tage)') }}</th>
                             <th />
                         </tr>
@@ -829,15 +817,14 @@
                                     <span class="carryover-capped-label">{{ t('worktime', 'Grenze') }}</span>
                                 </template>
                                 <template v-else-if="!emp.isLocked">
-                                    <input v-model.number="emp.overtimeHours"
-                                        type="number"
-                                        step="any"
-                                        class="input-field input-small carryover-input"
+                                    <HoursInput v-model="emp.overtimeHours"
+                                        class="input-small carryover-input"
                                         :class="{ 'carryover-input--changed': overtimeDeviation(emp) !== 0 }"
                                         :aria-label="t('worktime', 'Überstunden-Übertrag für {name}', { name: emp.fullName })"
-                                        @change="autoSaveCarryover(emp)">
+                                        @invalid="onInvalidHours"
+                                        @change="autoSaveCarryover(emp)" />
                                     <span v-if="overtimeDeviation(emp) !== 0" class="carryover-deviation">
-                                        {{ t('worktime', '{value} ggü. Stand', { value: carryoverHours(overtimeDeviation(emp)) }) }}
+                                        {{ t('worktime', '{value} ggü. Stand', { value: formatSignedDuration(hoursToMinutes(emp.overtimeHours) - hoursToMinutes(emp.actualOvertimeHours)) }) }}
                                     </span>
                                 </template>
                                 <span v-else class="carryover-locked-value">{{ carryoverHours(emp.overtimeHours) }}</span>
@@ -890,7 +877,7 @@
                                         <tbody>
                                             <tr>
                                                 <td>{{ t('worktime', 'Erarbeitet {year}', { year: carryoverYear - 1 }) }}</td>
-                                                <td class="text-right">{{ carryoverHours(emp.breakdown.overtimeEarnedHours) }}</td>
+                                                <td class="text-right">{{ carryoverHours(emp.breakdown.overtimeYearHours) }}</td>
                                             </tr>
                                             <tr>
                                                 <td>{{ emp.sourceHasOpeningBalance ? t('worktime', 'Anfangsbestand ab {date}', { date: formatDateDisplay(emp.timeBalanceStartDate) }) : t('worktime', 'Übertrag aus {year}', { year: carryoverYear - 2 }) }}</td>
@@ -945,7 +932,7 @@
                         <tr v-if="!emp.isLocked && excessHours(emp) > 0" class="carryover-hint-row">
                             <td colspan="7">
                                 <NcNoteCard type="info" class="carryover-excess">
-                                    <p>{{ t('worktime', 'Der Übertrag liegt {hours} Std. über der Höchstgrenze von {cap} Std. Was passiert mit dem Überhang?', { hours: plainHours(excessHours(emp)), cap: plainHours(carryoverCapHours) }) }}</p>
+                                    <p>{{ t('worktime', 'Der Übertrag liegt {hours} h über der Höchstgrenze von {cap} h. Was passiert mit dem Überhang?', { hours: excessLabel(emp), cap: formatMinutes(hoursToMinutes(carryoverCapHours)) }) }}</p>
                                     <div class="carryover-excess-choices">
                                         <NcCheckboxRadioSwitch v-for="choice in excessChoices(emp)"
                                             :key="choice.value"
@@ -982,8 +969,8 @@
                     <p>{{ t('worktime', 'Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.', { year: carryoverYear }) }}</p>
                     <ul class="carryover-transfer-list">
                         <li v-for="emp in transferQueue" :key="emp.employeeId">
-                            <template v-if="settlesExcess(emp) && emp.excess === 'payout'">{{ t('worktime', '{name}: Überhang {hours} Std. wird ausgezahlt', { name: emp.fullName, hours: plainHours(excessHours(emp)) }) }}</template>
-                            <template v-else-if="settlesExcess(emp)">{{ t('worktime', '{name}: Überhang {hours} Std. wird ausgebucht', { name: emp.fullName, hours: plainHours(excessHours(emp)) }) }}</template>
+                            <template v-if="settlesExcess(emp) && emp.excess === 'payout'">{{ t('worktime', '{name}: Überhang {hours} h wird ausgezahlt', { name: emp.fullName, hours: excessLabel(emp) }) }}</template>
+                            <template v-else-if="settlesExcess(emp)">{{ t('worktime', '{name}: Überhang {hours} h wird ausgebucht', { name: emp.fullName, hours: excessLabel(emp) }) }}</template>
                             <template v-else>{{ emp.fullName }}</template>
                         </li>
                     </ul>
@@ -1006,52 +993,53 @@
                 </NcDialog>
 
                 <!-- Cancel/Correction Modal -->
-                <NcModal v-if="showCancelModal"
+                <FormDialog v-if="showCancelModal"
                     label-id="wt-carryover-cancel-title"
+                    :title="t('worktime', 'Übertrag korrigieren für {name}', { name: cancellingEmployee?.fullName })"
+                    :hint="t('worktime', 'Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.')"
+                    :error="dialogError"
+                    :saving="dialogSaving"
                     @close="closeCancelModal">
-                    <div class="cancel-modal">
-                        <h3 id="wt-carryover-cancel-title">{{ t('worktime', 'Übertrag korrigieren für {name}', { name: cancellingEmployee?.fullName }) }}</h3>
-                        <p class="cancel-modal__hint">
-                            {{ t('worktime', 'Der bestehende Übertrag wird storniert und durch die neuen Werte ersetzt. Beide Einträge bleiben im Audit-Log erhalten.') }}
-                        </p>
-                        <p v-if="cancellingEmployee?.openingBalanceCounts" class="cancel-modal__hint">
-                            {{ t('worktime', 'Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Überstunden lassen sich hier nicht ändern.') }}
-                        </p>
-                        <div v-else class="form-group">
-                            <label>{{ t('worktime', 'Neue Überstunden (Std.)') }}</label>
-                            <input v-model.number="cancelForm.overtimeHours"
-                                type="number"
-                                step="0.5"
-                                class="input-field input-small">
+                    <p v-if="cancellingEmployee?.openingBalanceCounts" class="wt-dialog__hint">
+                        {{ t('worktime', 'Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Überstunden lassen sich hier nicht ändern.') }}
+                    </p>
+                    <div class="form-row">
+                        <div v-if="!cancellingEmployee?.openingBalanceCounts" class="form-group">
+                            <label for="cancel-overtime">{{ t('worktime', 'Neue Überstunden (h)') }}</label>
+                            <input id="cancel-overtime" v-model="cancelForm.overtime" type="text" class="input-field">
+                            <p class="field-hint">
+                                {{ t('worktime', 'z. B. 12:30 oder -8') }}
+                            </p>
                         </div>
                         <div class="form-group">
-                            <label>{{ t('worktime', 'Neuer Resturlaub (Tage)') }}</label>
-                            <input v-model.number="cancelForm.vacationDays"
+                            <label for="cancel-vacation">{{ t('worktime', 'Neuer Resturlaub (Tage)') }}</label>
+                            <input id="cancel-vacation"
+                                v-model.number="cancelForm.vacationDays"
                                 type="number"
                                 step="0.5"
                                 min="0"
-                                class="input-field input-small">
-                        </div>
-                        <div class="form-group">
-                            <label>{{ t('worktime', 'Begründung (Pflicht)') }}</label>
-                            <input v-model="cancelForm.reason"
-                                type="text"
-                                :placeholder="t('worktime', 'Grund für die Korrektur')"
-                                class="input-field"
-                                required>
-                        </div>
-                        <div class="form-actions">
-                            <NcButton variant="tertiary" @click="closeCancelModal">
-                                {{ t('worktime', 'Abbrechen') }}
-                            </NcButton>
-                            <NcButton variant="primary"
-                                :disabled="!cancelForm.reason.trim()"
-                                @click="submitCancel">
-                                {{ t('worktime', 'Stornieren & Ersetzen') }}
-                            </NcButton>
+                                class="input-field">
                         </div>
                     </div>
-                </NcModal>
+                    <div class="form-group">
+                        <label for="cancel-reason">{{ t('worktime', 'Begründung (Pflicht)') }}</label>
+                        <input id="cancel-reason" v-model="cancelForm.reason"
+                            type="text"
+                            :placeholder="t('worktime', 'Grund für die Korrektur')"
+                            class="input-field"
+                            required>
+                    </div>
+                    <template #actions>
+                        <NcButton variant="tertiary" :disabled="dialogSaving" @click="closeCancelModal">
+                            {{ t('worktime', 'Abbrechen') }}
+                        </NcButton>
+                        <NcButton variant="primary"
+                            :disabled="!cancelForm.reason.trim() || dialogSaving"
+                            @click="submitCancel">
+                            {{ t('worktime', 'Stornieren & Ersetzen') }}
+                        </NcButton>
+                    </template>
+                </FormDialog>
             </SettingsCard>
 
             <SettingsCard v-if="canManageEmployees"
@@ -1072,10 +1060,10 @@
                         <tr v-for="emp in payoutEmployees" :key="emp.employeeId">
                             <td>{{ emp.fullName }}</td>
                             <td :data-label="t('worktime', 'Saldo aktuell')" class="text-right">
-                                <span :class="['payout-hours', emp.saldoMinutes >= 0 ? 'value-positive' : 'value-negative']">{{ formatSignedHours(emp.saldoMinutes) }} h</span>
+                                <span :class="['payout-hours', emp.saldoMinutes >= 0 ? 'value-positive' : 'value-negative']">{{ formatSignedHours(emp.saldoMinutes) }}</span>
                             </td>
                             <td :data-label="t('worktime', 'Ausgezahlt {year}', { year: payoutYear })" class="text-right">
-                                <span v-if="emp.paidOutMinutes > 0">{{ formatAbsHours(emp.paidOutMinutes) }} h</span>
+                                <span v-if="emp.paidOutMinutes > 0">{{ formatHours(emp.paidOutMinutes) }}</span>
                                 <span v-else class="value-na">–</span>
                             </td>
                             <td class="carryover-actions wt-fit-actions">
@@ -1109,7 +1097,7 @@
                         <tr v-for="p in payoutHistory" :key="p.id">
                             <td>{{ formatDateDisplay(p.payoutDate) }}</td>
                             <td>{{ p.employeeName }}</td>
-                            <td :data-label="t('worktime', 'Stunden')" class="text-right">{{ formatAbsHours(p.minutes) }} h</td>
+                            <td :data-label="t('worktime', 'Stunden')" class="text-right payout-hours">{{ formatHours(p.minutes) }}</td>
                             <td class="payout-note">
                                 <span v-if="p.kind === 'forfeit'" class="payout-kind">{{ t('worktime', 'Ausgebucht') }}</span>
                                 <span v-if="p.beforeTimeBalance" class="payout-kind">{{ t('worktime', 'Zählt nicht, vor Beginn des Stundenkontos') }}</span>
@@ -1131,45 +1119,43 @@
                 <p v-else class="payout-hist-empty">{{ t('worktime', 'Noch keine Auszahlungen erfasst.') }}</p>
 
                 <!-- Payout Modal -->
-                <NcModal v-if="showPayoutModal"
+                <FormDialog v-if="showPayoutModal"
                     label-id="wt-payout-title"
+                    :title="t('worktime', 'Überstunden auszahlen für {name}', { name: payoutTarget?.fullName })"
+                    :hint="t('worktime', 'Verfügbarer Saldo: {saldo} h', { saldo: formatSignedDuration(payoutTarget?.saldoMinutes || 0) })"
+                    :error="dialogError"
+                    :saving="dialogSaving"
                     @close="closePayoutModal">
-                    <div class="cancel-modal">
-                        <h3 id="wt-payout-title">{{ t('worktime', 'Überstunden auszahlen für {name}', { name: payoutTarget?.fullName }) }}</h3>
-                        <p class="cancel-modal__hint">
-                            {{ t('worktime', 'Verfügbarer Saldo: {saldo} h', { saldo: formatSignedHours(payoutTarget?.saldoMinutes || 0) }) }}
-                        </p>
+                    <div class="form-row">
                         <div class="form-group">
-                            <label>{{ t('worktime', 'Auszuzahlende Stunden') }}</label>
-                            <input v-model="payoutForm.hours"
+                            <label for="payout-hours">{{ t('worktime', 'Auszuzahlende Stunden') }}</label>
+                            <input id="payout-hours"
+                                v-model="payoutForm.hours"
                                 type="text"
                                 :placeholder="t('worktime', 'z. B. 8:00 oder 8,5')"
-                                class="input-field input-medium">
-                        </div>
-                        <div class="form-group">
-                            <label>{{ t('worktime', 'Datum') }}</label>
-                            <input v-model="payoutForm.date"
-                                type="date"
-                                class="input-field input-medium">
-                        </div>
-                        <div class="form-group">
-                            <label>{{ t('worktime', 'Notiz / Grund (Pflicht)') }}</label>
-                            <input v-model="payoutForm.note"
-                                type="text"
-                                :placeholder="t('worktime', 'mind. 10 Zeichen, landet im Audit-Log')"
                                 class="input-field">
                         </div>
-                        <p v-if="payoutError" class="payout-error">{{ payoutError }}</p>
-                        <div class="form-actions">
-                            <NcButton variant="tertiary" @click="closePayoutModal">
-                                {{ t('worktime', 'Abbrechen') }}
-                            </NcButton>
-                            <NcButton variant="primary" @click="submitPayout">
-                                {{ t('worktime', 'Auszahlung erfassen') }}
-                            </NcButton>
+                        <div class="form-group">
+                            <label for="payout-date">{{ t('worktime', 'Datum') }}</label>
+                            <DateField id="payout-date" v-model="payoutForm.date" :label="t('worktime', 'Datum')" />
                         </div>
                     </div>
-                </NcModal>
+                    <div class="form-group">
+                        <label for="payout-note">{{ t('worktime', 'Notiz / Grund (Pflicht)') }}</label>
+                        <input id="payout-note" v-model="payoutForm.note"
+                            type="text"
+                            :placeholder="t('worktime', 'mind. 10 Zeichen, landet im Audit-Log')"
+                            class="input-field">
+                    </div>
+                    <template #actions>
+                        <NcButton variant="tertiary" :disabled="dialogSaving" @click="closePayoutModal">
+                            {{ t('worktime', 'Abbrechen') }}
+                        </NcButton>
+                        <NcButton variant="primary" :disabled="!payoutForm.date || dialogSaving" @click="submitPayout">
+                            {{ t('worktime', 'Auszahlung erfassen') }}
+                        </NcButton>
+                    </template>
+                </FormDialog>
             </SettingsCard>
 
             <SettingsCard v-if="canManageEmployees"
@@ -1188,7 +1174,6 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcModal from '@nextcloud/vue/components/NcModal'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import SettingsCard from '../components/SettingsCard.vue'
@@ -1232,6 +1217,9 @@ import SettingsService from '../services/SettingsService.js'
 import { belowGermanLaw as isBelowGermanLaw } from '../utils/arbzgLimits.js'
 import HolidayService from '../services/HolidayService.js'
 import EmployeeService from '../services/EmployeeService.js'
+import DateField from '../components/DateField.vue'
+import FormDialog from '../components/FormDialog.vue'
+import HoursInput from '../components/HoursInput.vue'
 import EmployeeForm from '../components/EmployeeForm.vue'
 import EmployeeList from '../components/EmployeeList.vue'
 import BetriebsferienSettings from '../components/BetriebsferienSettings.vue'
@@ -1251,8 +1239,9 @@ import ReportService from '../services/ReportService.js'
 import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
-import { formatMinutes } from '../utils/timeUtils.js'
-import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, isReplacedByOpeningBalance, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
+import { formatHours, formatMinutes, formatSignedHours } from '../utils/timeUtils.js'
+import { formatSignedDuration, parseSignedHours } from '../utils/duration.js'
+import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, isReplacedByOpeningBalance, formatCarryoverDays, hoursToMinutes, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
 const RANGE_CHECKED_KEYS = ['carryover_cap_hours', 'min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
@@ -1265,7 +1254,9 @@ export default {
         NcButton,
         NcSelect,
         NcCheckboxRadioSwitch,
-        NcModal,
+        DateField,
+        FormDialog,
+        HoursInput,
         NcDialog,
         NcNoteCard,
         SettingsCard,
@@ -1344,7 +1335,7 @@ export default {
             showCancelModal: false,
             cancellingEmployee: null,
             cancelForm: {
-                overtimeHours: 0,
+                overtime: '',
                 vacationDays: 0,
                 reason: '',
             },
@@ -1359,7 +1350,8 @@ export default {
                 date: formatDateISO(new Date()),
                 note: '',
             },
-            payoutError: '',
+            dialogError: '',
+            dialogSaving: false,
         }
     },
     computed: {
@@ -1593,6 +1585,11 @@ export default {
         belowGermanLaw(key, value) {
             return isBelowGermanLaw(key, value)
         },
+        formatHours,
+        formatMinutes,
+        formatSignedDuration,
+        formatSignedHours,
+        hoursToMinutes,
         ...mapActions(useHolidaysStore, ['generateAllHolidays']),
         ...mapActions(useEmployeesStore, ['deleteEmployee']),
         ...mapActions(useProjectsStore, ['fetchProjects', 'deleteProject']),
@@ -1849,24 +1846,26 @@ export default {
                     : this.t('worktime', 'Mitarbeiter erstellt')
             )
         },
-        async handleSetResting({ employee, reason, restingFrom }) {
+        async handleSetResting({ employee, reason, restingFrom, done }) {
             try {
                 const result = await EmployeeService.setResting(employee.id, true, reason || null, restingFrom || null)
                 await useEmployeesStore().fetchEmployees(true)
+                done()
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter ruhend gesetzt'))
                 showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
-                showErrorMessage(error.message)
+                done(error.message)
             }
         },
-        async handleReactivate({ employee, restingUntil }) {
+        async handleReactivate({ employee, restingUntil, done }) {
             try {
                 const result = await EmployeeService.setResting(employee.id, false, null, null, restingUntil || null)
                 await useEmployeesStore().fetchEmployees(true)
+                done()
                 showSuccessMessage(this.t('worktime', 'Mitarbeiter reaktiviert'))
                 showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
-                showErrorMessage(error.message)
+                done(error.message)
             }
         },
         async handleDeleteEmployee(employee) {
@@ -2051,6 +2050,7 @@ export default {
                     scope: 1.0,
                 }
             }
+            this.dialogError = ''
             this.showHolidayForm = true
         },
         closeHolidayForm() {
@@ -2073,6 +2073,9 @@ export default {
             }
         },
         async saveHoliday() {
+            if (this.dialogSaving) return
+            this.dialogError = ''
+            this.dialogSaving = true
             try {
                 // formatDateISO nutzt lokale Datumsteile statt UTC → kein -1-Tag-Shift in UTC+x (#273).
                 const dateStr = this.holidayFormData.date instanceof Date
@@ -2102,10 +2105,12 @@ export default {
                     showSuccessMessage(this.t('worktime', 'Feiertag erstellt'))
                 }
                 this.closeHolidayForm()
-                await this.loadHolidays()
             } catch (error) {
-                showErrorMessage(error.message)
+                this.dialogError = error.message
+            } finally {
+                this.dialogSaving = false
             }
+            if (!this.dialogError) await this.loadHolidays()
         },
         toggleGroupExpand(key) {
             const index = this.expandedGroups.indexOf(key)
@@ -2130,6 +2135,7 @@ export default {
                 federalStates: group.states,
                 scope: firstHoliday.scope ?? 1.0,
             }
+            this.dialogError = ''
             this.showHolidayForm = true
         },
         async confirmDeleteHolidayGroup(group) {
@@ -2362,10 +2368,11 @@ export default {
         openCancelModal(emp) {
             this.cancellingEmployee = emp
             this.cancelForm = {
-                overtimeHours: emp.overtimeHours,
+                overtime: formatSignedDuration(hoursToMinutes(emp.overtimeHours)),
                 vacationDays: emp.vacationDays,
                 reason: '',
             }
+            this.dialogError = ''
             this.showCancelModal = true
         },
         closeCancelModal() {
@@ -2373,26 +2380,38 @@ export default {
             this.cancellingEmployee = null
         },
         async submitCancel() {
-            if (!this.cancellingEmployee?.carryoverId) return
+            if (this.dialogSaving || !this.cancellingEmployee?.carryoverId) return
+            const minutes = parseSignedHours(this.cancelForm.overtime)
+            if (minutes === null) {
+                this.dialogError = this.t('worktime', 'Bitte gültige Stunden eingeben.')
+                return
+            }
+            this.dialogError = ''
+            this.dialogSaving = true
             try {
                 await YearlyCarryoverService.cancel(
                     this.cancellingEmployee.carryoverId,
-                    Math.round(this.cancelForm.overtimeHours * 60),
+                    minutes,
                     this.cancelForm.vacationDays,
                     this.cancelForm.reason,
                 )
                 showSuccessMessage(this.t('worktime', 'Übertrag korrigiert'))
                 this.closeCancelModal()
-                await this.loadCarryovers()
             } catch (error) {
-                showErrorMessage(error.message)
+                this.dialogError = error.message
+            } finally {
+                this.dialogSaving = false
             }
+            if (!this.dialogError) await this.loadCarryovers()
         },
         carryoverHours(value) {
-            return formatCarryoverHours(value, getLocale())
+            return value === null || value === undefined ? '–' : formatSignedDuration(hoursToMinutes(value))
         },
-        plainHours(value) {
-            return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+        excessLabel(emp) {
+            return formatMinutes(hoursToMinutes(emp.overtimeHours) - hoursToMinutes(this.carryoverCapHours))
+        },
+        onInvalidHours() {
+            showErrorMessage(this.t('worktime', 'Bitte Stunden wie 12:30 oder 12,5 eingeben. Der vorherige Wert bleibt stehen.'))
         },
         carryoverDays(value, signed = false) {
             return formatCarryoverDays(value, getLocale(), signed)
@@ -2443,42 +2462,31 @@ export default {
                 date: formatDateISO(new Date()),
                 note: '',
             }
-            this.payoutError = ''
+            this.dialogError = ''
             this.showPayoutModal = true
         },
         closePayoutModal() {
             this.showPayoutModal = false
             this.payoutTarget = null
         },
-        parsePayoutMinutes(str) {
-            const s = (str || '').trim().replace(',', '.')
-            if (s === '') return null
-            if (s.includes(':')) {
-                const [h, m] = s.split(':')
-                const mm = parseInt(m || '0', 10)
-                const hh = parseInt(h || '0', 10)
-                if (isNaN(hh) || isNaN(mm) || mm > 59) return null
-                return hh * 60 + mm
-            }
-            const f = parseFloat(s)
-            if (isNaN(f)) return null
-            return Math.round(f * 60)
-        },
         async submitPayout() {
-            const minutes = this.parsePayoutMinutes(this.payoutForm.hours)
+            if (this.dialogSaving) return
+            const minutes = parseSignedHours(this.payoutForm.hours)
             const saldo = this.payoutTarget?.saldoMinutes || 0
             if (minutes === null || minutes <= 0) {
-                this.payoutError = this.t('worktime', 'Bitte gültige Stunden eingeben.')
+                this.dialogError = this.t('worktime', 'Bitte gültige Stunden eingeben.')
                 return
             }
             if (minutes > saldo) {
-                this.payoutError = this.t('worktime', 'Die Auszahlung darf den verfügbaren Saldo nicht überschreiten.')
+                this.dialogError = this.t('worktime', 'Die Auszahlung darf den verfügbaren Saldo nicht überschreiten.')
                 return
             }
             if (this.payoutForm.note.trim().length < 10) {
-                this.payoutError = this.t('worktime', 'Bitte einen Grund mit mindestens 10 Zeichen angeben.')
+                this.dialogError = this.t('worktime', 'Bitte einen Grund mit mindestens 10 Zeichen angeben.')
                 return
             }
+            this.dialogError = ''
+            this.dialogSaving = true
             try {
                 await OvertimePayoutService.create(
                     this.payoutTarget.employeeId,
@@ -2488,10 +2496,12 @@ export default {
                 )
                 showSuccessMessage(this.t('worktime', 'Auszahlung erfasst'))
                 this.closePayoutModal()
-                await this.loadPayouts()
             } catch (error) {
-                this.payoutError = error.message
+                this.dialogError = error.message
+            } finally {
+                this.dialogSaving = false
             }
+            if (!this.dialogError) await this.loadPayouts()
         },
         async deletePayout(payout) {
             const forfeit = payout.kind === 'forfeit'
@@ -2511,13 +2521,6 @@ export default {
             } catch (error) {
                 showErrorMessage(error.message)
             }
-        },
-        formatSignedHours(minutes) {
-            const sign = minutes >= 0 ? '+' : ''
-            return `${sign}${formatMinutes(minutes)}`
-        },
-        formatAbsHours(minutes) {
-            return formatMinutes(Math.abs(minutes))
         },
         formatDateDisplay(iso) {
             if (!iso) return ''
@@ -2583,24 +2586,24 @@ export default {
     margin-bottom: 16px;
 }
 
-.form-group {
+:where(.settings-content) .form-group {
     margin-bottom: 16px;
 }
 
-.form-group label {
+:where(.settings-content) .form-group label {
     display: block;
     margin-bottom: 6px;
     font-weight: 500;
 }
 
-.form-row {
+:where(.settings-content) .form-row {
     display: flex;
     gap: 16px;
     align-items: flex-end;
     flex-wrap: wrap;
 }
 
-.input-field {
+:where(.settings-content) .input-field {
     width: 100%;
     padding: 8px;
     border: 1px solid var(--color-border);
@@ -2823,16 +2826,6 @@ export default {
     color: var(--color-primary-element);
 }
 
-.holiday-form-modal {
-    padding: 20px;
-    min-width: min(400px, 100%);
-}
-
-.holiday-form-modal h3 {
-    margin-top: 0;
-    margin-bottom: 20px;
-}
-
 .state-selection {
     display: flex;
     gap: 8px;
@@ -2855,15 +2848,6 @@ export default {
     padding: 8px;
     background: var(--color-background-hover);
     border-radius: var(--border-radius);
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border);
 }
 
 /* Grouped holiday view styles */
@@ -2942,7 +2926,8 @@ export default {
 }
 
 .carryover-input {
-    width: 84px !important;
+    width: 92px !important;
+    padding-inline: 6px;
     text-align: right;
     -moz-appearance: textfield;
     appearance: textfield;
@@ -3239,25 +3224,6 @@ export default {
 
 .payout-note {
     color: var(--color-text-maxcontrast);
-}
-
-.payout-error {
-    color: var(--color-error-text);
-    font-size: 13px;
-    margin: 0;
-}
-
-.cancel-modal {
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.cancel-modal__hint {
-    color: var(--color-text-maxcontrast);
-    font-size: 13px;
-    margin: 0;
 }
 
 .carryover-table .text-right.text-right {

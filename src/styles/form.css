@@ -1,0 +1,167 @@
+/* Fields and input dialogs, see docs/design-system.md. Global, because NcModal renders outside the view. */
+.wt-dialog {
+    --wt-dialog-padding: 24px;
+    padding: 20px var(--wt-dialog-padding) var(--wt-dialog-padding);
+}
+
+.wt-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    /* Room for the close button of the modal */
+    padding-inline-end: 32px;
+}
+
+.wt-dialog__head h3 {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.wt-dialog__head > :not(h3) {
+    flex-shrink: 0;
+}
+
+.wt-dialog .wt-dialog__hint {
+    margin: 0 0 16px;
+    color: var(--color-text-maxcontrast);
+}
+
+.wt-dialog__section {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+}
+
+.wt-dialog__section > h4 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--color-text-maxcontrast);
+}
+
+.wt-dialog__remove {
+    margin-inline-end: auto;
+}
+
+.wt-form .form-group {
+    margin: 0 0 16px;
+}
+
+.wt-form .form-group > label,
+.wt-form .form-group > .form-group-label {
+    display: block;
+    margin: 0 0 6px;
+    font-weight: 500;
+}
+
+.wt-form .form-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0 16px;
+}
+
+.wt-form .field-hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--color-text-maxcontrast);
+}
+
+/* A hint between two rows instead of below its own field */
+.wt-form .wt-dialog__body > .field-hint,
+.wt-form .wt-dialog__section > .field-hint:has(+ .form-group) {
+    margin: -8px 0 16px;
+}
+
+.wt-form .field-hint--error {
+    color: var(--color-error-text);
+}
+
+.wt-form :is(input, textarea).input-field,
+.wt-form .vue-date-time-picker.vue-date-time-picker input.dp__input {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--default-clickable-area);
+    margin: 0;
+    padding-block: 0;
+    border: 1px solid var(--color-border-dark);
+    border-radius: var(--border-radius-element);
+    background-color: var(--color-main-background);
+    color: var(--color-main-text);
+}
+
+.wt-form :is(input, textarea).input-field {
+    padding-inline: 8px;
+}
+
+.wt-form :is(input, textarea).input-field:focus,
+.wt-form .vue-date-time-picker.vue-date-time-picker input.dp__input:focus {
+    border-color: var(--color-primary-element);
+}
+
+.wt-form :is(input, textarea).input-field:disabled {
+    background-color: var(--color-background-hover);
+    color: var(--color-text-maxcontrast);
+    opacity: 1;
+}
+
+.wt-form textarea.input-field {
+    height: auto;
+    min-height: 72px;
+    padding-block: 8px;
+    resize: vertical;
+}
+
+.wt-form input.input-field.input-error {
+    border-color: var(--color-error);
+}
+
+/* NcSelect draws its border as a shadow around an inset field. */
+.wt-form .nc-select.v-select.select {
+    --border-width-input-focused: 1px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.wt-form .nc-select.v-select.select .input-field__input:not(:focus),
+.wt-form .nc-select.v-select.select.vs--multiple:not(.vs--open) .vs__dropdown-toggle {
+    box-shadow: 0 0 0 1px var(--color-border-dark) !important;
+}
+
+.wt-form .nc-select.v-select.select.vs--multiple .input-field__input:not(:focus) {
+    box-shadow: none !important;
+}
+
+.wt-form .vue-date-time-picker {
+    width: 100%;
+}
+
+.wt-form input.input-field.input-short {
+    width: 8rem;
+}
+
+.wt-form .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+    .wt-dialog {
+        --wt-dialog-padding: 16px;
+        padding-top: 16px;
+    }
+
+    .wt-form .form-row {
+        grid-auto-flow: row;
+    }
+}

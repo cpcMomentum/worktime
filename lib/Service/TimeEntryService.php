@@ -1152,13 +1152,17 @@ class TimeEntryService {
             $violations[] = [
                 'type' => 'maxHours',
                 'message' => $this->l->t(
-                    'Maximale tägliche Arbeitszeit (%1$s Std.) überschritten: an diesem Tag sind %2$s Std. erfasst.',
-                    [(string)$limits['maxHours'], (string)round($hours, 2)]
+                    'Maximale tägliche Arbeitszeit (%1$s h) überschritten: an diesem Tag sind %2$s h erfasst.',
+                    [self::hoursAndMinutes((int)round($limits['maxHours'] * 60)), self::hoursAndMinutes($working)]
                 ),
             ];
         }
 
         return $violations;
+    }
+
+    private static function hoursAndMinutes(int $minutes): string {
+        return sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60);
     }
 
     /**

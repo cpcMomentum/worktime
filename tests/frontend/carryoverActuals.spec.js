@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, formatCarryoverDays, formatCarryoverHours, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, formatCarryoverDays, hoursToMinutes, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../../src/utils/carryoverActuals.js'
 
 // Team-year row: 180 min previous carryover, months +960, payout 300 -> balance 840 (14 h).
 const row = {
@@ -61,7 +61,7 @@ describe('carryoverActuals', () => {
 		expect(a.overtimePaidOutHours).toBe(5)
 		expect(a.overtimeForfeitedHours).toBe(2)
 		expect(a.overtimeYearHours).toBe(16)
-		expect(a.overtimeEarnedHours + a.overtimeCarryoverHours - a.overtimePaidOutHours - a.overtimeForfeitedHours).toBe(a.overtimeEndHours)
+		expect(a.overtimeYearHours + a.overtimeCarryoverHours - a.overtimePaidOutHours - a.overtimeForfeitedHours).toBe(a.overtimeEndHours)
 	})
 
 	it('treats missing overtime fields as zero', () => {
@@ -158,8 +158,8 @@ describe('carryover breakdown', () => {
 	it('overtime parts add up to the end balance', () => {
 		const a = carryoverActuals(row)
 		expect(a.overtimeCarryoverHours).toBe(3)
-		expect(a.overtimeEarnedHours).toBe(16)
-		expect(a.overtimeEarnedHours + a.overtimeCarryoverHours - a.overtimePaidOutHours).toBe(a.overtimeEndHours)
+		expect(a.overtimeYearHours).toBe(16)
+		expect(a.overtimeYearHours + a.overtimeCarryoverHours - a.overtimePaidOutHours).toBe(a.overtimeEndHours)
 	})
 
 	it('vacation parts add up to the end balance', () => {
@@ -193,7 +193,7 @@ describe('carryover breakdown', () => {
 
 	it('uses the months sum as earned value when the parts do not match the server balance', () => {
 		const a = carryoverActuals({ carryoverMinutes: 180, paidOutMinutes: 300, monthsOvertimeMinutes: 960, totalOvertimeMinutes: 720 })
-		expect(a.overtimeEarnedHours).toBe(16)
+		expect(a.overtimeYearHours).toBe(16)
 	})
 
 	it('shows the exit clamp as its own part so the sum still matches', () => {
@@ -202,10 +202,10 @@ describe('carryover breakdown', () => {
 		expect(a.vacationEntitlementDays + a.vacationCarryoverDays - a.vacationUsedDays + a.vacationExitAdjustmentDays).toBe(a.vacationEndDays)
 	})
 
-	it('overtime parts still add up after rounding minutes to hours', () => {
+	it('overtime parts add up in the minutes that are shown', () => {
 		const a = carryoverActuals({ monthsOvertimeMinutes: 10, carryoverMinutes: 10, paidOutMinutes: 0, totalOvertimeMinutes: 20 })
 		expect(a.overtimeCarryoverHours).toBe(0.17)
-		expect(Math.round((a.overtimeEarnedHours + a.overtimeCarryoverHours - a.overtimePaidOutHours) * 100) / 100).toBe(a.overtimeEndHours)
+		expect(hoursToMinutes(a.overtimeYearHours) + hoursToMinutes(a.overtimeCarryoverHours)).toBe(hoursToMinutes(a.overtimeEndHours))
 	})
 
 	it('shows days taken before entry as their own part instead of hiding them in the entitlement', () => {
@@ -223,13 +223,6 @@ describe('carryover breakdown', () => {
 })
 
 describe('carryover formatting', () => {
-	it('formats hours with the locale separator, two decimals and a sign', () => {
-		expect(formatCarryoverHours(12.5, 'de-DE')).toBe('+12,50')
-		expect(formatCarryoverHours(-453.07, 'de-DE')).toBe('-453,07')
-		expect(formatCarryoverHours(12.5, 'en')).toBe('+12.50')
-		expect(formatCarryoverHours(0, 'de-DE')).toBe('0,00')
-	})
-
 	it('formats days with the locale separator and no trailing zeros', () => {
 		expect(formatCarryoverDays(4, 'de-DE')).toBe('4')
 		expect(formatCarryoverDays(12.5, 'de-DE')).toBe('12,5')
@@ -237,7 +230,6 @@ describe('carryover formatting', () => {
 	})
 
 	it('shows a dash for a missing value', () => {
-		expect(formatCarryoverHours(null, 'de-DE')).toBe('–')
 		expect(formatCarryoverDays(undefined, 'de-DE')).toBe('–')
 	})
 })

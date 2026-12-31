@@ -318,63 +318,86 @@
             </template>
         </template>
 
-        <!-- Monat zurückweisen (Grund erforderlich) -->
-        <NcModal v-if="showRejectModal" label-id="wt-reject-month-title" @close="closeRejectModal">
-            <div class="reject-modal">
-                <h3 id="wt-reject-month-title">{{ t('worktime', 'Monat zurückweisen') }}</h3>
-                <p>{{ rejectTarget ? getMonthName(rejectTarget.month) + ' ' + rejectTarget.year + ' – ' + rejectTarget.employeeName : '' }}</p>
+        <FormDialog v-if="showRejectModal"
+            label-id="wt-reject-month-title"
+            :title="t('worktime', 'Monat zurückweisen')"
+            :hint="dialogTarget(rejectTarget)"
+            :error="dialogError"
+            :saving="rejectingKey !== null"
+            @close="closeRejectModal">
+            <div class="form-group">
                 <label for="reject-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="reject-reason" v-model="rejectReason" rows="3"
-                    :placeholder="t('worktime', 'Warum wird der Monat zurückgewiesen?')"></textarea>
-                <div class="form-actions">
-                    <NcButton variant="tertiary" @click="closeRejectModal">{{ t('worktime', 'Abbrechen') }}</NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!rejectReason.trim() || rejectingKey !== null"
-                        @click="submitReject">
-                        {{ t('worktime', 'Zurückweisen') }}
-                    </NcButton>
-                </div>
+                <textarea id="reject-reason"
+                    v-model="rejectReason"
+                    rows="3"
+                    class="input-field"
+                    :placeholder="t('worktime', 'Warum wird der Monat zurückgewiesen?')" />
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="rejectingKey !== null" @click="closeRejectModal">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!rejectReason.trim() || rejectingKey !== null"
+                    @click="submitReject">
+                    {{ t('worktime', 'Zurückweisen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
-        <!-- Genehmigung zurücknehmen (#387, Grund erforderlich) -->
-        <NcModal v-if="showReopenModal" label-id="wt-reopen-month-title" @close="closeReopenModal">
-            <div class="reject-modal">
-                <h3 id="wt-reopen-month-title">{{ t('worktime', 'Genehmigung zurücknehmen') }}</h3>
-                <p>{{ reopenTarget ? getMonthName(reopenTarget.month) + ' ' + reopenTarget.year + ' – ' + reopenTarget.employeeName : '' }}</p>
-                <p class="reopen-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen.') }}</p>
+        <FormDialog v-if="showReopenModal"
+            label-id="wt-reopen-month-title"
+            :title="t('worktime', 'Genehmigung zurücknehmen')"
+            :hint="dialogTarget(reopenTarget) + '. ' + t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen.')"
+            :error="dialogError"
+            :saving="reopeningKey !== null"
+            @close="closeReopenModal">
+            <div class="form-group">
                 <label for="reopen-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="reopen-reason" v-model="reopenReason" rows="3"
-                    :placeholder="t('worktime', 'Warum wird die Genehmigung zurückgenommen?')"></textarea>
-                <div class="form-actions">
-                    <NcButton variant="tertiary" @click="closeReopenModal">{{ t('worktime', 'Abbrechen') }}</NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!reopenReason.trim() || reopeningKey !== null"
-                        @click="submitReopenApproved">
-                        {{ t('worktime', 'Genehmigung zurücknehmen') }}
-                    </NcButton>
-                </div>
+                <textarea id="reopen-reason"
+                    v-model="reopenReason"
+                    rows="3"
+                    class="input-field"
+                    :placeholder="t('worktime', 'Warum wird die Genehmigung zurückgenommen?')" />
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="reopeningKey !== null" @click="closeReopenModal">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!reopenReason.trim() || reopeningKey !== null"
+                    @click="submitReopenApproved">
+                    {{ t('worktime', 'Genehmigung zurücknehmen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
-        <NcModal v-if="closeReopenTarget" label-id="wt-close-reopen-title" @close="closeCloseReopen">
-            <div class="reject-modal">
-                <h3 id="wt-close-reopen-title">{{ t('worktime', 'Monat wieder öffnen') }}</h3>
-                <p>{{ getMonthName(closeMonth.month) + ' ' + closeMonth.year + ' – ' + closeReopenTarget.employeeName }}</p>
-                <p class="reopen-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.') }}</p>
+        <FormDialog v-if="closeReopenTarget"
+            label-id="wt-close-reopen-title"
+            :title="t('worktime', 'Monat wieder öffnen')"
+            :hint="dialogTarget({ ...closeMonth, employeeName: closeReopenTarget.employeeName }) + '. ' + t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.')"
+            :error="dialogError"
+            :saving="closeReopening"
+            @close="closeCloseReopen">
+            <div class="form-group">
                 <label for="close-reopen-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="close-reopen-reason" v-model="closeReopenReason" rows="3"
-                    :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')"></textarea>
-                <div class="form-actions">
-                    <NcButton variant="tertiary" @click="closeCloseReopen">{{ t('worktime', 'Abbrechen') }}</NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!closeReopenReason.trim() || closeReopening"
-                        @click="submitCloseReopen">
-                        {{ t('worktime', 'Wieder öffnen') }}
-                    </NcButton>
-                </div>
+                <textarea id="close-reopen-reason"
+                    v-model="closeReopenReason"
+                    rows="3"
+                    class="input-field"
+                    :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')" />
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="closeReopening" @click="closeCloseReopen">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!closeReopenReason.trim() || closeReopening"
+                    @click="submitCloseReopen">
+                    {{ t('worktime', 'Wieder öffnen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
         <!-- Monats-Details vor dem Abnehmen -->
         <MonthApprovalModal v-if="detailItem"
@@ -391,7 +414,6 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcModal from '@nextcloud/vue/components/NcModal'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
@@ -408,11 +430,12 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import AbsenceService from '../services/AbsenceService.js'
 import { formatDate, getLocale } from '../utils/dateUtils.js'
 import { formatDaysLabel, getAbsenceTypeLabel } from '../utils/formatters.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { showSuccess, showError } from '@nextcloud/dialogs'
 import MonthPicker from '../components/MonthPicker.vue'
 import MonthCloseService from '../services/MonthCloseService.js'
 import InfoIcon from '../components/InfoIcon.vue'
+import FormDialog from '../components/FormDialog.vue'
 import MonthApprovalModal from '../components/MonthApprovalModal.vue'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
 import { confirmAction } from '../utils/errorHandler.js'
@@ -436,7 +459,7 @@ export default {
         NcEmptyContent,
         NcAvatar,
         NcButton,
-        NcModal,
+        FormDialog,
         CheckIcon,
         CloseIcon,
         FormatListBulletedIcon,
@@ -457,6 +480,7 @@ export default {
             processingAbsence: null,
             processingMonth: null,
             processingEmergency: null,
+            dialogError: '',
             showRejectModal: false,
             rejectTarget: null,
             rejectReason: '',
@@ -568,7 +592,7 @@ export default {
                 month: m.month,
                 employeeName: m.employeeName,
                 employeeUserId: m.employeeUserId,
-                detail: `${this.getMonthName(m.month)} ${m.year} · ${formatMinutes(m.actualMinutes)} h · ${m.entryCount} ${t('worktime', 'Einträge')}`,
+                detail: `${this.getMonthName(m.month)} ${m.year} · ${formatHours(m.actualMinutes)} · ${m.entryCount} ${t('worktime', 'Einträge')}`,
                 waitingSince: (m.submittedAt || `${m.year}-${String(m.month).padStart(2, '0')}-01`).slice(0, 10),
             }))
         },
@@ -584,7 +608,7 @@ export default {
                     formatDate(e.date),
                     `${e.startTime} – ${e.endTime}`,
                     ...(e.breakMinutes > 0 ? [t('worktime', '{min} Min Pause', { min: e.breakMinutes })] : []),
-                    `${formatMinutes(e.workMinutes)} h`,
+                    formatHours(e.workMinutes),
                 ].join(' · '),
                 seen: { date: e.date, startTime: e.startTime, endTime: e.endTime, breakMinutes: e.breakMinutes },
                 note: e.description || '',
@@ -694,11 +718,14 @@ t('worktime', 'Dezember'),
         approvedKey(m) {
             return `${m.employeeId}-${m.year}-${m.month}`
         },
+        dialogTarget(item) {
+            return item ? `${this.getMonthName(item.month)} ${item.year}, ${item.employeeName}` : ''
+        },
         approvedMonthLabel(m) {
             return `${this.getMonthName(m.month)} ${m.year}`
         },
         hoursLabel(minutes) {
-            return `${formatMinutes(minutes)} h`
+            return formatHours(minutes)
         },
         async showApproved() {
             this.statusView = 'approved'
@@ -786,6 +813,7 @@ t('worktime', 'Dezember'),
         },
         openCloseReopen(row) {
             this.closeReopenTarget = row
+            this.dialogError = ''
             this.closeReopenReason = ''
         },
         closeCloseReopen() {
@@ -794,6 +822,7 @@ t('worktime', 'Dezember'),
         },
         async submitCloseReopen() {
             if (!this.closeReopenTarget || !this.closeReopenReason.trim()) return
+            this.dialogError = ''
             this.closeReopening = true
             try {
                 await MonthCloseService.reopen(this.closeReopenTarget.employeeId, this.closeMonth.year, this.closeMonth.month, this.closeReopenReason.trim())
@@ -801,13 +830,14 @@ t('worktime', 'Dezember'),
                 this.closeCloseReopen()
                 await this.loadMonthClose()
             } catch (error) {
-                showError(error.message || t('worktime', 'Fehler beim Öffnen des Monats.'))
+                this.dialogError = error.message || t('worktime', 'Fehler beim Öffnen des Monats.')
             } finally {
                 this.closeReopening = false
             }
         },
         openReopenApproved(m) {
             this.reopenTarget = m
+            this.dialogError = ''
             this.reopenReason = ''
             this.showReopenModal = true
         },
@@ -819,6 +849,7 @@ t('worktime', 'Dezember'),
         async submitReopenApproved() {
             if (!this.reopenTarget || !this.reopenReason.trim()) return
             const m = this.reopenTarget
+            this.dialogError = ''
             this.reopeningKey = this.approvedKey(m)
             try {
                 const result = await TimeEntryService.reopenMonth(m.employeeId, m.year, m.month, this.reopenReason.trim())
@@ -827,7 +858,7 @@ t('worktime', 'Dezember'),
                 await this.loadApproved()
             } catch (error) {
                 console.error('Failed to reopen month:', error)
-                showError(t('worktime', 'Fehler beim Zurücknehmen der Genehmigung'))
+                this.dialogError = t('worktime', 'Fehler beim Zurücknehmen der Genehmigung')
             } finally {
                 this.reopeningKey = null
             }
@@ -957,6 +988,7 @@ t('worktime', 'Dezember'),
         },
         openRejectModal(item) {
             this.rejectTarget = item
+            this.dialogError = ''
             this.rejectReason = ''
             this.showRejectModal = true
         },
@@ -968,6 +1000,7 @@ t('worktime', 'Dezember'),
         async submitReject() {
             if (!this.rejectTarget || !this.rejectReason.trim()) return
             const item = this.rejectTarget
+            this.dialogError = ''
             this.rejectingKey = item.key
             try {
                 const result = await TimeEntryService.rejectMonth(item.employeeId, item.year, item.month, this.rejectReason.trim())
@@ -976,7 +1009,7 @@ t('worktime', 'Dezember'),
                 await this.loadData()
             } catch (error) {
                 console.error('Failed to reject month:', error)
-                showError(t('worktime', 'Fehler beim Zurückweisen'))
+                this.dialogError = t('worktime', 'Fehler beim Zurückweisen')
             } finally {
                 this.rejectingKey = null
             }
@@ -1254,53 +1287,7 @@ t('worktime', 'Dezember'),
     margin-bottom: 16px;
 }
 
-.reopen-hint {
-    color: var(--color-text-maxcontrast);
-    font-size: 13px;
-    margin: 4px 0 10px;
-}
-
 .approved-sentinel {
     height: 1px;
-}
-
-.reject-modal {
-    padding: 22px;
-    max-width: 460px;
-}
-
-.reject-modal h3 {
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-
-.reject-modal p {
-    color: var(--color-text-maxcontrast);
-    margin-bottom: 14px;
-}
-
-.reject-modal label {
-    display: block;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--color-text-maxcontrast);
-    margin-bottom: 4px;
-}
-
-.reject-modal textarea {
-    width: 100%;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    padding: 9px 11px;
-    font-family: inherit;
-    font-size: 14px;
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
 }
 </style>

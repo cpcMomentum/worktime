@@ -1,6 +1,7 @@
 import { t as ncT } from '@nextcloud/l10n'
 import { formatDate, getLocale } from './dateUtils.js'
 import { getAbsenceTypeLabel, getStatusLabel } from './formatters.js'
+import { formatMinutes } from './timeUtils.js'
 import { surchargeCategoryLabel } from './timeSurcharges.js'
 
 // Literal t() calls so the l10n extraction finds every label.
@@ -13,7 +14,7 @@ const LABELS = {
     approvedBy: (t) => t('worktime', 'Genehmigt von (ID)'),
     breakMinutes: (t) => t('worktime', 'Pause (Min.)'),
     budgetAmount: (t) => t('worktime', 'Budget (Betrag)'),
-    budgetHours: (t) => t('worktime', 'Budget (Std.)'),
+    budgetHours: (t) => t('worktime', 'Budget (h)'),
     causedBySickAbsenceId: (t) => t('worktime', 'Ausgelöst durch Krankmeldung (ID)'),
     cancelledAt: (t) => t('worktime', 'Storniert am'),
     cancelledBy: (t) => t('worktime', 'Storniert von'),
@@ -74,7 +75,7 @@ const LABELS = {
     note: (t) => t('worktime', 'Bemerkung'),
     offSiteAllowanceCents: (t) => t('worktime', 'Auswärtszulage (Cent)'),
     originalStart: (t) => t('worktime', 'Ursprünglicher Beginn'),
-    overtimeHours: (t) => t('worktime', 'Überstunden (Std.)'),
+    overtimeHours: (t) => t('worktime', 'Überstunden (h)'),
     overtimeMinutes: (t) => t('worktime', 'Überstunden (Min.)'),
     payoutDate: (t) => t('worktime', 'Auszahlungsdatum'),
     percent: (t) => t('worktime', 'Satz in %'),
@@ -114,7 +115,7 @@ const LABELS = {
     weeklyHours: (t) => t('worktime', 'Wochenstunden'),
     windowEnd: (t) => t('worktime', 'Zeitfenster bis'),
     windowStart: (t) => t('worktime', 'Zeitfenster von'),
-    workHours: (t) => t('worktime', 'Arbeitszeit (Std.)'),
+    workHours: (t) => t('worktime', 'Arbeitszeit (h)'),
     workMinutes: (t) => t('worktime', 'Arbeitszeit (Min.)'),
     workingDaysPerWeek: (t) => t('worktime', 'Arbeitstage pro Woche'),
     year: (t) => t('worktime', 'Jahr'),
@@ -160,6 +161,8 @@ export const AUDIT_HIDDEN_FIELDS = ['id', 'employeeId', 'createdAt', 'updatedAt'
 
 export const AUDIT_KNOWN_FIELDS = Object.keys(LABELS)
 
+const HOUR_FIELDS = ['budgetHours', 'overtimeHours', 'workHours']
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const DATETIME = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/
 const EMPTY = '—'
@@ -176,6 +179,7 @@ export function auditFieldValue(key, value, t = ncT) {
     if (key === 'category') return surchargeCategoryLabel(value, t)
     if (VALUES[key]?.[value]) return VALUES[key][value](t)
     if (key === 'year' || /(Id|By)$/.test(key)) return String(value)
+    if (HOUR_FIELDS.includes(key)) return formatMinutes(value * 60)
     if (typeof value === 'number') return value.toLocaleString(getLocale(), { maximumFractionDigits: 2 })
     if (typeof value === 'object' && Object.keys(value).length === 0) return EMPTY
     if (key === 'removedRecords') return Object.entries(value).map(([k, n]) => `${REMOVED_RECORDS[k]?.(t) ?? k}: ${n}`).join(', ')

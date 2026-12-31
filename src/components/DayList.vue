@@ -67,7 +67,7 @@
 
 <script>
 import { getDayName, getMonthNameShort } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatHours, formatMinutes } from '../utils/timeUtils.js'
 import { getAbsenceColorClass } from '../utils/formatters.js'
 import { findScrollContainer, isFullyVisible, scrollTargetIndex } from '../utils/scrollToDay.js'
 
@@ -152,7 +152,7 @@ export default {
         hoursLabel(day) {
             const credit = day.creditMinutes || 0
             if (!day.entries.length && !credit) return '–'
-            return `${formatMinutes(day.totalMinutes + credit)} h`
+            return formatHours(day.totalMinutes + credit)
         },
         // Nur am Mischtag nötig: dort steht rechts die Summe aus Arbeit und Gutschrift.
         creditNote(day) {

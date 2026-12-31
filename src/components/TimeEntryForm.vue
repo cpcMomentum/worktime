@@ -80,7 +80,7 @@
         </div>
 
         <div v-if="calculatedWorkMinutes > 0" class="form-info">
-            {{ t('worktime', 'Arbeitszeit: {hours}', { hours: formatMinutes(calculatedWorkMinutes) }) }}
+            {{ t('worktime', 'Arbeitszeit: {hours}', { hours: formatHours(calculatedWorkMinutes) }) }}
         </div>
 
         <div class="form-actions">
@@ -108,7 +108,7 @@ import { usePermissionsStore } from '../stores/permissions.ts'
 import { useTimeEntriesStore } from '../stores/timeEntries.ts'
 import { formatDateISO, parseISODate } from '../utils/dateUtils.js'
 import { isOnPresetDay } from '../utils/entryDate.js'
-import { formatMinutesWithUnit, calculateWorkMinutes, suggestBreak as suggestBreakUtil } from '../utils/timeUtils.js'
+import { formatHours, calculateWorkMinutes, suggestBreak as suggestBreakUtil } from '../utils/timeUtils.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
 import SettingsService from '../services/SettingsService.js'
 import InfoIcon from '../components/InfoIcon.vue'
@@ -267,9 +267,7 @@ export default {
     },
     methods: {
         ...mapActions(useTimeEntriesStore, ['createTimeEntry', 'updateTimeEntry']),
-        formatMinutes(minutes) {
-            return formatMinutesWithUnit(minutes)
-        },
+        formatHours,
         resetForm() {
             const defaultStart = this.currentEmployee?.defaultStartTime || '08:00'
             const defaultEnd = this.currentEmployee?.defaultEndTime || '17:00'

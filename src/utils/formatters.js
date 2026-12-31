@@ -4,25 +4,9 @@
  * Consolidates formatting functions used across multiple components.
  */
 
-import { translate as t, translatePlural as n } from '@nextcloud/l10n'
+import { translatePlural as n } from '@nextcloud/l10n'
 import { STATUS_LABELS, ABSENCE_TYPE_LABELS, ENTRY_STATUS, ABSENCE_STATUS } from '../constants.js'
 import { formatDate as formatDateFromDateUtils, getLocale, parseISODate } from './dateUtils.js'
-import { formatMinutes, formatMinutesWithUnit, formatHoursDecimal } from './timeUtils.js'
-
-// Re-export time formatting functions for convenience
-export { formatMinutes, formatMinutesWithUnit, formatHoursDecimal }
-
-/**
- * Format minutes to hours as decimal with locale-aware separator
- * @param {number} minutes
- * @returns {string} e.g., "8,5 Std." or "8.5 hrs"
- */
-export function formatMinutesToHours(minutes) {
-    if (minutes === null || minutes === undefined) return `0 ${t('worktime', 'Std.')}`
-    const hours = minutes / 60
-    const formatted = hours.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-    return `${formatted} ${t('worktime', 'Std.')}`
-}
 
 /**
  * Day count with the correct plural form and locale-aware separator
@@ -133,20 +117,6 @@ export function getStatusClass(status) {
 }
 
 /**
- * Format overtime minutes with sign and color indication
- * @param {number} minutes
- * @returns {{ value: string, isPositive: boolean, isNegative: boolean }}
- */
-export function formatOvertime(minutes) {
-    const value = formatMinutesWithUnit(minutes)
-    return {
-        value: minutes > 0 ? `+${value}` : value,
-        isPositive: minutes > 0,
-        isNegative: minutes < 0,
-    }
-}
-
-/**
  * Format employee name
  * @param {Object} employee
  * @returns {string}
@@ -172,18 +142,13 @@ export function formatNumber(value, decimals = 0) {
 }
 
 export default {
-    formatMinutes,
-    formatMinutesWithUnit,
-    formatMinutesToHours,
     formatDaysLabel,
-    formatHoursDecimal,
     getStatusLabel,
     getAbsenceTypeLabel,
     getAbsenceColorClass,
     formatDate,
     formatDateRange,
     getStatusClass,
-    formatOvertime,
     formatEmployeeName,
     formatNumber,
 }

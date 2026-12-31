@@ -251,7 +251,7 @@ import CorrectionReasonModal from '../components/CorrectionReasonModal.vue'
 import YearPicker from '../components/YearPicker.vue'
 import InfoIcon from '../components/InfoIcon.vue'
 import { formatDate, getCurrentYear } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
@@ -357,7 +357,7 @@ export default {
         },
         compensatoryHoursLabel() {
             const daily = this.overtime?.dailyMinutes ?? 0
-            return formatMinutes(Math.round(this.compensatoryDays * daily))
+            return formatHours(this.compensatoryDays * daily)
         },
     },
     watch: {
@@ -400,10 +400,7 @@ export default {
                 console.error('Failed to load overtime stats:', error)
             }
         },
-        signedHours(minutes) {
-            const sign = minutes < 0 ? '−' : '+'
-            return `${sign}${formatMinutes(Math.abs(minutes))} h`
-        },
+        signedHours: formatSignedHours,
         startCreate() {
             this.editingId = null
             this.isCreating = true

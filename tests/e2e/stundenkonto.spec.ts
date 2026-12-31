@@ -27,7 +27,7 @@ test('HR legt den Beginn des Stundenkontos fest und entfernt ihn wieder', async 
 	if (await gelesen.count() > 0) await gelesen.click()
 	await dialog.getByRole('button', { name: 'Speichern' }).click()
 	await expect(dialog).toHaveCount(0)
-	await expect(bereich).toContainText('Anfangsbestand +12:30 Std.')
+	await expect(bereich).toContainText('Anfangsbestand +12:30 h')
 
 	await bereich.getByRole('button', { name: 'Beginn ändern' }).click()
 	await dialog.getByRole('button', { name: 'Beginn entfernen' }).click()

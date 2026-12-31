@@ -95,7 +95,7 @@ class CarryoverCapService {
         }
         $overMinutes = $carryover->getOvertimeMinutes() - $cap;
         if ($excess === null) {
-            throw new \InvalidArgumentException($this->l->t('Der Übertrag liegt %s Std. über der Höchstgrenze. Bitte entscheide, ob der Überhang übertragen, ausgezahlt oder ausgebucht wird.', [self::formatMinutes($overMinutes)]));
+            throw new \InvalidArgumentException($this->l->t('Der Übertrag liegt %s h über der Höchstgrenze. Bitte entscheide, ob der Überhang übertragen, ausgezahlt oder ausgebucht wird.', [self::formatMinutes($overMinutes)]));
         }
         $forfeit = $excess === self::EXCESS_FORFEIT;
         if ($forfeit && !$forfeitConfirmed) {
@@ -116,7 +116,7 @@ class CarryoverCapService {
                 $forfeit ? OvertimePayout::KIND_FORFEIT : OvertimePayout::KIND_PAYOUT,
             );
         } catch (\InvalidArgumentException) {
-            throw new \InvalidArgumentException($this->l->t('Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.', [self::formatMinutes($overMinutes)]));
+            throw new \InvalidArgumentException($this->l->t('Der Überhang von %s h übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.', [self::formatMinutes($overMinutes)]));
         }
         $capped = $this->carryovers->upsert(
             $carryover->getEmployeeId(),
