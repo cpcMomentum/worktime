@@ -10,7 +10,7 @@
 /* Too narrow for columns: every row becomes a block, so no action ends up outside the screen. */
 @container wt-fit (max-width: 539px) {
     .wt-fit .wt-fit-table,
-    .wt-fit .wt-fit-table tbody {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) {
         display: block;
     }
 
@@ -18,7 +18,7 @@
         display: none;
     }
 
-    .wt-fit .wt-fit-table tbody tr {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) tr {
         display: block;
         padding: 10px 0;
         border-bottom: 1px solid var(--color-border);
@@ -28,7 +28,7 @@
         border-bottom: none;
     }
 
-    .wt-fit .wt-fit-table tbody td {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td {
         display: block;
         width: auto;
         padding: 2px 0;
@@ -37,20 +37,20 @@
         overflow-wrap: anywhere;
     }
 
-    .wt-fit .wt-fit-table tbody td.text-right.text-right {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td.text-right.text-right {
         text-align: start;
     }
 
-    .wt-fit .wt-fit-table tbody td:empty {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td:empty {
         display: none;
     }
 
-    .wt-fit .wt-fit-table tbody td[data-label]::before {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td[data-label]::before {
         content: attr(data-label) ': ';
         color: var(--color-text-maxcontrast);
     }
 
-    .wt-fit .wt-fit-table tbody td.wt-fit-actions {
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td.wt-fit-actions {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-start;

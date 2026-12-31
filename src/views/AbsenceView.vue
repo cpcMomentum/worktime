@@ -113,7 +113,7 @@
                         <th>{{ t('worktime', 'Zeitraum') }}</th>
                         <th>{{ t('worktime', 'Art') }}</th>
                         <th>{{ t('worktime', 'Tage') }}</th>
-                        <th>{{ t('worktime', 'Bemerkung') }}</th>
+                        <th class="note-col">{{ t('worktime', 'Bemerkung') }}</th>
                         <th>{{ t('worktime', 'Status') }}</th>
                         <th>{{ t('worktime', 'Aktionen') }}</th>
                     </tr>
@@ -763,6 +763,12 @@ export default {
 .absence-table td {
     font-variant-numeric: tabular-nums;
     border-bottom: 1px solid var(--color-border);
+}
+
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .absence-table .note-col {
+        display: none;
+    }
 }
 
 .absence-legend {

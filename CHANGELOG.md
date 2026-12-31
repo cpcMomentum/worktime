@@ -17,6 +17,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 ### Fixed
 - **Verwaltung**: In mehreren Listen, etwa bei Mitarbeitern, Projekten, Feiertagen und Betriebsferien, lagen die Knöpfe zum Bearbeiten und Löschen oft außerhalb des sichtbaren Bereichs, bei den Mitarbeitern auch auf großen Bildschirmen. Jetzt sind sie ohne seitliches Schieben erreichbar. In der Mitarbeiterliste stehen Bundesland, Abteilung und Personalnummer dafür unter dem Namen.
 - **Schmale Bildschirme**: Auf dem Handy waren beim Eintragen einer Abwesenheit, bei den Genehmigungen, in der Monatsprüfung und in mehreren Formularen Knöpfe und Felder abgeschnitten. Listen erscheinen dort jetzt untereinander statt als breite Tabelle.
+- **Auswertung**: Auf Handy und Tablet waren in der Übersicht, bei den Projekten und bei den Budgets Spalten und Knöpfe abgeschnitten. Jetzt sind sie vollständig zu sehen. Nur die Einzelbuchungen auf dem Tablet und das Monatsdetail muss man weiterhin zur Seite schieben.
+- **Tablet**: In der Abwesenheitsliste steht die Bemerkung jetzt unter der Art, bei genehmigten Anträgen das Genehmigungsdatum unter den Details. So bleibt Platz für die Knöpfe.
+- **Arbeitszeitprofile**: Mit den Spalten „Abgegolten“ und „Zuschläge“ war der Knopf zum Bearbeiten im Mitarbeiterformular abgeschnitten. Beide Angaben stehen jetzt unter dem Profil.
 - **Neuerungen**: Das Fenster öffnete sich mitten im Text. Jetzt beginnt es oben mit der Überschrift.
 - **PDF über Zeitraum**: Das Menü blieb über dem geöffneten Fenster stehen. Jetzt schließt es sich.
 - **Audit-Log**: Lange Bezeichnungen liefen in die Nachbarspalte, und auf schmalen Bildschirmen war die Spalte „Änderung“ nicht zu sehen.

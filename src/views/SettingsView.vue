@@ -1072,7 +1072,7 @@
                         <tr v-for="emp in payoutEmployees" :key="emp.employeeId">
                             <td>{{ emp.fullName }}</td>
                             <td :data-label="t('worktime', 'Saldo aktuell')" class="text-right">
-                                <span :class="emp.saldoMinutes >= 0 ? 'value-positive' : 'value-negative'">{{ formatSignedHours(emp.saldoMinutes) }} h</span>
+                                <span :class="['payout-hours', emp.saldoMinutes >= 0 ? 'value-positive' : 'value-negative']">{{ formatSignedHours(emp.saldoMinutes) }} h</span>
                             </td>
                             <td :data-label="t('worktime', 'Ausgezahlt {year}', { year: payoutYear })" class="text-right">
                                 <span v-if="emp.paidOutMinutes > 0">{{ formatAbsHours(emp.paidOutMinutes) }} h</span>
@@ -1144,13 +1144,13 @@
                             <input v-model="payoutForm.hours"
                                 type="text"
                                 :placeholder="t('worktime', 'z. B. 8:00 oder 8,5')"
-                                class="input-field input-small">
+                                class="input-field input-medium">
                         </div>
                         <div class="form-group">
                             <label>{{ t('worktime', 'Datum') }}</label>
                             <input v-model="payoutForm.date"
                                 type="date"
-                                class="input-field input-small">
+                                class="input-field input-medium">
                         </div>
                         <div class="form-group">
                             <label>{{ t('worktime', 'Notiz / Grund (Pflicht)') }}</label>
@@ -2611,6 +2611,11 @@ export default {
     width: 8rem;
 }
 
+.input-medium {
+    width: 13rem;
+    max-width: 100%;
+}
+
 .principal-option {
     display: flex;
     align-items: center;
@@ -3213,6 +3218,10 @@ export default {
     color: var(--color-error-text);
 }
 
+.payout-hours {
+    white-space: nowrap;
+}
+
 .value-na {
     color: var(--color-text-maxcontrast);
 }
@@ -3251,7 +3260,7 @@ export default {
     margin: 0;
 }
 
-.text-right {
-    text-align: right !important;
+.carryover-table .text-right.text-right {
+    text-align: right;
 }
 </style>

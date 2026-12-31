@@ -253,7 +253,7 @@
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
                             <th>{{ t('worktime', 'Art') }}</th>
                             <th>{{ t('worktime', 'Details') }}</th>
-                            <th>{{ t('worktime', 'Genehmigt am') }}</th>
+                            <th class="approved-col">{{ t('worktime', 'Genehmigt am') }}</th>
                             <th class="actions-col">{{ t('worktime', 'Aktion') }}</th>
                         </tr>
                     </thead>
@@ -276,8 +276,9 @@
                                 <div v-if="item.note" class="note-line">
                                     <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
                                 </div>
+                                <div v-if="item.approvedAt" class="approved-inline">{{ t('worktime', 'Genehmigt am') }}: {{ formatDate(item.approvedAt) }}<div v-if="item.approvedByName">{{ t('worktime', 'von {name}', { name: item.approvedByName }) }}</div></div>
                             </td>
-                            <td class="detail" :data-label="t('worktime', 'Genehmigt am')">
+                            <td class="detail approved-col" :data-label="t('worktime', 'Genehmigt am')">
                                 <div class="approved-at">{{ item.approvedAt ? formatDate(item.approvedAt) : '–' }}</div>
                                 <div v-if="item.approvedByName" class="note-line">
                                     {{ t('worktime', 'von {name}', { name: item.approvedByName }) }}
@@ -1021,8 +1022,9 @@ t('worktime', 'Dezember'),
     font-weight: 500;
 }
 
-.dept-filter-select {
-    min-width: 220px;
+.dept-filter-select.v-select {
+    width: 220px;
+    min-width: 0;
 }
 
 .view-header__nav {
@@ -1198,7 +1200,20 @@ t('worktime', 'Dezember'),
     justify-content: flex-start;
 }
 
+.approved-inline {
+    display: none;
+}
+
 @container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .approved-col {
+        display: none;
+    }
+
+    .approved-inline {
+        display: block;
+        color: var(--color-text-maxcontrast);
+    }
+
     .actions {
         flex-direction: column;
     }
@@ -1209,7 +1224,7 @@ t('worktime', 'Dezember'),
     }
 
     .approval-table td:first-child {
-        min-width: 10rem;
+        min-width: 9rem;
         overflow-wrap: anywhere;
     }
 }
@@ -1218,10 +1233,6 @@ t('worktime', 'Dezember'),
     .actions {
         flex: 1 1 100%;
         flex-wrap: wrap;
-    }
-
-    .actions > * {
-        flex: 1 1 auto;
     }
 
     .approved-at {

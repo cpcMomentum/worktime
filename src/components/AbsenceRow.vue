@@ -4,8 +4,8 @@
         <template v-if="mode === 'view'">
             <td>{{ formatDateRange }}</td>
             <td class="type-cell">
-                <span class="type-dot" :class="'type-' + absence.type"></span>
-                {{ translatedTypeName }}
+                <span class="type-label"><span class="type-dot" :class="'type-' + absence.type"></span><span>{{ translatedTypeName }}</span></span>
+                <div v-if="absence.note" class="note-inline">{{ absence.note }}</div>
             </td>
             <td :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? t('worktime', '{duration} Std.', { duration: formatDuration(absence.absenceMinutes) }) : absence.days }}</td>
             <td class="note-cell" :data-label="t('worktime', 'Bemerkung')"><span class="note-text">{{ absence.note || '-' }}</span></td>
@@ -796,8 +796,10 @@ tr.creating {
 /* KEIN display:flex auf dem <td>: eine Flex-Zelle ist nur so hoch wie ihr Text,
    wodurch der border-bottom in hohen Zeilen mittig zeichnet (Linie unter
    "Krankheit"). Normale Tabellenzelle + Dot inline. */
-.type-cell {
-    overflow-wrap: anywhere;
+.type-label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
 }
 
 .type-dot {
@@ -806,8 +808,6 @@ tr.creating {
     height: 10px;
     min-width: 10px;
     border-radius: 50%;
-    margin-right: 8px;
-    vertical-align: middle;
 }
 
 .type-dot.type-vacation { background-color: #0082c9; }
@@ -819,6 +819,30 @@ tr.creating {
 .type-dot.type-compensatory { background-color: #1abc9c; }
 .type-dot.type-company_closure { background-color: #4a7dbd; }
 .type-dot.type-paid_release { background-color: #5a6fc0; }
+
+.note-inline {
+    display: none;
+    color: var(--color-text-maxcontrast);
+    overflow-wrap: anywhere;
+}
+
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    tr td:not(.edit-cell) {
+        padding-inline: 6px;
+    }
+
+    tr td.note-cell {
+        display: none;
+    }
+
+    .note-inline {
+        display: block;
+    }
+
+    tr td:first-child:not(.edit-cell) {
+        min-width: 9rem;
+    }
+}
 
 @container wt-fit (max-width: 539px) {
     .wt-fit .wt-fit-table tbody td.edit-cell {

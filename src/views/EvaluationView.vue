@@ -79,7 +79,7 @@
                 </div>
 
                 <!-- Übersicht: flache Tabelle, eine Zeile je Mitarbeiter (Projekte-Look) -->
-                <div v-show="teamSubtab === 'overview'" class="ev-card">
+                <div v-show="teamSubtab === 'overview'" class="ev-card wt-fit">
                     <div v-if="teamDepartmentOptions.length > 1 || teamFilterDepartmentId !== null" class="ev-dept-filter">
                         <label for="teamDeptFilter">{{ t('worktime', 'Abteilung') }}</label>
                         <NcSelect label-outside input-id="teamDeptFilter"
@@ -89,7 +89,7 @@
                             label="label"
                             class="ev-dept-select" />
                     </div>
-                    <table class="ev-table">
+                    <table class="ev-table wt-fit-table">
                         <thead>
                             <tr>
                                 <th class="sortable" @click="teamSortBy('name')">{{ t('worktime', 'Mitarbeiter') }}{{ teamSortArrow('name') }}</th>
@@ -109,8 +109,8 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="ev-num" :class="row.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(row.overtimeMinutes) }}</td>
-                                <td>
+                                <td class="ev-num" :data-label="t('worktime', 'Überstunden')" :class="row.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(row.overtimeMinutes) }}</td>
+                                <td :data-label="t('worktime', 'Resturlaub')">
                                     <div class="ev-vac">
                                         <span class="ev-vac-num">{{ row.vacationRemaining }} / {{ row.vacationTotal }}</span>
                                         <span class="ev-vac-track"><span class="ev-vac-fill" :style="{ width: row.vacationPercent + '%' }" /></span>
@@ -125,8 +125,8 @@
                         <tfoot>
                             <tr>
                                 <td>{{ t('worktime', 'Team gesamt') }}</td>
-                                <td class="ev-num" :class="teamKpis.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(teamKpis.overtimeMinutes) }}</td>
-                                <td>{{ teamKpis.vacationTotal - teamKpis.vacationUsed }} / {{ teamKpis.vacationTotal }}</td>
+                                <td class="ev-num" :data-label="t('worktime', 'Überstunden')" :class="teamKpis.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(teamKpis.overtimeMinutes) }}</td>
+                                <td :data-label="t('worktime', 'Resturlaub')">{{ teamKpis.vacationTotal - teamKpis.vacationUsed }} / {{ teamKpis.vacationTotal }}</td>
                                 <td />
                             </tr>
                         </tfoot>
@@ -259,8 +259,8 @@
         <NcLoadingIcon v-if="loading || (tab === 'detail' && entriesLoading)" class="ev-loading" :size="32" />
 
         <!-- Aggregiert: Stunden je Mitarbeiter -->
-        <div v-else-if="tab === 'agg' && aggRows.length" class="ev-card">
-        <table class="ev-table">
+        <div v-else-if="tab === 'agg' && aggRows.length" class="ev-card wt-fit">
+        <table class="ev-table wt-fit-table">
             <thead>
                 <tr>
                     <th class="sortable" @click="sortBy('name')">{{ t('worktime', 'Mitarbeiter') }}{{ sortArrow('name') }}</th>
@@ -274,8 +274,8 @@
                         <div class="ev-emp-name">{{ r.name }}</div>
                         <div v-if="weeklyLabel(r.weeklyHours)" class="ev-emp-sub">{{ weeklyLabel(r.weeklyHours) }} {{ t('worktime', 'Std./Woche') }}</div>
                     </td>
-                    <td class="ev-num">{{ hours(r.minutes) }}</td>
-                    <td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(r.minutes) }}</td>
+                    <td :data-label="t('worktime', 'Anteil')">
                         <div class="ev-share">
                             <div class="ev-bar"><span :style="{ width: pct(r.minutes) + '%' }" /></div>
                             <span class="ev-muted">{{ pct(r.minutes) }} %</span>
@@ -286,16 +286,16 @@
             <tfoot>
                 <tr>
                     <td>{{ t('worktime', 'Gesamt') }}</td>
-                    <td class="ev-num">{{ hours(totals.totalMinutes) }}</td>
-                    <td class="ev-muted">100 %</td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(totals.totalMinutes) }}</td>
+                    <td class="ev-muted" :data-label="t('worktime', 'Anteil')">100 %</td>
                 </tr>
             </tfoot>
         </table>
         </div>
 
         <!-- Einzelbuchungen -->
-        <div v-else-if="tab === 'detail' && detailRows.length" class="ev-card">
-        <table class="ev-table ev-entries">
+        <div v-else-if="tab === 'detail' && detailRows.length" class="ev-card wt-fit">
+        <table class="ev-table ev-entries wt-fit-table">
             <thead>
                 <tr>
                     <th class="sortable" @click="sortBy('date')">{{ t('worktime', 'Datum') }}{{ sortArrow('date') }}</th>
@@ -317,16 +317,16 @@
                             <span class="ev-name__text">{{ entry.projectName || t('worktime', 'Kein Projekt') }}</span>
                         </div>
                     </td>
-                    <td class="ev-muted">{{ entry.customer || '–' }}</td>
+                    <td class="ev-muted" :data-label="t('worktime', 'Kunde')">{{ entry.customer || '–' }}</td>
                     <td>{{ entry.employeeName || t('worktime', 'Unbekannt') }}</td>
-                    <td class="ev-num">{{ hours(entry.minutes) }}</td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(entry.minutes) }}</td>
                     <td class="ev-muted">{{ entry.description || '' }}</td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr>
                     <td colspan="5">{{ t('worktime', 'Gesamt') }}</td>
-                    <td class="ev-num">{{ hours(totals.totalMinutes) }}</td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(totals.totalMinutes) }}</td>
                     <td />
                 </tr>
             </tfoot>
@@ -918,6 +918,7 @@ period: this.period,
 
 .layout-seg {
     display: flex;
+    flex-wrap: wrap;
     background: var(--color-background-dark);
     border-radius: var(--border-radius-element, 8px);
     padding: 3px;
@@ -980,8 +981,10 @@ period: this.period,
     font-weight: 500;
 }
 
-.ev-dept-select {
-    min-width: 240px;
+.ev-dept-select.v-select {
+    width: 240px;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .ev-chips {
@@ -1146,7 +1149,7 @@ period: this.period,
 
 /* Umschalter nur so breit wie seine Buttons (nicht volle Breite) */
 .ev-subtabs .layout-seg {
-    width: max-content;
+    width: fit-content;
 }
 
 .ev-emp {
@@ -1194,6 +1197,7 @@ period: this.period,
 /* Status-Pillen wie in den anderen Tabellen (AbsenceRow .status-badge) */
 .ev-stchip {
     display: inline-block;
+    white-space: nowrap;
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 0.85em;
@@ -1220,6 +1224,7 @@ period: this.period,
 
 .ev-export {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -1341,6 +1346,7 @@ period: this.period,
 }
 
 .ev-share {
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1370,6 +1376,57 @@ period: this.period,
 
 .ev-table tfoot tr:hover {
     background: none;
+}
+
+/* Between phone and desktop the bars would push the last columns out of the card. */
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .ev-table:not(.ev-entries) :is(th, td) {
+        padding-inline: 6px;
+    }
+}
+
+@container wt-fit (max-width: 719px) {
+    .ev-vac-track {
+        flex-basis: 60px;
+        width: 60px;
+    }
+}
+
+@container wt-fit (max-width: 539px) {
+    .ev-entries {
+        min-width: 0;
+    }
+
+    .wt-fit .ev-table.wt-fit-table thead {
+        display: block;
+    }
+
+    .ev-table thead tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+    }
+
+    .ev-table thead th {
+        display: none;
+    }
+
+    .ev-table thead th.sortable,
+    .ev-table:not(.ev-entries) thead th.sortable:first-child {
+        display: block;
+        width: auto;
+        padding: 6px 0;
+        border: none;
+    }
+
+    .ev-vac,
+    .ev-share {
+        display: inline-flex;
+    }
+
+    .ev-vac-num {
+        min-width: 0;
+    }
 }
 
 .ev-loading,

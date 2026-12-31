@@ -222,6 +222,7 @@
                             class="input-field rate-amount"
                             :aria-label="t('worktime', 'Euro je Stunde')"
                             :placeholder="t('worktime', '€/Std.')">
+                        <span class="rate-date-label" aria-hidden="true">{{ t('worktime', 'Gültig ab') }}</span>
                         <NcDateTimePicker :model-value="rate.validFrom"
                             class="rate-date"
                             :aria-label="t('worktime', 'Gültig ab')"
@@ -578,6 +579,12 @@ export default {
     min-width: 0;
 }
 
+.rate-date-label {
+    display: none;
+    color: var(--color-text-maxcontrast);
+    font-size: 13px;
+}
+
 @media (max-width: 600px) {
     .form-row {
         flex-direction: column;
@@ -586,6 +593,31 @@ export default {
 
     .form-row .form-group {
         width: 100%;
+    }
+
+    .rate-row {
+        flex-wrap: wrap;
+    }
+
+    .rate-row.rate-header {
+        display: none;
+    }
+
+    .rate-date-label {
+        display: inline;
+    }
+
+    .rate-row .rate-amount {
+        flex-basis: 80px;
+    }
+
+    .rate-row :deep(.nc-select.v-select.select.rate-employee.rate-employee) {
+        flex-basis: 100%;
+    }
+
+    .rate-row .rate-date {
+        flex: 1 1 0;
+        min-width: 0;
     }
 }
 

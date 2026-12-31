@@ -5,7 +5,7 @@
         <NcLoadingIcon v-if="loading" :size="28" />
 
         <div v-else class="wt-fit">
-            <table v-if="schedules.length > 0" class="schedules-table wt-fit-table" :class="{ 'schedules-table--wide': showIncludedColumn || showSurchargeColumn }">
+            <table v-if="schedules.length > 0" class="schedules-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Gültig ab') }}</th>
@@ -18,13 +18,12 @@
                         <th class="text-right">{{ t('worktime', 'So') }}</th>
                         <th class="text-right">{{ t('worktime', 'Woche') }}</th>
                         <th class="text-right">{{ t('worktime', 'Urlaub') }}</th>
-                        <th v-if="showIncludedColumn" class="text-right">{{ t('worktime', 'Abgegolten') }}</th>
-                        <th v-if="showSurchargeColumn">{{ t('worktime', 'Zuschläge') }}</th>
                         <th class="actions-col">{{ t('worktime', 'Aktionen') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="schedule in schedules" :key="schedule.id">
+                    <template v-for="schedule in schedules" :key="schedule.id">
+                    <tr :class="{ 'has-extras': showIncluded || showSurcharge }">
                         <td>{{ formatDate(schedule.validFrom) }}</td>
                         <td class="text-right day" :data-label="t('worktime', 'Mo')">{{ schedule.monHours }}</td>
                         <td class="text-right day" :data-label="t('worktime', 'Di')">{{ schedule.tueHours }}</td>
@@ -35,8 +34,6 @@
                         <td class="text-right day" :data-label="t('worktime', 'So')">{{ schedule.sunHours }}</td>
                         <td class="text-right" :data-label="t('worktime', 'Woche')"><strong>{{ schedule.weeklyHours }}</strong></td>
                         <td class="text-right" :data-label="t('worktime', 'Urlaub')">{{ schedule.vacationDays }}</td>
-                        <td v-if="showIncludedColumn" class="text-right" :data-label="t('worktime', 'Abgegolten')">{{ includedLabel(schedule) }}</td>
-                        <td v-if="showSurchargeColumn" :data-label="t('worktime', 'Zuschläge')">{{ schedule.surchargesAsTime ? t('worktime', 'gutschreiben') : t('worktime', 'nur ausweisen') }}</td>
                         <td class="actions-col wt-fit-actions">
                             <NcButton variant="tertiary"
                                 :aria-label="t('worktime', 'Bearbeiten')"
@@ -55,6 +52,13 @@
                             </NcButton>
                         </td>
                     </tr>
+                    <tr v-if="showIncluded || showSurcharge" class="schedule-extras">
+                        <td colspan="11">
+                            <span v-if="showIncluded">{{ t('worktime', 'Abgegolten') }}: {{ includedLabel(schedule) }}</span>
+                            <span v-if="showSurcharge">{{ t('worktime', 'Zuschläge') }}: {{ schedule.surchargesAsTime ? t('worktime', 'gutschreiben') : t('worktime', 'nur ausweisen') }}</span>
+                        </td>
+                    </tr>
+                    </template>
                 </tbody>
             </table>
 
@@ -258,13 +262,13 @@ export default {
     computed: {
         ...mapState(useWorkSchedulesStore, ['schedules', 'loading']),
         ...mapState(usePermissionsStore, ['overtimeFlatLicensed', 'timeSurchargesLicensed']),
-        showSurchargeColumn() {
+        showSurcharge() {
             return this.timeSurchargesLicensed || this.schedules.some(s => s.surchargesAsTime)
         },
         storedSurchargesAsTime() {
             return Boolean((this.editingSchedule ?? this.predecessor())?.surchargesAsTime)
         },
-        showIncludedColumn() {
+        showIncluded() {
             return this.overtimeFlatLicensed || this.schedules.some(s => includedOvertimeForm(s).mode !== 'none')
         },
         storedIncludedLabel() {
@@ -507,9 +511,18 @@ export default {
     border-bottom: 1px solid var(--color-border);
 }
 
-.schedules-table--wide th,
-.schedules-table--wide td {
-    padding: 8px 6px;
+.schedules-table .has-extras td {
+    border-bottom: none;
+}
+
+.schedules-table .schedule-extras td {
+    padding-top: 0;
+    color: var(--color-text-maxcontrast);
+}
+
+.schedule-extras span {
+    display: inline-block;
+    margin-inline-end: 16px;
 }
 
 .schedules-table th {
@@ -548,6 +561,15 @@ td.actions-col > * {
     .wt-fit .schedules-table.wt-fit-table tbody td {
         grid-column: 1 / -1;
         text-align: start;
+    }
+
+    .wt-fit .schedules-table.wt-fit-table tbody tr.has-extras {
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .wt-fit .schedules-table.wt-fit-table tbody tr.schedule-extras {
+        padding-top: 0;
     }
 
     .wt-fit .schedules-table.wt-fit-table tbody td.day {

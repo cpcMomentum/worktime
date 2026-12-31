@@ -82,7 +82,8 @@
 
             <div v-if="history.length" class="ts-history">
                 <h4>{{ t('worktime', 'Frühere Sätze') }}</h4>
-                <table class="ts-table">
+                <div class="wt-fit">
+                <table class="ts-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Kategorie') }}</th>
@@ -94,12 +95,13 @@
                     <tbody>
                         <tr v-for="item in history" :key="item.id">
                             <td>{{ categoryLabel(item.category) }}</td>
-                            <td>{{ percentLabel(item.percent) }}</td>
-                            <td>{{ formatDate(item.validFrom) }}</td>
-                            <td>{{ formatDate(item.validUntil) }}</td>
+                            <td :data-label="t('worktime', 'Satz')">{{ percentLabel(item.percent) }}</td>
+                            <td :data-label="t('worktime', 'Gültig ab')">{{ formatDate(item.validFrom) }}</td>
+                            <td :data-label="t('worktime', 'Gültig bis')">{{ formatDate(item.validUntil) }}</td>
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
         </template>
     </div>
@@ -235,7 +237,7 @@ export default {
 }
 
 .ts-time {
-    width: 6.5rem;
+    width: 7.5rem;
 }
 
 .ts-date {
