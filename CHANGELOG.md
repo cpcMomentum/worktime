@@ -7,9 +7,11 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.32.0] - 2027-01-01
+
 ### Added
 - **Beginn des Stundenkontos (#624, #905)**: Für jede Person lässt sich jetzt ein Tag festlegen, ab dem Stunden für das Stundenkonto zählen, zusammen mit einem Anfangsbestand. Das hilft, wenn jemand seit Jahren beschäftigt ist, die Zeiten aber erst seit Kurzem in WorkTime stehen. Bisher entstanden dann hohe Minusstunden. Einträge davor bleiben erhalten und werden getrennt ausgewiesen, der Urlaub ändert sich nicht. Vor dem Speichern zeigt eine Vorschau den alten und den neuen Stand je Jahr und nennt gebuchte Überträge, Auszahlungen und genehmigte Monate, die betroffen sind. Festlegen können das HR und Admins im Mitarbeiterformular. Wer nichts festlegt, für den ändert sich nichts.
-- **Genehmigte Abwesenheiten (#1052)**: Unter Einstellungen › Genehmigung lässt sich festlegen, ob Mitarbeitende genehmigten Urlaub und andere genehmigte Abwesenheiten selbst ändern und stornieren dürfen. Ab Werk ist das wie bisher erlaubt. Ist es ausgeschaltet, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.
+- **Genehmigte Abwesenheiten (#1052)**: Unter Verwaltung › Genehmigung lässt sich festlegen, ob Mitarbeitende genehmigten Urlaub und andere genehmigte Abwesenheiten selbst ändern und stornieren dürfen. Ab Werk ist das wie bisher erlaubt. Ist es ausgeschaltet, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.
 - **Benachrichtigung (#1052)**: Vorgesetzte bekommen eine Nachricht, wenn eine genehmigte Abwesenheit storniert wird oder wenn jemand die eigene genehmigte Abwesenheit ändert und sie neu genehmigt werden muss.
 - **Audit-Log (#1055)**: Ein Klick auf die ID eines Eintrags zeigt die ganze Historie dieses Datensatzes, zum Beispiel wann ein Urlaub beantragt, genehmigt und storniert wurde. Gesetzte Filter und Zeiträume spielen dabei keine Rolle und bleiben für die Rückkehr zur Liste erhalten.
 
