@@ -29,6 +29,23 @@ async function ohneSchieben(knopf: Locator) {
 	expect(rechts).toBeLessThanOrEqual(breite)
 }
 
+// The page delivers the permissions as initial state, so mocking the API alone would not enable the feature.
+async function mitProjektbudget(page: Page) {
+	await page.route(/\/apps\/worktime\/?$/, async (route) => {
+		const antwort = await route.fetch()
+		const html = await antwort.text()
+		const muster = /(id="initial-state-worktime-permissions" value=")([^"]+)"/
+		expect(html).toMatch(muster)
+		await route.fulfill({
+			response: antwort,
+			body: html.replace(muster, (_, anfang: string, wert: string) => {
+				const rechte = { ...JSON.parse(Buffer.from(wert, 'base64').toString()), projectBudgetLicensed: true }
+				return `${anfang}${Buffer.from(JSON.stringify(rechte)).toString('base64')}"`
+			}),
+		})
+	})
+}
+
 async function verwaltung(page: Page, bereich: string) {
 	await page.goto(`${APP}#/settings?sec=${bereich}`)
 	return page.locator(`#${bereich}`)
@@ -205,20 +222,22 @@ for (const breite of [1360, 768, 600, 390]) {
 			await page.route('**/api/time-entries/approved-months*', (route) => route.fulfill({
 				json: [{ employeeId: 2, employeeName: 'Christoph-Alexander Schwarzenbergerhausen', employeeUserId: 'p2', year: 2026, month: 9, entryCount: 22, totalMinutes: 10560, approvedAt: '2026-10-02T08:00:00+00:00', approvedByName: 'Chef E2E' }],
 			}))
+			await page.route('**/api/absences/approved*', (route) => route.fulfill({
+				json: [{ id: 901, employeeId: 3, employeeName: 'Bernd Yildirim-Oppermann', employeeUserId: 'p3', type: 'vacation', startDate: '2026-11-09', endDate: '2026-11-13', days: 5, note: 'Herbsturlaub', approvedAt: '2026-10-05T08:00:00+00:00', approvedByName: 'Chef E2E' }],
+			}))
 			await page.goto(`${APP}#/approvals`)
 			await page.getByRole('button', { name: 'Genehmigt', exact: true }).click()
 			const zeile = page.locator('.approval-table tr', { hasText: 'Schwarzenbergerhausen' })
+			const urlaub = page.locator('.approval-table tr', { hasText: 'Yildirim' })
+			await ohneSchieben(urlaub.getByRole('button', { name: 'Stornieren' }))
+			await expect(urlaub.getByText('von Chef E2E').filter({ visible: true })).toHaveCount(1)
 			await ohneSchieben(zeile.getByRole('button', { name: 'Genehmigung zurücknehmen' }))
 			await expect(zeile.getByText('02.10.2026').filter({ visible: true })).toHaveCount(1)
-			await expect(zeile.getByText('von Chef E2E').filter({ visible: true })).toHaveCount(1)
 		})
 
 		test('Budgets: Tabellen und CSV ohne Schieben lesbar', async ({ page }) => {
 			const projekt = { projectId: 1, displayName: 'INT-2026 Interne Organisation und Verwaltung mit einem langen Namen', isActive: true, poNumber: 'PO-4711', usedHours: 270.93, budgetHours: 100, usedAmount: 6434.66, budgetAmount: 12000 }
-			await page.route(/\/api\/settings\/permissions$/, async (route) => {
-				const antwort = await route.fetch()
-				await route.fulfill({ response: antwort, json: { ...await antwort.json(), projectBudgetLicensed: true } })
-			})
+			await mitProjektbudget(page)
 			await page.route('**/api/project-budgets', (route) => route.fulfill({ json: [projekt] }))
 			await page.route('**/api/projects/1/budget/usage', (route) => route.fulfill({
 				json: {
@@ -282,10 +301,7 @@ test.describe('Projekt bearbeiten auf dem Handy', () => {
 	test.use({ storageState: sitzung('wt-e2e-hr'), viewport: { width: 390, height: 900 } })
 
 	test('Stundensatz: Person, Betrag und Löschen sind sichtbar', async ({ page }) => {
-		await page.route(/\/api\/settings\/permissions$/, async (route) => {
-			const antwort = await route.fetch()
-			await route.fulfill({ response: antwort, json: { ...await antwort.json(), projectBudgetLicensed: true } })
-		})
+		await mitProjektbudget(page)
 		await verwaltung(page, 'sec-projekte')
 		await page.getByRole('button', { name: 'Neues Projekt' }).click()
 		const neu = page.getByRole('button', { name: 'Stundensatz hinzufügen' })
