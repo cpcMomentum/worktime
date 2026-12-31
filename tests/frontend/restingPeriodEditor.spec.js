@@ -10,12 +10,14 @@ const { showErrorMessage } = await import('../../src/utils/errorHandler.js')
 
 const t = (app, s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : s)
 
+const picker = { props: ['modelValue'], emits: ['update:modelValue'], template: '<div><input @input="$emit(\'update:modelValue\', new Date(`${$event.target.value}T00:00:00`))" :value="modelValue?.toLocaleDateString(\'en-CA\')"></div>' }
+
 function render(employee) {
 	return mount(RestingPeriodEditor, {
 		props: { employee },
 		global: {
 			config: { globalProperties: { t } },
-			stubs: { NcButton: { emits: ['click'], template: '<button class="nc-button" @click="$emit(\'click\')"><slot /></button>' } },
+			stubs: { NcDateTimePicker: picker, NcButton: { emits: ['click'], template: '<button class="nc-button" @click="$emit(\'click\')"><slot /></button>' } },
 		},
 	})
 }
@@ -37,8 +39,8 @@ describe('RestingPeriodEditor', () => {
 		const wrapper = render({ id: 28, isActive: 1, restingFrom: '2026-11-03', restingUntil: '2026-11-06' })
 
 		expect(wrapper.text()).toContain('Ruhezeitraum')
-		expect(wrapper.find('input[name="restingFrom"]').element.value).toBe('2026-11-03')
-		await wrapper.find('input[name="restingUntil"]').setValue('2026-11-05')
+		expect(wrapper.find('#edit-resting-from').element.value).toBe('2026-11-03')
+		await wrapper.find('#edit-resting-until').setValue('2026-11-05')
 		await button(wrapper, 'Zeitraum speichern').trigger('click')
 		await flushPromises()
 
@@ -60,7 +62,7 @@ describe('RestingPeriodEditor', () => {
 	it('keeps the end open and offers no removal while the employee rests', () => {
 		const wrapper = render({ id: 28, isActive: 0, restingFrom: '2026-11-03', restingUntil: null })
 
-		expect(wrapper.find('input[name="restingUntil"]').exists()).toBe(false)
+		expect(wrapper.find('#edit-resting-until').exists()).toBe(false)
 		expect(button(wrapper, 'Zeitraum entfernen')).toBeUndefined()
 	})
 

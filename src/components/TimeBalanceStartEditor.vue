@@ -1,9 +1,9 @@
 <template>
-    <div class="balance-start">
+    <div class="balance-start wt-dialog__section">
         <h4>{{ t('worktime', 'Stundenkonto') }}</h4>
-        <p class="balance-start__hint">
+        <p class="wt-dialog__hint">
             {{ employee.timeBalanceStartDate
-                ? t('worktime', 'Zählt ab {date}, Anfangsbestand {hours} Std.', { date: formatDate(employee.timeBalanceStartDate), hours: hours(employee.timeBalanceOpeningMinutes) })
+                ? t('worktime', 'Zählt ab {date}, Anfangsbestand {hours} h', { date: formatDate(employee.timeBalanceStartDate), hours: hours(employee.timeBalanceOpeningMinutes) })
                 : t('worktime', 'Zählt ab dem Eintritt. Wer schon länger beschäftigt ist, aber erst später mit WorkTime begonnen hat, bekommt hier einen eigenen Beginn mit Anfangsbestand.') }}
         </p>
         <NcButton variant="secondary" @click="open">
@@ -50,23 +50,3 @@ export default {
     },
 }
 </script>
-
-<style scoped>
-.balance-start {
-    margin-top: 16px;
-    padding: 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-large);
-}
-
-.balance-start h4 {
-    font-size: 1em;
-    font-weight: bold;
-    margin: 0 0 4px;
-}
-
-.balance-start__hint {
-    color: var(--color-text-maxcontrast);
-    margin: 0 0 8px;
-}
-</style>

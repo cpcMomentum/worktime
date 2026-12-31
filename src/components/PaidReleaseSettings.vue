@@ -157,7 +157,8 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AbsenceService from '../services/AbsenceService.js'
 import DepartmentService from '../services/DepartmentService.js'
 import { formatDateISO } from '../utils/dateUtils.js'
-import { formatDuration, parseDuration } from '../utils/duration.js'
+import { parseDuration } from '../utils/duration.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { showSuccess } from '@nextcloud/dialogs'
 import { showErrorMessage } from '../utils/errorHandler.js'
 
@@ -247,7 +248,7 @@ export default {
                     ...g,
                     count: g.employeeIds.size,
                     label: this.rangeLabel(g.startDate, g.endDate),
-                    scopeLabel: g.minutes ? this.t('worktime', '{duration} Std.', { duration: formatDuration(g.minutes) }) : this.t('worktime', 'Ganzer Tag'),
+                    scopeLabel: g.minutes ? formatHours(g.minutes) : this.t('worktime', 'Ganzer Tag'),
                 }))
                 .sort((a, b) => b.startDate.localeCompare(a.startDate))
         },

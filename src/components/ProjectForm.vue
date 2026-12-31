@@ -1,12 +1,15 @@
 <template>
-    <div class="project-form">
-        <div class="project-form-header">
-            <h3 id="wt-project-form-title">{{ isEdit ? t('worktime', 'Projekt bearbeiten') : t('worktime', 'Neues Projekt') }}</h3>
+    <FormDialog label-id="wt-project-form-title"
+        :title="isEdit ? t('worktime', 'Projekt bearbeiten') : t('worktime', 'Neues Projekt')"
+        :hint="t('worktime', 'Inaktive Projekte stehen nicht mehr zur Auswahl.')"
+        :error="error"
+        :saving="saving"
+        @close="cancel">
+        <template #head>
             <NcCheckboxRadioSwitch v-model="form.isActive" type="switch">
                 {{ t('worktime', 'Aktiv') }}
             </NcCheckboxRadioSwitch>
-        </div>
-        <p class="header-hint">{{ t('worktime', 'Inaktive Projekte stehen nicht mehr zur Auswahl.') }}</p>
+        </template>
 
         <div class="form-row">
             <div class="form-group">
@@ -40,7 +43,7 @@
             <label for="projectDescription">{{ t('worktime', 'Beschreibung') }}</label>
             <textarea id="projectDescription"
                 v-model="form.description"
-                class="input-field textarea-field"
+                class="input-field"
                 rows="3" />
         </div>
 
@@ -120,8 +123,8 @@
             </p>
         </div>
 
-        <div class="form-group budget-section">
-            <label class="form-group-label">{{ t('worktime', 'Budget und Stundensätze') }}</label>
+        <section class="wt-dialog__section">
+            <h4>{{ t('worktime', 'Budget und Stundensätze') }}</h4>
             <p v-if="!budgetLicensed" class="field-hint werkplus-hint">
                 {{ t('worktime', 'Die Budgetüberwachung ist Teil von WerkPlus und derzeit nicht aktiv. Gespeicherte Werte bleiben erhalten.') }}
                 <WerkPlusUnlockLink />
@@ -170,7 +173,7 @@
                             min="0"
                             max="1000"
                             step="0.5"
-                            class="input-field surcharge-input">
+                            class="input-field input-short">
                         <p class="field-hint">
                             {{ t('worktime', 'Erhöht die Euro-Beträge aller Buchungen auf diesem Projekt und zählt damit auch gegen das Budget. Die Stunden bleiben unverändert.') }}
                         </p>
@@ -221,7 +224,7 @@
                             step="0.01"
                             class="input-field rate-amount"
                             :aria-label="t('worktime', 'Euro je Stunde')"
-                            :placeholder="t('worktime', '€/Std.')">
+                            :placeholder="t('worktime', '€/h')">
                         <span class="rate-date-label" aria-hidden="true">{{ t('worktime', 'Gültig ab') }}</span>
                         <NcDateTimePicker :model-value="rate.validFrom"
                             class="rate-date"
@@ -245,21 +248,22 @@
                     </p>
                 </div>
             </template>
-        </div>
+        </section>
 
-        <div class="form-actions">
-            <NcButton variant="tertiary" @click="cancel">
+        <template #actions>
+            <NcButton variant="tertiary" :disabled="saving" @click="cancel">
                 {{ t('worktime', 'Abbrechen') }}
             </NcButton>
-            <NcButton variant="primary" :disabled="!isValid" @click="save">
+            <NcButton variant="primary" :disabled="!isValid || saving" @click="save">
                 {{ t('worktime', 'Speichern') }}
             </NcButton>
-        </div>
-    </div>
+        </template>
+    </FormDialog>
 </template>
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
+import FormDialog from './FormDialog.vue'
 import WerkPlusUnlockLink from './WerkPlusUnlockLink.vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcColorPicker from '@nextcloud/vue/components/NcColorPicker'
@@ -284,6 +288,7 @@ export default {
     name: 'ProjectForm',
     emits: ['cancel', 'saved'],
     components: {
+        FormDialog,
         WerkPlusUnlockLink,
         NcButton,
         NcCheckboxRadioSwitch,
@@ -473,6 +478,9 @@ export default {
             this.$emit('cancel')
         },
         async save() {
+            if (this.saving) return
+            this.saving = true
+            this.error = ''
             try {
                 const data = {
                     name: this.form.name.trim(),
@@ -495,8 +503,13 @@ export default {
                         await ProjectBudgetService.saveSettings(saved.id, budgetPayload(this.budget))
                     } catch (error) {
                         // Das Projekt selbst ist gespeichert; nur das Budget nicht.
-                        showErrorMessage(this.t('worktime', 'Projekt gespeichert, Budget nicht: {message}', { message: error.message }), error)
-                        if (!this.isEdit) this.$emit('saved')
+                        const message = this.t('worktime', 'Projekt gespeichert, Budget nicht: {message}', { message: error.message })
+                        if (this.isEdit) {
+                            this.error = message
+                        } else {
+                            showErrorMessage(message, error)
+                            this.$emit('saved')
+                        }
                         return
                     }
                 }
@@ -504,7 +517,9 @@ export default {
 
                 this.$emit('saved')
             } catch (error) {
-                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Speichern'))
+                this.error = error.message || this.t('worktime', 'Fehler beim Speichern')
+            } finally {
+                this.saving = false
             }
         },
     },
@@ -512,71 +527,13 @@ export default {
 </script>
 
 <style scoped>
-.surcharge-input {
-    max-width: 160px;
-}
-
 .term-date {
     max-width: 220px;
-}
-
-.project-form {
-    padding: 20px;
-}
-
-.project-form-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 4px;
-}
-
-.project-form-header h3 {
-    margin: 0;
-}
-
-.header-hint {
-    margin: 0 0 20px;
-    font-size: 0.85em;
-    color: var(--color-text-maxcontrast);
-}
-
-.form-group-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 500;
 }
 
 .member-select {
     margin-top: 8px;
     padding-left: 28px;
-}
-
-.form-group {
-    margin-bottom: 16px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 500;
-}
-
-.form-row {
-    display: flex;
-    gap: 16px;
-    align-items: flex-start;
-}
-
-.form-row .form-group {
-    flex: 1;
-    min-width: 0;
-}
-
-.form-group :deep(.v-select) {
-    width: 100%;
-    min-width: 0;
 }
 
 .rate-date-label {
@@ -586,15 +543,6 @@ export default {
 }
 
 @media (max-width: 600px) {
-    .form-row {
-        flex-direction: column;
-        gap: 0;
-    }
-
-    .form-row .form-group {
-        width: 100%;
-    }
-
     .rate-row {
         flex-wrap: wrap;
     }
@@ -619,20 +567,6 @@ export default {
         flex: 1 1 0;
         min-width: 0;
     }
-}
-
-.input-field {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    background: var(--color-main-background);
-    color: var(--color-main-text);
-}
-
-.textarea-field {
-    resize: vertical;
-    font-family: inherit;
 }
 
 .color-picker-row {
@@ -660,12 +594,6 @@ export default {
 
 .color-trigger:hover {
     border-color: var(--color-primary-element);
-}
-
-.field-hint {
-    margin: 4px 0 0;
-    color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
 }
 
 .rate-row {
@@ -704,12 +632,5 @@ export default {
 
 .werkplus-hint {
     font-style: italic;
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
 }
 </style>

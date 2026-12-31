@@ -16,25 +16,25 @@ const card = (weeklyHours, props = {}) => mount(OvertimeSummary, {
 
 describe('weekly hours in the Ist/Soll card', () => {
 	it('shows the weekly hours without opening the calculation', () => {
-		expect(card([40])).toContain('40 Std./Woche')
+		expect(card([40])).toContain('40 h/Woche')
 	})
 
 	it('uses the decimal separator of the locale and no trailing zeros', () => {
-		expect(card([38.5])).toContain('38,5 Std./Woche')
-		expect(card([38.25])).toContain('38,25 Std./Woche')
+		expect(card([38.5])).toContain('38,5 h/Woche')
+		expect(card([38.25])).toContain('38,25 h/Woche')
 		locale.value = 'en-GB'
-		expect(card([38.5])).toContain('38.5 Std./Woche')
+		expect(card([38.5])).toContain('38.5 h/Woche')
 		locale.value = 'de-DE'
 	})
 
 	it('shows a change within the month', () => {
-		expect(card([40, 32])).toContain('40 → 32 Std./Woche')
+		expect(card([40, 32])).toContain('40 → 32 h/Woche')
 	})
 
 	it('shows nothing without a value and in the year view', () => {
-		expect(card(undefined)).not.toContain('Std./Woche')
-		expect(card([])).not.toContain('Std./Woche')
-		expect(card([40], { period: 'year' })).not.toContain('Std./Woche')
+		expect(card(undefined)).not.toContain('h/Woche')
+		expect(card([])).not.toContain('h/Woche')
+		expect(card([40], { period: 'year' })).not.toContain('h/Woche')
 	})
 })
 

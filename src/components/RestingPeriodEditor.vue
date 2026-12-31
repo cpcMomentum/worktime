@@ -1,20 +1,20 @@
 <template>
-    <div v-if="employee.restingFrom" class="resting-period">
+    <div v-if="employee.restingFrom" class="wt-dialog__section">
         <h4>{{ t('worktime', 'Ruhezeitraum') }}</h4>
-        <p class="resting-period__hint">
+        <p class="wt-dialog__hint">
             {{ isResting
                 ? t('worktime', 'Für diese Tage zählt kein Soll. Das Ende entsteht beim Reaktivieren.')
                 : t('worktime', 'Für diese Tage zählt kein Soll. Ändern oder entfernen, falls der Zeitraum nicht stimmt.') }}
         </p>
-        <div class="resting-period__fields">
-            <label>
-                {{ t('worktime', 'Ruhend ab') }}
-                <input v-model="from" name="restingFrom" type="date">
-            </label>
-            <label v-if="!isResting">
-                {{ t('worktime', 'Ruhend bis einschließlich') }}
-                <input v-model="until" name="restingUntil" type="date">
-            </label>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="edit-resting-from">{{ t('worktime', 'Ruhend ab') }}</label>
+                <DateField id="edit-resting-from" v-model="from" :label="t('worktime', 'Ruhend ab')" />
+            </div>
+            <div v-if="!isResting" class="form-group">
+                <label for="edit-resting-until">{{ t('worktime', 'Ruhend bis einschließlich') }}</label>
+                <DateField id="edit-resting-until" v-model="until" :label="t('worktime', 'Ruhend bis einschließlich')" />
+            </div>
         </div>
         <div class="resting-period__actions">
             <NcButton variant="secondary" :disabled="saving || !from" @click="save(from, isResting ? null : until)">
@@ -29,12 +29,13 @@
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
+import DateField from './DateField.vue'
 import EmployeeService from '../services/EmployeeService.js'
 import { showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
 
 export default {
     name: 'RestingPeriodEditor',
-    components: { NcButton },
+    components: { NcButton, DateField },
     props: {
         employee: {
             type: Object,
@@ -78,37 +79,9 @@ export default {
 </script>
 
 <style scoped>
-.resting-period {
-    margin-top: 16px;
-    padding: 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius-large);
-}
-
-.resting-period h4 {
-    margin: 0 0 4px;
-}
-
-.resting-period__hint {
-    color: var(--color-text-maxcontrast);
-    margin: 0 0 8px;
-}
-
-.resting-period__fields {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.resting-period__fields label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
 .resting-period__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    margin-top: 12px;
 }
 </style>

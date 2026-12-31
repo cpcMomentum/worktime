@@ -16,7 +16,7 @@ const min = (stunden: number) => Math.round(stunden * 60)
 const summe = (werte: number[]) => werte.reduce((a, b) => a + b, 0)
 const uhr = (stunden: number) => `${Math.floor(min(stunden) / 60)}:${String(min(stunden) % 60).padStart(2, '0')}`
 
-const vorzeichen = (stunden: number) => `${stunden > 0 ? '+' : stunden < 0 ? '-' : ''}${uhr(Math.abs(stunden))} Std.`
+const vorzeichen = (stunden: number) => `${stunden > 0 ? '+' : stunden < 0 ? '−' : ''}${uhr(Math.abs(stunden))} h`
 
 /** Summenblock des Arbeitszeitnachweises; fehlt ein Wert, ist er null. */
 function nachweis(zeilen: string[]) {
@@ -194,7 +194,7 @@ fehltage: Math.round(fehltage * 10) / 10,
 				await expect(jahr).toContainText(String(i - 1))
 			}
 
-			const zellen = (soll: number, ist: number, saldo: number) => [`${uhr(soll)} Std.`, `${uhr(ist)} Std.`, vorzeichen(saldo)]
+			const zellen = (soll: number, ist: number, saldo: number) => [`${uhr(soll)} h`, `${uhr(ist)} h`, vorzeichen(saldo)]
 			await expect(jahr, 'Die Ansicht ist beim geprüften Jahr geblieben').toContainText(String(JAHR))
 			const zeilen = seite.locator('.year-table tbody tr')
 			await expect(zeilen).toHaveCount(12)

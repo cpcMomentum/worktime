@@ -13,6 +13,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 - **Audit-Log**: Änderungen stehen jetzt mit verständlichen Bezeichnungen da, zum Beispiel „Gültig ab: 01.04.2019“ statt „validFrom: 2019-04-01“.
+- **Stunden**: Stunden stehen in der ganzen App gleich da, zum Beispiel „8:30 h“ und bei Salden „+12:30 h“. Bisher gab es daneben „8,50 Std.“ und „8 h 30 min“. Nur vertragliche Stunden bleiben dezimal („38,5 h“). PDF und CSV sind unverändert.
+- **Jahresübertrag, Krankheit und Freistellung**: Stunden lassen sich als „12:30“ oder als „12,5“ eintragen.
+- **Dialoge**: Alle Eingabefenster haben denselben Aufbau, gleich hohe Felder und dieselbe Datumsauswahl. Schlägt das Speichern fehl, steht der Grund im Fenster und die Eingaben bleiben stehen.
 
 ### Fixed
 - **Verwaltung**: In mehreren Listen, etwa bei Mitarbeitern, Projekten, Feiertagen und Betriebsferien, lagen die Knöpfe zum Bearbeiten und Löschen oft außerhalb des sichtbaren Bereichs, bei den Mitarbeitern auch auf großen Bildschirmen. Jetzt sind sie ohne seitliches Schieben erreichbar. In der Mitarbeiterliste stehen Bundesland, Abteilung und Personalnummer dafür unter dem Namen.

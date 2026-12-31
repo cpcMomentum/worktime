@@ -1,3 +1,5 @@
+import { formatMinutes } from './timeUtils.js'
+
 const MAX_MINUTES = 24 * 60
 
 export function parseDuration(text) {
@@ -26,6 +28,5 @@ export function parseSignedHours(text) {
 }
 
 export function formatSignedDuration(minutes) {
-	const sign = minutes > 0 ? '+' : minutes < 0 ? '-' : ''
-	return sign + formatDuration(Math.abs(minutes))
+	return (minutes > 0 ? '+' : '') + formatMinutes(minutes)
 }

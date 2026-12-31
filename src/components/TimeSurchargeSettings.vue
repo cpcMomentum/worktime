@@ -48,11 +48,10 @@
                                 :aria-label="t('worktime', '{category}: bis', { category: categoryLabel(row.category) })">
                         </td>
                         <td :data-label="t('worktime', 'Gültig ab')">
-                            <input v-model="row.validFrom"
-                                type="date"
+                            <DateField v-model="row.validFrom"
                                 class="ts-date"
                                 :disabled="!licensed"
-                                :aria-label="t('worktime', '{category}: gültig ab', { category: categoryLabel(row.category) })">
+                                :label="t('worktime', '{category}: gültig ab', { category: categoryLabel(row.category) })" />
                         </td>
                     </tr>
                 </tbody>
@@ -115,12 +114,14 @@ import WerkPlusUnlockLink from './WerkPlusUnlockLink.vue'
 import TimeSurchargeService from '../services/TimeSurchargeService.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
+import DateField from './DateField.vue'
 import { formatNumber } from '../utils/formatters.js'
 import { surchargeHistory, surchargePayload, surchargeRows, surchargeRowValid, surchargeCategoryLabel } from '../utils/timeSurcharges.js'
 
 export default {
     name: 'TimeSurchargeSettings',
     components: {
+        DateField,
         NcButton,
         NcLoadingIcon,
         WerkPlusUnlockLink,
@@ -242,6 +243,15 @@ export default {
 
 .ts-date {
     width: 9rem;
+}
+
+/* The cell is too narrow for the date and the clear button. */
+.ts-date :deep(.dp--clear-btn) {
+    display: none;
+}
+
+.ts-date :deep(.dp__input.dp__input.dp__input) {
+    padding-inline-end: 4px;
 }
 
 .ts-invalid input {

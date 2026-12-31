@@ -1,7 +1,9 @@
 <template>
-    <div class="employee-form">
-        <h3 id="wt-employee-form-title">{{ isEdit ? t('worktime', 'Mitarbeiter bearbeiten') : t('worktime', 'Neuer Mitarbeiter') }}</h3>
-
+    <FormDialog label-id="wt-employee-form-title"
+        :title="isEdit ? t('worktime', 'Mitarbeiter bearbeiten') : t('worktime', 'Neuer Mitarbeiter')"
+        :error="error"
+        :saving="saving"
+        @close="cancel">
         <div class="form-group">
             <label for="ncUser">{{ t('worktime', 'Nextcloud-Benutzer') }}</label>
             <NcSelect label-outside input-id="ncUser"
@@ -65,10 +67,10 @@
                     type="number"
                     min="0"
                     max="365"
-                    class="input-field input-small"
+                    class="input-field input-short"
                     required
                     @input="vacationTouched = true">
-                <p v-if="!vacationTouched" class="field-hint field-hint--below">
+                <p v-if="!vacationTouched" class="field-hint">
                     {{ t('worktime', 'Vorschlag {days} Tage: {base} × {count} ÷ {standard} Arbeitstage, aufgerundet. Anpassbar.', { days: suggestedVacationDays, base: defaults.vacationDays, count: workingDaysInForm, standard: defaults.workingDays }) }}
                 </p>
             </div>
@@ -76,33 +78,30 @@
 
         <div v-if="isEdit" class="form-row">
             <div class="form-group">
-                <label>{{ t('worktime', 'Wochenstunden') }} <InfoIcon>{{ t('worktime', 'Aktuell gültiger Wert aus dem Arbeitszeitprofil. Zum Ändern unten das Profil bearbeiten oder ein neues anlegen.') }}</InfoIcon></label>
-                <input :value="form.weeklyHours"
+                <label>{{ t('worktime', 'Wochenstunden') }}</label>
+                <input :value="formatContractHours(form.weeklyHours)"
                     type="text"
-                    class="input-field input-small"
+                    class="input-field"
                     disabled>
             </div>
             <div class="form-group">
-                <label>{{ t('worktime', 'Urlaubstage') }} <InfoIcon>{{ t('worktime', 'Aktuell gültiger Wert aus dem Arbeitszeitprofil. Zum Ändern unten das Profil bearbeiten oder ein neues anlegen.') }}</InfoIcon></label>
+                <label>{{ t('worktime', 'Urlaubstage') }}</label>
                 <input :value="form.vacationDays"
                     type="text"
-                    class="input-field input-small"
+                    class="input-field"
+                    disabled>
+            </div>
+            <div class="form-group">
+                <label>{{ t('worktime', 'Arbeitstage pro Woche') }}</label>
+                <input :value="form.workingDaysPerWeek"
+                    type="text"
+                    class="input-field"
                     disabled>
             </div>
         </div>
         <p v-if="isEdit" class="field-hint">
             {{ t('worktime', 'Wochenstunden und Urlaubstage ergeben sich aus dem Arbeitszeitprofil unten und werden dort gepflegt.') }}
         </p>
-
-        <div v-if="isEdit" class="form-row">
-            <div class="form-group">
-                <label>{{ t('worktime', 'Arbeitstage pro Woche') }} <InfoIcon>{{ t('worktime', 'Aktuell gültiger Wert aus dem Arbeitszeitprofil. Zum Ändern unten das Profil bearbeiten oder ein neues anlegen.') }}</InfoIcon></label>
-                <input :value="form.workingDaysPerWeek"
-                    type="text"
-                    class="input-field input-small"
-                    disabled>
-            </div>
-        </div>
 
         <div class="form-group">
             <label for="federalState">{{ t('worktime', 'Bundesland') }} <InfoIcon>{{ t('worktime', 'Legt fest, welche gesetzlichen Feiertage für diesen Mitarbeiter gelten. Bayern hat z.B. mehr Feiertage als Hamburg.') }}</InfoIcon> *</label>
@@ -170,7 +169,7 @@
                     type="number"
                     min="0"
                     step="0.5"
-                    class="input-field input-small">
+                    class="input-field input-short">
             </div>
         </div>
 
@@ -187,15 +186,15 @@
             :entry-date="employee.entryDate || null"
             @updated="$emit('schedule-updated')" />
 
-        <div class="form-actions">
-            <NcButton variant="tertiary" @click="cancel">
+        <template #actions>
+            <NcButton variant="tertiary" :disabled="saving" @click="cancel">
                 {{ t('worktime', 'Abbrechen') }}
             </NcButton>
             <NcButton variant="primary" :disabled="!isValid || saving" @click="save">
                 {{ t('worktime', 'Speichern') }}
             </NcButton>
-        </div>
-    </div>
+        </template>
+    </FormDialog>
 </template>
 
 <script>
@@ -203,6 +202,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import FormDialog from './FormDialog.vue'
 import WorkScheduleEditor from './WorkScheduleEditor.vue'
 import RestingPeriodEditor from './RestingPeriodEditor.vue'
 import TimeBalanceStartEditor from './TimeBalanceStartEditor.vue'
@@ -212,7 +212,7 @@ import { useEmployeesStore } from '../stores/employees.ts'
 import { formatDateISO, parseISODate } from '../utils/dateUtils.js'
 import { countWorkingDays, sum } from '../utils/dayHours.js'
 import { defaultDayHours, profileDefaults, suggestVacationDays } from '../utils/vacationSuggestion.js'
-import { showErrorMessage } from '../utils/errorHandler.js'
+import { formatContractHours } from '../utils/timeUtils.js'
 import SettingsService from '../services/SettingsService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import DayHoursInput from './DayHoursInput.vue'
@@ -221,6 +221,7 @@ export default {
     name: 'EmployeeForm',
     emits: ['cancel', 'saved', 'schedule-updated', 'balance-start-updated'],
     components: {
+        FormDialog,
         RestingPeriodEditor,
         TimeBalanceStartEditor,
         InfoIcon,
@@ -250,6 +251,7 @@ export default {
             storedEmployee: this.employee,
             maxDailyHours: 10,
             saving: false,
+            error: '',
             defaults: profileDefaults(),
             vacationTouched: false,
             dayHoursTouched: false,
@@ -426,6 +428,7 @@ export default {
         }
     },
     methods: {
+        formatContractHours,
         onRestingUpdated(updated) {
             this.storedEmployee = { ...this.storedEmployee, restingFrom: updated.restingFrom, restingUntil: updated.restingUntil }
             this.$emit('schedule-updated')
@@ -486,6 +489,7 @@ export default {
                 return
             }
             this.saving = true
+            this.error = ''
             try {
                 const data = {
                     userId: this.form.userId,
@@ -520,7 +524,7 @@ export default {
                 console.error('Failed to save employee:', error)
                 // handleApiError() puts the server text into error.message; raw axios errors have none worth showing.
                 const fromServer = error && !error.isAxiosError && error.message
-                showErrorMessage(fromServer || this.t('worktime', 'Fehler beim Speichern des Mitarbeiters'))
+                this.error = fromServer || this.t('worktime', 'Fehler beim Speichern des Mitarbeiters')
             } finally {
                 this.saving = false
             }
@@ -528,88 +532,3 @@ export default {
     },
 }
 </script>
-
-<style scoped>
-.employee-form {
-    padding: 16px;
-}
-
-.employee-form h3 {
-    margin: 0 0 16px 0;
-}
-
-.form-group {
-    margin-bottom: 16px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 500;
-}
-
-.form-row {
-    display: flex;
-    gap: 16px;
-}
-
-.form-row .form-group {
-    flex: 1;
-    min-width: 0;
-}
-
-.form-group :deep(.v-select) {
-    width: 100%;
-    min-width: 0;
-}
-
-@media (max-width: 600px) {
-    .form-row {
-        flex-direction: column;
-        gap: 0;
-    }
-
-    .form-row .form-group {
-        width: 100%;
-    }
-}
-
-.input-field {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    background: var(--color-main-background);
-    color: var(--color-main-text);
-}
-
-.input-small {
-    width: 8rem;
-}
-
-.field-hint {
-    margin: -8px 0 16px 0;
-    color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
-}
-
-.field-hint--below {
-    margin: 4px 0 0 0;
-}
-
-.field-hint--error {
-    color: var(--color-error-text);
-}
-
-.input-error {
-    border-color: var(--color-error, #dc2626) !important;
-    background-color: var(--color-error-element-light, #fef2f2) !important;
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
-}
-</style>

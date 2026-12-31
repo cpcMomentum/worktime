@@ -92,7 +92,7 @@ describe('TimeBalanceStartDialog', () => {
 		await show(wrapper, preview())
 
 		expect(EmployeeService.previewTimeBalanceStart).toHaveBeenCalledWith(28, '2026-09-01', 2400)
-		expect(wrapper.get('tfoot').text()).toContain('-700:00')
+		expect(wrapper.get('tfoot').text()).toContain('−700:00')
 		expect(wrapper.get('tfoot').text()).toContain('+41:00')
 		expect(wrapper.get('tbody').text()).toContain('Anfangsbestand')
 
@@ -137,8 +137,8 @@ describe('TimeBalanceStartDialog', () => {
 		}))
 
 		const text = wrapper.text()
-		expect(text).toContain('Übertrag nach 2026 über -100:00 Std. zählt nicht mehr')
-		expect(text).toContain('Übertrag nach 2027: -700:00 Std. gebucht, der Stand Ende 2026 ist jetzt +41:00 Std.')
+		expect(text).toContain('Übertrag nach 2026 über −100:00 h zählt nicht mehr')
+		expect(text).toContain('Übertrag nach 2027: −700:00 h gebucht, der Stand Ende 2026 ist jetzt +41:00 h')
 		expect(text).toContain('Für 2028 gibt es keinen Übertrag')
 		expect(text).toContain('Auszahlung vom')
 		expect(text).toContain('nach dem alten Stand gebucht und zählt weiter')
@@ -189,7 +189,7 @@ describe('TimeBalanceStartDialog', () => {
 	it('names the date and opening balance the preview belongs to', async () => {
 		const wrapper = render()
 		await show(wrapper, preview())
-		expect(wrapper.text()).toMatch(/Stundenkonto ab .*2026 mit \+40:00 Std\./)
+		expect(wrapper.text()).toMatch(/Stundenkonto ab .*2026 mit \+40:00 h/)
 	})
 
 	it('locks both fields while saving', async () => {
@@ -197,7 +197,7 @@ describe('TimeBalanceStartDialog', () => {
 		EmployeeService.updateTimeBalanceStart.mockReturnValue(new Promise((resolve) => { finish = resolve }))
 		const wrapper = render()
 		await show(wrapper, preview())
-		const locked = () => wrapper.find('.balance-dialog__fields').attributes('inert') !== undefined
+		const locked = () => wrapper.find('.wt-dialog__body').attributes('inert') !== undefined
 		expect(locked()).toBe(false)
 		await button(wrapper, 'Speichern').trigger('click')
 		expect(locked()).toBe(true)
