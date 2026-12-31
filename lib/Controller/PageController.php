@@ -73,6 +73,8 @@ class PageController extends Controller {
         // #626: whether emergency work during an approved vacation day is offered.
         $this->initialState->provideInitialState('emergencyWorkEnabled', $this->settingsService->isEmergencyWorkEnabled());
 
+        $this->initialState->provideInitialState('approvedAbsencesHrOnly', $this->settingsService->areApprovedAbsencesHrOnly());
+
         $this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::forPage($this->appManager->getAppVersion(Application::APP_ID)));
 
         return new TemplateResponse(

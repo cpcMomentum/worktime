@@ -287,7 +287,7 @@
             <SettingsCard v-if="canManageSettings"
                 v-show="activeSection === 'sec-genehmigung'"
                 id="sec-genehmigung" :name="t('worktime', 'Genehmigung')"
-                :description="t('worktime', 'Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden.')">
+                :description="t('worktime', 'Steuert firmenweit, ob Vorgesetzte erfasste Zeiten freigeben und wer genehmigte Abwesenheiten ändern darf.')">
                 <div class="form-group">
                     <NcCheckboxRadioSwitch :model-value="approvalMode" value="off" name="approval-mode" type="radio"
                         @update:model-value="selectApprovalMode">
@@ -306,6 +306,13 @@
                         {{ t('worktime', 'Nur mit WerkPlus verfügbar. Den Schlüssel trägst du unter Lizenz › WerkPlus ein.') }}
                         <WerkPlusUnlockLink />
                     </p>
+                </div>
+                <div class="form-group">
+                    <label>{{ t('worktime', 'Genehmigte Abwesenheiten') }}</label>
+                    <NcCheckboxRadioSwitch v-model="settings.approved_absence_self_change"
+                        @update:model-value="saveSettingBool('approved_absence_self_change')">
+                        {{ t('worktime', 'Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren') }} <InfoIcon>{{ t('worktime', 'Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.') }}</InfoIcon>
+                    </NcCheckboxRadioSwitch>
                 </div>
             </SettingsCard>
 
@@ -1654,6 +1661,7 @@ export default {
                     vacation_burlg: settings.vacation_burlg !== '0',
                     vacation_rounding: ['up', 'half', 'none'].includes(settings.vacation_rounding) ? settings.vacation_rounding : 'up',
                     punch_only: settings.punch_only === '1',
+                    approved_absence_self_change: settings.approved_absence_self_change !== '0',
                     // #625/#626: Teiltages-Absenzen- und Notarbeit-Schalter.
                     hourly_sick_enabled: settings.hourly_sick_enabled === '1',
                     emergency_work_enabled: settings.emergency_work_enabled === '1',

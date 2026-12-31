@@ -224,6 +224,10 @@ class CompanySettingsService {
         return $this->getBool(CompanySetting::KEY_EMERGENCY_WORK_REQUIRES_APPROVAL);
     }
 
+    public function areApprovedAbsencesHrOnly(): bool {
+        return !$this->getBool(CompanySetting::KEY_APPROVED_ABSENCE_SELF_CHANGE);
+    }
+
     /**
      * Get minimum break minutes for >6h work
      */

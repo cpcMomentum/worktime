@@ -1003,6 +1003,7 @@ class AbsenceService {
         $oldValues = $absence->jsonSerialize();
         $oldStart = clone $absence->getStartDate();
         $oldEnd = clone $absence->getEndDate();
+        $wasApproved = $absence->isApproved();
 
         // Cannot edit cancelled absences
         if ($absence->getStatus() === Absence::STATUS_CANCELLED) {
@@ -1167,6 +1168,8 @@ class AbsenceService {
             } catch (\Throwable $e) {
                 $this->logger->error('Failed to send absence notification', ['exception' => $e]);
             }
+        } elseif ($wasApproved && $absence->getStatus() === Absence::STATUS_PENDING) {
+            $this->notificationService->notifyAbsenceResubmitted($absence, $currentUserId);
         }
 
         return $absence;
@@ -1313,7 +1316,7 @@ class AbsenceService {
             $this->assertEmployeeMayChange($absence);
         }
         $oldValues = $absence->jsonSerialize();
-        $wasInformational = in_array($absence->getType(), [Absence::TYPE_SICK, Absence::TYPE_CHILD_SICK], true);
+        $wasApproved = $absence->isApproved();
 
         $absence->setStatus(Absence::STATUS_CANCELLED);
         $absence->setUpdatedAt(new DateTime());
@@ -1325,10 +1328,9 @@ class AbsenceService {
             $this->auditLogService->log($currentUserId, 'cancel', 'absence', $absence->getId(), $oldValues, $absence->jsonSerialize());
         }
 
-        // Fuer Krankheit/Kind krank: Vorgesetzten ueber Stornierung informieren
-        if ($wasInformational) {
+        if ($wasApproved) {
             try {
-                $this->notificationService->notifyAbsenceCancelled($absence);
+                $this->notificationService->notifyAbsenceCancelled($absence, $currentUserId);
             } catch (\Throwable $e) {
                 $this->logger->error('Failed to send absence_cancelled notification', ['exception' => $e]);
             }
@@ -1351,6 +1353,9 @@ class AbsenceService {
         $start = $absence->getOriginalStart() ?? $absence->getStartDate();
         if ($start->format('Y-m-d') <= LocalDate::today($this->dateTimeZone->getTimeZone())->format('Y-m-d')) {
             throw new ForbiddenException($this->l->t('Diese genehmigte Abwesenheit hat bereits begonnen. Ändern oder stornieren kann sie nur HR.'));
+        }
+        if ($this->companySettingsService->areApprovedAbsencesHrOnly()) {
+            throw new ForbiddenException($this->l->t('Genehmigte Abwesenheiten kann nur HR ändern oder stornieren.'));
         }
     }
 

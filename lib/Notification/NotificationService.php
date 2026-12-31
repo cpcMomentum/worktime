@@ -107,8 +107,20 @@ class NotificationService {
 	}
 
 	public function notifyAbsenceSubmitted(Absence $absence): void {
+		$this->sendAbsenceSubmitted($absence, null);
+	}
+
+	/** Tells the supervisor only when the employee made the change: the text names them as the one asking. */
+	public function notifyAbsenceResubmitted(Absence $absence, string $actorUserId): void {
+		$this->sendAbsenceSubmitted($absence, $actorUserId);
+	}
+
+	private function sendAbsenceSubmitted(Absence $absence, ?string $actorUserId): void {
 		try {
 			$employee = $this->employeeMapper->find($absence->getEmployeeId());
+			if ($actorUserId !== null && $actorUserId !== $employee->getUserId()) {
+				return;
+			}
 			$supervisorUserId = $this->getSupervisorUserId($employee->getSupervisorId());
 			if ($supervisorUserId === null) {
 				return;
@@ -150,8 +162,8 @@ class NotificationService {
 		$this->sendSupervisorAbsenceNotification($absence, 'absence_informational');
 	}
 
-	public function notifyAbsenceCancelled(Absence $absence): void {
-		$this->sendSupervisorAbsenceNotification($absence, 'absence_cancelled');
+	public function notifyAbsenceCancelled(Absence $absence, string $actorUserId): void {
+		$this->sendSupervisorAbsenceNotification($absence, 'absence_cancelled', $actorUserId);
 	}
 
 	public function notifyTimeEntriesSubmitted(int $employeeId, int $year, int $month): void {
@@ -261,21 +273,25 @@ class NotificationService {
 		}
 	}
 
-	private function sendSupervisorAbsenceNotification(Absence $absence, string $subject): void {
+	private function sendSupervisorAbsenceNotification(Absence $absence, string $subject, ?string $actorUserId = null): void {
 		try {
 			$employee = $this->employeeMapper->find($absence->getEmployeeId());
 			$supervisorUserId = $this->getSupervisorUserId($employee->getSupervisorId());
-			if ($supervisorUserId === null) {
+			if ($supervisorUserId === null || $supervisorUserId === $actorUserId) {
 				return;
 			}
 
-			$notification = $this->createNotification($subject, $supervisorUserId, [
+			$params = [
 				'employeeName' => $employee->getFullName(),
 				'absenceType' => $absence->getType(),
 				'typeName' => $absence->getTypeName(),
 				'startDate' => $absence->getStartDate()->format('d.m.'),
 				'endDate' => $absence->getEndDate()->format('d.m.'),
-			]);
+			];
+			if ($actorUserId !== null) {
+				$params['byEmployee'] = $actorUserId === $employee->getUserId();
+			}
+			$notification = $this->createNotification($subject, $supervisorUserId, $params);
 			$notification->setObject('absence', (string)$absence->getId());
 
 			$this->notificationManager->notify($notification);

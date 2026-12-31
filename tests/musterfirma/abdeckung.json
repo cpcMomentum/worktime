@@ -31,7 +31,7 @@
 		},
 		"ohneEinfluss": {
 			"Vorbelegung neuer Personen, gespeichert wird das Profil": ["default_federal_state", "default_weekly_hours", "default_vacation_days", "default_working_days"],
-			"Prüft oder sperrt Eingaben, ändert keine gespeicherte Zeit": ["require_project", "require_description", "allow_future_entries", "max_daily_hours", "max_pause_minutes", "punch_only", "month_self_close", "working_time_check_level"],
+			"Prüft oder sperrt Eingaben, ändert keine gespeicherte Zeit": ["require_project", "require_description", "allow_future_entries", "max_daily_hours", "max_pause_minutes", "punch_only", "month_self_close", "approved_absence_self_change", "working_time_check_level"],
 			"Beträge in Euro, keine Arbeitszeit": ["expense_allowance"],
 			"Anzeige oder Ablageort": ["company_name", "pdf_archive_path", "pdf_archive_user"]
 		}

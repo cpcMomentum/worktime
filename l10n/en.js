@@ -473,7 +473,6 @@ OC.L10N.register(
     "Halbtägige Abwesenheit (%s) und Zeiteintrag am selben Tag." : "Half-day absence (%s) and time entry on the same day.",
     "Ein Profil mit diesem Gültig-ab Datum existiert bereits" : "A profile with this valid-from date already exists",
     "Begründung erforderlich" : "Reason required",
-    "Steuert firmenweit, ob erfasste Zeiten durch Vorgesetzte freigegeben werden müssen. Diese Einstellung betrifft alle Mitarbeitenden." : "Controls company-wide whether recorded times must be approved by supervisors. This setting affects all employees.",
     "Genehmigung aktivieren" : "Enable approval",
     "Genehmigung deaktivieren" : "Disable approval",
     "Ab jetzt müssen Zeiten eingereicht und durch Vorgesetzte freigegeben werden." : "From now on, times must be submitted and approved by supervisors.",
@@ -1437,6 +1436,12 @@ OC.L10N.register(
     "In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten." : "This year only has cancelled or rejected absences.",
     "Alle anzeigen" : "Show all",
     "_%n Bundesland_::_%n Bundesländer_" : ["%n federal state","%n federal states"],
-    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Do you really want to delete the public holiday \"{name}\" (%n federal state)?","Do you really want to delete the public holiday \"{name}\" (%n federal states)?"]
+    "_Möchtest du den Feiertag \"{name}\" (%n Bundesland) wirklich löschen?_::_Möchtest du den Feiertag \"{name}\" (%n Bundesländer) wirklich löschen?_" : ["Do you really want to delete the public holiday \"{name}\" (%n federal state)?","Do you really want to delete the public holiday \"{name}\" (%n federal states)?"],
+    "Steuert firmenweit, ob Vorgesetzte erfasste Zeiten freigeben und wer genehmigte Abwesenheiten ändern darf." : "Controls company-wide whether supervisors approve recorded times and who may change approved absences.",
+    "Genehmigte Abwesenheiten" : "Approved absences",
+    "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren" : "Employees may change and cancel approved absences themselves",
+    "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar." : "Applies to vacation and other approved absences that have not started yet. When disabled, only HR and admins can do this. Pending requests and sick notes remain editable for employees.",
+    "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Only HR can change or cancel approved absences.",
+    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "The absence of %1$s (%2$s, %3$s - %4$s) has been cancelled"
 },
 "nplurals=2; plural=(n != 1);");

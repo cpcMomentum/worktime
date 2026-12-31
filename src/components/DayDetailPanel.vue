@@ -8,7 +8,7 @@
             <CalendarStarIcon :size="18" />
             {{ t('worktime', 'Feiertag') }}: {{ day.holiday.name }}
         </div>
-        <template v-else-if="day.absence">
+        <template v-if="day.absence">
             <div class="dp-note" :class="absenceColorClass(day.absence.type)">
                 {{ day.absence.typeName }}<span v-if="absenceDetail"> ({{ absenceDetail }})</span>
             </div>
