@@ -71,8 +71,8 @@
             </template>
         </NcEmptyContent>
 
-        <div v-else class="audit-card">
-            <table class="audit-table">
+        <div v-else class="audit-card wt-fit">
+            <table class="audit-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Zeitpunkt') }}</th>
@@ -94,14 +94,14 @@
                         @keydown.enter="openDetail(entry)"
                         @keydown.space.prevent="openDetail(entry)">
                         <td class="nowrap">{{ formatDateTime(entry.createdAt) }}</td>
-                        <td>{{ entry.userId }}</td>
+                        <td :data-label="t('worktime', 'Geändert von')">{{ entry.userId }}</td>
                         <td>
                             <span class="action-badge" :class="'action-' + entry.action">
                                 {{ translateAction(entry.action) }}
                             </span>
                         </td>
                         <td>{{ translateEntityType(entry.entityType) }}</td>
-                        <td>
+                        <td :data-label="t('worktime', 'ID')">
                             <button v-if="entry.entityId && !history"
                                 type="button"
                                 class="entity-link"
@@ -119,8 +119,8 @@
                         </td>
                         <td class="diff-cell">
                             <template v-if="entry.action === 'update'">
-                                <div v-for="d in updateDiff(entry)" :key="d.key" class="diff-item">
-                                    <span class="diff-key">{{ d.key }}:</span>
+                                <div v-for="d in auditChanges(entry)" :key="d.key" class="diff-item">
+                                    <span class="diff-key">{{ d.label }}:</span>
                                     <span class="diff-old-val">{{ d.old }}</span>
                                     <span class="diff-arrow">→</span>
                                     <span class="diff-new-val">{{ d.new }}</span>
@@ -167,6 +167,7 @@ import { showErrorMessage } from '../utils/errorHandler.js'
 import { formatDateISO, getLocale } from '../utils/dateUtils.js'
 import { auditActionLabel, auditActionOptions } from '../utils/auditActions.js'
 import { auditEntityTypeLabel, auditEntityTypeOptions } from '../utils/auditEntityTypes.js'
+import { auditChanges, auditValues } from '../utils/auditFields.js'
 import { mapState, mapActions } from 'pinia'
 import { useEmployeesStore } from '../stores/employees.ts'
 
@@ -294,22 +295,11 @@ export default {
             const d = new Date(iso)
             return d.toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' })
         },
-        updateDiff(entry) {
-            const skip = new Set(['id', 'employeeId', 'createdAt', 'updatedAt', 'userId'])
-            const old = entry.oldValues || {}
-            const neu = entry.newValues || {}
-            const allKeys = [...new Set([...Object.keys(old), ...Object.keys(neu)])].filter(k => !skip.has(k))
-            return allKeys
-                .filter(k => String(old[k] ?? '') !== String(neu[k] ?? ''))
-                .map(k => ({ key: k, old: old[k] ?? '—', new: neu[k] ?? '—' }))
+        auditChanges(entry) {
+            return auditChanges(entry, this.t)
         },
         formatValues(values) {
-            if (!values || typeof values !== 'object') return '-'
-            const skip = new Set(['id', 'employeeId', 'createdAt', 'updatedAt', 'userId'])
-            return Object.entries(values)
-                .filter(([k, v]) => !skip.has(k) && v !== null && v !== '')
-                .map(([k, v]) => `${k}: ${v}`)
-                .join(', ') || '-'
+            return auditValues(values, this.t).map((v) => `${v.label}: ${v.value}`).join(', ') || '-'
         },
     },
 }
@@ -411,10 +401,10 @@ export default {
     font-size: 14px;
 }
 
-.audit-table th:nth-child(1) { width: 160px; } /* Zeitpunkt */
+.audit-table th:nth-child(1) { width: 140px; } /* Zeitpunkt */
 .audit-table th:nth-child(2) { width: 130px; } /* Geändert von */
-.audit-table th:nth-child(3) { width: 110px; } /* Aktion */
-.audit-table th:nth-child(4) { width: 120px; } /* Typ */
+.audit-table th:nth-child(3) { width: 140px; } /* Aktion */
+.audit-table th:nth-child(4) { width: 150px; } /* Typ */
 .audit-table th:nth-child(5) { width: 150px; } /* ID und betroffene Person */
 /* Spalte 6 (Änderung) nimmt die Restbreite und bricht um */
 
@@ -429,6 +419,7 @@ export default {
 
 .audit-table td {
     padding: 8px 12px;
+    overflow-wrap: anywhere;
     border-bottom: 1px solid var(--color-border);
     vertical-align: top;
 }
@@ -470,6 +461,34 @@ export default {
 .action-cancel { background: var(--wt-sick, #cc4b42); color: #fff; }
 .action-approve_emergency { background: var(--wt-vacation, #4a9d63); color: #fff; }
 
+@container wt-fit (min-width: 540px) and (max-width: 899px) {
+    .audit-table,
+    .audit-table thead,
+    .audit-table tbody {
+        display: block;
+    }
+
+    .audit-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1.3fr 1fr;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .audit-table tr > *:nth-child(n) {
+        width: auto;
+        padding: 6px;
+        border: none;
+    }
+
+    .audit-table th:nth-child(6) {
+        display: none;
+    }
+
+    .audit-table .diff-cell {
+        grid-column: 1 / -1;
+    }
+}
+
 .diff-cell {
     font-size: 0.8em;
     font-family: monospace;
@@ -501,7 +520,6 @@ export default {
 .diff-key {
     font-weight: 600;
     color: var(--color-main-text);
-    white-space: nowrap;
 }
 
 .diff-old-val {

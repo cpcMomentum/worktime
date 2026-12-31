@@ -194,8 +194,9 @@ export default {
     font-weight: 500;
 }
 
-.dept-filter-select {
-    min-width: 220px;
+.dept-filter-select.v-select {
+    width: 220px;
+    min-width: 0;
 }
 
 .view-header__nav {

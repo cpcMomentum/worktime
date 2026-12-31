@@ -54,8 +54,8 @@
                     </div>
                 </div>
 
-                <div class="approval-card">
-                <table class="approval-table">
+                <div class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -87,7 +87,7 @@
                                     <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
                                 </div>
                             </td>
-                            <td class="actions-col">
+                            <td class="actions-col wt-fit-actions">
                                 <div class="actions" @click.stop>
                                     <template v-if="item.kind === 'absence'">
                                         <NcButton variant="primary"
@@ -140,8 +140,8 @@
                     <InfoIcon>{{ t('worktime', 'Diese Abwesenheiten (z.B. Krankheit) werden nur gemeldet und brauchen keine Genehmigung. Sie werden automatisch in der Sollberechnung berücksichtigt.') }}</InfoIcon>
                     ({{ informationalAbsences.length }})
                 </h3>
-                <div class="approval-card">
-                <table class="approval-table">
+                <div class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <tbody>
                         <tr v-for="absence in informationalAbsences" :key="'info-' + absence.id">
                             <td>
@@ -152,7 +152,7 @@
                             </td>
                             <td><span class="kind sick"><span class="kind-dot"></span>{{ getAbsenceTypeLabel(absence.type) }}</span></td>
                             <td class="detail">{{ formatDate(absence.startDate) }} – {{ formatDate(absence.endDate) }} · {{ formatDaysLabel(absence.days) }}</td>
-                            <td class="actions-col"></td>
+                            <td class="actions-col wt-fit-actions"></td>
                         </tr>
                     </tbody>
                 </table>
@@ -182,8 +182,8 @@
                     </div>
                 </div>
                 <NcLoadingIcon v-if="closeLoading" :size="44" class="loading" />
-                <div v-else-if="visibleCloseRows.length" class="approval-card">
-                <table class="approval-table">
+                <div v-else-if="visibleCloseRows.length" class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -246,14 +246,14 @@
                             class="dept-filter-select" />
                     </div>
                 </div>
-                <div v-if="filteredApprovedItems.length" class="approval-card">
-                <table class="approval-table">
+                <div v-if="filteredApprovedItems.length" class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
                             <th>{{ t('worktime', 'Art') }}</th>
                             <th>{{ t('worktime', 'Details') }}</th>
-                            <th>{{ t('worktime', 'Genehmigt am') }}</th>
+                            <th class="approved-col">{{ t('worktime', 'Genehmigt am') }}</th>
                             <th class="actions-col">{{ t('worktime', 'Aktion') }}</th>
                         </tr>
                     </thead>
@@ -276,14 +276,15 @@
                                 <div v-if="item.note" class="note-line">
                                     <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
                                 </div>
+                                <div v-if="item.approvedAt" class="approved-inline">{{ t('worktime', 'Genehmigt am') }}: {{ formatDate(item.approvedAt) }}<div v-if="item.approvedByName">{{ t('worktime', 'von {name}', { name: item.approvedByName }) }}</div></div>
                             </td>
-                            <td class="detail">
-                                <div>{{ item.approvedAt ? formatDate(item.approvedAt) : '–' }}</div>
+                            <td class="detail approved-col" :data-label="t('worktime', 'Genehmigt am')">
+                                <div class="approved-at">{{ item.approvedAt ? formatDate(item.approvedAt) : '–' }}</div>
                                 <div v-if="item.approvedByName" class="note-line">
                                     {{ t('worktime', 'von {name}', { name: item.approvedByName }) }}
                                 </div>
                             </td>
-                            <td class="actions-col">
+                            <td class="actions-col wt-fit-actions">
                                 <div class="actions">
                                     <NcButton v-if="item.kind === 'month'"
                                         variant="tertiary"
@@ -1021,8 +1022,9 @@ t('worktime', 'Dezember'),
     font-weight: 500;
 }
 
-.dept-filter-select {
-    min-width: 220px;
+.dept-filter-select.v-select {
+    width: 220px;
+    min-width: 0;
 }
 
 .view-header__nav {
@@ -1037,6 +1039,7 @@ t('worktime', 'Dezember'),
 
 .layout-seg {
     display: flex;
+    flex-wrap: wrap;
     background: var(--color-background-dark);
     border-radius: var(--border-radius-element, 8px);
     padding: 3px;
@@ -1195,6 +1198,46 @@ t('worktime', 'Dezember'),
     display: flex;
     gap: 6px;
     justify-content: flex-start;
+}
+
+.approved-inline {
+    display: none;
+}
+
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .approved-col {
+        display: none;
+    }
+
+    .approved-inline {
+        display: block;
+        color: var(--color-text-maxcontrast);
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .approval-table th:nth-child(n),
+    .approval-table td:nth-child(n) {
+        padding-inline: 6px;
+    }
+
+    .approval-table td:first-child {
+        min-width: 9rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+@container wt-fit (max-width: 539px) {
+    .actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+    }
+
+    .approved-at {
+        display: inline;
+    }
 }
 
 .info-section h3 {

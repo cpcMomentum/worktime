@@ -45,7 +45,7 @@
                     </thead>
                     <tbody>
                         <tr v-for="d in diffRows" :key="d.key">
-                            <td class="change-key">{{ d.key }}</td>
+                            <td class="change-key">{{ d.label }}</td>
                             <td class="change-old">{{ d.old }}</td>
                             <td class="change-new">{{ d.new }}</td>
                         </tr>
@@ -54,7 +54,7 @@
 
                 <dl v-else-if="valueRows.length" class="audit-detail__values">
                     <div v-for="v in valueRows" :key="v.key" class="value-row">
-                        <dt>{{ v.key }}</dt>
+                        <dt>{{ v.label }}</dt>
                         <dd>{{ v.value }}</dd>
                     </div>
                 </dl>
@@ -74,14 +74,7 @@
 <script>
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { getLocale } from '../utils/dateUtils.js'
-
-// ISO-Zeitstempel mit Uhrzeit, z.B. 2026-06-19T20:48:02+00:00 (reine Datumswerte wie
-// 2026-04-17 bleiben unangetastet).
-const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
-
-// Interne/technische Felder, die für den Anwender kein Signal tragen.
-const SKIP_KEYS = new Set(['id', 'employeeId', 'createdAt', 'updatedAt', 'userId'])
+import { auditChanges, auditValues } from '../utils/auditFields.js'
 
 export default {
     name: 'AuditDetailModal',
@@ -109,40 +102,12 @@ export default {
     },
     emits: ['close'],
     computed: {
-        // Vollständiger Vorher/Nachher-Vergleich (ungekürzt), wie in der Tabelle,
-        // aber ohne Abschneiden langer Werte.
         diffRows() {
-            const old = this.entry.oldValues || {}
-            const neu = this.entry.newValues || {}
-            const allKeys = [...new Set([...Object.keys(old), ...Object.keys(neu)])]
-                .filter(k => !SKIP_KEYS.has(k))
-            return allKeys
-                .filter(k => String(old[k] ?? '') !== String(neu[k] ?? ''))
-                .map(k => ({ key: k, old: this.display(old[k]), new: this.display(neu[k]) }))
+            return auditChanges(this.entry, this.t)
         },
         // Für create (newValues) bzw. delete (oldValues): vollständige Werteliste.
         valueRows() {
-            const values = this.entry.action === 'delete'
-                ? this.entry.oldValues
-                : this.entry.newValues
-            if (!values || typeof values !== 'object') return []
-            return Object.entries(values)
-                .filter(([k, v]) => !SKIP_KEYS.has(k) && v !== null && v !== '')
-                .map(([k, v]) => ({ key: k, value: this.display(v) }))
-        },
-    },
-    methods: {
-        display(value) {
-            if (value === null || value === undefined || value === '') return '—'
-            if (typeof value === 'object') return JSON.stringify(value, null, 2)
-            const str = String(value)
-            if (ISO_DATETIME.test(str)) {
-                const d = new Date(str)
-                if (!isNaN(d.getTime())) {
-                    return d.toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' })
-                }
-            }
-            return str
+            return auditValues(this.entry.action === 'delete' ? this.entry.oldValues : this.entry.newValues, this.t)
         },
     },
 }
@@ -256,6 +221,11 @@ export default {
     color: var(--color-text-maxcontrast);
 }
 
+.audit-detail__changes .change-old,
+.audit-detail__changes .change-new {
+    overflow-wrap: break-word;
+}
+
 .change-old {
     color: var(--color-error-text);
 }
@@ -283,6 +253,7 @@ export default {
 }
 
 .value-row dt {
+    white-space: normal;
     font-weight: 500;
     color: var(--color-text-maxcontrast);
     overflow-wrap: anywhere;

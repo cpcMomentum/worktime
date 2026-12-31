@@ -1,0 +1,60 @@
+/* Global because the tables live in several components. Nextcloud sets white-space: nowrap on every table. */
+.wt-fit {
+    container: wt-fit / inline-size;
+}
+
+.wt-fit .wt-fit-table {
+    white-space: normal;
+}
+
+/* Too narrow for columns: every row becomes a block, so no action ends up outside the screen. */
+@container wt-fit (max-width: 539px) {
+    .wt-fit .wt-fit-table,
+    .wt-fit .wt-fit-table :is(tbody, tfoot) {
+        display: block;
+    }
+
+    .wt-fit .wt-fit-table thead {
+        display: none;
+    }
+
+    .wt-fit .wt-fit-table :is(tbody, tfoot) tr {
+        display: block;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .wt-fit .wt-fit-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td {
+        display: block;
+        width: auto;
+        padding: 2px 0;
+        border: none;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td.text-right.text-right {
+        text-align: start;
+    }
+
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td:empty {
+        display: none;
+    }
+
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--color-text-maxcontrast);
+    }
+
+    .wt-fit .wt-fit-table :is(tbody, tfoot) td.wt-fit-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 4px;
+        margin-top: 4px;
+    }
+}

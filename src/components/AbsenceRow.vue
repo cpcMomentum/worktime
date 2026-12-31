@@ -4,17 +4,17 @@
         <template v-if="mode === 'view'">
             <td>{{ formatDateRange }}</td>
             <td class="type-cell">
-                <span class="type-dot" :class="'type-' + absence.type"></span>
-                {{ translatedTypeName }}
+                <span class="type-label"><span class="type-dot" :class="'type-' + absence.type"></span><span>{{ translatedTypeName }}</span></span>
+                <div v-if="absence.note" class="note-inline">{{ absence.note }}</div>
             </td>
-            <td>{{ absence.type === 'paid_release' && absence.absenceMinutes ? t('worktime', '{duration} Std.', { duration: formatDuration(absence.absenceMinutes) }) : absence.days }}</td>
-            <td class="note-cell"><span class="note-text">{{ absence.note || '-' }}</span></td>
+            <td :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? t('worktime', '{duration} Std.', { duration: formatDuration(absence.absenceMinutes) }) : absence.days }}</td>
+            <td class="note-cell" :data-label="t('worktime', 'Bemerkung')"><span class="note-text">{{ absence.note || '-' }}</span></td>
             <td>
                 <span class="status-badge" :class="absence.status">
                     {{ getStatusLabel(absence.status) }}
                 </span>
             </td>
-            <td v-if="!readonly" class="actions">
+            <td v-if="!readonly" class="actions wt-fit-actions">
                 <span v-if="centralLocked" class="central-hint">{{ t('worktime', 'Zentral eingetragen') }}</span>
                 <span v-else-if="startedLocked" class="central-hint">{{ t('worktime', 'Änderung nur durch HR') }}</span>
                 <div v-else-if="canEdit || canRemove" class="actions-buttons">
@@ -49,6 +49,7 @@
                     <div class="edit-fields">
                         <div class="field date-cells">
                             <div class="date-row">
+                                <span class="date-label">{{ t('worktime', 'Von') }}</span>
                                 <NcDateTimePicker
                                     v-model="form.startDate"
                                     :aria-label="t('worktime', 'Von')"
@@ -57,6 +58,7 @@
                                     class="inline-picker"
                                     @update:model-value="onStartDateChange" />
                                 <span class="date-separator">-</span>
+                                <span class="date-label">{{ t('worktime', 'Bis') }}</span>
                                 <NcDateTimePicker
                                     v-model="form.endDate"
                                     :aria-label="t('worktime', 'Bis')"
@@ -127,18 +129,18 @@
                             <div class="actions-buttons">
                                 <NcButton variant="primary"
                                     :disabled="!isValid"
-                                    :aria-label="t('worktime', 'Speichern')"
                                     @click="save">
                                     <template #icon>
                                         <ContentSaveIcon :size="20" />
                                     </template>
+                                    {{ t('worktime', 'Speichern') }}
                                 </NcButton>
                                 <NcButton variant="tertiary"
-                                    :aria-label="t('worktime', 'Abbrechen')"
                                     @click="$emit('cancel')">
                                     <template #icon>
                                         <CloseIcon :size="20" />
                                     </template>
+                                    {{ t('worktime', 'Abbrechen') }}
                                 </NcButton>
                             </div>
                         </div>
@@ -666,7 +668,11 @@ tr.creating {
 }
 
 .inline-picker {
-    width: 8rem;
+    width: 10rem;
+}
+
+.date-label {
+    display: none;
 }
 
 .inline-picker--locked {
@@ -790,8 +796,10 @@ tr.creating {
 /* KEIN display:flex auf dem <td>: eine Flex-Zelle ist nur so hoch wie ihr Text,
    wodurch der border-bottom in hohen Zeilen mittig zeichnet (Linie unter
    "Krankheit"). Normale Tabellenzelle + Dot inline. */
-.type-cell {
-    overflow-wrap: anywhere;
+.type-label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
 }
 
 .type-dot {
@@ -800,8 +808,6 @@ tr.creating {
     height: 10px;
     min-width: 10px;
     border-radius: 50%;
-    margin-right: 8px;
-    vertical-align: middle;
 }
 
 .type-dot.type-vacation { background-color: #0082c9; }
@@ -814,5 +820,79 @@ tr.creating {
 .type-dot.type-company_closure { background-color: #4a7dbd; }
 .type-dot.type-paid_release { background-color: #5a6fc0; }
 
+.note-inline {
+    display: none;
+    color: var(--color-text-maxcontrast);
+    overflow-wrap: anywhere;
+}
+
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    tr td:not(.edit-cell) {
+        padding-inline: 6px;
+    }
+
+    tr td.note-cell {
+        display: none;
+    }
+
+    .note-inline {
+        display: block;
+    }
+
+    tr td:first-child:not(.edit-cell) {
+        min-width: 9rem;
+    }
+}
+
+@container wt-fit (max-width: 539px) {
+    .wt-fit .wt-fit-table tbody td.edit-cell {
+        padding: 12px;
+    }
+
+    .scope-row .scope-select.v-select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .days-value {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .edit-fields .field {
+        flex: 1 1 100%;
+    }
+
+    .date-row {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    .date-separator {
+        display: none;
+    }
+
+    .date-label {
+        display: inline;
+    }
+
+    .date-cells,
+    .inline-select {
+        min-width: 0;
+    }
+
+    .inline-picker,
+    .inline-select {
+        width: 100%;
+    }
+
+    .edit-fields .actions-buttons {
+        display: flex;
+    }
+
+    .edit-fields .actions-buttons > * {
+        flex: 1;
+    }
+}
 </style>
 

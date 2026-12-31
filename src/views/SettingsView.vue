@@ -410,7 +410,7 @@
                     <p class="help-text">
                         {{ t('worktime', 'PDFs werden in deinem persönlichen Ordner gespeichert. Nur du hast Zugriff.') }}
                     </p>
-                    <p class="help-text">
+                    <p class="help-text pdf-structure">
                         {{ t('worktime', 'Struktur: {path}/{Jahr}/{Nachname_Vorname}/Arbeitszeitnachweis_YYYY-MM.pdf', { path: settings.pdf_archive_path || '...' }) }}
                     </p>
                 </div>
@@ -570,8 +570,8 @@
 
                 <NcLoadingIcon v-if="loadingHolidays" :size="32" />
 
-                <div v-else-if="groupedHolidays.length > 0" class="settings-table-card">
-                <table class="holiday-table">
+                <div v-else-if="groupedHolidays.length > 0" class="settings-table-card wt-fit">
+                <table class="holiday-table wt-fit-table">
                     <thead>
                         <tr>
                             <th class="col-expand"></th>
@@ -595,13 +595,13 @@
                                 <td>
                                     <span class="state-count">{{ group.states.length }} {{ t('worktime', 'Bundesländer') }}</span>
                                 </td>
-                                <td>{{ group.scope < 1.0 ? t('worktime', '½ Tag') : t('worktime', '1 Tag') }}</td>
+                                <td :data-label="t('worktime', 'Umfang')">{{ group.scope < 1.0 ? t('worktime', '½ Tag') : t('worktime', '1 Tag') }}</td>
                                 <td>
                                     <span :class="['holiday-type', group.isManual ? 'manual' : 'auto']">
                                         {{ group.isManual ? t('worktime', 'Manuell') : t('worktime', 'Auto') }}
                                     </span>
                                 </td>
-                                <td class="actions" @click.stop>
+                                <td class="actions wt-fit-actions" @click.stop>
                                     <NcButton variant="tertiary"
                                         :aria-label="t('worktime', 'Bearbeiten')"
                                         @click="openHolidayGroupForm(group)">
@@ -1058,8 +1058,8 @@
                 v-show="activeSection === 'sec-ueberstunden-auszahlung'"
                 id="sec-ueberstunden-auszahlung" :name="t('worktime', 'Überstunden-Auszahlung')"
                 :description="t('worktime', 'Überstunden in Geld vergüten und vom Saldo abziehen. Auszahlungen werden im Audit-Log protokolliert.')">
-                <div v-if="payoutEmployees.length > 0" class="settings-table-card">
-                <table class="carryover-table">
+                <div v-if="payoutEmployees.length > 0" class="settings-table-card wt-fit">
+                <table class="carryover-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -1071,14 +1071,14 @@
                     <tbody>
                         <tr v-for="emp in payoutEmployees" :key="emp.employeeId">
                             <td>{{ emp.fullName }}</td>
-                            <td class="text-right">
-                                <span :class="emp.saldoMinutes >= 0 ? 'value-positive' : 'value-negative'">{{ formatSignedHours(emp.saldoMinutes) }} h</span>
+                            <td :data-label="t('worktime', 'Saldo aktuell')" class="text-right">
+                                <span :class="['payout-hours', emp.saldoMinutes >= 0 ? 'value-positive' : 'value-negative']">{{ formatSignedHours(emp.saldoMinutes) }} h</span>
                             </td>
-                            <td class="text-right">
+                            <td :data-label="t('worktime', 'Ausgezahlt {year}', { year: payoutYear })" class="text-right">
                                 <span v-if="emp.paidOutMinutes > 0">{{ formatAbsHours(emp.paidOutMinutes) }} h</span>
                                 <span v-else class="value-na">–</span>
                             </td>
-                            <td class="carryover-actions">
+                            <td class="carryover-actions wt-fit-actions">
                                 <NcButton variant="secondary"
                                     :disabled="emp.saldoMinutes <= 0"
                                     @click="openPayoutModal(emp)">
@@ -1094,8 +1094,8 @@
                 </div>
 
                 <h3 class="payout-hist-title">{{ t('worktime', 'Auszahlungs-Historie {year}', { year: payoutYear }) }}</h3>
-                <div v-if="payoutHistory.length > 0" class="settings-table-card">
-                <table class="carryover-table">
+                <div v-if="payoutHistory.length > 0" class="settings-table-card wt-fit">
+                <table class="carryover-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Datum') }}</th>
@@ -1109,13 +1109,13 @@
                         <tr v-for="p in payoutHistory" :key="p.id">
                             <td>{{ formatDateDisplay(p.payoutDate) }}</td>
                             <td>{{ p.employeeName }}</td>
-                            <td class="text-right">{{ formatAbsHours(p.minutes) }} h</td>
+                            <td :data-label="t('worktime', 'Stunden')" class="text-right">{{ formatAbsHours(p.minutes) }} h</td>
                             <td class="payout-note">
                                 <span v-if="p.kind === 'forfeit'" class="payout-kind">{{ t('worktime', 'Ausgebucht') }}</span>
                                 <span v-if="p.beforeTimeBalance" class="payout-kind">{{ t('worktime', 'Zählt nicht, vor Beginn des Stundenkontos') }}</span>
                                 {{ p.note }}
                             </td>
-                            <td class="carryover-actions">
+                            <td class="carryover-actions wt-fit-actions">
                                 <NcButton variant="tertiary"
                                     :aria-label="p.kind === 'forfeit' ? t('worktime', 'Ausbuchung löschen') : t('worktime', 'Auszahlung löschen')"
                                     @click="deletePayout(p)">
@@ -1144,13 +1144,13 @@
                             <input v-model="payoutForm.hours"
                                 type="text"
                                 :placeholder="t('worktime', 'z. B. 8:00 oder 8,5')"
-                                class="input-field input-small">
+                                class="input-field input-medium">
                         </div>
                         <div class="form-group">
                             <label>{{ t('worktime', 'Datum') }}</label>
                             <input v-model="payoutForm.date"
                                 type="date"
-                                class="input-field input-small">
+                                class="input-field input-medium">
                         </div>
                         <div class="form-group">
                             <label>{{ t('worktime', 'Notiz / Grund (Pflicht)') }}</label>
@@ -2611,6 +2611,11 @@ export default {
     width: 8rem;
 }
 
+.input-medium {
+    width: 13rem;
+    max-width: 100%;
+}
+
 .principal-option {
     display: flex;
     align-items: center;
@@ -2645,8 +2650,13 @@ export default {
     gap: 4px 20px;
 }
 
+.pdf-structure {
+    overflow-wrap: anywhere;
+}
+
 .folder-picker {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     margin-bottom: 8px;
@@ -2765,7 +2775,8 @@ export default {
 
 .holiday-table th,
 .holiday-table td {
-    padding: 8px 12px;
+    padding: 8px 5px;
+    overflow-wrap: anywhere;
     text-align: left;
     border-bottom: 1px solid var(--color-border);
 }
@@ -2776,10 +2787,23 @@ export default {
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 
-.holiday-table td.actions {
-    display: flex;
-    gap: 4px;
+.holiday-table th:not(:nth-child(3)) {
+    width: 1%;
+}
+
+.holiday-table th,
+.holiday-table td:not(:nth-child(3)) {
     white-space: nowrap;
+}
+
+.holiday-table .holiday-details-row td {
+    white-space: normal;
+}
+
+.holiday-table td.actions > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
 }
 
 .holiday-type {
@@ -2801,7 +2825,7 @@ export default {
 
 .holiday-form-modal {
     padding: 20px;
-    min-width: 400px;
+    min-width: min(400px, 100%);
 }
 
 .holiday-form-modal h3 {
@@ -2846,6 +2870,12 @@ export default {
 .col-expand {
     width: 32px;
     cursor: pointer;
+}
+
+@container wt-fit (max-width: 539px) {
+    .holiday-table td.col-expand {
+        float: inline-end;
+    }
 }
 
 .holiday-row {
@@ -3188,6 +3218,10 @@ export default {
     color: var(--color-error-text);
 }
 
+.payout-hours {
+    white-space: nowrap;
+}
+
 .value-na {
     color: var(--color-text-maxcontrast);
 }
@@ -3226,7 +3260,7 @@ export default {
     margin: 0;
 }
 
-.text-right {
-    text-align: right !important;
+.carryover-table .text-right.text-right {
+    text-align: right;
 }
 </style>

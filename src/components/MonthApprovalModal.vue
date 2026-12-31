@@ -14,8 +14,8 @@
                 {{ t('worktime', 'Keine Einträge in diesem Monat.') }}
             </p>
 
-            <div v-else class="month-detail__card">
-                <table class="month-table">
+            <div v-else class="month-detail__card wt-fit">
+                <table class="month-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Datum') }}</th>
@@ -28,11 +28,11 @@
                     </thead>
                     <tbody>
                         <tr v-for="e in sortedEntries" :key="e.id">
-                            <td class="nowrap">{{ formatDate(e.date) }}</td>
-                            <td class="nowrap">{{ e.startTime }} – {{ e.endTime }}</td>
-                            <td class="num">{{ e.breakMinutes }} {{ t('worktime', 'Min') }}</td>
-                            <td class="num">{{ hoursLabel(e.workMinutes) }}</td>
-                            <td>{{ e.projectName || '–' }}</td>
+                            <td class="nowrap month-table__date">{{ formatDate(e.date) }}</td>
+                            <td class="nowrap month-table__times">{{ e.startTime }} – {{ e.endTime }}</td>
+                            <td class="num month-table__break" :data-label="t('worktime', 'Pause')">{{ e.breakMinutes }} {{ t('worktime', 'Min') }}</td>
+                            <td class="num month-table__hours">{{ hoursLabel(e.workMinutes) }}</td>
+                            <td class="month-table__project" :data-label="t('worktime', 'Projekt')">{{ e.projectName || '–' }}</td>
                             <td class="desc">{{ e.description || '' }}</td>
                         </tr>
                     </tbody>
@@ -230,6 +230,7 @@ export default {
 /* Aktionsleiste bleibt beim Scrollen langer Monate immer sichtbar */
 .month-detail__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
@@ -239,6 +240,24 @@ export default {
     padding: 14px 24px;
     background: var(--color-main-background);
     border-top: 1px solid var(--color-border);
+}
+
+@container wt-fit (max-width: 539px) {
+    .wt-fit .month-table.wt-fit-table tbody tr {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        column-gap: 12px;
+    }
+
+    .month-table .month-table__hours { order: 1; }
+
+    .month-table .month-table__break,
+    .month-table .month-table__project,
+    .month-table .desc {
+        order: 2;
+        grid-column: 1 / -1;
+        text-align: start;
+    }
 }
 
 /* Archiv-Schalter links, Buttons bleiben rechts */

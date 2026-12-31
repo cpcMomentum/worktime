@@ -3,7 +3,8 @@
         :label-id="TITLE_ID"
         @close="dismiss">
         <div class="whatsnew">
-            <h2 :id="TITLE_ID">{{ title }}</h2>
+            <!-- Focusable so that NcModal starts here and not at the first link further down. -->
+            <h2 :id="TITLE_ID" tabindex="0">{{ title }}</h2>
             <p v-if="archive && groups.length === 0" class="whatsnew__empty">
                 {{ t('worktime', 'Noch keine Neuerungen.') }}
             </p>
@@ -171,6 +172,7 @@ export default {
 }
 .whatsnew h2 {
     margin: 0;
+    outline: none;
 }
 .whatsnew__version {
     margin: 2px 0 4px;

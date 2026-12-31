@@ -77,13 +77,13 @@
                 </NcButton>
 
                 <NcActions v-if="!isYearMode" :aria-label="t('worktime', 'Weitere Aktionen')">
-                    <NcActionButton @click="downloadPdf">
+                    <NcActionButton close-after-click @click="downloadPdf">
                         <template #icon>
                             <FilePdfBox :size="20" />
                         </template>
                         {{ t('worktime', 'PDF Monatsbericht') }}
                     </NcActionButton>
-                    <NcActionButton @click="openRangeModal">
+                    <NcActionButton close-after-click @click="openRangeModal">
                         <template #icon>
                             <CalendarIcon :size="20" />
                         </template>
