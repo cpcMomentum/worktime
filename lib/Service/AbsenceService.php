@@ -1224,12 +1224,19 @@ class AbsenceService {
     /**
      * @throws NotFoundException
      */
-    public function approve(int $id, ?int $approverEmployeeId, string $currentUserId = ''): Absence {
+    public function approve(int $id, ?int $approverEmployeeId, string $currentUserId = '', bool $allowLockedOverride = false): Absence {
         $absence = $this->find($id);
         $oldValues = $absence->jsonSerialize();
 
         if ($absence->getStatus() !== Absence::STATUS_PENDING) {
             throw new ForbiddenException($this->l->t('Nur offene Abwesenheiten können genehmigt werden.'));
+        }
+
+        $bookedYear = $allowLockedOverride ? null : $this->carryoverService->bookedCarryoverYear(
+            $absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate()
+        );
+        if ($bookedYear !== null) {
+            throw new ForbiddenException($this->l->t('Der Übertrag ins Jahr %s ist schon durchgeführt. Genehmigen kann nur noch HR oder Admin.', [(string)$bookedYear]));
         }
 
         // #443: re-check the time-entry conflict at approval time. The create-time

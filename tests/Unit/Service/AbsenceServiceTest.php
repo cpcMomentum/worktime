@@ -2278,6 +2278,29 @@ class AbsenceServiceTest extends TestCase {
         $this->assertSame(Absence::STATUS_APPROVED, $result->getStatus());
     }
 
+    public function testSupervisorCannotApproveOnceTheCarryoverIsBooked(): void {
+        $absence = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_PENDING, new DateTime('2026-12-28'), new DateTime('2027-01-04'));
+        $this->absenceMapper->method('find')->willReturn($absence);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->carryoverService->expects($this->once())->method('bookedCarryoverYear')
+            ->with($absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate())->willReturn(2027);
+        $this->absenceMapper->expects($this->never())->method('update');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Der Übertrag ins Jahr 2027 ist schon durchgeführt. Genehmigen kann nur noch HR oder Admin.');
+        $this->service->approve(99, 1, 'chef');
+    }
+
+    public function testHrMayApproveDespiteABookedCarryover(): void {
+        $absence = $this->makeAbsence(Absence::TYPE_VACATION, Absence::STATUS_PENDING, new DateTime('2026-12-28'), new DateTime('2026-12-28'));
+        $this->absenceMapper->method('find')->willReturn($absence);
+        $this->timeEntryMapper->method('findByEmployeeAndDateRange')->willReturn([]);
+        $this->carryoverService->method('bookedCarryoverYear')->willReturn(2027);
+        $this->absenceMapper->method('update')->willReturnArgument(0);
+
+        $this->assertSame(Absence::STATUS_APPROVED, $this->service->approve(99, 1, 'hr', true)->getStatus());
+    }
+
     // ---------------------------------------------------------------------
     // #665: approving a full-day absence must also see a RUNNING punch, not
     // only committed entries — otherwise the punch is trapped afterwards.
