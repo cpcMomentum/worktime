@@ -16,7 +16,8 @@ function iso(d: Date): string {
 }
 
 function werktageVormonat(anzahl: number): string[] {
-	const heute = new Date()
+	// The server decides in Europe/Berlin which month is still open, CI runs in UTC.
+	const heute = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' }))
 	const tag = new Date(heute.getFullYear(), heute.getMonth() - 1, 17)
 	const tage: string[] = []
 	while (tage.length < anzahl) {
@@ -55,9 +56,8 @@ setup('Testdaten anlegen', async () => {
 	const ma = await api('wt-e2e-ma')
 	const tage = werktageVormonat(2)
 	for (const date of tage) {
-		// Im Januar liegt der Vormonat im gesperrten Vorjahr, dort darf nur die Personalverwaltung eintragen.
-		await pruefe(await admin.post(`${APP}api/time-entries`, {
-			data: { employeeId: maId, date, startTime: '08:00', endTime: '16:30', breakMinutes: 30, description: 'E2E', reason: 'E2E: Testdaten anlegen' },
+		await pruefe(await ma.post(`${APP}api/time-entries`, {
+			data: { employeeId: maId, date, startTime: '08:00', endTime: '16:30', breakMinutes: 30, description: 'E2E' },
 		}), `Zeiteintrag ${date}`)
 	}
 	const [jahr, monat] = tage[0].split('-').map(Number)

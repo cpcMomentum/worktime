@@ -1442,6 +1442,8 @@ OC.L10N.register(
     "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren" : "Zaměstnanci smějí sami měnit a rušit schválené nepřítomnosti",
     "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar." : "Týká se dovolené a dalších schválených nepřítomností, které ještě nezačaly. Je-li vypnuto, mohou to provádět pouze HR a administrátoři. Nevyřízené žádosti a hlášení nemoci mohou zaměstnanci nadále měnit.",
     "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Schválené nepřítomnosti může měnit nebo rušit pouze HR.",
-    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Nepřítomnost zaměstnance %1$s (%2$s, %3$s - %4$s) byla zrušena"
+    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Nepřítomnost zaměstnance %1$s (%2$s, %3$s - %4$s) byla zrušena",
+    "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern." : "Zaměstnanci pak už nemohou prosinec {year} sami měnit.",
+    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "Stav se změnil, zkontrolujte prosím stav i převod"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

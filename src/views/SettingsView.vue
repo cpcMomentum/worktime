@@ -974,6 +974,7 @@
                     :no-close="transferringCarryovers"
                     @update:open="closeTransferDialog">
                     <p>{{ t('worktime', 'Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.', { year: carryoverYear }) }}</p>
+                    <p>{{ t('worktime', 'Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.', { year: carryoverYear - 1 }) }}</p>
                     <ul class="carryover-transfer-list">
                         <li v-for="emp in transferQueue" :key="emp.employeeId">
                             <template v-if="settlesExcess(emp) && emp.excess === 'payout'">{{ t('worktime', '{name}: Überhang {hours} h wird ausgezahlt', { name: emp.fullName, hours: excessLabel(emp) }) }}</template>
@@ -2344,17 +2345,35 @@ export default {
                 return error.message || String(error)
             }
         },
+        async carryoversWithChangedBalance(queue, year) {
+            const rows = await ReportService.getTeamYear(year - 1)
+            const current = new Map((rows || []).map(r => [r.employee.id, carryoverActuals(r)]))
+            return new Set(queue.filter(emp => {
+                if (!emp.wasActive) return false
+                const actuals = current.get(emp.employeeId) || {}
+                return (!emp.openingBalanceCounts && (actuals.overtimeEndHours ?? null) !== emp.actualOvertimeHours)
+                    || (actuals.vacationEndDays ?? null) !== emp.actualVacationRemaining
+            }))
+        },
         async transferSelectedCarryovers() {
             if (this.transferringCarryovers) return
             this.transferringCarryovers = true
             const queue = this.transferQueue
             const settled = queue.some(emp => this.settlesExcess(emp))
             const failed = []
+            let changed
             try {
+                changed = await this.carryoversWithChangedBalance(queue, this.transferYear)
                 for (const emp of queue) {
-                    const reason = await this.transferCarryover(emp, this.transferYear)
+                    const reason = changed.has(emp)
+                        ? this.t('worktime', 'Der Stand hat sich geändert, bitte Stand und Übertrag prüfen')
+                        : await this.transferCarryover(emp, this.transferYear)
                     if (reason !== null) failed.push(`${emp.fullName} (${reason})`)
                 }
+            } catch (error) {
+                showErrorMessage(this.t('worktime', 'Nicht übertragen: {names}', { names: error.message }))
+                this.showTransferDialog = false
+                return
             } finally {
                 this.transferringCarryovers = false
             }
@@ -2366,8 +2385,11 @@ export default {
             if (failed.length > 0) {
                 showErrorMessage(this.t('worktime', 'Nicht übertragen: {names}', { names: failed.join(', ') }))
             }
+            changed.forEach(emp => { emp.selected = false })
             if (settled) {
                 await Promise.all([this.loadCarryovers(), this.loadPayouts()])
+            } else if (changed.size > 0) {
+                await this.loadCarryovers()
             }
         },
         openCancelModal(emp) {

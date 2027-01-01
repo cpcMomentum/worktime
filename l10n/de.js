@@ -1442,6 +1442,8 @@ OC.L10N.register(
     "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren" : "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren",
     "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar." : "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.",
     "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren.",
-    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert"
+    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert",
+    "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern." : "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.",
+    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen"
 },
 "nplurals=2; plural=(n != 1);");
