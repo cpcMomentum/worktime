@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Absence;
+use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\YearlyCarryover;
@@ -31,6 +33,7 @@ class CarryoverCapService {
         private CompanySettingsService $settings,
         private YearlyCarryoverService $carryovers,
         private OvertimePayoutService $payouts,
+        private AbsenceMapper $absences,
         private IDBConnection $db,
         private IL10N $l,
     ) {
@@ -58,7 +61,7 @@ class CarryoverCapService {
     /**
      * Locks a carryover; with the flag and a cap, an excess is only settled by an explicit HR decision.
      *
-     * @throws \InvalidArgumentException when a decision is missing, unknown or the forfeit notice is not confirmed
+     * @throws \InvalidArgumentException when an absence request of the source year is still open, a decision is missing, unknown or the forfeit notice is not confirmed
      * @throws ForbiddenException when a payout or forfeit is asked without the flag
      */
     public function lock(int $id, ?string $excess, bool $forfeitConfirmed, string $currentUserId): YearlyCarryover {
@@ -81,8 +84,11 @@ class CarryoverCapService {
     // Re-read inside the transaction to narrow the window for a value saved meanwhile; the row itself is not locked.
     private function lockInTransaction(int $id, ?string $excess, bool $settles, bool $forfeitConfirmed, string $currentUserId): YearlyCarryover {
         $carryover = $this->carryovers->find($id);
-        if ($carryover->isLocked() || $carryover->isCancelled()
-            || $this->carryovers->isReplacedByOpeningBalance($carryover->getEmployeeId(), $carryover->getYear())) {
+        if ($carryover->isLocked() || $carryover->isCancelled()) {
+            return $this->carryovers->lock($id, $currentUserId);
+        }
+        $this->assertNoOpenRequests($carryover->getEmployeeId(), $carryover->getYear() - 1);
+        if ($this->carryovers->isReplacedByOpeningBalance($carryover->getEmployeeId(), $carryover->getYear())) {
             return $this->carryovers->lock($id, $currentUserId);
         }
         if ($settles && !$this->isLicensed()) {
@@ -127,6 +133,15 @@ class CarryoverCapService {
             $currentUserId,
         );
         return $this->carryovers->lock($capped->getId(), $currentUserId);
+    }
+
+    /** An approval after the booking would change the balance that was carried over. */
+    private function assertNoOpenRequests(int $employeeId, int $year): void {
+        foreach ($this->absences->findByEmployeeAndYear($employeeId, $year) as $absence) {
+            if ($absence->getStatus() === Absence::STATUS_PENDING) {
+                throw new \InvalidArgumentException($this->l->t('Aus dem Jahr %s ist noch ein Abwesenheitsantrag offen. Bitte entscheide ihn zuerst unter Genehmigungen.', [(string)$year]));
+            }
+        }
     }
 
     private static function formatMinutes(int $minutes): string {

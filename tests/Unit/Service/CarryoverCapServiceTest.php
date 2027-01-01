@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Tests\Unit\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\Absence;
+use OCA\WorkTime\Db\AbsenceMapper;
 use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\YearlyCarryover;
@@ -26,6 +28,8 @@ class CarryoverCapServiceTest extends TestCase {
 	private YearlyCarryoverService&MockObject $carryovers;
 	private OvertimePayoutService&MockObject $payouts;
 	private IDBConnection&MockObject $db;
+	/** @var list<Absence> */
+	private array $absences = [];
 	/** @var list<string> */
 	private array $calls = [];
 
@@ -52,9 +56,11 @@ class CarryoverCapServiceTest extends TestCase {
 		$entitlements->method('hasFeature')->willReturnCallback(fn (string $flag): bool => $this->licensed && $flag === 'wt_carryover_cap');
 		$settings = $this->createMock(CompanySettingsService::class);
 		$settings->method('get')->willReturnCallback(fn (string $key) => $key === CompanySetting::KEY_CARRYOVER_CAP_HOURS ? $this->capSetting : null);
+		$absences = $this->createMock(AbsenceMapper::class);
+		$absences->method('findByEmployeeAndYear')->willReturnCallback(fn (int $employeeId, int $year): array => $employeeId === 4 && $year === 2026 ? $this->absences : []);
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnCallback(fn (string $text, array $p = []): string => $p === [] ? $text : vsprintf($text, $p));
-		return new CarryoverCapService($entitlements, $settings, $this->carryovers, $this->payouts, $this->db, $l);
+		return new CarryoverCapService($entitlements, $settings, $this->carryovers, $this->payouts, $absences, $this->db, $l);
 	}
 
 	private function row(int $overtimeMinutes, bool $locked = false): YearlyCarryover {
@@ -100,6 +106,47 @@ class CarryoverCapServiceTest extends TestCase {
 		$this->assertSame(2400, $this->service()->capMinutes());
 		$this->licensed = false;
 		$this->assertNull($this->service()->capMinutes());
+	}
+
+	private function absence(string $status): Absence {
+		$absence = new Absence();
+		$absence->setStatus($status);
+		return $absence;
+	}
+
+	/** @return array<string, array{0: bool}> */
+	public static function openingBalanceProvider(): array {
+		return ['hours carried over' => [false], 'opening balance, only vacation counts' => [true]];
+	}
+
+	/** @dataProvider openingBalanceProvider */
+	public function testAnOpenRequestInTheSourceYearStopsTheCarryover(bool $openingBalance): void {
+		$this->absences = [$this->absence(Absence::STATUS_APPROVED), $this->absence(Absence::STATUS_PENDING)];
+		$this->carryovers->method('isReplacedByOpeningBalance')->willReturn($openingBalance);
+		$this->given($this->row(10 * 60));
+
+		try {
+			$this->service()->lock(9, null, false, 'hr');
+			$this->fail('expected a refusal');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertStringContainsString('2026', $e->getMessage());
+			$this->assertStringContainsString('Abwesenheitsantrag', $e->getMessage());
+		}
+		$this->assertSame(['beginTransaction', 'find', 'rollBack'], $this->calls);
+	}
+
+	public function testDecidedRequestsDoNotStopTheCarryover(): void {
+		$this->absences = [$this->absence(Absence::STATUS_APPROVED), $this->absence(Absence::STATUS_REJECTED), $this->absence(Absence::STATUS_CANCELLED)];
+		$this->given($this->row(10 * 60));
+
+		$this->assertTrue($this->service()->lock(9, null, false, 'hr')->isLocked());
+	}
+
+	public function testABookedCarryoverStaysBookedDespiteAnOpenRequest(): void {
+		$this->absences = [$this->absence(Absence::STATUS_PENDING)];
+		$this->given($this->row(10 * 60, true));
+
+		$this->assertTrue($this->service()->lock(9, null, false, 'hr')->isLocked());
 	}
 
 	public function testNoDecisionIsNeededWhereTheOpeningBalanceCounts(): void {

@@ -81,3 +81,19 @@ export function wasEmployedInYear(employee, year) {
 export function isReplacedByOpeningBalance(employee, year) {
 	return !!employee?.timeBalanceStartDate && year <= Number(employee.timeBalanceStartDate.slice(0, 4))
 }
+
+/**
+ * Open absence requests that touch a year, grouped by employee.
+ *
+ * @param {Array<{employeeId: number, startDate: string, endDate: string}>} requests pending absences
+ * @param {number} year calendar year
+ * @return {Map<number, Array>} employee id to requests
+ */
+export function openRequestsByEmployee(requests, year) {
+	const byEmployee = new Map()
+	for (const request of requests || []) {
+		if (Number(request.startDate.slice(0, 4)) > year || Number(request.endDate.slice(0, 4)) < year) continue
+		byEmployee.set(request.employeeId, [...(byEmployee.get(request.employeeId) || []), request])
+	}
+	return byEmployee
+}

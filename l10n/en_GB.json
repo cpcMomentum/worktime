@@ -1470,7 +1470,14 @@
 		"Genehmigte Abwesenheiten kann nur HR ändern oder stornieren.": "Only HR can change or cancel approved absences.",
 		"Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert": "The absence of %1$s (%2$s, %3$s - %4$s) has been cancelled",
 		"Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.": "Employees can no longer change December {year} themselves after that.",
-		"Der Stand hat sich geändert, bitte Stand und Übertrag prüfen": "The balance has changed, please check balance and carryover"
+		"Der Stand hat sich geändert, bitte Stand und Übertrag prüfen": "The balance has changed, please check balance and carryover",
+		"Der Übertrag ins Jahr {year} ist schon durchgeführt.": "The carryover to {year} has already been done.",
+		"Nach dem Genehmigen bitte unter Jahresübertrag die Werte korrigieren.": "After approving, please correct the values under Yearly Carryover.",
+		"Genehmigen kann nur noch HR oder Admin.": "Only HR or an admin can approve this request now.",
+		"Erst über offene Anträge entscheiden": "Decide on open requests first",
+		"Noch nicht entschieden: {requests}. Der Übertrag ist erst möglich, wenn unter Genehmigungen darüber entschieden ist.": "Not decided yet: {requests}. The carryover is only possible once this has been decided under Approvals.",
+		"Der Übertrag ins Jahr %s ist schon durchgeführt. Genehmigen kann nur noch HR oder Admin.": "The carryover to %s has already been done. Only HR or an admin can approve this request now.",
+		"Aus dem Jahr %s ist noch ein Abwesenheitsantrag offen. Bitte entscheide ihn zuerst unter Genehmigungen.": "An absence request from %s is still open. Please decide on it first under Approvals."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

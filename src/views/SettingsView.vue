@@ -791,6 +791,11 @@
                                 <NcCheckboxRadioSwitch v-if="isCarryoverSelectable(emp)"
                                     v-model="emp.selected"
                                     :aria-label="t('worktime', '{name} auswählen', { name: emp.fullName })" />
+                                <NcCheckboxRadioSwitch v-else-if="!emp.isLocked && emp.openRequests.length > 0"
+                                    :model-value="false"
+                                    disabled
+                                    :title="t('worktime', 'Erst über offene Anträge entscheiden')"
+                                    :aria-label="t('worktime', '{name} auswählen', { name: emp.fullName })" />
                                 <NcCheckboxRadioSwitch v-else-if="needsExcessDecision(emp)"
                                     :model-value="false"
                                     disabled
@@ -827,6 +832,7 @@
                                     <HoursInput v-model="emp.overtimeHours"
                                         class="input-small carryover-input"
                                         :class="{ 'carryover-input--changed': overtimeDeviation(emp) !== 0 }"
+                                        :disabled="emp.openRequests.length > 0"
                                         :aria-label="t('worktime', 'Überstunden-Übertrag für {name}', { name: emp.fullName })"
                                         @invalid="onInvalidHours"
                                         @change="autoSaveCarryover(emp)" />
@@ -848,6 +854,7 @@
                                         min="0"
                                         class="input-field input-small carryover-input carryover-input--days"
                                         :class="{ 'carryover-input--changed': vacationDeviation(emp) !== 0 }"
+                                        :disabled="emp.openRequests.length > 0"
                                         :aria-label="t('worktime', 'Urlaubs-Übertrag für {name}', { name: emp.fullName })"
                                         @change="autoSaveCarryover(emp)">
                                     <span v-if="vacationDeviation(emp) !== 0" class="carryover-deviation">
@@ -861,6 +868,7 @@
                                     v-model="emp.note"
                                     type="text"
                                     class="input-field carryover-note"
+                                    :disabled="emp.openRequests.length > 0"
                                     :title="emp.note"
                                     :aria-label="t('worktime', 'Bemerkung für {name}', { name: emp.fullName })"
                                     @change="autoSaveCarryover(emp)">
@@ -934,6 +942,13 @@
                                         </tbody>
                                     </table>
                                 </div>
+                            </td>
+                        </tr>
+                        <tr v-if="!emp.isLocked && emp.openRequests.length > 0" class="carryover-hint-row">
+                            <td colspan="7">
+                                <NcNoteCard type="warning" class="carryover-open-requests">
+                                    {{ t('worktime', 'Noch nicht entschieden: {requests}. Der Übertrag ist erst möglich, wenn unter Genehmigungen darüber entschieden ist.', { requests: emp.openRequests.map(requestLabel).join(', ') }) }}
+                                </NcNoteCard>
                             </td>
                         </tr>
                         <tr v-if="!emp.isLocked && excessHours(emp) > 0" class="carryover-hint-row">
@@ -1241,15 +1256,17 @@ import WerkPlusSettings from '../components/WerkPlusSettings.vue'
 import { showSuccessMessage, showErrorMessage, confirmAction } from '../utils/errorHandler.js'
 import { showRestingAbsencesNotice } from '../utils/restingAbsences.js'
 import { getCurrentYear, getLocale, formatDateISO, getMonthName, parseISODate } from '../utils/dateUtils.js'
+import AbsenceService from '../services/AbsenceService.js'
 import YearlyCarryoverService from '../services/YearlyCarryoverService.js'
 import OvertimePayoutService from '../services/OvertimePayoutService.js'
 import ReportService from '../services/ReportService.js'
 import TimeEntryService from '../services/TimeEntryService.js'
 import InfoIcon from '../components/InfoIcon.vue'
 import WerkPlusUnlockLink from '../components/WerkPlusUnlockLink.vue'
+import { getAbsenceTypeLabel } from '../utils/formatters.js'
 import { formatHours, formatMinutes, formatSignedHours } from '../utils/timeUtils.js'
 import { formatSignedDuration, parseSignedHours } from '../utils/duration.js'
-import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, isReplacedByOpeningBalance, formatCarryoverDays, hoursToMinutes, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
+import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, isReplacedByOpeningBalance, formatCarryoverDays, hoursToMinutes, openRequestsByEmployee, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
 
 const RANGE_CHECKED_KEYS = ['carryover_cap_hours', 'min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
@@ -2193,11 +2210,17 @@ export default {
         async loadCarryovers() {
             try {
                 const sourceYear = this.carryoverYear - 1
-                const [carryovers, teamYearData] = await Promise.all([
+                const [carryovers, teamYearData, pendingAbsences] = await Promise.all([
                     YearlyCarryoverService.getByYear(this.carryoverYear),
                     ReportService.getTeamYear(sourceYear),
+                    // The server refuses the transfer anyway, so the table stays usable without this list.
+                    AbsenceService.getPending().catch((error) => {
+                        console.error('Failed to load open requests:', error)
+                        return []
+                    }),
                 ])
 
+                const openRequests = openRequestsByEmployee(pendingAbsences, sourceYear)
                 const carryoverMap = {}
                 ;(carryovers || []).forEach(c => { carryoverMap[c.employeeId] = c })
 
@@ -2256,6 +2279,7 @@ export default {
                         actualOvertimeHours: wasActive ? (actuals.overtimeEndHours ?? null) : null,
                         actualVacationRemaining: wasActive ? (actuals.vacationEndDays ?? null) : null,
                         breakdown: actuals,
+                        openRequests: openRequests.get(emp.id) || [],
                         expanded: false,
                         excess: null,
                         excessFor: null,
@@ -2289,7 +2313,12 @@ export default {
             }
         },
         isCarryoverSelectable(emp) {
-            return !emp.isLocked && emp.hasValues && !this.needsExcessDecision(emp)
+            return !emp.isLocked && emp.hasValues && emp.openRequests.length === 0 && !this.needsExcessDecision(emp)
+        },
+        requestLabel(request) {
+            const start = this.formatDateDisplay(request.startDate)
+            const end = this.formatDateDisplay(request.endDate)
+            return `${getAbsenceTypeLabel(request.type)} ${start === end ? start : `${start} – ${end}`}`
         },
         excessHours(emp) {
             return emp.openingBalanceCounts ? 0 : carryoverExcessHours(emp.overtimeHours, this.carryoverCapHours)
@@ -2362,12 +2391,20 @@ export default {
             const settled = queue.some(emp => this.settlesExcess(emp))
             const failed = []
             let changed
+            let pending
             try {
+                // Checked before saving: a refused transfer must not leave outdated values behind as a draft.
+                pending = openRequestsByEmployee(await AbsenceService.getPending(), this.transferYear - 1)
                 changed = await this.carryoversWithChangedBalance(queue, this.transferYear)
                 for (const emp of queue) {
-                    const reason = changed.has(emp)
-                        ? this.t('worktime', 'Der Stand hat sich geändert, bitte Stand und Übertrag prüfen')
-                        : await this.transferCarryover(emp, this.transferYear)
+                    let reason
+                    if (pending.has(emp.employeeId)) {
+                        reason = this.t('worktime', 'Erst über offene Anträge entscheiden')
+                    } else if (changed.has(emp)) {
+                        reason = this.t('worktime', 'Der Stand hat sich geändert, bitte Stand und Übertrag prüfen')
+                    } else {
+                        reason = await this.transferCarryover(emp, this.transferYear)
+                    }
                     if (reason !== null) failed.push(`${emp.fullName} (${reason})`)
                 }
             } catch (error) {
@@ -2388,7 +2425,7 @@ export default {
             changed.forEach(emp => { emp.selected = false })
             if (settled) {
                 await Promise.all([this.loadCarryovers(), this.loadPayouts()])
-            } else if (changed.size > 0) {
+            } else if (changed.size > 0 || queue.some(emp => pending.has(emp.employeeId))) {
                 await this.loadCarryovers()
             }
         },
@@ -3097,8 +3134,18 @@ export default {
     color: var(--color-warning-text);
 }
 
-.carryover-forfeit {
+.carryover-forfeit,
+.carryover-open-requests {
     margin: 0;
+}
+
+/* The table scrolls sideways on phones; the hint has to stay readable without scrolling. */
+@media (max-width: 600px) {
+    .carryover-open-requests {
+        position: sticky;
+        left: 0;
+        max-width: calc(100vw - 120px);
+    }
 }
 
 .carryover-cap .help-text {

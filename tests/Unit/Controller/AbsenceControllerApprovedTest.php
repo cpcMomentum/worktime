@@ -28,11 +28,13 @@ class AbsenceControllerApprovedTest extends TestCase {
     private AbsenceService $absenceService;
     private EmployeeService $employeeService;
     private PermissionService $permissionService;
+    private YearlyCarryoverService $carryoverService;
 
     protected function setUp(): void {
         $this->absenceService = $this->createMock(AbsenceService::class);
         $this->employeeService = $this->createMock(EmployeeService::class);
         $this->permissionService = $this->createMock(PermissionService::class);
+        $this->carryoverService = $this->createMock(YearlyCarryoverService::class);
     }
 
     private function makeController(): AbsenceController {
@@ -45,7 +47,7 @@ class AbsenceControllerApprovedTest extends TestCase {
             $this->employeeService,
             $this->permissionService,
             $this->createMock(WorkScheduleService::class),
-            $this->createMock(YearlyCarryoverService::class),
+            $this->carryoverService,
             $timeZone,
             $this->createMock(IL10N::class),
         );
@@ -96,6 +98,29 @@ class AbsenceControllerApprovedTest extends TestCase {
         $this->assertSame('lea', $data[0]['employeeUserId']);
         $this->assertSame('Max Muster', $data[0]['approvedByName']);
         $this->assertSame('Familienbesuch', $data[0]['note']);
+    }
+
+    public function testOpenRequestsNameTheBookedCarryoverTheyWouldChange(): void {
+        $this->permissionService->method('canManageEmployees')->willReturn(true);
+        $this->employeeService->method('find')->willReturn($this->employee(3, 'lea', 'Lea', 'Test'));
+        $december = new Absence();
+        $december->setEmployeeId(3);
+        $december->setType(Absence::TYPE_VACATION);
+        $december->setStartDate(new DateTime('2026-12-28'));
+        $december->setEndDate(new DateTime('2026-12-28'));
+        $march = new Absence();
+        $march->setEmployeeId(3);
+        $march->setType(Absence::TYPE_VACATION);
+        $march->setStartDate(new DateTime('2027-03-01'));
+        $march->setEndDate(new DateTime('2027-03-01'));
+        $this->absenceService->method('findPendingForApproval')->willReturn([$december, $march]);
+        $this->carryoverService->method('bookedCarryoverYear')
+            ->willReturnCallback(static fn (int $id, DateTime $start): ?int => $start->format('Y') === '2026' ? 2027 : null);
+
+        $data = $this->makeController()->pending()->getData();
+
+        $this->assertSame(2027, $data[0]['bookedCarryoverYear']);
+        $this->assertNull($data[1]['bookedCarryoverYear']);
     }
 
     public function testUnknownApproverLeavesTheNameEmpty(): void {
