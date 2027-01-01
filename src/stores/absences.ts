@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import AbsenceService from '../services/AbsenceService.js'
 import { usePermissionsStore } from './permissions.ts'
 import { errorMessage, replaceById, splitDeletePayload, type Absence, type DeletePayload } from './types.ts'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export const useAbsencesStore = defineStore('absences', () => {
 	const absences = ref<Absence[]>([])
@@ -33,14 +34,16 @@ export const useAbsencesStore = defineStore('absences', () => {
 		if (!employeeId) {
 			return
 		}
+		const isNewest = startRequest(absences, 'absences')
 		loading.value = true
 		error.value = null
 		try {
-			absences.value = await AbsenceService.getByEmployee(employeeId, year)
+			const loaded = await AbsenceService.getByEmployee(employeeId, year)
+			if (isNewest()) absences.value = loaded
 		} catch (e) {
-			error.value = errorMessage(e)
+			if (isNewest()) error.value = errorMessage(e)
 		} finally {
-			loading.value = false
+			if (isNewest()) loading.value = false
 		}
 	}
 
@@ -58,8 +61,10 @@ export const useAbsencesStore = defineStore('absences', () => {
 			return
 		}
 		const targetYear = year || new Date().getFullYear()
+		const isNewest = startRequest(vacationStats, 'vacationStats')
 		try {
-			vacationStats.value = await AbsenceService.getVacationStats(employeeId, targetYear)
+			const stats = await AbsenceService.getVacationStats(employeeId, targetYear)
+			if (isNewest()) vacationStats.value = stats
 		} catch (e) {
 			console.error('Failed to fetch vacation stats:', e)
 		}

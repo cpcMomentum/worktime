@@ -1266,6 +1266,7 @@ import { getAbsenceTypeLabel } from '../utils/formatters.js'
 import { formatHours, formatMinutes, formatSignedHours } from '../utils/timeUtils.js'
 import { formatSignedDuration, parseSignedHours } from '../utils/duration.js'
 import { carryoverActuals, carryoverDeviation, carryoverExcessHours, forfeitedVacationDays, isReplacedByOpeningBalance, formatCarryoverDays, hoursToMinutes, openRequestsByEmployee, prefilledOvertimeHours, prefilledVacationDays, wasEmployedInYear } from '../utils/carryoverActuals.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 const RANGE_CHECKED_KEYS = ['carryover_cap_hours', 'min_break_minutes_6h', 'min_break_minutes_9h', 'max_daily_hours', 'working_time_check_level', 'default_vacation_days', 'default_weekly_hours', 'default_working_days']
 
@@ -2031,14 +2032,16 @@ export default {
         },
         // Holiday management methods
         async loadHolidays() {
+            const isNewest = startRequest(this, 'holidays')
             this.loadingHolidays = true
             try {
-                this.holidays = await HolidayService.getByYear(this.holidayYear)
+                const holidays = await HolidayService.getByYear(this.holidayYear)
+                if (isNewest()) this.holidays = holidays
             } catch (error) {
                 console.error('Failed to load holidays:', error)
-                this.holidays = []
+                if (isNewest()) this.holidays = []
             } finally {
-                this.loadingHolidays = false
+                if (isNewest()) this.loadingHolidays = false
             }
         },
         filterHolidays() {
@@ -2198,6 +2201,12 @@ export default {
 
         // Yearly Carryover
         async loadCarryovers() {
+            const isNewest = startRequest(this, 'carryovers')
+            if (this.carryoverLoadedYear !== this.carryoverYear) {
+                // The rows save themselves, so those of another year must not stay editable.
+                this.carryoverEmployees = []
+                this.carryoverSourceYearStatus = null
+            }
             try {
                 const sourceYear = this.carryoverYear - 1
                 const [carryovers, teamYearData, pendingAbsences] = await Promise.all([
@@ -2209,6 +2218,8 @@ export default {
                         return []
                     }),
                 ])
+
+                if (!isNewest()) return
 
                 const openRequests = openRequestsByEmployee(pendingAbsences, sourceYear)
                 const carryoverMap = {}
@@ -2281,6 +2292,7 @@ export default {
                 })
             } catch (error) {
                 console.error('Failed to load carryovers:', error)
+                if (isNewest()) showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden'))
             }
         },
         async autoSaveCarryover(emp) {
@@ -2290,7 +2302,7 @@ export default {
             try {
                 const result = await YearlyCarryoverService.upsert(
                     emp.employeeId,
-                    this.carryoverYear,
+                    this.carryoverLoadedYear,
                     Math.round((emp.overtimeHours || 0) * 60),
                     emp.vacationDays || 0,
                     emp.note || null,
@@ -2335,7 +2347,7 @@ export default {
         },
         openTransferDialog() {
             this.transferQueue = [...this.selectedCarryovers]
-            this.transferYear = this.carryoverYear
+            this.transferYear = this.carryoverLoadedYear
             this.showTransferDialog = true
         },
         closeTransferDialog() {
@@ -2481,11 +2493,14 @@ export default {
         },
         // ---- Überstunden-Auszahlung (#401) ----
         async loadPayouts() {
+            const isNewest = startRequest(this, 'payouts')
             try {
                 const [teamYearData, payouts] = await Promise.all([
                     ReportService.getTeamYear(this.payoutYear),
                     OvertimePayoutService.getByYear(this.payoutYear),
                 ])
+
+                if (!isNewest()) return
 
                 this.payoutEmployees = (teamYearData || []).map(r => ({
                     employeeId: r.employee.id,

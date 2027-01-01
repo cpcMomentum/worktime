@@ -68,6 +68,7 @@ import AbsenceService from '../services/AbsenceService.js'
 import HolidayService from '../services/HolidayService.js'
 import { getCurrentYear, getCurrentMonth } from '../utils/dateUtils.js'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export default {
     name: 'TeamView',
@@ -136,21 +137,24 @@ export default {
             this.load()
         },
         async load() {
+            const isNewest = startRequest(this, 'overview')
             this.loading = true
             try {
                 const [overviewRes, holidaysRes] = await Promise.all([
                     AbsenceService.getOverview(this.month.year, this.month.month),
                     HolidayService.getByYear(this.month.year),
                 ])
+                if (!isNewest()) return
                 this.overview = Array.isArray(overviewRes) ? overviewRes : (overviewRes?.data || [])
                 const holidayData = Array.isArray(holidaysRes) ? holidaysRes : (holidaysRes?.data || [])
                 this.holidays = holidayData.map(h => ({ date: h.date, name: h.name }))
             } catch (error) {
                 console.error('Failed to load team overview:', error)
+                if (!isNewest()) return
                 this.overview = []
                 this.filterDepartmentId = null
             } finally {
-                this.loading = false
+                if (isNewest()) this.loading = false
             }
         },
     },

@@ -272,6 +272,7 @@ import { formatDaysLabel } from '../utils/formatters.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
 import ReportService from '../services/ReportService.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export default {
     name: 'AbsenceView',
@@ -411,8 +412,10 @@ export default {
         },
         async loadOvertime() {
             if (!this.activeEmployeeId) return
+            const isNewest = startRequest(this, 'overtime')
             try {
-                this.overtime = await ReportService.getOvertime(this.activeEmployeeId, this.currentYear)
+                const overtime = await ReportService.getOvertime(this.activeEmployeeId, this.currentYear)
+                if (isNewest()) this.overtime = overtime
             } catch (error) {
                 console.error('Failed to load overtime stats:', error)
             }

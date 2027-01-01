@@ -36,6 +36,7 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import Star from 'vue-material-design-icons/Star.vue'
 import StarOutline from 'vue-material-design-icons/StarOutline.vue'
 import ProjectService from '../services/ProjectService.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 /**
  * #682: Projektauswahl mit server-seitiger Suche.
@@ -89,6 +90,7 @@ export default {
             options: [],
             selected: null,
             loading: false,
+            hasList: false,
             searchTimer: null,
             pendingFavoriteIds: new Set(),
         }
@@ -122,18 +124,24 @@ export default {
             return [...options].sort((a, b) => (b.isFavorite === true) - (a.isFavorite === true))
         },
         async loadInitial() {
+            const isNewest = startRequest(this, 'options')
+            const isNewestInitial = startRequest(this, 'initial')
+            this.hasList = false
             this.loading = true
             try {
                 const results = await ProjectService.search('', 20, this.date || undefined) || []
-                this.options = this.sortFavoritesFirst(results.map(this.toOption))
+                if (isNewest()) {
+                    this.options = this.sortFavoritesFirst(results.map(this.toOption))
+                    this.hasList = true
+                }
                 // Parent kann darauf reagieren (z. B. Projekt-Pflicht nur wenn es
                 // überhaupt buchbare Projekte gibt, #329).
-                this.$emit('loaded', this.options.length)
+                if (isNewestInitial()) this.$emit('loaded', results.length)
             } catch (e) {
                 console.error('Failed to load projects:', e)
-                this.options = []
+                if (isNewest()) this.options = []
             } finally {
-                this.loading = false
+                if (isNewest()) this.loading = false
             }
         },
         onSearch(query) {
@@ -141,9 +149,11 @@ export default {
             // filterable=false → wir liefern die Treffer selbst vom Server.
             clearTimeout(this.searchTimer)
             this.searchTimer = setTimeout(async () => {
+                const isNewest = startRequest(this, 'options')
                 this.loading = true
                 try {
                     const results = await ProjectService.search(query || '', 20, this.date || undefined) || []
+                    if (!isNewest()) return
                     let options = this.sortFavoritesFirst(results.map(this.toOption))
                     // Die aktuell gewählte Option sichtbar halten, auch wenn sie
                     // nicht in den Treffern ist.
@@ -151,11 +161,13 @@ export default {
                         options = [this.selected, ...options]
                     }
                     this.options = options
+                    this.hasList = true
                 } catch (e) {
                     console.error('Failed to search projects:', e)
-                    // Treffer unverändert lassen
+                    // The search may have overtaken the initial list, whose answer is then discarded.
+                    if (isNewest() && !this.hasList) this.loadInitial()
                 } finally {
-                    this.loading = false
+                    if (isNewest()) this.loading = false
                 }
             }, 250)
         },
@@ -213,7 +225,7 @@ export default {
             // Editier-Fall: Projekt einzeln nachladen, um das Label zu zeigen.
             try {
                 const project = await ProjectService.getById(id)
-                if (project && project.id) {
+                if (project && project.id && this.modelValue === id) {
                     this.selected = this.toOption(project)
                     if (!this.options.some(o => o.id === project.id)) {
                         this.options = [this.selected, ...this.options]
@@ -221,7 +233,7 @@ export default {
                 }
             } catch (e) {
                 console.error('Failed to load project ' + id + ':', e)
-                this.selected = { id, label: '#' + id }
+                if (this.modelValue === id) this.selected = { id, label: '#' + id }
             }
         },
     },
