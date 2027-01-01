@@ -28,8 +28,7 @@
                     @correct="startCorrection"
                     @edit="editEmployee"
                     @rest="handleSetResting"
-                    @reactivate="handleReactivate"
-                    @delete="handleDeleteEmployee" />
+                    @reactivate="handleReactivate" />
 
                 <EmployeeForm v-if="showEmployeeForm"
                     :employee="editingEmployee"
@@ -1616,7 +1615,6 @@ export default {
         formatSignedHours,
         hoursToMinutes,
         ...mapActions(useHolidaysStore, ['generateAllHolidays']),
-        ...mapActions(useEmployeesStore, ['deleteEmployee']),
         ...mapActions(useProjectsStore, ['fetchProjects', 'deleteProject']),
         ...mapActions(useDepartmentsStore, ['fetchDepartments', 'deleteDepartment']),
         archiveMonthLabel(month) {
@@ -1892,14 +1890,6 @@ export default {
                 showRestingAbsencesNotice(result?.restingAbsences)
             } catch (error) {
                 done(error.message)
-            }
-        },
-        async handleDeleteEmployee(employee) {
-            try {
-                await this.deleteEmployee(employee.id)
-                showSuccessMessage(this.t('worktime', 'Mitarbeiter gelöscht'))
-            } catch (error) {
-                showErrorMessage(error.message)
             }
         },
         openNewProjectForm() {

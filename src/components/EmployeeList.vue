@@ -37,6 +37,9 @@
                         <div v-if="!employee.isActive && employee.lockedReason" class="locked-reason">
                             {{ employee.lockedReason }}
                         </div>
+                        <div v-if="requestsByEmployee[employee.id]" class="deletion-pending">
+                            <span class="wt-badge wt-badge--warning">{{ t('worktime', 'Löschung am {date}', { date: deletionDay(employee) }) }}</span>
+                        </div>
                     </td>
                     <td class="actions-col wt-fit-actions">
                         <NcButton variant="tertiary"
@@ -64,8 +67,8 @@
                             </template>
                         </NcButton>
                         <NcButton variant="tertiary"
-                            :aria-label="t('worktime', 'Löschen')"
-                            @click="confirmDelete(employee)">
+                            :aria-label="requestsByEmployee[employee.id] ? t('worktime', 'Löschantrag ansehen') : t('worktime', 'Löschen')"
+                            @click="openDeletion(employee)">
                             <template #icon>
                                 <Close :size="20" />
                             </template>
@@ -163,71 +166,22 @@
             </template>
         </FormDialog>
 
-        <NcDialog v-if="showDeleteDialog"
-            :name="t('worktime', 'Mitarbeiter löschen?')"
-            @update:open="closeDeleteDialog">
-            <p>{{ t('worktime', 'Möchtest du den Mitarbeiter "{name}" wirklich löschen?', { name: employeeToDelete?.fullName }) }}</p>
-
-            <p v-if="deleteImpactLoading" class="impact-loading">{{ t('worktime', 'Umfang wird ermittelt …') }}</p>
-
-            <div v-if="deletionRows.length > 0" class="impact-block">
-                <strong>{{ t('worktime', 'Mitgelöscht werden:') }}</strong>
-                <ul class="deletion-counts">
-                    <li v-for="row in deletionRows" :key="row.key">
-                        <span>{{ row.label }}</span>
-                        <span class="deletion-count">{{ row.count }}</span>
-                    </li>
-                </ul>
-            </div>
-
-            <p v-else-if="deleteImpact && !deleteImpactLoading">
-                {{ t('worktime', 'Zu diesem Mitarbeiter sind keine weiteren Daten erfasst.') }}
-            </p>
-
-            <div v-if="deleteImpact && deleteImpact.supervisorOf.length > 0" class="impact-block impact-warning">
-                <strong>{{ t('worktime', 'Diese Mitarbeiter haben dann keinen Vorgesetzten mehr:') }}</strong>
-                <ul>
-                    <li v-for="person in deleteImpact.supervisorOf" :key="'ds' + person.id">{{ person.fullName }}</li>
-                </ul>
-                <p>{{ t('worktime', 'Genehmigungen für diese Mitarbeiter laufen dann nur noch über Admin oder Personalverwaltung.') }}</p>
-            </div>
-
-            <div v-if="deleteImpact && deleteImpact.deputyFor.length > 0" class="impact-block">
-                <strong>{{ t('worktime', 'Vertretung wird gestrichen bei:') }}</strong>
-                <ul>
-                    <li v-for="person in deleteImpact.deputyFor" :key="'dd' + person.id">{{ person.fullName }}</li>
-                </ul>
-            </div>
-
-            <NcNoteCard type="warning">
-                {{ t('worktime', 'Diese Aktion kann nicht rückgängig gemacht werden. Für Arbeitszeitnachweise können Aufbewahrungspflichten gelten — prüfe das, bevor du löschst.') }}
-            </NcNoteCard>
-
-            <NcNoteCard type="info">
-                {{ t('worktime', 'Für ausgeschiedene Mitarbeiter ist meist „Ruhend setzen“ richtig: Die Erfassung wird beendet, die Daten bleiben einsehbar und exportierbar.') }}
-            </NcNoteCard>
-
-            <template #actions>
-                <NcButton variant="tertiary" @click="closeDeleteDialog">
-                    {{ t('worktime', 'Abbrechen') }}
-                </NcButton>
-                <NcButton variant="error" @click="deleteConfirmed">
-                    {{ t('worktime', 'Löschen') }}
-                </NcButton>
-            </template>
-        </NcDialog>
+        <EmployeeDeletionDialog v-if="employeeToDelete"
+            :employee="employeeToDelete"
+            :request="requestInDialog"
+            @close="employeeToDelete = null" />
     </div>
 </template>
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
-import NcDialog from '@nextcloud/vue/components/NcDialog'
-import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { mapState } from 'pinia'
 import { useDepartmentsStore } from '../stores/departments.ts'
+import { useEmployeesStore } from '../stores/employees.ts'
 import DateField from './DateField.vue'
+import EmployeeDeletionDialog from './EmployeeDeletionDialog.vue'
 import FormDialog from './FormDialog.vue'
 import InfoIcon from './InfoIcon.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
@@ -237,17 +191,17 @@ import Wrench from 'vue-material-design-icons/Wrench.vue'
 import SleepIcon from 'vue-material-design-icons/Sleep.vue'
 import SleepOffIcon from 'vue-material-design-icons/SleepOff.vue'
 import EmployeeService from '../services/EmployeeService.js'
+import { formatDate } from '../utils/dateUtils.js'
 import { formatContractHours } from '../utils/timeUtils.js'
 
 export default {
     name: 'EmployeeList',
-    emits: ['correct', 'delete', 'edit', 'reactivate', 'rest'],
+    emits: ['correct', 'edit', 'reactivate', 'rest'],
     components: {
         NcButton,
         NcEmptyContent,
-        NcDialog,
-        NcNoteCard,
         DateField,
+        EmployeeDeletionDialog,
         FormDialog,
         NcSelect,
         InfoIcon,
@@ -266,10 +220,8 @@ export default {
     },
     data() {
         return {
-            showDeleteDialog: false,
             employeeToDelete: null,
-            deleteImpact: null,
-            deleteImpactLoading: false,
+            requestInDialog: null,
             dialogError: '',
             dialogSaving: false,
             showRestingDialog: false,
@@ -285,6 +237,7 @@ export default {
     },
     computed: {
         ...mapState(useDepartmentsStore, ['departments']),
+        ...mapState(useEmployeesStore, ['deletionRequests']),
         hasDepartments() {
             return this.departments.length > 0
         },
@@ -324,31 +277,8 @@ export default {
             }
             return this.employees.filter(e => e.departmentId === this.filterDepartmentId)
         },
-        /**
-         * The record counts worth showing: everything the backend reports as
-         * greater than zero, in a fixed order so the dialog does not reshuffle
-         * between employees. Empty tables are left out — listing eight rows of
-         * "0" buries the two numbers that matter.
-         */
-        deletionRows() {
-            if (!this.deleteImpact) {
-                return []
-            }
-
-            const labels = [
-                ['timeEntries', this.t('worktime', 'Zeiteinträge')],
-                ['absences', this.t('worktime', 'Abwesenheiten')],
-                ['workSchedules', this.t('worktime', 'Arbeitszeitprofile')],
-                ['carryovers', this.t('worktime', 'Jahresüberträge')],
-                ['payouts', this.t('worktime', 'Überstunden-Auszahlungen')],
-                ['projectAssignments', this.t('worktime', 'Projektzuordnungen')],
-                ['archiveJobs', this.t('worktime', 'Archiv-Aufträge')],
-                ['auditLogs', this.t('worktime', 'Protokolleinträge')],
-            ]
-
-            return labels
-                .filter(([key]) => (this.deleteImpact.counts[key] || 0) > 0)
-                .map(([key, label]) => ({ key, label, count: this.deleteImpact.counts[key] }))
+        requestsByEmployee() {
+            return Object.fromEntries(this.deletionRequests.map((r) => [r.employeeId, r]))
         },
     },
     created() {
@@ -357,6 +287,7 @@ export default {
         if (!this.departments.length) {
             useDepartmentsStore().fetchDepartments(true)
         }
+        useEmployeesStore().fetchDeletionRequests()
     },
     methods: {
         formatContractHours,
@@ -430,38 +361,13 @@ export default {
         reactivateConfirmed() {
             this.submitDialog('reactivate', { employee: this.employeeToReactivate, restingUntil: this.restingUntil || null }, this.closeReactivateDialog)
         },
-        async confirmDelete(employee) {
+        openDeletion(employee) {
+            // Kept as it was opened: the request vanishes from the store before the dialog closes.
+            this.requestInDialog = this.requestsByEmployee[employee.id] ?? null
             this.employeeToDelete = employee
-            this.deleteImpact = null
-            this.showDeleteDialog = true
-            this.deleteImpactLoading = true
-
-            try {
-                const impact = await EmployeeService.getDeletionImpact(employee.id)
-                if (this.employeeToDelete === employee) {
-                    this.deleteImpact = impact
-                }
-            } catch {
-                // Without the preview the dialog still works, it just warns in
-                // general terms instead of naming numbers.
-                if (this.employeeToDelete === employee) {
-                    this.deleteImpact = null
-                }
-            } finally {
-                if (this.employeeToDelete === employee) {
-                    this.deleteImpactLoading = false
-                }
-            }
         },
-        closeDeleteDialog() {
-            this.showDeleteDialog = false
-            this.employeeToDelete = null
-            this.deleteImpact = null
-            this.deleteImpactLoading = false
-        },
-        deleteConfirmed() {
-            this.$emit('delete', this.employeeToDelete)
-            this.closeDeleteDialog()
+        deletionDay(employee) {
+            return formatDate(new Date(this.requestsByEmployee[employee.id].dueAt))
         },
     },
 }
@@ -556,6 +462,17 @@ td.actions-col > * {
     margin-top: 2px;
 }
 
+.deletion-pending {
+    margin-top: 4px;
+}
+
+/* Wraps between words, so the badge does not squeeze the name column. */
+.deletion-pending .wt-badge {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
 .impact-loading {
     color: var(--color-text-maxcontrast);
     font-size: 13px;
@@ -572,28 +489,5 @@ td.actions-col > * {
 
 .impact-warning {
     color: var(--color-error-text);
-}
-
-/* Zahlenliste statt Aufzaehlung: die Menge ist hier die Aussage, deshalb
-   rechtsbuendig in einer eigenen Spalte statt hinter dem Label im Fliesstext.
-   Selektor bewusst mit .impact-block davor: `.impact-block ul` (0,0,1,1)
-   schlaegt sonst `.deletion-counts` (0,0,1,0) und die Punkte blieben stehen
-   (#424). */
-.impact-block ul.deletion-counts {
-    margin: 4px 0 16px 0;
-    list-style: none;
-    max-width: 22rem;
-}
-
-.impact-block ul.deletion-counts li {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 2px 0;
-}
-
-.deletion-count {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
 }
 </style>

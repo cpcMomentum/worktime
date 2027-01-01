@@ -36,6 +36,7 @@ class EmployeeControllerRestingTest extends TestCase {
             $this->employeeService,
             $this->permissionService,
             $this->createMock(WorkScheduleService::class),
+            $this->createMock(\OCA\WorkTime\Service\EmployeeDeletionRequestService::class),
         );
     }
 

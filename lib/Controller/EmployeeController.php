@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Controller;
 
 use OCA\WorkTime\Db\Employee;
+use OCA\WorkTime\Service\EmployeeDeletionRequestService;
 use OCA\WorkTime\Service\EmployeeService;
 use OCA\WorkTime\Service\PermissionService;
 use OCA\WorkTime\Service\WorkScheduleService;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -25,6 +27,7 @@ class EmployeeController extends BaseController {
         private EmployeeService $employeeService,
         private PermissionService $permissionService,
         private WorkScheduleService $workScheduleService,
+        private EmployeeDeletionRequestService $deletionRequestService,
     ) {
         parent::__construct($request, $userId);
     }
@@ -183,8 +186,9 @@ class EmployeeController extends BaseController {
         }
     }
 
+    /** Deletes at once only when nothing is recorded, otherwise files a request (202). */
     #[NoAdminRequired]
-    public function destroy(int $id): JSONResponse {
+    public function destroy(int $id, ?string $reason = null): JSONResponse {
         if ($authError = $this->requireAuth()) {
             return $authError;
         }
@@ -194,8 +198,47 @@ class EmployeeController extends BaseController {
         }
 
         try {
-            $this->employeeService->delete($id, $this->userId);
+            $request = $this->deletionRequestService->deleteOrRequest($id, $reason, $this->userId);
+            return $request === null ? $this->deletedResponse() : $this->successResponse(
+                ['status' => 'requested', 'request' => $this->deletionRequestService->describe($request, $this->userId)],
+                Http::STATUS_ACCEPTED,
+            );
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    #[NoAdminRequired]
+    public function deletionRequests(): JSONResponse {
+        return $this->asEmployeeManager(fn (string $userId): JSONResponse => $this->successResponse($this->deletionRequestService->findAll($userId)));
+    }
+
+    #[NoAdminRequired]
+    public function confirmDeletion(int $requestId): JSONResponse {
+        return $this->asEmployeeManager(function (string $userId) use ($requestId): JSONResponse {
+            $this->deletionRequestService->confirm($requestId, $userId);
             return $this->deletedResponse();
+        });
+    }
+
+    #[NoAdminRequired]
+    public function withdrawDeletion(int $requestId): JSONResponse {
+        return $this->asEmployeeManager(function (string $userId) use ($requestId): JSONResponse {
+            $this->deletionRequestService->withdraw($requestId, $userId);
+            return $this->successResponse(['status' => 'withdrawn']);
+        });
+    }
+
+    /** @param callable(string): JSONResponse $action */
+    private function asEmployeeManager(callable $action): JSONResponse {
+        if ($authError = $this->requireAuth()) {
+            return $authError;
+        }
+        if (!$this->permissionService->canManageEmployees($this->userId)) {
+            return $this->forbiddenResponse();
+        }
+        try {
+            return $action($this->userId);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

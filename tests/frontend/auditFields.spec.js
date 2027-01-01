@@ -27,7 +27,7 @@ describe('audit field labels', () => {
 		expect(counters.filter((k) => !AUDIT_REMOVED_RECORDS.includes(k))).toEqual([])
 	})
 
-	it.each(['causedBySickAbsenceId', 'deletedAt', 'removedRecords', 'rateCount'])('knows %s, which only a service writes', (key) => {
+	it.each(['causedBySickAbsenceId', 'deletedAt', 'removedRecords', 'rateCount', 'requestedBy', 'requestedByAffectedPerson', 'requestedAt', 'confirmedBy', 'deletionReason', 'deletionDueAt'])('knows %s, which only a service writes', (key) => {
 		expect(AUDIT_KNOWN_FIELDS).toContain(key)
 	})
 
@@ -43,6 +43,7 @@ describe('audit field values', () => {
 		['kind', 'forfeit', 'Ausgebucht'],
 		['category', 'saturday', 'Samstag'],
 		['absenceVisibility', 'none', 'Niemand'],
+		['deletionReason', 'own_request', 'Wunsch der betroffenen Person'],
 		['federalStates', ['BY', 'NI'], 'BY, NI'],
 		['year', 2026, '2026'],
 		['days', 0, '0'],

@@ -417,6 +417,12 @@ class PermissionService {
         return array_values(array_unique($userIds));
     }
 
+    /** @return string[] everyone who passes {@see canManageEmployees}: HR managers and Nextcloud admins */
+    public function getEmployeeManagerUserIds(): array {
+        $admins = array_map(static fn ($user): string => $user->getUID(), $this->groupManager->get('admin')?->getUsers() ?? []);
+        return array_values(array_unique(array_merge(array_values($admins), $this->getHrManagerUserIds())));
+    }
+
     /**
      * Set configured HR Managers
      *

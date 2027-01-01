@@ -72,13 +72,16 @@ class AuditLogMapperAffectedEmployeeTest extends TestCase {
         $qb->method('createNamedParameter')->willReturnCallback(
             static fn ($value, $type = IQueryBuilder::PARAM_STR) => ['value' => $value, 'type' => $type]
         );
-        foreach (['select', 'from', 'setMaxResults', 'setFirstResult'] as $method) {
+        foreach (['select', 'from', 'delete', 'setMaxResults', 'setFirstResult'] as $method) {
             $qb->method($method)->willReturnSelf();
         }
-        $qb->method('andWhere')->willReturnCallback(function ($condition) use ($qb) {
-            $this->where[] = (string)$condition;
-            return $qb;
-        });
+        foreach (['where', 'andWhere'] as $method) {
+            $qb->method($method)->willReturnCallback(function ($condition) use ($qb) {
+                $this->where[] = (string)$condition;
+                return $qb;
+            });
+        }
+        $qb->method('func')->willReturn($this->createMock(\OCP\DB\QueryBuilder\IFunctionBuilder::class));
         foreach (['orderBy', 'addOrderBy'] as $method) {
             $qb->method($method)->willReturnCallback(function (string $column, string $direction) use ($qb) {
                 $this->order[] = [$column, $direction];
@@ -133,6 +136,13 @@ class AuditLogMapperAffectedEmployeeTest extends TestCase {
         $this->mapper()->findFiltered(entityType: 'absence', entityId: 42);
 
         $this->assertSame([['created_at', 'DESC'], ['id', 'DESC']], $this->order);
+    }
+
+    public function testProtocolOfDeletionsSurvivesItsAuthor(): void {
+        foreach (['deleteForEmployee', 'countForEmployee'] as $method) {
+            $this->mapper()->$method('hr', 28);
+            $this->assertSame(['or[and[eq(user_id,"hr") ; neq(entity_type,"employee_deletion")] ; and[eq(entity_type,"employee") ; eq(entity_id,28)]]'], $this->where);
+        }
     }
 
     private function payloadMatches(array $payload): bool {

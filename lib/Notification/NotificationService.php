@@ -13,6 +13,7 @@ use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\BackgroundJob\PushNotificationJob;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunch;
+use OCA\WorkTime\Db\DeletionRequest;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\OvertimePayout;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -235,6 +236,42 @@ class NotificationService {
 			$this->notificationManager->markProcessed($notification);
 		} catch (\Throwable $e) {
 			$this->logger->error('Failed to withdraw overtime_payout notification', ['exception' => $e, 'payoutId' => $payoutId]);
+		}
+	}
+
+	/**
+	 * The person is named by id only, so nothing about them is left in the notification table.
+	 *
+	 * @param string[] $userIds
+	 * @return int how many were sent
+	 */
+	public function notifyEmployeeDeletion(DeletionRequest $request, array $userIds, bool $reminder, string $requestedByName): int {
+		$sent = 0;
+		foreach ($userIds as $userId) {
+			try {
+				$notification = $this->createNotification($reminder ? Notifier::SUBJECT_DELETION_REMINDER : Notifier::SUBJECT_DELETION_REQUESTED, $userId, [
+					'employeeId' => $request->getEmployeeId(),
+					'dueAt' => $request->getDueAt(),
+					'requestedByName' => $requestedByName,
+				]);
+				$notification->setObject(Notifier::OBJECT_DELETION, (string)$request->getId());
+				$this->notificationManager->notify($notification);
+				$sent++;
+			} catch (\Throwable $e) {
+				$this->logger->error('Failed to send employee deletion notification', ['exception' => $e, 'requestId' => $request->getId()]);
+			}
+		}
+		return $sent;
+	}
+
+	public function withdrawEmployeeDeletion(int $requestId): void {
+		try {
+			$notification = $this->notificationManager->createNotification();
+			$notification->setApp(Application::APP_ID);
+			$notification->setObject(Notifier::OBJECT_DELETION, (string)$requestId);
+			$this->notificationManager->markProcessed($notification);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to withdraw employee deletion notification', ['exception' => $e, 'requestId' => $requestId]);
 		}
 	}
 

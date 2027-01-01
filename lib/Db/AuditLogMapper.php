@@ -312,7 +312,11 @@ class AuditLogMapper extends QBMapper {
 
     private function belongsToEmployee(IQueryBuilder $qb, string $userId, int $employeeId): ICompositeExpression {
         return $qb->expr()->orX(
-            $qb->expr()->eq('user_id', $qb->createNamedParameter($userId)),
+            // Deletions this person carried out stay on record, otherwise deleting them would erase the protocol.
+            $qb->expr()->andX(
+                $qb->expr()->eq('user_id', $qb->createNamedParameter($userId)),
+                $qb->expr()->neq('entity_type', $qb->createNamedParameter(AuditLog::ENTITY_EMPLOYEE_DELETION)),
+            ),
             $qb->expr()->andX(
                 $qb->expr()->eq('entity_type', $qb->createNamedParameter('employee')),
                 $qb->expr()->eq('entity_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)),

@@ -1,5 +1,6 @@
 import { t as ncT } from '@nextcloud/l10n'
 import { formatDate, getLocale } from './dateUtils.js'
+import { deletionReasonLabel } from './deletionReasons.js'
 import { getAbsenceTypeLabel, getStatusLabel } from './formatters.js'
 import { formatMinutes } from './timeUtils.js'
 import { surchargeCategoryLabel } from './timeSurcharges.js'
@@ -24,6 +25,7 @@ const LABELS = {
     closedBy: (t) => t('worktime', 'Abgeschlossen von'),
     code: (t) => t('worktime', 'Projektcode'),
     color: (t) => t('worktime', 'Farbe'),
+    confirmedBy: (t) => t('worktime', 'Bestätigt von'),
     count: (t) => t('worktime', 'Anzahl'),
     createdBy: (t) => t('worktime', 'Erstellt von'),
     customer: (t) => t('worktime', 'Kunde'),
@@ -33,6 +35,8 @@ const LABELS = {
     defaultEndTime: (t) => t('worktime', 'Übliches Arbeitsende'),
     defaultStartTime: (t) => t('worktime', 'Üblicher Arbeitsbeginn'),
     deletedAt: (t) => t('worktime', 'Gelöscht am'),
+    deletionDueAt: (t) => t('worktime', 'Löschung am'),
+    deletionReason: (t) => t('worktime', 'Grund der Löschung'),
     departmentId: (t) => t('worktime', 'Abteilung (ID)'),
     deputyId: (t) => t('worktime', 'Vertretung (ID)'),
     description: (t) => t('worktime', 'Beschreibung'),
@@ -86,6 +90,9 @@ const LABELS = {
     reason: (t) => t('worktime', 'Begründung'),
     removedRecords: (t) => t('worktime', 'Gelöschte Datensätze'),
     replacesId: (t) => t('worktime', 'Ersetzt Eintrag (ID)'),
+    requestedAt: (t) => t('worktime', 'Beantragt am'),
+    requestedByAffectedPerson: (t) => t('worktime', 'Von der betroffenen Person beantragt'),
+    requestedBy: (t) => t('worktime', 'Beantragt von'),
     reset: (t) => t('worktime', 'Eigene Änderungen verworfen'),
     restingFrom: (t) => t('worktime', 'Ruhend ab'),
     restingUntil: (t) => t('worktime', 'Ruhend bis'),
@@ -151,6 +158,8 @@ const REMOVED_RECORDS = {
     monthCloses: (t) => t('worktime', 'Monatsabschluss'),
     projectRates: (t) => t('worktime', 'Stundensätze'),
     projectLeads: (t) => t('worktime', 'Projektleitung'),
+    activePunches: (t) => t('worktime', 'Laufende Stempeluhr'),
+    pushTokens: (t) => t('worktime', 'Angemeldete Handys'),
     auditLogs: (t) => t('worktime', 'Audit-Log'),
 }
 
@@ -177,6 +186,7 @@ export function auditFieldValue(key, value, t = ncT) {
     if (key === 'status') return getStatusLabel(value)
     if (key === 'type') return getAbsenceTypeLabel(value)
     if (key === 'category') return surchargeCategoryLabel(value, t)
+    if (key === 'deletionReason') return deletionReasonLabel(value, t)
     if (VALUES[key]?.[value]) return VALUES[key][value](t)
     if (key === 'year' || /(Id|By)$/.test(key)) return String(value)
     if (HOUR_FIELDS.includes(key)) return formatMinutes(value * 60)
