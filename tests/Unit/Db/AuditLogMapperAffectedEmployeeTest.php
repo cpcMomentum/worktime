@@ -145,6 +145,11 @@ class AuditLogMapperAffectedEmployeeTest extends TestCase {
         }
     }
 
+    public function testEntriesByAnAccountIgnoreTheProtocolThatStaysAnyway(): void {
+        $this->mapper()->hasEntriesBy('hr');
+        $this->assertSame(['eq(user_id,"hr")', 'neq(entity_type,"employee_deletion")'], $this->where);
+    }
+
     private function payloadMatches(array $payload): bool {
         $json = json_encode($payload);
         foreach (array_unique($this->likePatterns) as $pattern) {

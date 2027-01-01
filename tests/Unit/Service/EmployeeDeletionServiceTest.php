@@ -435,6 +435,12 @@ class EmployeeDeletionServiceTest extends TestCase {
         $this->assertTrue($this->makeService()->needsRequest($this->makeEmployee(7, 'hr')));
     }
 
+    /** Rights may be gone, the entries are not. */
+    public function testSomeoneWithEntriesInTheAuditLogNeedsARequest(): void {
+        $this->auditLogMapper->method('hasEntriesBy')->with('jdoe')->willReturn(true);
+        $this->assertTrue($this->makeService()->needsRequest($this->makeEmployee()));
+    }
+
     public static function recordMappers(): array {
         return [[null], ['timeEntryMapper'], ['absenceMapper'], ['yearlyCarryoverMapper'], ['overtimePayoutMapper'], ['activePunchMapper']];
     }

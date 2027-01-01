@@ -81,10 +81,11 @@ class EmployeeDeletionService {
     ) {
     }
 
-    /** Only someone without data goes at once. Deleting HR or an admin also purges what they did from the audit log, so others must know. */
+    /** Only someone without data goes at once. What a person did is purged from the audit log with them, so others must know. */
     public function needsRequest(Employee $employee): bool {
         $id = $employee->getId();
         return $this->permissionService->canManageEmployees($employee->getUserId())
+            || $this->auditLogMapper->hasEntriesBy($employee->getUserId())
             || $this->timeEntryMapper->countByEmployeeId($id) > 0
             || $this->absenceMapper->countByEmployeeId($id) > 0
             || $this->yearlyCarryoverMapper->countByEmployeeId($id) > 0

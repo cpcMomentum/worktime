@@ -75,7 +75,7 @@ class AuditLogService {
             $auditLog->setNewValuesArray($newValues);
         }
 
-        // Web cron and a self-deletion would put the address of the deleted person into the protocol.
+        // With web cron, the request may come from the very person whose data is deleted.
         $anonymous = $userId === AuditLog::SYSTEM_USER && $entityType === AuditLog::ENTITY_EMPLOYEE_DELETION;
         if ($this->request && !$anonymous) {
             $auditLog->setIpAddress($this->request->getRemoteAddress());
