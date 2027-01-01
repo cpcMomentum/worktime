@@ -102,6 +102,15 @@ class CarryoverCapServiceTest extends TestCase {
 		$this->assertNull($this->service()->capMinutes());
 	}
 
+	public function testNoDecisionIsNeededWhereTheOpeningBalanceCounts(): void {
+		$this->given($this->row(43 * 60));
+		$this->carryovers->method('isReplacedByOpeningBalance')->with(4, 2027)->willReturn(true);
+		$this->payouts->expects($this->never())->method('create');
+		$this->carryovers->expects($this->never())->method('upsert');
+
+		$this->assertTrue($this->service()->lock(9, null, false, 'hr')->isLocked());
+	}
+
 	public function testWithoutTheFlagTheCarryoverLocksAsToday(): void {
 		$this->licensed = false;
 		$this->given($this->row(43 * 60));
@@ -248,7 +257,7 @@ class CarryoverCapServiceTest extends TestCase {
 			$this->service()->lock(9, null, false, 'hr');
 			$this->fail('expected a refusal');
 		} catch (\InvalidArgumentException $e) {
-			$this->assertStringContainsString('3:30 Std.', $e->getMessage());
+			$this->assertStringContainsString('3:30 h', $e->getMessage());
 		}
 	}
 

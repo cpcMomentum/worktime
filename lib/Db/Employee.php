@@ -48,6 +48,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setRestingFrom(?DateTime $restingFrom)
  * @method DateTime|null getRestingUntil()
  * @method void setRestingUntil(?DateTime $restingUntil)
+ * @method DateTime|null getTimeBalanceStartDate()
+ * @method void setTimeBalanceStartDate(?DateTime $timeBalanceStartDate)
+ * @method int|null getTimeBalanceOpeningMinutes()
+ * @method void setTimeBalanceOpeningMinutes(?int $timeBalanceOpeningMinutes)
  * @method int getIsActive()
  * @method string|null getLockedReason()
  * @method void setLockedReason(?string $lockedReason)
@@ -109,6 +113,8 @@ class Employee extends Entity implements JsonSerializable {
     protected ?DateTime $exitDate = null;
     protected ?DateTime $restingFrom = null;
     protected ?DateTime $restingUntil = null;
+    protected ?DateTime $timeBalanceStartDate = null;
+    protected ?int $timeBalanceOpeningMinutes = null;
     protected int $workingDaysPerWeek = 5;
     protected bool $vacationTransferred = false;
     protected ?bool $vacationExitLegacy = false;
@@ -135,6 +141,8 @@ class Employee extends Entity implements JsonSerializable {
         $this->addType('exitDate', 'datetime');
         $this->addType('restingFrom', 'datetime');
         $this->addType('restingUntil', 'datetime');
+        $this->addType('timeBalanceStartDate', 'datetime');
+        $this->addType('timeBalanceOpeningMinutes', 'integer');
         $this->addType('isActive', 'integer');
         $this->addType('createdAt', 'datetime');
         $this->addType('updatedAt', 'datetime');
@@ -197,6 +205,8 @@ class Employee extends Entity implements JsonSerializable {
             'exitDate' => $this->exitDate?->format('Y-m-d'),
             'restingFrom' => $this->restingFrom?->format('Y-m-d'),
             'restingUntil' => $this->restingUntil?->format('Y-m-d'),
+            'timeBalanceStartDate' => $this->timeBalanceStartDate?->format('Y-m-d'),
+            'timeBalanceOpeningMinutes' => $this->timeBalanceOpeningMinutes,
             'isActive' => (bool)$this->isActive,
             'lockedReason' => $this->lockedReason,
             'createdAt' => $this->createdAt?->format('c'),

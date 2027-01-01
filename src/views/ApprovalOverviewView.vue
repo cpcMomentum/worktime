@@ -54,8 +54,8 @@
                     </div>
                 </div>
 
-                <div class="approval-card">
-                <table class="approval-table">
+                <div class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -76,8 +76,8 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="kind" :class="item.kind">
-                                    <span class="kind-dot"></span>
+                                <span class="wt-badge" :class="'wt-badge--' + kindTone(item.kind)">
+                                    <span class="wt-badge__dot"></span>
                                     {{ item.kind === 'month' ? t('worktime', 'Monat') : item.typeLabel }}
                                 </span>
                             </td>
@@ -87,7 +87,7 @@
                                     <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
                                 </div>
                             </td>
-                            <td class="actions-col">
+                            <td class="actions-col wt-fit-actions">
                                 <div class="actions" @click.stop>
                                     <template v-if="item.kind === 'absence'">
                                         <NcButton variant="primary"
@@ -140,8 +140,8 @@
                     <InfoIcon>{{ t('worktime', 'Diese Abwesenheiten (z.B. Krankheit) werden nur gemeldet und brauchen keine Genehmigung. Sie werden automatisch in der Sollberechnung berücksichtigt.') }}</InfoIcon>
                     ({{ informationalAbsences.length }})
                 </h3>
-                <div class="approval-card">
-                <table class="approval-table">
+                <div class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <tbody>
                         <tr v-for="absence in informationalAbsences" :key="'info-' + absence.id">
                             <td>
@@ -150,9 +150,9 @@
                                     <span class="employee-name">{{ absence.employeeName }}</span>
                                 </div>
                             </td>
-                            <td><span class="kind sick"><span class="kind-dot"></span>{{ getAbsenceTypeLabel(absence.type) }}</span></td>
+                            <td><span class="wt-badge wt-badge--error"><span class="wt-badge__dot"></span>{{ getAbsenceTypeLabel(absence.type) }}</span></td>
                             <td class="detail">{{ formatDate(absence.startDate) }} – {{ formatDate(absence.endDate) }} · {{ formatDaysLabel(absence.days) }}</td>
-                            <td class="actions-col"></td>
+                            <td class="actions-col wt-fit-actions"></td>
                         </tr>
                     </tbody>
                 </table>
@@ -182,8 +182,8 @@
                     </div>
                 </div>
                 <NcLoadingIcon v-if="closeLoading" :size="44" class="loading" />
-                <div v-else-if="visibleCloseRows.length" class="approval-card">
-                <table class="approval-table">
+                <div v-else-if="visibleCloseRows.length" class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -246,14 +246,14 @@
                             class="dept-filter-select" />
                     </div>
                 </div>
-                <div v-if="filteredApprovedItems.length" class="approval-card">
-                <table class="approval-table">
+                <div v-if="filteredApprovedItems.length" class="approval-card wt-fit">
+                <table class="approval-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Mitarbeiter') }}</th>
                             <th>{{ t('worktime', 'Art') }}</th>
                             <th>{{ t('worktime', 'Details') }}</th>
-                            <th>{{ t('worktime', 'Genehmigt am') }}</th>
+                            <th class="approved-col">{{ t('worktime', 'Genehmigt am') }}</th>
                             <th class="actions-col">{{ t('worktime', 'Aktion') }}</th>
                         </tr>
                     </thead>
@@ -266,8 +266,8 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="kind" :class="item.kind">
-                                    <span class="kind-dot"></span>
+                                <span class="wt-badge" :class="'wt-badge--' + kindTone(item.kind)">
+                                    <span class="wt-badge__dot"></span>
                                     {{ item.typeLabel }}
                                 </span>
                             </td>
@@ -276,14 +276,15 @@
                                 <div v-if="item.note" class="note-line">
                                     <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
                                 </div>
+                                <div v-if="item.approvedAt" class="approved-inline">{{ t('worktime', 'Genehmigt am') }}: {{ formatDate(item.approvedAt) }}<div v-if="item.approvedByName">{{ t('worktime', 'von {name}', { name: item.approvedByName }) }}</div></div>
                             </td>
-                            <td class="detail">
-                                <div>{{ item.approvedAt ? formatDate(item.approvedAt) : '–' }}</div>
+                            <td class="detail approved-col" :data-label="t('worktime', 'Genehmigt am')">
+                                <div class="approved-at">{{ item.approvedAt ? formatDate(item.approvedAt) : '–' }}</div>
                                 <div v-if="item.approvedByName" class="note-line">
                                     {{ t('worktime', 'von {name}', { name: item.approvedByName }) }}
                                 </div>
                             </td>
-                            <td class="actions-col">
+                            <td class="actions-col wt-fit-actions">
                                 <div class="actions">
                                     <NcButton v-if="item.kind === 'month'"
                                         variant="tertiary"
@@ -317,63 +318,86 @@
             </template>
         </template>
 
-        <!-- Monat zurückweisen (Grund erforderlich) -->
-        <NcModal v-if="showRejectModal" label-id="wt-reject-month-title" @close="closeRejectModal">
-            <div class="reject-modal">
-                <h3 id="wt-reject-month-title">{{ t('worktime', 'Monat zurückweisen') }}</h3>
-                <p>{{ rejectTarget ? getMonthName(rejectTarget.month) + ' ' + rejectTarget.year + ' – ' + rejectTarget.employeeName : '' }}</p>
+        <FormDialog v-if="showRejectModal"
+            label-id="wt-reject-month-title"
+            :title="t('worktime', 'Monat zurückweisen')"
+            :hint="dialogTarget(rejectTarget)"
+            :error="dialogError"
+            :saving="rejectingKey !== null"
+            @close="closeRejectModal">
+            <div class="form-group">
                 <label for="reject-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="reject-reason" v-model="rejectReason" rows="3"
-                    :placeholder="t('worktime', 'Warum wird der Monat zurückgewiesen?')"></textarea>
-                <div class="form-actions">
-                    <NcButton variant="tertiary" @click="closeRejectModal">{{ t('worktime', 'Abbrechen') }}</NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!rejectReason.trim() || rejectingKey !== null"
-                        @click="submitReject">
-                        {{ t('worktime', 'Zurückweisen') }}
-                    </NcButton>
-                </div>
+                <textarea id="reject-reason"
+                    v-model="rejectReason"
+                    rows="3"
+                    class="input-field"
+                    :placeholder="t('worktime', 'Warum wird der Monat zurückgewiesen?')" />
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="rejectingKey !== null" @click="closeRejectModal">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!rejectReason.trim() || rejectingKey !== null"
+                    @click="submitReject">
+                    {{ t('worktime', 'Zurückweisen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
-        <!-- Genehmigung zurücknehmen (#387, Grund erforderlich) -->
-        <NcModal v-if="showReopenModal" label-id="wt-reopen-month-title" @close="closeReopenModal">
-            <div class="reject-modal">
-                <h3 id="wt-reopen-month-title">{{ t('worktime', 'Genehmigung zurücknehmen') }}</h3>
-                <p>{{ reopenTarget ? getMonthName(reopenTarget.month) + ' ' + reopenTarget.year + ' – ' + reopenTarget.employeeName : '' }}</p>
-                <p class="reopen-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen.') }}</p>
+        <FormDialog v-if="showReopenModal"
+            label-id="wt-reopen-month-title"
+            :title="t('worktime', 'Genehmigung zurücknehmen')"
+            :hint="dialogTarget(reopenTarget) + '. ' + t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Der Mitarbeiter kann korrigieren und erneut einreichen.')"
+            :error="dialogError"
+            :saving="reopeningKey !== null"
+            @close="closeReopenModal">
+            <div class="form-group">
                 <label for="reopen-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="reopen-reason" v-model="reopenReason" rows="3"
-                    :placeholder="t('worktime', 'Warum wird die Genehmigung zurückgenommen?')"></textarea>
-                <div class="form-actions">
-                    <NcButton variant="tertiary" @click="closeReopenModal">{{ t('worktime', 'Abbrechen') }}</NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!reopenReason.trim() || reopeningKey !== null"
-                        @click="submitReopenApproved">
-                        {{ t('worktime', 'Genehmigung zurücknehmen') }}
-                    </NcButton>
-                </div>
+                <textarea id="reopen-reason"
+                    v-model="reopenReason"
+                    rows="3"
+                    class="input-field"
+                    :placeholder="t('worktime', 'Warum wird die Genehmigung zurückgenommen?')" />
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="reopeningKey !== null" @click="closeReopenModal">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!reopenReason.trim() || reopeningKey !== null"
+                    @click="submitReopenApproved">
+                    {{ t('worktime', 'Genehmigung zurücknehmen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
-        <NcModal v-if="closeReopenTarget" label-id="wt-close-reopen-title" @close="closeCloseReopen">
-            <div class="reject-modal">
-                <h3 id="wt-close-reopen-title">{{ t('worktime', 'Monat wieder öffnen') }}</h3>
-                <p>{{ getMonthName(closeMonth.month) + ' ' + closeMonth.year + ' – ' + closeReopenTarget.employeeName }}</p>
-                <p class="reopen-hint">{{ t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.') }}</p>
+        <FormDialog v-if="closeReopenTarget"
+            label-id="wt-close-reopen-title"
+            :title="t('worktime', 'Monat wieder öffnen')"
+            :hint="dialogTarget({ ...closeMonth, employeeName: closeReopenTarget.employeeName }) + '. ' + t('worktime', 'Der Monat wird wieder zur Bearbeitung freigegeben. Die Begründung wird protokolliert.')"
+            :error="dialogError"
+            :saving="closeReopening"
+            @close="closeCloseReopen">
+            <div class="form-group">
                 <label for="close-reopen-reason">{{ t('worktime', 'Begründung') }}</label>
-                <textarea id="close-reopen-reason" v-model="closeReopenReason" rows="3"
-                    :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')"></textarea>
-                <div class="form-actions">
-                    <NcButton variant="tertiary" @click="closeCloseReopen">{{ t('worktime', 'Abbrechen') }}</NcButton>
-                    <NcButton variant="primary"
-                        :disabled="!closeReopenReason.trim() || closeReopening"
-                        @click="submitCloseReopen">
-                        {{ t('worktime', 'Wieder öffnen') }}
-                    </NcButton>
-                </div>
+                <textarea id="close-reopen-reason"
+                    v-model="closeReopenReason"
+                    rows="3"
+                    class="input-field"
+                    :placeholder="t('worktime', 'Warum wird der Monat wieder geöffnet?')" />
             </div>
-        </NcModal>
+            <template #actions>
+                <NcButton variant="tertiary" :disabled="closeReopening" @click="closeCloseReopen">
+                    {{ t('worktime', 'Abbrechen') }}
+                </NcButton>
+                <NcButton variant="primary"
+                    :disabled="!closeReopenReason.trim() || closeReopening"
+                    @click="submitCloseReopen">
+                    {{ t('worktime', 'Wieder öffnen') }}
+                </NcButton>
+            </template>
+        </FormDialog>
 
         <!-- Monats-Details vor dem Abnehmen -->
         <MonthApprovalModal v-if="detailItem"
@@ -390,7 +414,6 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcModal from '@nextcloud/vue/components/NcModal'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import FormatListBulletedIcon from 'vue-material-design-icons/FormatListBulleted.vue'
@@ -407,11 +430,12 @@ import TimeEntryService from '../services/TimeEntryService.js'
 import AbsenceService from '../services/AbsenceService.js'
 import { formatDate, getLocale } from '../utils/dateUtils.js'
 import { formatDaysLabel, getAbsenceTypeLabel } from '../utils/formatters.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { showSuccess, showError } from '@nextcloud/dialogs'
 import MonthPicker from '../components/MonthPicker.vue'
 import MonthCloseService from '../services/MonthCloseService.js'
 import InfoIcon from '../components/InfoIcon.vue'
+import FormDialog from '../components/FormDialog.vue'
 import MonthApprovalModal from '../components/MonthApprovalModal.vue'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
 import { confirmAction } from '../utils/errorHandler.js'
@@ -435,7 +459,7 @@ export default {
         NcEmptyContent,
         NcAvatar,
         NcButton,
-        NcModal,
+        FormDialog,
         CheckIcon,
         CloseIcon,
         FormatListBulletedIcon,
@@ -456,6 +480,7 @@ export default {
             processingAbsence: null,
             processingMonth: null,
             processingEmergency: null,
+            dialogError: '',
             showRejectModal: false,
             rejectTarget: null,
             rejectReason: '',
@@ -567,7 +592,7 @@ export default {
                 month: m.month,
                 employeeName: m.employeeName,
                 employeeUserId: m.employeeUserId,
-                detail: `${this.getMonthName(m.month)} ${m.year} · ${formatMinutes(m.actualMinutes)} h · ${m.entryCount} ${t('worktime', 'Einträge')}`,
+                detail: `${this.getMonthName(m.month)} ${m.year} · ${formatHours(m.actualMinutes)} · ${m.entryCount} ${t('worktime', 'Einträge')}`,
                 waitingSince: (m.submittedAt || `${m.year}-${String(m.month).padStart(2, '0')}-01`).slice(0, 10),
             }))
         },
@@ -583,7 +608,7 @@ export default {
                     formatDate(e.date),
                     `${e.startTime} – ${e.endTime}`,
                     ...(e.breakMinutes > 0 ? [t('worktime', '{min} Min Pause', { min: e.breakMinutes })] : []),
-                    `${formatMinutes(e.workMinutes)} h`,
+                    formatHours(e.workMinutes),
                 ].join(' · '),
                 seen: { date: e.date, startTime: e.startTime, endTime: e.endTime, breakMinutes: e.breakMinutes },
                 note: e.description || '',
@@ -670,6 +695,9 @@ export default {
         }
     },
     methods: {
+        kindTone(kind) {
+            return { absence: 'success', month: 'info', emergency: 'warning' }[kind] ?? 'neutral'
+        },
         formatDaysLabel,
         getAbsenceTypeLabel,
         formatDate,
@@ -693,11 +721,14 @@ t('worktime', 'Dezember'),
         approvedKey(m) {
             return `${m.employeeId}-${m.year}-${m.month}`
         },
+        dialogTarget(item) {
+            return item ? `${this.getMonthName(item.month)} ${item.year}, ${item.employeeName}` : ''
+        },
         approvedMonthLabel(m) {
             return `${this.getMonthName(m.month)} ${m.year}`
         },
         hoursLabel(minutes) {
-            return `${formatMinutes(minutes)} h`
+            return formatHours(minutes)
         },
         async showApproved() {
             this.statusView = 'approved'
@@ -785,6 +816,7 @@ t('worktime', 'Dezember'),
         },
         openCloseReopen(row) {
             this.closeReopenTarget = row
+            this.dialogError = ''
             this.closeReopenReason = ''
         },
         closeCloseReopen() {
@@ -793,6 +825,7 @@ t('worktime', 'Dezember'),
         },
         async submitCloseReopen() {
             if (!this.closeReopenTarget || !this.closeReopenReason.trim()) return
+            this.dialogError = ''
             this.closeReopening = true
             try {
                 await MonthCloseService.reopen(this.closeReopenTarget.employeeId, this.closeMonth.year, this.closeMonth.month, this.closeReopenReason.trim())
@@ -800,13 +833,14 @@ t('worktime', 'Dezember'),
                 this.closeCloseReopen()
                 await this.loadMonthClose()
             } catch (error) {
-                showError(error.message || t('worktime', 'Fehler beim Öffnen des Monats.'))
+                this.dialogError = error.message || t('worktime', 'Fehler beim Öffnen des Monats.')
             } finally {
                 this.closeReopening = false
             }
         },
         openReopenApproved(m) {
             this.reopenTarget = m
+            this.dialogError = ''
             this.reopenReason = ''
             this.showReopenModal = true
         },
@@ -818,6 +852,7 @@ t('worktime', 'Dezember'),
         async submitReopenApproved() {
             if (!this.reopenTarget || !this.reopenReason.trim()) return
             const m = this.reopenTarget
+            this.dialogError = ''
             this.reopeningKey = this.approvedKey(m)
             try {
                 const result = await TimeEntryService.reopenMonth(m.employeeId, m.year, m.month, this.reopenReason.trim())
@@ -826,7 +861,7 @@ t('worktime', 'Dezember'),
                 await this.loadApproved()
             } catch (error) {
                 console.error('Failed to reopen month:', error)
-                showError(t('worktime', 'Fehler beim Zurücknehmen der Genehmigung'))
+                this.dialogError = t('worktime', 'Fehler beim Zurücknehmen der Genehmigung')
             } finally {
                 this.reopeningKey = null
             }
@@ -956,6 +991,7 @@ t('worktime', 'Dezember'),
         },
         openRejectModal(item) {
             this.rejectTarget = item
+            this.dialogError = ''
             this.rejectReason = ''
             this.showRejectModal = true
         },
@@ -967,6 +1003,7 @@ t('worktime', 'Dezember'),
         async submitReject() {
             if (!this.rejectTarget || !this.rejectReason.trim()) return
             const item = this.rejectTarget
+            this.dialogError = ''
             this.rejectingKey = item.key
             try {
                 const result = await TimeEntryService.rejectMonth(item.employeeId, item.year, item.month, this.rejectReason.trim())
@@ -975,7 +1012,7 @@ t('worktime', 'Dezember'),
                 await this.loadData()
             } catch (error) {
                 console.error('Failed to reject month:', error)
-                showError(t('worktime', 'Fehler beim Zurückweisen'))
+                this.dialogError = t('worktime', 'Fehler beim Zurückweisen')
             } finally {
                 this.rejectingKey = null
             }
@@ -1017,12 +1054,13 @@ t('worktime', 'Dezember'),
 
 .dept-filter label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     font-weight: 500;
 }
 
-.dept-filter-select {
-    min-width: 220px;
+.dept-filter-select.v-select {
+    width: 220px;
+    min-width: 0;
 }
 
 .view-header__nav {
@@ -1037,6 +1075,7 @@ t('worktime', 'Dezember'),
 
 .layout-seg {
     display: flex;
+    flex-wrap: wrap;
     background: var(--color-background-dark);
     border-radius: var(--border-radius-element, 8px);
     padding: 3px;
@@ -1111,59 +1150,6 @@ t('worktime', 'Dezember'),
     font-weight: 600;
 }
 
-.kind {
-    font-size: 11.5px;
-    font-weight: 600;
-    border-radius: var(--border-radius);
-    padding: 3px 9px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-}
-
-.kind-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
-.kind.absence {
-    background: var(--color-background-hover);
-    color: #2f7d49;
-}
-
-.kind.absence .kind-dot {
-    background: #4a9d63;
-}
-
-.kind.month {
-    background: var(--color-primary-element-light);
-    color: var(--color-primary-element);
-}
-
-.kind.month .kind-dot {
-    background: var(--color-primary-element);
-}
-
-.kind.sick {
-    background: var(--color-background-hover);
-    color: #b03b33;
-}
-
-.kind.sick .kind-dot {
-    background: #cc4b42;
-}
-
-.kind.emergency {
-    background: var(--color-background-hover);
-    color: #b5730f;
-}
-
-.kind.emergency .kind-dot {
-    background: #e9a13b;
-}
-
 .detail {
     color: var(--color-main-text);
 }
@@ -1172,7 +1158,7 @@ t('worktime', 'Dezember'),
     margin-top: 2px;
     color: var(--color-text-maxcontrast);
     font-style: italic;
-    font-size: 0.9em;
+    font-size: 13px;
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -1197,6 +1183,46 @@ t('worktime', 'Dezember'),
     justify-content: flex-start;
 }
 
+.approved-inline {
+    display: none;
+}
+
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .approved-col {
+        display: none;
+    }
+
+    .approved-inline {
+        display: block;
+        color: var(--color-text-maxcontrast);
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .approval-table th:nth-child(n),
+    .approval-table td:nth-child(n) {
+        padding-inline: 6px;
+    }
+
+    .approval-table td:first-child {
+        min-width: 9rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+@container wt-fit (max-width: 539px) {
+    .actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+    }
+
+    .approved-at {
+        display: inline;
+    }
+}
+
 .info-section h3 {
     font-size: 14px;
     font-weight: 600;
@@ -1211,53 +1237,7 @@ t('worktime', 'Dezember'),
     margin-bottom: 16px;
 }
 
-.reopen-hint {
-    color: var(--color-text-maxcontrast);
-    font-size: 13px;
-    margin: 4px 0 10px;
-}
-
 .approved-sentinel {
     height: 1px;
-}
-
-.reject-modal {
-    padding: 22px;
-    max-width: 460px;
-}
-
-.reject-modal h3 {
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-
-.reject-modal p {
-    color: var(--color-text-maxcontrast);
-    margin-bottom: 14px;
-}
-
-.reject-modal label {
-    display: block;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--color-text-maxcontrast);
-    margin-bottom: 4px;
-}
-
-.reject-modal textarea {
-    width: 100%;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    padding: 9px 11px;
-    font-family: inherit;
-    font-size: 14px;
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
 }
 </style>

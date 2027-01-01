@@ -1,38 +1,42 @@
-import { translate as t } from '@nextcloud/l10n'
 import { getLocale } from './dateUtils.js'
 
 /**
- * Format minutes to hours:minutes string
+ * Hours and minutes with a true minus sign, e.g. "8:30" or "−12:05"
  * @param {number} minutes
  * @returns {string}
  */
 export function formatMinutes(minutes) {
-    if (minutes === null || minutes === undefined) return '0:00'
-    const sign = minutes < 0 ? '-' : ''
-    const absMinutes = Math.abs(minutes)
-    const hours = Math.floor(absMinutes / 60)
-    const mins = absMinutes % 60
-    return `${sign}${hours}:${mins.toString().padStart(2, '0')}`
+    const total = Math.round(minutes ?? 0)
+    const rest = Math.abs(total)
+    return `${total < 0 ? '−' : ''}${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`
 }
 
 /**
- * Format minutes to hours string with unit
+ * The one notation for hours in the interface, e.g. "8:30 h"
  * @param {number} minutes
  * @returns {string}
  */
-export function formatMinutesWithUnit(minutes) {
-    return `${formatMinutes(minutes)} ${t('worktime', 'Std.')}`
+export function formatHours(minutes) {
+    return `${formatMinutes(minutes)} h`
 }
 
 /**
- * Format hours as decimal
+ * Balance with its sign, e.g. "+12:30 h", "−12:30 h" or "0:00 h"
  * @param {number} minutes
  * @returns {string}
  */
-export function formatHoursDecimal(minutes) {
-    if (minutes === null || minutes === undefined) return '0,00'
-    const hours = minutes / 60
-    return hours.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export function formatSignedHours(minutes) {
+    return (minutes > 0 ? '+' : '') + formatHours(minutes)
+}
+
+/**
+ * Hours as agreed in the contract, decimal like in the profile: "38,5"
+ * @param {number|string|null} hours
+ * @returns {string}
+ */
+export function formatContractHours(hours) {
+    if (hours === null || hours === undefined || hours === '' || Number.isNaN(Number(hours))) return ''
+    return Number(hours).toLocaleString(getLocale(), { maximumFractionDigits: 2 })
 }
 
 /**

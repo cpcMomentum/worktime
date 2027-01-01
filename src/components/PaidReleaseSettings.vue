@@ -119,7 +119,8 @@
             <p v-if="!groups.length" class="help-text">
                 {{ t('worktime', 'Noch keine Freistellung für mehrere Mitarbeiter eingetragen.') }}
             </p>
-            <table v-else class="pr-table">
+            <div v-else class="wt-fit">
+            <table class="pr-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Zeitraum') }}</th>
@@ -132,10 +133,10 @@
                 <tbody>
                     <tr v-for="g in groups" :key="g.group">
                         <td>{{ g.label }}</td>
-                        <td>{{ g.scopeLabel }}</td>
-                        <td>{{ g.note || '–' }}</td>
-                        <td>{{ g.count }}</td>
-                        <td class="pr-actions">
+                        <td :data-label="t('worktime', 'Umfang')">{{ g.scopeLabel }}</td>
+                        <td :data-label="t('worktime', 'Bemerkung')">{{ g.note || '–' }}</td>
+                        <td :data-label="t('worktime', 'Mitarbeiter')">{{ g.count }}</td>
+                        <td class="pr-actions wt-fit-actions">
                             <NcButton variant="tertiary" @click="remove(g)">
                                 {{ t('worktime', 'Entfernen') }}
                             </NcButton>
@@ -143,6 +144,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </template>
@@ -155,7 +157,8 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AbsenceService from '../services/AbsenceService.js'
 import DepartmentService from '../services/DepartmentService.js'
 import { formatDateISO } from '../utils/dateUtils.js'
-import { formatDuration, parseDuration } from '../utils/duration.js'
+import { parseDuration } from '../utils/duration.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { showSuccess } from '@nextcloud/dialogs'
 import { showErrorMessage } from '../utils/errorHandler.js'
 
@@ -245,7 +248,7 @@ export default {
                     ...g,
                     count: g.employeeIds.size,
                     label: this.rangeLabel(g.startDate, g.endDate),
-                    scopeLabel: g.minutes ? this.t('worktime', '{duration} Std.', { duration: formatDuration(g.minutes) }) : this.t('worktime', 'Ganzer Tag'),
+                    scopeLabel: g.minutes ? formatHours(g.minutes) : this.t('worktime', 'Ganzer Tag'),
                 }))
                 .sort((a, b) => b.startDate.localeCompare(a.startDate))
         },
@@ -359,7 +362,7 @@ export default {
 .pr-selected-count {
     margin: 0;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 .pr-employees {
     max-height: 240px;

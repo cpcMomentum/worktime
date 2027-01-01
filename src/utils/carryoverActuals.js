@@ -18,18 +18,12 @@ export function carryoverActuals(row) {
 		: 0
 	const monthsTotal = Number.isFinite(row?.monthsOvertimeMinutes) ? row.monthsOvertimeMinutes : total - carryover + deducted
 
-	const overtimeYearHours = round2(monthsTotal / 60)
-	const overtimeCarryoverHours = round2(carryover / 60)
-	const overtimeEndHours = round2(total / 60)
-
 	return {
-		overtimeYearHours,
-		// Carryover and payouts are stored values and show exactly; the rounding remainder goes here so the parts add up.
-		overtimeEarnedHours: monthsTotal + carryover - deducted === total ? round2(overtimeEndHours - overtimeCarryoverHours + round2(paidOut / 60) + round2(forfeited / 60)) : overtimeYearHours,
-		overtimeCarryoverHours,
+		overtimeYearHours: round2(monthsTotal / 60),
+		overtimeCarryoverHours: round2(carryover / 60),
 		overtimePaidOutHours: round2(paidOut / 60),
 		overtimeForfeitedHours: round2(forfeited / 60),
-		overtimeEndHours,
+		overtimeEndHours: round2(total / 60),
 		vacationYearDays: remaining === null ? null : round2(remaining - vacationCarryover),
 		vacationEntitlementDays: hasBreakdown ? round2(ownEntitlement + deductedElsewhere) : null,
 		vacationCarryoverDays: vacationCarryover,
@@ -40,6 +34,9 @@ export function carryoverActuals(row) {
 		vacationEndDays: remaining,
 	}
 }
+
+// Differences are taken in minutes, because hours come rounded to two decimals.
+export const hoursToMinutes = (hours) => Math.round((hours || 0) * 60)
 
 const toNumber = (value) => (value === '' || value === null || value === undefined ? 0 : Number(value))
 
@@ -56,11 +53,6 @@ export function carryoverExcessHours(enteredHours, capHours) {
 export function forfeitedVacationDays(balanceDays, enteredDays) {
 	if (!Number.isFinite(balanceDays) || balanceDays <= 0) return 0
 	return Math.max(0, round2(balanceDays - toNumber(enteredDays)))
-}
-
-export function formatCarryoverHours(value, locale) {
-	if (value === null || value === undefined) return '–'
-	return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
 }
 
 export function formatCarryoverDays(value, locale, signed = false) {
@@ -84,4 +76,8 @@ export function wasEmployedInYear(employee, year) {
 	if (employee?.entryDate && employee.entryDate > `${year}-12-31`) return false
 	if (employee?.exitDate && employee.exitDate < `${year}-01-01`) return false
 	return true
+}
+
+export function isReplacedByOpeningBalance(employee, year) {
+	return !!employee?.timeBalanceStartDate && year <= Number(employee.timeBalanceStartDate.slice(0, 4))
 }

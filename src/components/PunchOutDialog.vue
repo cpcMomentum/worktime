@@ -1,119 +1,118 @@
 <template>
-	<NcModal label-id="wt-punch-out-title" @close="$emit('close')">
-		<div class="punch-out">
-			<h3 id="wt-punch-out-title">{{ t('worktime', 'Zeiteintrag bestätigen') }}</h3>
-			<p class="punch-out__hint">
-				{{ t('worktime', 'Prüfe die Zeiten und bestätige, um den Zeiteintrag anzulegen.') }}
-			</p>
+	<FormDialog label-id="wt-punch-out-title"
+		:title="t('worktime', 'Zeiteintrag bestätigen')"
+		:hint="t('worktime', 'Prüfe die Zeiten und bestätige, um den Zeiteintrag anzulegen.')"
+		:error="error"
+		:saving="saving"
+		@close="$emit('close')">
+		<NcNoteCard v-if="isPunchTooLong" type="error">
+			{{ punchOnly
+				? t('worktime', 'Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte schließe diesen Dialog, verwirf die Stempelung und gib HR Bescheid, damit die Zeit nachgetragen wird.')
+				: t('worktime', 'Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte schließe diesen Dialog, verwirf die Stempelung und erfasse die Zeit manuell.') }}
+		</NcNoteCard>
 
-			<NcNoteCard v-if="isPunchTooLong" type="error">
-				{{ punchOnly
-					? t('worktime', 'Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte schließe diesen Dialog, verwirf die Stempelung und gib HR Bescheid, damit die Zeit nachgetragen wird.')
-					: t('worktime', 'Diese Stempelung ist seit über 24 Stunden offen und lässt sich nicht als einzelner Zeiteintrag buchen. Bitte schließe diesen Dialog, verwirf die Stempelung und erfasse die Zeit manuell.') }}
-			</NcNoteCard>
+		<NcNoteCard v-else-if="isOverlong" type="warning">
+			{{ t('worktime', 'Du bist seit {hours} h eingestempelt. Bitte prüfe das Ende, bevor du buchst.', { hours: formatMinutes(grossMinutes) }) }}
+		</NcNoteCard>
 
-			<NcNoteCard v-else-if="isOverlong" type="warning">
-				{{ t('worktime', 'Du bist seit {hours} h eingestempelt. Bitte prüfe das Ende, bevor du buchst.', { hours: grossHours }) }}
-			</NcNoteCard>
+		<NcNoteCard v-if="emergencyReasonRequired" type="warning">
+			{{ t('worktime', 'An diesem Tag hast du genehmigten Urlaub. Diese Zeit wird als Notarbeit im Urlaub gebucht (zusätzlich zum Urlaub). Bitte gib eine Begründung an.') }}
+		</NcNoteCard>
 
-			<NcNoteCard v-if="emergencyReasonRequired" type="warning">
-				{{ t('worktime', 'An diesem Tag hast du genehmigten Urlaub. Diese Zeit wird als Notarbeit im Urlaub gebucht (zusätzlich zum Urlaub). Bitte gib eine Begründung an.') }}
-			</NcNoteCard>
-
-			<div class="punch-out__grid">
-				<div class="form-group">
-					<label for="punch-date">{{ t('worktime', 'Datum') }}</label>
-					<input id="punch-date" v-model="form.date" type="date" class="input-field" disabled>
-				</div>
-				<div class="form-group">
-					<label for="punch-start">{{ t('worktime', 'Start') }}</label>
-					<input id="punch-start" v-model="form.startTime" type="time" class="input-field" disabled>
-				</div>
-				<div class="form-group">
-					<label for="punch-end">{{ t('worktime', 'Ende') }}</label>
-					<input id="punch-end"
-						v-model="form.endTime"
-						type="time"
-						class="input-field"
-						:disabled="punchOnly">
-				</div>
-				<div class="form-group">
-					<label for="punch-break">{{ t('worktime', 'Pause (Minuten)') }}</label>
-					<input id="punch-break" v-model.number="form.breakMinutes" type="number" min="0" class="input-field">
-				</div>
-			</div>
-
+		<div class="form-row">
 			<div class="form-group">
-				<label for="punch-project">{{ t('worktime', 'Projekt') }}</label>
-				<ProjectSelect
-					v-model="form.projectId"
-					input-id="punch-project"
-					:placeholder="t('worktime', 'Kein Projekt')" />
+				<label for="punch-date">{{ t('worktime', 'Datum') }}</label>
+				<DateField id="punch-date" v-model="form.date" :label="t('worktime', 'Datum')" disabled />
 			</div>
-
 			<div class="form-group">
-				<label for="punch-desc">{{ emergencyReasonRequired ? t('worktime', 'Begründung (erforderlich)') : t('worktime', 'Notiz') }}</label>
-				<textarea id="punch-desc"
-					v-model="form.description"
-					rows="2"
-					class="input-field"
-					:placeholder="emergencyReasonRequired ? t('worktime', 'Grund für die Notarbeit im Urlaub') : t('worktime', 'Optionale Notiz')" />
-			</div>
-
-			<div v-if="projectBudgetLicensed" class="form-group">
-				<NcCheckboxRadioSwitch v-model="form.offSite">
-					{{ t('worktime', 'Außer Haus') }}
-				</NcCheckboxRadioSwitch>
-			</div>
-
-			<p v-if="punchOnly" class="punch-out__hint">
-				{{ t('worktime', 'Die Endzeit setzt die Stempeluhr. Korrekturen übernimmt HR.') }}
-			</p>
-
-			<p class="punch-out__net">
-				{{ t('worktime', 'Nettozeit: {duration}', { duration: netLabel }) }}
-			</p>
-
-			<NcNoteCard v-if="error" type="error">
-				{{ error }}
-			</NcNoteCard>
-
-			<div class="form-actions">
-				<NcButton variant="tertiary" :disabled="saving" @click="$emit('close')">
-					{{ t('worktime', 'Abbrechen') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="!isValid || saving" @click="confirm">
-					<template v-if="saving" #icon>
-						<NcLoadingIcon :size="20" />
-					</template>
-					{{ t('worktime', 'Buchen') }}
-				</NcButton>
+				<label for="punch-start">{{ t('worktime', 'Start') }}</label>
+				<input id="punch-start" v-model="form.startTime" type="time" class="input-field" disabled>
 			</div>
 		</div>
-	</NcModal>
+		<div class="form-row">
+			<div class="form-group">
+				<label for="punch-end">{{ t('worktime', 'Ende') }}</label>
+				<input id="punch-end"
+					v-model="form.endTime"
+					type="time"
+					class="input-field"
+					:disabled="punchOnly">
+			</div>
+			<div class="form-group">
+				<label for="punch-break">{{ t('worktime', 'Pause (Minuten)') }}</label>
+				<input id="punch-break" v-model.number="form.breakMinutes" type="number" min="0" class="input-field">
+			</div>
+		</div>
+
+		<div class="form-group">
+			<label for="punch-project">{{ t('worktime', 'Projekt') }}</label>
+			<ProjectSelect
+				v-model="form.projectId"
+				input-id="punch-project"
+				:placeholder="t('worktime', 'Kein Projekt')" />
+		</div>
+
+		<div class="form-group">
+			<label for="punch-desc">{{ emergencyReasonRequired ? t('worktime', 'Begründung (erforderlich)') : t('worktime', 'Notiz') }}</label>
+			<textarea id="punch-desc"
+				v-model="form.description"
+				rows="2"
+				class="input-field"
+				:placeholder="emergencyReasonRequired ? t('worktime', 'Grund für die Notarbeit im Urlaub') : t('worktime', 'Optionale Notiz')" />
+		</div>
+
+		<div v-if="projectBudgetLicensed" class="form-group">
+			<NcCheckboxRadioSwitch v-model="form.offSite">
+				{{ t('worktime', 'Außer Haus') }}
+			</NcCheckboxRadioSwitch>
+		</div>
+
+		<p v-if="punchOnly" class="field-hint">
+			{{ t('worktime', 'Die Endzeit setzt die Stempeluhr. Korrekturen übernimmt HR.') }}
+		</p>
+
+		<p class="punch-out__net">
+			{{ t('worktime', 'Nettozeit: {duration}', { duration: formatHours(netMinutes) }) }}
+		</p>
+
+		<template #actions>
+			<NcButton variant="tertiary" :disabled="saving" @click="$emit('close')">
+				{{ t('worktime', 'Abbrechen') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="!isValid || saving" @click="confirm">
+				<template v-if="saving" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ t('worktime', 'Buchen') }}
+			</NcButton>
+		</template>
+	</FormDialog>
 </template>
 
 <script>
-import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import DateField from './DateField.vue'
+import FormDialog from './FormDialog.vue'
 import ProjectSelect from './ProjectSelect.vue'
 import TimeEntryService from '../services/TimeEntryService.js'
 import SettingsService from '../services/SettingsService.js'
 import { mapState } from 'pinia'
 import { usePermissionsStore } from '../stores/permissions.ts'
 import { usePunchStore } from '../stores/punch.ts'
+import { formatHours, formatMinutes } from '../utils/timeUtils.js'
 
 export default {
 	name: 'PunchOutDialog',
 	components: {
-		NcModal,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,
 		NcCheckboxRadioSwitch,
+		DateField,
+		FormDialog,
 		ProjectSelect,
 	},
 	props: {
@@ -136,7 +135,7 @@ export default {
 			},
 			maxDailyHours: 10,
 			saving: false,
-			error: null,
+			error: '',
 			// #664: true when this punch is emergency work (#626) — a full approved
 			// vacation day with the feature on. Set proactively from the punch's
 			// emergencyEligible flag, and defensively on a reason_required 409.
@@ -151,14 +150,6 @@ export default {
 		},
 		netMinutes() {
 			return Math.max(0, this.grossMinutes - Math.max(0, this.form.breakMinutes || 0))
-		},
-		netLabel() {
-			const h = Math.floor(this.netMinutes / 60)
-			const m = this.netMinutes % 60
-			return `${h} h ${String(m).padStart(2, '0')} min`
-		},
-		grossHours() {
-			return (this.grossMinutes / 60).toFixed(1)
 		},
 		isOverlong() {
 			return this.grossMinutes > this.maxDailyHours * 60
@@ -207,6 +198,8 @@ export default {
 		}
 	},
 	methods: {
+		formatHours,
+		formatMinutes,
 		prefill() {
 			const start = new Date(this.punch.startedAt)
 			// Punching out of a running pause ends the entry at pausedAt — the
@@ -258,7 +251,7 @@ export default {
 		async confirm() {
 			if (!this.isValid || this.saving) return
 			this.saving = true
-			this.error = null
+			this.error = ''
 			try {
 				const entry = await usePunchStore().punchOut({
 					employeeId: this.punch.employeeId,
@@ -293,62 +286,8 @@ export default {
 </script>
 
 <style scoped>
-.punch-out {
-	padding: 20px 24px 24px;
-}
-
-.punch-out__hint {
-	color: var(--color-text-maxcontrast);
-	margin-bottom: 16px;
-}
-
-.punch-out__grid {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 12px 16px;
-	margin-bottom: 16px;
-}
-
-.punch-out .form-group {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	margin-bottom: 12px;
-}
-
-.punch-out label {
-	font-weight: 600;
-	color: var(--color-text-maxcontrast);
-}
-
-.punch-out .input-field {
-	width: 100%;
-	border: 1px solid var(--color-border-dark);
-	border-radius: var(--border-radius);
-	padding: 8px 10px;
-	font-family: inherit;
-	font-size: 14px;
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-}
-
-.punch-out textarea.input-field {
-	resize: vertical;
-}
-
-.punch-out .input-field:disabled {
-	opacity: 0.6;
-	cursor: not-allowed;
-}
-
 .punch-out__net {
 	font-weight: 600;
-	margin: 8px 0 16px;
-}
-
-.form-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
+	margin: 0;
 }
 </style>

@@ -97,6 +97,20 @@ class OvertimePayoutServiceTest extends TestCase {
         $this->assertSame([1], $this->service->lockedIds);
     }
 
+    public function testAPayoutBeforeTheTimeBalanceStartIsRejectedUnderTheLock(): void {
+        $this->overtimeCalc->method('getTimeBalanceStart')->with(1)->willReturn(new DateTime('2026-09-01'));
+        $this->mapper->expects($this->once())->method('insert')->willReturnArgument(0);
+
+        $this->service->create(1, new DateTime('2026-09-01'), 60, 'Auszahlung am ersten Tag', 'admin');
+        try {
+            $this->service->create(1, new DateTime('2026-08-31'), 60, 'Auszahlung am Vortag', 'admin');
+            $this->fail('Eine Auszahlung vor dem Beginn wurde angenommen');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('Stundenkonto', $e->getMessage());
+        }
+        $this->assertSame(2, $this->service->lockCalls);
+    }
+
     public function testCreateRecordsAPayoutUnlessAForfeitIsAsked(): void {
         $this->mapper->method('insert')->willReturnArgument(0);
 

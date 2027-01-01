@@ -149,17 +149,15 @@ class Notifier implements INotifier {
 				break;
 
 			case 'absence_cancelled':
-				$notification->setParsedSubject(
-					$l->t(
-						'%1$s hat Abwesenheit (%2$s, %3$s - %4$s) storniert',
-						[
-							$params['employeeName'],
-							$typeName,
-							$params['startDate'],
-							$params['endDate'],
-						]
-					)
-				);
+				$cancelled = [
+					$params['employeeName'],
+					$typeName,
+					$params['startDate'],
+					$params['endDate'],
+				];
+				$notification->setParsedSubject(($params['byEmployee'] ?? true)
+					? $l->t('%1$s hat Abwesenheit (%2$s, %3$s - %4$s) storniert', $cancelled)
+					: $l->t('Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert', $cancelled));
 				break;
 
 			case 'time_entries_submitted':

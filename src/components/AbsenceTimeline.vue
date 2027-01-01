@@ -50,7 +50,7 @@
 				</div>
 			</div>
 		</div>
-		<div v-else class="absence-legend">
+		<div v-else-if="activeLegendItems.length > 0" class="absence-legend">
 			<h3>{{ t('worktime', 'Abwesenheitstypen') }}</h3>
 			<div class="legend-grid">
 				<div v-for="item in activeLegendItems"
@@ -240,7 +240,7 @@ t('worktime', 'Fr'),
 	border-right: 1px solid var(--color-border-light, var(--color-border));
 	display: flex;
 	align-items: center;
-	font-size: 13.5px;
+	font-size: 13px;
 }
 
 .timeline-days {
@@ -260,7 +260,7 @@ t('worktime', 'Fr'),
 }
 
 .timeline-day-header .day-weekday {
-	font-size: 9.5px;
+	font-size: 11px;
 	color: var(--color-text-maxcontrast);
 }
 
@@ -331,7 +331,7 @@ t('worktime', 'Fr'),
 }
 
 .absence-legend h3 {
-	font-size: 15px;
+	font-size: var(--default-font-size);
 	font-weight: 600;
 	margin-bottom: 12px;
 }

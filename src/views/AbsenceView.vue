@@ -1,7 +1,7 @@
 <template>
     <div class="absence-view">
         <div class="view-header">
-            <h2>{{ t('worktime', 'Abwesenheit') }}</h2>
+            <h2>{{ t('worktime', 'Abwesenheiten') }}</h2>
         </div>
 
         <div class="view-toolbar">
@@ -74,7 +74,7 @@
                         <span class="substat__v">{{ signedHours(-overtimeForfeitedMin) }}</span>
                     </div>
                     <div class="substat">
-                        <span class="substat__l">{{ t('worktime', 'Übertrag Vorjahr') }}</span>
+                        <span class="substat__l">{{ overtime.carryoverIsOpeningBalance ? t('worktime', 'Anfangsbestand ab {date}', { date: formatDate(overtime.timeBalanceStartDate) }) : t('worktime', 'Übertrag Vorjahr') }}</span>
                         <span class="substat__v">{{ overtimeCarryMin !== 0 ? signedHours(overtimeCarryMin) : '–' }}</span>
                     </div>
                 </div>
@@ -106,13 +106,14 @@
                 </button>
             </div>
             <NcLoadingIcon v-if="loading" :size="44" />
-            <table v-else-if="absences.length > 0 || isCreating" class="absence-table">
+            <div v-else-if="visibleAbsences.length > 0 || isCreating" class="wt-fit">
+            <table class="absence-table wt-fit-table">
                 <thead>
                     <tr>
                         <th>{{ t('worktime', 'Zeitraum') }}</th>
                         <th>{{ t('worktime', 'Art') }}</th>
                         <th>{{ t('worktime', 'Tage') }}</th>
-                        <th>{{ t('worktime', 'Bemerkung') }}</th>
+                        <th class="note-col">{{ t('worktime', 'Bemerkung') }}</th>
                         <th>{{ t('worktime', 'Status') }}</th>
                         <th>{{ t('worktime', 'Aktionen') }}</th>
                     </tr>
@@ -147,6 +148,20 @@
                         @remove="confirmRemove" />
                 </tbody>
             </table>
+            </div>
+            <NcEmptyContent v-else-if="hiddenCount > 0" :name="t('worktime', 'Alle Abwesenheiten sind ausgeblendet')">
+                <template #icon>
+                    <CalendarIcon />
+                </template>
+                <template #description>
+                    {{ t('worktime', 'In diesem Jahr gibt es nur stornierte oder abgelehnte Abwesenheiten.') }}
+                </template>
+                <template #action>
+                    <NcButton @click="hideCancelledRejected = false">
+                        {{ t('worktime', 'Alle anzeigen') }}
+                    </NcButton>
+                </template>
+            </NcEmptyContent>
             <NcEmptyContent v-else :name="t('worktime', 'Keine Abwesenheiten')">
                 <template #icon>
                     <CalendarIcon />
@@ -248,8 +263,8 @@ import AbsenceRow from '../components/AbsenceRow.vue'
 import CorrectionReasonModal from '../components/CorrectionReasonModal.vue'
 import YearPicker from '../components/YearPicker.vue'
 import InfoIcon from '../components/InfoIcon.vue'
-import { getCurrentYear } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatDate, getCurrentYear } from '../utils/dateUtils.js'
+import { formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
@@ -355,7 +370,7 @@ export default {
         },
         compensatoryHoursLabel() {
             const daily = this.overtime?.dailyMinutes ?? 0
-            return formatMinutes(Math.round(this.compensatoryDays * daily))
+            return formatHours(this.compensatoryDays * daily)
         },
     },
     watch: {
@@ -369,6 +384,7 @@ export default {
         },
     },
     methods: {
+        formatDate,
         formatDaysLabel,
         ...mapActions(useAbsencesStore, [
             'fetchAbsences',
@@ -397,10 +413,7 @@ export default {
                 console.error('Failed to load overtime stats:', error)
             }
         },
-        signedHours(minutes) {
-            const sign = minutes < 0 ? '−' : '+'
-            return `${sign}${formatMinutes(Math.abs(minutes))} h`
-        },
+        signedHours: formatSignedHours,
         startCreate() {
             this.editingId = null
             this.isCreating = true
@@ -609,13 +622,13 @@ export default {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     margin: 0 0 12px;
 }
 
 .konto-hero {
-    font-size: 34px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -631,7 +644,7 @@ export default {
 .konto-hero--neg { color: var(--color-error-text); }
 
 .konto-barlab {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
     margin-top: 6px;
 }
@@ -645,7 +658,7 @@ export default {
 
 .substat__l {
     display: block;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -658,7 +671,7 @@ export default {
 }
 
 .substat__v small {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 400;
     color: var(--color-text-maxcontrast);
 }
@@ -691,6 +704,7 @@ export default {
 /* Kopfzeile der Abwesenheitsliste mit Aktion (#252.10) */
 .list-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
@@ -725,7 +739,7 @@ export default {
 }
 
 .list-title {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     margin: 4px 0 12px;
 }
@@ -745,12 +759,12 @@ export default {
 
 .absence-table th,
 .absence-table td {
-    padding: 10px 12px;
+    padding: 10px;
     text-align: left;
 }
 
 .absence-table th {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--color-main-text);
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
@@ -761,6 +775,12 @@ export default {
     border-bottom: 1px solid var(--color-border);
 }
 
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .absence-table .note-col {
+        display: none;
+    }
+}
+
 .absence-legend {
     margin-top: 32px;
     padding-top: 16px;
@@ -768,7 +788,7 @@ export default {
 }
 
 .absence-legend h3 {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     margin-bottom: 12px;
 }

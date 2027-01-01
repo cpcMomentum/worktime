@@ -1,4 +1,106 @@
 {
+	"0.32.0": [
+		{
+			"title": {
+				"de": "Beginn des Stundenkontos",
+				"en": "Start of the hours account",
+				"cs": "Začátek konta hodin"
+			},
+			"text": {
+				"de": "HR und Admins können für jede Person einen Tag festlegen, ab dem Stunden zählen, dazu einen Anfangsbestand. So entstehen keine hohen Minusstunden, wenn die Zeiten erst seit Kurzem in WorkTime stehen. Eine Vorschau zeigt vorher, was sich ändert.",
+				"en": "For each person, HR and admins can set a day from which hours count, plus an opening balance. This avoids large negative balances when times have only recently been recorded in WorkTime. A preview shows beforehand what will change.",
+				"cs": "HR a administrátoři mohou pro každou osobu určit den, od kterého se hodiny počítají, a počáteční stav. Nevznikají tak vysoké minusové hodiny, když se časy ve WorkTime evidují teprve krátce. Náhled předem ukáže, co se změní."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Verwaltung › Mitarbeiter",
+				"en": "Management › Employee",
+				"cs": "Správa › Zaměstnanec"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Genehmigten Urlaub nur durch HR ändern",
+				"en": "Only HR changes approved vacation",
+				"cs": "Schválenou dovolenou mění jen HR"
+			},
+			"text": {
+				"de": "Auf Wunsch können nur noch HR und Admins genehmigte Abwesenheiten ändern oder stornieren. Ab Werk bleibt es wie bisher. Krankmeldungen sind nicht betroffen.",
+				"en": "If you wish, only HR and admins can change or cancel approved absences. By default everything stays as it was. Sick notes are not affected.",
+				"cs": "Na přání mohou schválené nepřítomnosti měnit nebo rušit jen HR a administrátoři. Ve výchozím nastavení zůstává vše při starém. Nemocenských se to netýká."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Genehmigung",
+				"en": "Management › Approval",
+				"cs": "Správa › Schválení"
+			},
+			"plus": false,
+			"adminOnly": true
+		},
+		{
+			"title": {
+				"de": "Nachricht bei storniertem Urlaub",
+				"en": "Notification for cancelled vacation",
+				"cs": "Oznámení o zrušené dovolené"
+			},
+			"text": {
+				"de": "Vorgesetzte bekommen eine Nachricht, wenn genehmigter Urlaub storniert wird oder nach einer eigenen Änderung neu genehmigt werden muss.",
+				"en": "Supervisors are notified when approved vacation is cancelled or needs a new approval after the employee changed it.",
+				"cs": "Nadřízení dostanou oznámení, když je schválená dovolená zrušena nebo když ji zaměstnanec změní a je nutné nové schválení."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Abwesenheiten",
+				"en": "Absences",
+				"cs": "Nepřítomnosti"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Besser auf Handy und Tablet",
+				"en": "Better on phones and tablets",
+				"cs": "Lepší na mobilu a tabletu"
+			},
+			"text": {
+				"de": "Knöpfe und Felder sind nicht mehr abgeschnitten, Listen stehen am Handy untereinander. Alle Eingabefenster haben denselben Aufbau, und Stunden stehen überall gleich da, zum Beispiel 8:30 h.",
+				"en": "Buttons and fields are no longer cut off, and lists are stacked on phones. All input dialogs share the same layout, and hours look the same everywhere, for example 8:30 h.",
+				"cs": "Tlačítka a pole už nejsou oříznutá a seznamy jsou na mobilu pod sebou. Všechna zadávací okna mají stejné uspořádání a hodiny vypadají všude stejně, například 8:30 h."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Ganze App",
+				"en": "Entire app",
+				"cs": "Celá aplikace"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Historie eines Eintrags",
+				"en": "History of a record",
+				"cs": "Historie záznamu"
+			},
+			"text": {
+				"de": "Für HR und Admins: Ein Klick auf die ID zeigt alles, was mit einem Datensatz passiert ist, zum Beispiel wann ein Urlaub beantragt, genehmigt und storniert wurde.",
+				"en": "For HR and admins: Click the ID to see everything that happened to a record, for example when a vacation was requested, approved and cancelled.",
+				"cs": "Pro HR a administrátory: Kliknutím na ID zobrazíte vše, co se se záznamem stalo, například kdy byla dovolená podána, schválena a zrušena."
+			},
+			"icon": "magnify",
+			"where": {
+				"de": "Audit-Log",
+				"en": "Audit Log",
+				"cs": "Auditní protokol"
+			},
+			"plus": false,
+			"adminOnly": false
+		}
+	],
 	"0.31.3": [
 		{
 			"title": {

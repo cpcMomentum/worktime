@@ -30,6 +30,7 @@ export const usePermissionsStore = defineStore('permissions', () => {
 	const requireProject = ref(false)
 	const requireDescription = ref(false)
 	const hourlySickEnabled = ref(false)
+	const approvedAbsencesHrOnly = ref(false)
 	const emergencyWorkEnabled = ref(false)
 	// Korrekturkontext: Zeiterfassung und Abwesenheiten arbeiten dann auf diesem Mitarbeiter
 	const correction = ref<{ targetEmployeeId: number | null, employeeName: string | null }>({
@@ -98,6 +99,10 @@ export const usePermissionsStore = defineStore('permissions', () => {
 		hourlySickEnabled.value = value
 	}
 
+	function setApprovedAbsencesHrOnly(value: boolean): void {
+		approvedAbsencesHrOnly.value = value
+	}
+
 	function setEmergencyWorkEnabled(value: boolean): void {
 		emergencyWorkEnabled.value = value
 	}
@@ -118,6 +123,7 @@ export const usePermissionsStore = defineStore('permissions', () => {
 		requireProject,
 		requireDescription,
 		hourlySickEnabled,
+		approvedAbsencesHrOnly,
 		emergencyWorkEnabled,
 		correction,
 		accessProfile,
@@ -152,6 +158,7 @@ export const usePermissionsStore = defineStore('permissions', () => {
 		setApprovalRequired,
 		setRequiredFields,
 		setHourlySickEnabled,
+		setApprovedAbsencesHrOnly,
 		setEmergencyWorkEnabled,
 		startCorrection,
 		endCorrection,

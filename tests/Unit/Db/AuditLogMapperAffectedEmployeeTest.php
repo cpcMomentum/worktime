@@ -26,8 +26,12 @@ class AuditLogMapperAffectedEmployeeTest extends TestCase {
     /** @var list<string> */
     private array $likePatterns = [];
 
+    /** @var list<array{string, string}> */
+    private array $order = [];
+
     private function mapper(): AuditLogMapper {
         $this->where = [];
+        $this->order = [];
         $this->likePatterns = [];
         $expr = $this->createMock(IExpressionBuilder::class);
         foreach (['eq', 'neq', 'gte', 'lte'] as $op) {
@@ -68,13 +72,19 @@ class AuditLogMapperAffectedEmployeeTest extends TestCase {
         $qb->method('createNamedParameter')->willReturnCallback(
             static fn ($value, $type = IQueryBuilder::PARAM_STR) => ['value' => $value, 'type' => $type]
         );
-        foreach (['select', 'from', 'orderBy', 'setMaxResults', 'setFirstResult'] as $method) {
+        foreach (['select', 'from', 'setMaxResults', 'setFirstResult'] as $method) {
             $qb->method($method)->willReturnSelf();
         }
         $qb->method('andWhere')->willReturnCallback(function ($condition) use ($qb) {
             $this->where[] = (string)$condition;
             return $qb;
         });
+        foreach (['orderBy', 'addOrderBy'] as $method) {
+            $qb->method($method)->willReturnCallback(function (string $column, string $direction) use ($qb) {
+                $this->order[] = [$column, $direction];
+                return $qb;
+            });
+        }
         $result = $this->createMock(IResult::class);
         $result->method('fetch')->willReturn(false);
         $qb->method('executeQuery')->willReturn($result);
@@ -111,6 +121,18 @@ class AuditLogMapperAffectedEmployeeTest extends TestCase {
         $this->mapper()->findFiltered(userId: 'hr');
 
         $this->assertSame(['eq(user_id,"hr")'], $this->where);
+    }
+
+    public function testRecordIdNarrowsToOneRecordOfItsType(): void {
+        $this->mapper()->findFiltered(entityType: 'absence', entityId: 42);
+
+        $this->assertSame(['eq(entity_type,"absence")', 'eq(entity_id,42)'], $this->where);
+    }
+
+    public function testEntriesOfTheSameSecondKeepTheirOrder(): void {
+        $this->mapper()->findFiltered(entityType: 'absence', entityId: 42);
+
+        $this->assertSame([['created_at', 'DESC'], ['id', 'DESC']], $this->order);
     }
 
     private function payloadMatches(array $payload): bool {

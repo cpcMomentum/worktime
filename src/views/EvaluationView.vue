@@ -79,7 +79,7 @@
                 </div>
 
                 <!-- Übersicht: flache Tabelle, eine Zeile je Mitarbeiter (Projekte-Look) -->
-                <div v-show="teamSubtab === 'overview'" class="ev-card">
+                <div v-show="teamSubtab === 'overview'" class="ev-card wt-fit">
                     <div v-if="teamDepartmentOptions.length > 1 || teamFilterDepartmentId !== null" class="ev-dept-filter">
                         <label for="teamDeptFilter">{{ t('worktime', 'Abteilung') }}</label>
                         <NcSelect label-outside input-id="teamDeptFilter"
@@ -89,7 +89,7 @@
                             label="label"
                             class="ev-dept-select" />
                     </div>
-                    <table class="ev-table">
+                    <table class="ev-table wt-fit-table">
                         <thead>
                             <tr>
                                 <th class="sortable" @click="teamSortBy('name')">{{ t('worktime', 'Mitarbeiter') }}{{ teamSortArrow('name') }}</th>
@@ -105,28 +105,28 @@
                                         <NcAvatar :user="row.userId" :display-name="row.name" :size="30" />
                                         <div>
                                             <div class="ev-emp-name">{{ row.name }}</div>
-                                            <div class="ev-emp-sub">{{ weeklyLabel(row.weeklyHours) }} {{ t('worktime', 'Std./Woche') }}</div>
+                                            <div class="ev-emp-sub">{{ weeklyLabel(row.weeklyHours) }} {{ t('worktime', 'h/Woche') }}</div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="ev-num" :class="row.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(row.overtimeMinutes) }}</td>
-                                <td>
+                                <td class="ev-num" :data-label="t('worktime', 'Überstunden')" :class="row.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(row.overtimeMinutes) }}</td>
+                                <td :data-label="t('worktime', 'Resturlaub')">
                                     <div class="ev-vac">
                                         <span class="ev-vac-num">{{ row.vacationRemaining }} / {{ row.vacationTotal }}</span>
                                         <span class="ev-vac-track"><span class="ev-vac-fill" :style="{ width: row.vacationPercent + '%' }" /></span>
                                     </div>
                                 </td>
                                 <td>
-                                    <span v-if="row.openMonths > 0" class="ev-stchip ev-stchip--open">{{ t('worktime', 'Offen: {n}', { n: row.openMonths }) }}</span>
-                                    <span v-else class="ev-stchip ev-stchip--ok">{{ t('worktime', '✓ aktuell') }}</span>
+                                    <span v-if="row.openMonths > 0" class="wt-badge wt-badge--warning">{{ t('worktime', 'Offen: {n}', { n: row.openMonths }) }}</span>
+                                    <span v-else class="wt-badge wt-badge--success">{{ t('worktime', '✓ aktuell') }}</span>
                                 </td>
                             </tr>
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td>{{ t('worktime', 'Team gesamt') }}</td>
-                                <td class="ev-num" :class="teamKpis.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(teamKpis.overtimeMinutes) }}</td>
-                                <td>{{ teamKpis.vacationTotal - teamKpis.vacationUsed }} / {{ teamKpis.vacationTotal }}</td>
+                                <td class="ev-num" :data-label="t('worktime', 'Überstunden')" :class="teamKpis.overtimeMinutes >= 0 ? 'kpi-pos' : 'kpi-neg'">{{ signedHours(teamKpis.overtimeMinutes) }}</td>
+                                <td :data-label="t('worktime', 'Resturlaub')">{{ teamKpis.vacationTotal - teamKpis.vacationUsed }} / {{ teamKpis.vacationTotal }}</td>
                                 <td />
                             </tr>
                         </tfoot>
@@ -259,8 +259,8 @@
         <NcLoadingIcon v-if="loading || (tab === 'detail' && entriesLoading)" class="ev-loading" :size="32" />
 
         <!-- Aggregiert: Stunden je Mitarbeiter -->
-        <div v-else-if="tab === 'agg' && aggRows.length" class="ev-card">
-        <table class="ev-table">
+        <div v-else-if="tab === 'agg' && aggRows.length" class="ev-card wt-fit">
+        <table class="ev-table wt-fit-table">
             <thead>
                 <tr>
                     <th class="sortable" @click="sortBy('name')">{{ t('worktime', 'Mitarbeiter') }}{{ sortArrow('name') }}</th>
@@ -272,10 +272,10 @@
                 <tr v-for="r in aggRows" :key="r.id">
                     <td>
                         <div class="ev-emp-name">{{ r.name }}</div>
-                        <div v-if="weeklyLabel(r.weeklyHours)" class="ev-emp-sub">{{ weeklyLabel(r.weeklyHours) }} {{ t('worktime', 'Std./Woche') }}</div>
+                        <div v-if="weeklyLabel(r.weeklyHours)" class="ev-emp-sub">{{ weeklyLabel(r.weeklyHours) }} {{ t('worktime', 'h/Woche') }}</div>
                     </td>
-                    <td class="ev-num">{{ hours(r.minutes) }}</td>
-                    <td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(r.minutes) }}</td>
+                    <td :data-label="t('worktime', 'Anteil')">
                         <div class="ev-share">
                             <div class="ev-bar"><span :style="{ width: pct(r.minutes) + '%' }" /></div>
                             <span class="ev-muted">{{ pct(r.minutes) }} %</span>
@@ -286,16 +286,16 @@
             <tfoot>
                 <tr>
                     <td>{{ t('worktime', 'Gesamt') }}</td>
-                    <td class="ev-num">{{ hours(totals.totalMinutes) }}</td>
-                    <td class="ev-muted">100 %</td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(totals.totalMinutes) }}</td>
+                    <td class="ev-muted" :data-label="t('worktime', 'Anteil')">100 %</td>
                 </tr>
             </tfoot>
         </table>
         </div>
 
         <!-- Einzelbuchungen -->
-        <div v-else-if="tab === 'detail' && detailRows.length" class="ev-card">
-        <table class="ev-table ev-entries">
+        <div v-else-if="tab === 'detail' && detailRows.length" class="ev-card wt-fit">
+        <table class="ev-table ev-entries wt-fit-table">
             <thead>
                 <tr>
                     <th class="sortable" @click="sortBy('date')">{{ t('worktime', 'Datum') }}{{ sortArrow('date') }}</th>
@@ -317,16 +317,16 @@
                             <span class="ev-name__text">{{ entry.projectName || t('worktime', 'Kein Projekt') }}</span>
                         </div>
                     </td>
-                    <td class="ev-muted">{{ entry.customer || '–' }}</td>
+                    <td class="ev-muted" :data-label="t('worktime', 'Kunde')">{{ entry.customer || '–' }}</td>
                     <td>{{ entry.employeeName || t('worktime', 'Unbekannt') }}</td>
-                    <td class="ev-num">{{ hours(entry.minutes) }}</td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(entry.minutes) }}</td>
                     <td class="ev-muted">{{ entry.description || '' }}</td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr>
                     <td colspan="5">{{ t('worktime', 'Gesamt') }}</td>
-                    <td class="ev-num">{{ hours(totals.totalMinutes) }}</td>
+                    <td class="ev-num" :data-label="t('worktime', 'Stunden')">{{ hours(totals.totalMinutes) }}</td>
                     <td />
                 </tr>
             </tfoot>
@@ -371,7 +371,7 @@ import ProjectBudgetOverview from '../components/ProjectBudgetOverview.vue'
 import CashIcon from 'vue-material-design-icons/Cash.vue'
 import TeamYearTable from '../components/TeamYearTable.vue'
 import ReportService from '../services/ReportService.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatContractHours, formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
 import { formatDate as formatDateUtil, getMonthName } from '../utils/dateUtils.js'
 import { textColorOn } from '../utils/colorUtils.js'
@@ -724,7 +724,7 @@ export default {
             this.teamYear = year
             this.loadTeamReport()
         },
-        hours(minutes) { return `${formatMinutes(minutes || 0)} h` },
+        hours: formatHours,
         // Tatsächliche Buchungszeit "08:00–09:00"; "–" wenn keine Uhrzeit erfasst
         // (manuelle Dauer-Nachträge ohne Start/Ende).
         timeRange(entry) {
@@ -732,16 +732,8 @@ export default {
             const e = entry.endTime
             return (s && e) ? `${s}–${e}` : '–'
         },
-        // Wochenstunden ohne überflüssige Nullen: "40.00" → "40", "37.50" → "37.5"
-        weeklyLabel(h) {
-            if (h == null || h === '') return ''
-            const n = parseFloat(h)
-            return Number.isNaN(n) ? '' : String(n)
-        },
-        signedHours(minutes) {
-            const sign = minutes < 0 ? '−' : '+'
-            return `${sign}${formatMinutes(Math.abs(minutes || 0))} h`
-        },
+        weeklyLabel: formatContractHours,
+        signedHours: formatSignedHours,
         teamSortBy(key) {
             if (this.teamSort.key === key) {
                 this.teamSort = { key, dir: this.teamSort.dir * -1 }
@@ -918,6 +910,7 @@ period: this.period,
 
 .layout-seg {
     display: flex;
+    flex-wrap: wrap;
     background: var(--color-background-dark);
     border-radius: var(--border-radius-element, 8px);
     padding: 3px;
@@ -950,7 +943,7 @@ period: this.period,
 }
 
 .period-nav__label {
-    font-size: 1.1em;
+    font-size: 16px;
     font-weight: 500;
     min-width: 11rem;
     text-align: center;
@@ -963,7 +956,7 @@ period: this.period,
 
 .ev-filter__label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     margin-bottom: 8px;
 }
 
@@ -976,12 +969,14 @@ period: this.period,
 
 .ev-dept-filter label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     font-weight: 500;
 }
 
-.ev-dept-select {
-    min-width: 240px;
+.ev-dept-select.v-select {
+    width: 240px;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .ev-chips {
@@ -1044,7 +1039,7 @@ period: this.period,
 .ev-ccust {
     color: var(--color-text-maxcontrast);
     font-weight: normal;
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .ev-x {
@@ -1087,7 +1082,7 @@ period: this.period,
     border-radius: 50%;
     background: var(--color-background-dark);
     color: var(--color-text-maxcontrast);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -1117,12 +1112,12 @@ period: this.period,
 
 .kpi-lab {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     margin-bottom: 4px;
 }
 
 .kpi-num {
-    font-size: 1.5em;
+    font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -1131,7 +1126,7 @@ period: this.period,
 .kpi-num.kpi-neg { color: var(--color-error-text, #b03b33); }
 
 .kpi-sub {
-    font-size: 0.62em;
+    font-size: 14px;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
 }
@@ -1146,7 +1141,7 @@ period: this.period,
 
 /* Umschalter nur so breit wie seine Buttons (nicht volle Breite) */
 .ev-subtabs .layout-seg {
-    width: max-content;
+    width: fit-content;
 }
 
 .ev-emp {
@@ -1160,7 +1155,7 @@ period: this.period,
 }
 
 .ev-emp-sub {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -1191,24 +1186,6 @@ period: this.period,
     background: var(--wt-vacation, #4a9d63);
 }
 
-/* Status-Pillen wie in den anderen Tabellen (AbsenceRow .status-badge) */
-.ev-stchip {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.ev-stchip--open {
-    background: var(--color-warning-hover);
-    color: var(--color-warning-text);
-}
-
-.ev-stchip--ok {
-    background: var(--color-success-hover);
-    color: var(--color-success-text);
-}
-
 .ev-tabs {
     display: flex;
     align-items: center;
@@ -1220,13 +1197,14 @@ period: this.period,
 
 .ev-export {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
 
 .ev-export-absences .help-text {
     margin: 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -1341,6 +1319,7 @@ period: this.period,
 }
 
 .ev-share {
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1370,6 +1349,57 @@ period: this.period,
 
 .ev-table tfoot tr:hover {
     background: none;
+}
+
+/* Between phone and desktop the bars would push the last columns out of the card. */
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    .ev-table:not(.ev-entries) :is(th, td) {
+        padding-inline: 6px;
+    }
+}
+
+@container wt-fit (max-width: 719px) {
+    .ev-vac-track {
+        flex-basis: 60px;
+        width: 60px;
+    }
+}
+
+@container wt-fit (max-width: 539px) {
+    .ev-entries {
+        min-width: 0;
+    }
+
+    .wt-fit .ev-table.wt-fit-table thead {
+        display: block;
+    }
+
+    .ev-table thead tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+    }
+
+    .ev-table thead th {
+        display: none;
+    }
+
+    .ev-table thead th.sortable,
+    .ev-table:not(.ev-entries) thead th.sortable:first-child {
+        display: block;
+        width: auto;
+        padding: 6px 0;
+        border: none;
+    }
+
+    .ev-vac,
+    .ev-share {
+        display: inline-flex;
+    }
+
+    .ev-vac-num {
+        min-width: 0;
+    }
 }
 
 .ev-loading,

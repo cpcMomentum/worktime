@@ -1,12 +1,15 @@
 <template>
-    <div class="department-form">
-        <div class="department-form-header">
-            <h3 id="wt-department-form-title">{{ isEdit ? t('worktime', 'Abteilung bearbeiten') : t('worktime', 'Neue Abteilung') }}</h3>
+    <FormDialog label-id="wt-department-form-title"
+        :title="isEdit ? t('worktime', 'Abteilung bearbeiten') : t('worktime', 'Neue Abteilung')"
+        :hint="t('worktime', 'Inaktive Abteilungen stehen nicht mehr zur Auswahl.')"
+        :error="error"
+        :saving="saving"
+        @close="cancel">
+        <template #head>
             <NcCheckboxRadioSwitch v-model="form.isActive" type="switch">
                 {{ t('worktime', 'Aktiv') }}
             </NcCheckboxRadioSwitch>
-        </div>
-        <p class="header-hint">{{ t('worktime', 'Inaktive Abteilungen stehen nicht mehr zur Auswahl.') }}</p>
+        </template>
 
         <div class="form-group">
             <label for="departmentName">{{ t('worktime', 'Name') }} *</label>
@@ -18,23 +21,24 @@
                 @keyup.enter="isValid && save()">
         </div>
 
-        <div class="form-actions">
-            <NcButton variant="tertiary" @click="cancel">
+        <template #actions>
+            <NcButton variant="tertiary" :disabled="saving" @click="cancel">
                 {{ t('worktime', 'Abbrechen') }}
             </NcButton>
-            <NcButton variant="primary" :disabled="!isValid" @click="save">
+            <NcButton variant="primary" :disabled="!isValid || saving" @click="save">
                 {{ t('worktime', 'Speichern') }}
             </NcButton>
-        </div>
-    </div>
+        </template>
+    </FormDialog>
 </template>
 
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import FormDialog from './FormDialog.vue'
 import { mapActions } from 'pinia'
 import { useDepartmentsStore } from '../stores/departments.ts'
-import { showSuccessMessage, showErrorMessage } from '../utils/errorHandler.js'
+import { showSuccessMessage } from '../utils/errorHandler.js'
 
 export default {
     name: 'DepartmentForm',
@@ -42,6 +46,7 @@ export default {
     components: {
         NcButton,
         NcCheckboxRadioSwitch,
+        FormDialog,
     },
     props: {
         department: {
@@ -55,6 +60,8 @@ export default {
                 name: '',
                 isActive: true,
             },
+            saving: false,
+            error: '',
         }
     },
     computed: {
@@ -86,6 +93,9 @@ export default {
             this.$emit('cancel')
         },
         async save() {
+            if (this.saving) return
+            this.saving = true
+            this.error = ''
             try {
                 const data = {
                     name: this.form.name.trim(),
@@ -102,59 +112,11 @@ export default {
 
                 this.$emit('saved')
             } catch (error) {
-                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Speichern'))
+                this.error = error.message || this.t('worktime', 'Fehler beim Speichern')
+            } finally {
+                this.saving = false
             }
         },
     },
 }
 </script>
-
-<style scoped>
-.department-form {
-    padding: 20px;
-}
-
-.department-form-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 4px;
-}
-
-.department-form-header h3 {
-    margin: 0;
-}
-
-.header-hint {
-    margin: 0 0 20px;
-    font-size: 0.85em;
-    color: var(--color-text-maxcontrast);
-}
-
-.form-group {
-    margin-bottom: 16px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 500;
-}
-
-.input-field {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    background: var(--color-main-background);
-    color: var(--color-main-text);
-}
-
-.form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 16px;
-}
-</style>

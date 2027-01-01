@@ -7,6 +7,35 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.32.0] - 2027-01-01
+
+### Added
+- **Beginn des Stundenkontos (#624, #905)**: Für jede Person lässt sich jetzt ein Tag festlegen, ab dem Stunden für das Stundenkonto zählen, zusammen mit einem Anfangsbestand. Das hilft, wenn jemand seit Jahren beschäftigt ist, die Zeiten aber erst seit Kurzem in WorkTime stehen. Bisher entstanden dann hohe Minusstunden. Einträge davor bleiben erhalten und werden getrennt ausgewiesen, der Urlaub ändert sich nicht. Vor dem Speichern zeigt eine Vorschau den alten und den neuen Stand je Jahr und nennt gebuchte Überträge, Auszahlungen und genehmigte Monate, die betroffen sind. Festlegen können das HR und Admins im Mitarbeiterformular. Wer nichts festlegt, für den ändert sich nichts.
+- **Genehmigte Abwesenheiten (#1052)**: Unter Verwaltung › Genehmigung lässt sich festlegen, ob Mitarbeitende genehmigten Urlaub und andere genehmigte Abwesenheiten selbst ändern und stornieren dürfen. Ab Werk ist das wie bisher erlaubt. Ist es ausgeschaltet, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar.
+- **Benachrichtigung (#1052)**: Vorgesetzte bekommen eine Nachricht, wenn eine genehmigte Abwesenheit storniert wird oder wenn jemand die eigene genehmigte Abwesenheit ändert und sie neu genehmigt werden muss.
+- **Audit-Log (#1055)**: Ein Klick auf die ID eines Eintrags zeigt die ganze Historie dieses Datensatzes, zum Beispiel wann ein Urlaub beantragt, genehmigt und storniert wurde. Gesetzte Filter und Zeiträume spielen dabei keine Rolle und bleiben für die Rückkehr zur Liste erhalten.
+
+### Changed
+- **Audit-Log**: Änderungen stehen jetzt mit verständlichen Bezeichnungen da, zum Beispiel „Gültig ab: 01.04.2019“ statt „validFrom: 2019-04-01“.
+- **Stunden**: Stunden stehen in der ganzen App gleich da, zum Beispiel „8:30 h“ und bei Salden „+12:30 h“. Bisher gab es daneben „8,50 Std.“ und „8 h 30 min“. Nur vertragliche Stunden bleiben dezimal („38,5 h“). PDF und CSV sind unverändert.
+- **Jahresübertrag, Krankheit und Freistellung**: Stunden lassen sich als „12:30“ oder als „12,5“ eintragen.
+- **Dialoge**: Alle Eingabefenster haben denselben Aufbau, gleich hohe Felder und dieselbe Datumsauswahl. Schlägt das Speichern fehl, steht der Grund im Fenster und die Eingaben bleiben stehen.
+- **Verwaltung und Einstellungen am Handy**: Statt der langen Liste steht oben ein Auswahlfeld, der Inhalt ist gleich zu sehen.
+- **Marken**: Status und Aktionen sind in der ganzen App gleich gestaltet und besser lesbar, auch im dunklen Design.
+
+### Fixed
+- **Zeiterfassung (#1052)**: Liegt Urlaub auf einem halben Feiertag wie Heiligabend oder Silvester, stehen jetzt beide da. Bisher war nur der Feiertag zu sehen, und ein fehlender Urlaub fiel nicht auf. Der Kalender zeigt außerdem die Stunden, wenn an einem Feiertag gearbeitet wurde.
+- **Abwesenheiten**: Sind alle Einträge ausgeblendet, steht das jetzt da, statt einer leeren Tabelle.
+- **Kleinigkeiten**: Bei Feiertagen steht „1 Bundesland“ statt „1 Bundesländer“, und die Teamansicht zeigt keine leere Legende mehr.
+- **Verwaltung**: In mehreren Listen, etwa bei Mitarbeitern, Projekten, Feiertagen und Betriebsferien, lagen die Knöpfe zum Bearbeiten und Löschen oft außerhalb des sichtbaren Bereichs, bei den Mitarbeitern auch auf großen Bildschirmen. Jetzt sind sie ohne seitliches Schieben erreichbar. In der Mitarbeiterliste stehen Bundesland, Abteilung und Personalnummer dafür unter dem Namen.
+- **Schmale Bildschirme**: Auf dem Handy waren beim Eintragen einer Abwesenheit, bei den Genehmigungen, in der Monatsprüfung und in mehreren Formularen Knöpfe und Felder abgeschnitten. Listen erscheinen dort jetzt untereinander statt als breite Tabelle.
+- **Auswertung**: Auf Handy und Tablet waren in der Übersicht, bei den Projekten und bei den Budgets Spalten und Knöpfe abgeschnitten. Jetzt sind sie vollständig zu sehen. Nur die Einzelbuchungen auf dem Tablet und das Monatsdetail muss man weiterhin zur Seite schieben.
+- **Tablet**: In der Abwesenheitsliste steht die Bemerkung jetzt unter der Art, bei genehmigten Anträgen das Genehmigungsdatum unter den Details. So bleibt Platz für die Knöpfe.
+- **Arbeitszeitprofile**: Mit den Spalten „Abgegolten“ und „Zuschläge“ war der Knopf zum Bearbeiten im Mitarbeiterformular abgeschnitten. Beide Angaben stehen jetzt unter dem Profil.
+- **Neuerungen**: Das Fenster öffnete sich mitten im Text. Jetzt beginnt es oben mit der Überschrift.
+- **PDF über Zeitraum**: Das Menü blieb über dem geöffneten Fenster stehen. Jetzt schließt es sich.
+- **Audit-Log**: Lange Bezeichnungen liefen in die Nachbarspalte, und auf schmalen Bildschirmen war die Spalte „Änderung“ nicht zu sehen.
+
 ## [0.31.3] - 2026-12-29
 
 ### Fixed

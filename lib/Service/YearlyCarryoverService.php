@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\WorkTime\Service;
 
 use DateTime;
+use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\YearlyCarryover;
 use OCA\WorkTime\Db\YearlyCarryoverMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -22,7 +23,24 @@ class YearlyCarryoverService {
         private YearlyCarryoverMapper $mapper,
         private AuditLogService $auditLogService,
         private IL10N $l,
+        private EmployeeMapper $employeeMapper,
     ) {
+    }
+
+    /** Up to the year of the time balance start the opening balance replaces the carried over hours; vacation still counts. */
+    public function isReplacedByOpeningBalance(int $employeeId, int $year): bool {
+        try {
+            $start = $this->employeeMapper->find($employeeId)->getTimeBalanceStartDate();
+        } catch (DoesNotExistException) {
+            return false;
+        }
+        return $start !== null && $year <= (int)$start->format('Y');
+    }
+
+    private function assertHoursUnchangedBeforeStart(int $employeeId, int $year, int $storedMinutes, int $minutes): void {
+        if ($minutes !== $storedMinutes && $this->isReplacedByOpeningBalance($employeeId, $year)) {
+            throw new \RuntimeException($this->l->t('Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Übertragene Überstunden lassen sich hier nicht ändern.'));
+        }
     }
 
     /**
@@ -92,6 +110,7 @@ class YearlyCarryoverService {
         string $currentUserId,
     ): YearlyCarryover {
         $existing = $this->findActiveByEmployeeAndYear($employeeId, $year);
+        $this->assertHoursUnchangedBeforeStart($employeeId, $year, $existing?->getOvertimeMinutes() ?? 0, $overtimeMinutes);
 
         if ($existing === null) {
             try {
@@ -207,6 +226,8 @@ class YearlyCarryoverService {
         if (!$existing->isLocked()) {
             throw new \RuntimeException($this->l->t('Nur gesperrte Übertragungen müssen storniert werden. Ungesperrte können direkt bearbeitet werden.'));
         }
+
+        $this->assertHoursUnchangedBeforeStart($existing->getEmployeeId(), $existing->getYear(), $existing->getOvertimeMinutes(), $overtimeMinutes);
 
         $oldValues = $existing->jsonSerialize();
         $existing->setCancelledAt(new DateTime());

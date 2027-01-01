@@ -8,6 +8,9 @@ import { registerModalEscape } from './utils/modalEscape.js'
 import { translate, translatePlural } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
 import '@nextcloud/dialogs/style.css'
+import './styles/table-fit.css'
+import './styles/form.css'
+import './styles/badge.css'
 
 const app = createApp(App)
 // Pinia vor dem Router: der Routen-Waechter liest den Berechtigungs-Store
@@ -24,6 +27,7 @@ permissionsStore.setRequiredFields({
 	requireDescription: loadState('worktime', 'requireDescription', false),
 })
 permissionsStore.setHourlySickEnabled(loadState('worktime', 'hourlySickEnabled', false))
+permissionsStore.setApprovedAbsencesHrOnly(loadState('worktime', 'approvedAbsencesHrOnly', false))
 permissionsStore.setEmergencyWorkEnabled(loadState('worktime', 'emergencyWorkEnabled', false))
 
 app.use(router)

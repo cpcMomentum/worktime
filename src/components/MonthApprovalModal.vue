@@ -1,7 +1,9 @@
 <template>
     <NcModal size="large" label-id="wt-month-approval-title" @close="$emit('close')">
-        <div class="month-detail">
-            <h3 id="wt-month-approval-title">{{ item.employeeName }} · {{ monthLabel }}</h3>
+        <div class="wt-dialog">
+            <div class="wt-dialog__head">
+                <h3 id="wt-month-approval-title">{{ item.employeeName }} · {{ monthLabel }}</h3>
+            </div>
 
             <div class="month-detail__summary">
                 <span>{{ entries.length }} {{ t('worktime', 'Einträge') }}</span>
@@ -14,8 +16,8 @@
                 {{ t('worktime', 'Keine Einträge in diesem Monat.') }}
             </p>
 
-            <div v-else class="month-detail__card">
-                <table class="month-table">
+            <div v-else class="month-detail__card wt-fit">
+                <table class="month-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Datum') }}</th>
@@ -28,11 +30,11 @@
                     </thead>
                     <tbody>
                         <tr v-for="e in sortedEntries" :key="e.id">
-                            <td class="nowrap">{{ formatDate(e.date) }}</td>
-                            <td class="nowrap">{{ e.startTime }} – {{ e.endTime }}</td>
-                            <td class="num">{{ e.breakMinutes }} {{ t('worktime', 'Min') }}</td>
-                            <td class="num">{{ hoursLabel(e.workMinutes) }}</td>
-                            <td>{{ e.projectName || '–' }}</td>
+                            <td class="nowrap month-table__date">{{ formatDate(e.date) }}</td>
+                            <td class="nowrap month-table__times">{{ e.startTime }} – {{ e.endTime }}</td>
+                            <td class="num month-table__break" :data-label="t('worktime', 'Pause')">{{ e.breakMinutes }} {{ t('worktime', 'Min') }}</td>
+                            <td class="num month-table__hours">{{ hoursLabel(e.workMinutes) }}</td>
+                            <td class="month-table__project" :data-label="t('worktime', 'Projekt')">{{ e.projectName || '–' }}</td>
                             <td class="desc">{{ e.description || '' }}</td>
                         </tr>
                     </tbody>
@@ -74,7 +76,7 @@ import { showError } from '@nextcloud/dialogs'
 import TimeEntryService from '../services/TimeEntryService.js'
 import ReportService from '../services/ReportService.js'
 import { formatDate, getMonthName } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatHours } from '../utils/timeUtils.js'
 
 export default {
     name: 'MonthApprovalModal',
@@ -117,7 +119,7 @@ export default {
         },
         totalLabel() {
             const total = this.entries.reduce((sum, e) => sum + (e.workMinutes || 0), 0)
-            return `${formatMinutes(total)} h`
+            return formatHours(total)
         },
     },
     async mounted() {
@@ -139,21 +141,13 @@ export default {
             ReportService.downloadPdf(this.item.employeeId, this.item.year, this.item.month)
         },
         hoursLabel(minutes) {
-            return `${formatMinutes(minutes || 0)} h`
+            return formatHours(minutes)
         },
     },
 }
 </script>
 
 <style scoped>
-.month-detail {
-    padding: 20px 24px 24px;
-}
-
-.month-detail h3 {
-    margin: 0 0 6px;
-}
-
 .month-detail__summary {
     display: flex;
     align-items: baseline;
@@ -230,15 +224,34 @@ export default {
 /* Aktionsleiste bleibt beim Scrollen langer Monate immer sichtbar */
 .month-detail__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
     position: sticky;
     bottom: 0;
-    margin: 16px -24px -24px;
-    padding: 14px 24px;
+    margin: 16px calc(-1 * var(--wt-dialog-padding)) calc(-1 * var(--wt-dialog-padding));
+    padding: 14px var(--wt-dialog-padding);
     background: var(--color-main-background);
     border-top: 1px solid var(--color-border);
+}
+
+@container wt-fit (max-width: 539px) {
+    .wt-fit .month-table.wt-fit-table tbody tr {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        column-gap: 12px;
+    }
+
+    .month-table .month-table__hours { order: 1; }
+
+    .month-table .month-table__break,
+    .month-table .month-table__project,
+    .month-table .desc {
+        order: 2;
+        grid-column: 1 / -1;
+        text-align: start;
+    }
 }
 
 /* Archiv-Schalter links, Buttons bleiben rechts */

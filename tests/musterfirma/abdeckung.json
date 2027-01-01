@@ -31,7 +31,7 @@
 		},
 		"ohneEinfluss": {
 			"Vorbelegung neuer Personen, gespeichert wird das Profil": ["default_federal_state", "default_weekly_hours", "default_vacation_days", "default_working_days"],
-			"Prüft oder sperrt Eingaben, ändert keine gespeicherte Zeit": ["require_project", "require_description", "allow_future_entries", "max_daily_hours", "max_pause_minutes", "punch_only", "month_self_close", "working_time_check_level"],
+			"Prüft oder sperrt Eingaben, ändert keine gespeicherte Zeit": ["require_project", "require_description", "allow_future_entries", "max_daily_hours", "max_pause_minutes", "punch_only", "month_self_close", "approved_absence_self_change", "working_time_check_level"],
 			"Beträge in Euro, keine Arbeitszeit": ["expense_allowance"],
 			"Anzeige oder Ablageort": ["company_name", "pdf_archive_path", "pdf_archive_user"]
 		}
@@ -44,6 +44,8 @@
 			"Employee.exitDate": ["mf07", "mf08"],
 			"Employee.restingFrom": ["mf09"],
 			"Employee.restingUntil": ["mf09"],
+			"Employee.timeBalanceStartDate": ["mf23", "mf24", "mf25", "mf26", "mf27"],
+			"Employee.timeBalanceOpeningMinutes": ["mf23", "mf24", "mf26"],
 			"Employee.vacationTransferred": ["mf14", "mf21"],
 			"WorkSchedule.validFrom": ["mf05", "mf20"],
 			"WorkSchedule.monHours": ["mf03"],
@@ -109,7 +111,8 @@
 		},
 		"andereTests": {
 			"tests/Unit/Service/OvertimePayoutServiceTest.php": ["OvertimePayoutService::create"],
-			"tests/Unit/Service/OvertimeCalculationServiceTest.php": ["OvertimeCalculationService::getNetOvertimeMinutes"],
+			"tests/Unit/Service/OvertimeCalculationServiceTest.php": ["OvertimeCalculationService::getNetOvertimeMinutes", "OvertimeCalculationService::calculateYear"],
+			"tests/Unit/Service/TimeBalanceStartServiceTest.php": ["TimeBalanceStartService::yearChanges"],
 			"tests/Unit/Controller/ReportControllerAbsenceExportRealServiceTest.php": ["ReportController::projectsCsv"],
 			"tests/Unit/Controller/ReportControllerTest.php": ["ReportController::projectEntries"],
 			"tests/Unit/Controller/ReportControllerAbsenceExportTest.php": ["ReportController::projectsPdf"]

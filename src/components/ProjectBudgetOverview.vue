@@ -10,8 +10,8 @@
         </NcEmptyContent>
 
         <template v-else>
-            <div class="pb-card">
-                <table class="pb-table">
+            <div class="pb-card wt-fit">
+                <table class="pb-table wt-fit-table">
                     <thead>
                         <tr>
                             <th>{{ t('worktime', 'Projekt') }}</th>
@@ -33,10 +33,10 @@
                                 {{ p.displayName }}
                                 <span v-if="!p.isActive" class="pb-muted">· {{ t('worktime', 'inaktiv') }}</span>
                             </td>
-                            <td>{{ p.poNumber || '–' }}</td>
-                            <td class="pb-num">{{ pair(p.usedHours, p.budgetHours, hours) }}</td>
-                            <td class="pb-num">{{ pair(p.usedAmount, p.budgetAmount, euro) }}</td>
-                            <td class="pb-num">
+                            <td :data-label="t('worktime', 'PO-Nummer')">{{ p.poNumber || '–' }}</td>
+                            <td class="pb-num" :data-label="t('worktime', 'Stunden')">{{ pair(p.usedHours, p.budgetHours, hours) }}</td>
+                            <td class="pb-num" :data-label="t('worktime', 'Euro')">{{ pair(p.usedAmount, p.budgetAmount, euro) }}</td>
+                            <td class="pb-num" :data-label="t('worktime', 'Verbrauch')">
                                 <span class="pb-level" :class="levelClass(p)">{{ percentLabel(p) }}</span>
                             </td>
                         </tr>
@@ -79,8 +79,8 @@
                 </div>
 
                 <h4>{{ t('worktime', 'Je Mitarbeitendem') }}</h4>
-                <div class="pb-card">
-                    <table class="pb-table">
+                <div class="pb-card wt-fit">
+                    <table class="pb-table wt-fit-table">
                         <thead>
                             <tr>
                                 <th>{{ t('worktime', 'Mitarbeiter') }}</th>
@@ -92,9 +92,9 @@
                         <tbody>
                             <tr v-for="e in detail.employees" :key="e.employeeId">
                                 <td>{{ e.name }}</td>
-                                <td class="pb-num">{{ hours(e.hours) }}</td>
-                                <td class="pb-num">{{ euro(e.amount) }}</td>
-                                <td class="pb-num">{{ e.unratedHours > 0 ? hours(e.unratedHours) : '–' }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Stunden')">{{ hours(e.hours) }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Euro')">{{ euro(e.amount) }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Ohne Satz')">{{ e.unratedHours > 0 ? hours(e.unratedHours) : '–' }}</td>
                             </tr>
                             <tr v-if="!detail.employees.length">
                                 <td colspan="4" class="pb-muted">{{ t('worktime', 'Noch keine Buchungen.') }}</td>
@@ -104,8 +104,8 @@
                 </div>
 
                 <h4>{{ t('worktime', 'Verlauf je Monat') }}</h4>
-                <div class="pb-card">
-                    <table class="pb-table">
+                <div class="pb-card wt-fit">
+                    <table class="pb-table wt-fit-table">
                         <thead>
                             <tr>
                                 <th>{{ t('worktime', 'Monat') }}</th>
@@ -118,10 +118,10 @@
                         <tbody>
                             <tr v-for="m in detail.months" :key="m.month">
                                 <td>{{ monthLabel(m.month) }}</td>
-                                <td class="pb-num">{{ hours(m.hours) }}</td>
-                                <td class="pb-num">{{ euro(m.amount) }}</td>
-                                <td class="pb-num">{{ hours(m.cumulativeHours) }} · {{ euro(m.cumulativeAmount) }}</td>
-                                <td class="pb-num">{{ remainingLabel(m) }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Stunden')">{{ hours(m.hours) }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Euro')">{{ euro(m.amount) }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Kumuliert')">{{ hours(m.cumulativeHours) }} · {{ euro(m.cumulativeAmount) }}</td>
+                                <td class="pb-num" :data-label="t('worktime', 'Verbleibend')">{{ remainingLabel(m) }}</td>
                             </tr>
                             <tr v-if="!detail.months.length">
                                 <td colspan="5" class="pb-muted">{{ t('worktime', 'Noch keine Buchungen.') }}</td>
@@ -143,6 +143,7 @@ import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import ProjectBudgetService from '../services/ProjectBudgetService.js'
 import { getLocale, getMonthName } from '../utils/dateUtils.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { budgetLevel, budgetPercent } from '../utils/projectBudget.js'
 
 export default {
@@ -195,7 +196,7 @@ export default {
             return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
         },
         hours(value) {
-            return this.t('worktime', '{hours} Std.', { hours: this.number(value, 2) })
+            return formatHours(value * 60)
         },
         euro(value) {
             return new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }).format(value)
@@ -301,6 +302,26 @@ export default {
     margin: 8px 0 12px;
 }
 
+.pb-detail__head > :last-child {
+    flex-shrink: 0;
+}
+
+/* Too narrow for one line per value, but wide enough for columns. */
+@container wt-fit (min-width: 540px) and (max-width: 799px) {
+    .pb-table :is(th, td) {
+        padding-inline: 6px;
+    }
+
+    .pb-table td.pb-num {
+        white-space: normal;
+    }
+
+    .pb-table :is(th, td):first-child {
+        width: auto;
+        min-width: 9rem;
+    }
+}
+
 .pb-detail__head h3 {
     margin: 0;
 }
@@ -321,12 +342,12 @@ export default {
 
 .pb-kpi__lab {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     margin-bottom: 4px;
 }
 
 .pb-kpi__num {
-    font-size: 1.5em;
+    font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }

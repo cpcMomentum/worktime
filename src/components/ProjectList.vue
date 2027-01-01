@@ -1,6 +1,7 @@
 <template>
     <div class="project-list">
-        <table v-if="projects.length > 0" class="projects-table">
+        <div v-if="projects.length > 0" class="wt-fit">
+        <table class="projects-table wt-fit-table">
             <thead>
                 <tr>
                     <th class="color-col"></th>
@@ -21,9 +22,9 @@
                         <strong>{{ project.name }}</strong>
                         <div v-if="project.description" class="project-description">{{ project.description }}</div>
                     </td>
-                    <td>{{ project.code || '-' }}</td>
+                    <td class="code-col" :data-label="t('worktime', 'Projektcode')">{{ project.code || '-' }}</td>
                     <td>
-                        <span :class="['status-badge', project.isActive ? 'active' : 'inactive']">
+                        <span :class="['wt-badge', project.isActive ? 'wt-badge--success' : 'wt-badge--neutral']">
                             {{ project.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Inaktiv') }}
                         </span>
                         <div v-if="project.termEnd" class="project-term" :class="{ 'project-term--ended': termLicensed && termEndedBefore(project.termEnd, today) }">
@@ -32,7 +33,7 @@
                                 : t('worktime', 'Laufzeit bis {date}', { date: formatDate(project.termEnd) }) }}
                         </div>
                     </td>
-                    <td class="actions-col">
+                    <td class="actions-col wt-fit-actions">
                         <NcButton variant="tertiary"
                             :aria-label="t('worktime', 'Bearbeiten')"
                             @click="$emit('edit', project)">
@@ -51,6 +52,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
 
         <NcEmptyContent v-else
             :name="t('worktime', 'Keine Projekte')"
@@ -135,7 +137,7 @@ export default {
 <style scoped>
 .project-term {
     margin-top: 4px;
-    font-size: 0.9em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -154,15 +156,17 @@ export default {
 
 .projects-table th,
 .projects-table td {
-    padding: 12px 16px;
+    padding: 12px 8px;
+    overflow-wrap: anywhere;
     text-align: left;
     border-bottom: 1px solid var(--color-border);
 }
 
 .projects-table th {
+    white-space: nowrap;
     font-weight: 600;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 
@@ -175,6 +179,10 @@ export default {
     text-align: center;
 }
 
+.code-col {
+    min-width: 6rem;
+}
+
 .color-dot {
     display: inline-block;
     width: 16px;
@@ -184,7 +192,7 @@ export default {
 }
 
 .project-description {
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -194,47 +202,19 @@ th.actions-col {
 }
 
 td.actions-col {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+    text-align: center;
+    white-space: nowrap;
 }
 
-.status-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.active {
-    background: var(--wt-vacation, #4a9d63);
-    color: white;
-}
-
-.status-badge.inactive {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
-.billable-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.billable-badge.yes {
-    background: var(--color-primary-element, #1565c0);
-    color: var(--color-primary-element-text, white);
-}
-
-.billable-badge.no {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
+/* A flex cell would be lower than its row and break the row line. */
+td.actions-col > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
 }
 
 .delete-warning {
     color: var(--color-error-text);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 </style>

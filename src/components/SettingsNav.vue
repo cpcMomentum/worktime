@@ -3,6 +3,24 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
+    <div class="settings-nav-select">
+        <NcSelect :model-value="activeOption"
+            :options="options"
+            :clearable="false"
+            :searchable="false"
+            :aria-label-combobox="t('worktime', 'Einstellungs-Navigation')"
+            label-outside
+            label="label"
+            @update:model-value="option => $emit('select', option.id)">
+            <template #option="option">
+                <span class="settings-nav-option">
+                    <component :is="option.icon" :size="18" />
+                    <span class="settings-nav-option__label">{{ option.label }}</span>
+                    <span class="settings-nav-option__group">{{ option.group }}</span>
+                </span>
+            </template>
+        </NcSelect>
+    </div>
     <nav class="settings-nav" :aria-label="t('worktime', 'Einstellungs-Navigation')">
         <template v-for="group in groups" :key="group.label">
             <div v-if="group.items.length" class="settings-nav-group">
@@ -24,10 +42,12 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
 
 // Gruppen-Navigation fuer Einstellungen und Verwaltung, Werte aus docs/design-system.md, Abschnitt 3.
 export default {
     name: 'SettingsNav',
+    components: { NcSelect },
     emits: ['select'],
     props: {
         groups: {
@@ -40,6 +60,14 @@ export default {
             default: null,
         },
     },
+    computed: {
+        options() {
+            return this.groups.flatMap(group => group.items.map(item => ({ ...item, group: group.label })))
+        },
+        activeOption() {
+            return this.options.find(option => option.id === this.active) ?? null
+        },
+    },
     methods: {
         t,
     },
@@ -47,6 +75,34 @@ export default {
 </script>
 
 <style scoped>
+.settings-nav-select {
+    display: none;
+}
+
+.settings-nav-select .v-select.select {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.settings-nav-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+}
+
+.settings-nav-option__label {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+}
+
+.settings-nav-option__group {
+    font-size: 12px;
+    color: var(--color-text-maxcontrast);
+}
+
 .settings-nav {
     position: sticky;
     top: 0;
@@ -115,7 +171,11 @@ export default {
 
 @media (max-width: 900px) {
     .settings-nav {
-        position: static;
+        display: none;
+    }
+
+    .settings-nav-select {
+        display: block;
     }
 }
 </style>

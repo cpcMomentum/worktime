@@ -1337,7 +1337,7 @@ class TimeEntryServiceTest extends TestCase {
 
         $this->assertCount(1, $warnings);
         $this->assertStringContainsString('Maximale tägliche Arbeitszeit', $warnings[0]);
-        $this->assertStringContainsString('10.5 Std. erfasst', $warnings[0]);
+        $this->assertStringContainsString('10:30 h erfasst', $warnings[0]);
     }
 
     public function testDayWarningsGapsUnderFifteenMinutesDoNotCountAsBreak(): void {
@@ -1908,7 +1908,7 @@ class TimeEntryServiceTest extends TestCase {
         ));
         $this->assertCount(1, $maxWarnings, 'Net 12:15 exceeds the 12h cap → warning expected');
         $this->assertStringContainsString(
-            '12.25 Std. erfasst',
+            '12:15 h erfasst',
             $maxWarnings[0],
             'The warning must report NET hours (12.25), not gross (13)'
         );

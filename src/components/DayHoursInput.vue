@@ -13,7 +13,7 @@
                     @input="emitDay(day.key)">
             </div>
         </div>
-        <p class="hint">{{ t('worktime', 'Max. {hours} Std./Tag', { hours: maxDailyHours }) }}</p>
+        <p class="field-hint day-hours-max">{{ t('worktime', 'Max. {hours} h/Tag', { hours: formatContractHours(maxDailyHours) }) }}</p>
 
         <div class="form-group">
             <label :for="inputId('total')">{{ t('worktime', 'Wochenstunden (berechnet)') }}</label>
@@ -27,8 +27,8 @@
 </template>
 
 <script>
-import { getLocale } from '../utils/dateUtils.js'
 import { DAY_KEYS, normalize, sum } from '../utils/dayHours.js'
+import { formatContractHours } from '../utils/timeUtils.js'
 
 let instanceCounter = 0
 
@@ -65,7 +65,7 @@ export default {
     },
     computed: {
         weeklyTotal() {
-            return sum(this.modelValue).toLocaleString(getLocale(), { maximumFractionDigits: 2 })
+            return formatContractHours(sum(this.modelValue))
         },
     },
     watch: {
@@ -81,6 +81,7 @@ export default {
         },
     },
     methods: {
+        formatContractHours,
         toRaw(value) {
             return Object.fromEntries(DAY_KEYS.map(key => [key, value[key]]))
         },
@@ -102,7 +103,6 @@ export default {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 16px;
 }
 
 .day-input {
@@ -115,47 +115,24 @@ export default {
     display: block;
     margin-bottom: 4px;
     font-weight: 500;
-    font-size: 0.9em;
-    text-align: center;
-}
-
-.form-group {
-    margin-bottom: 16px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 500;
-}
-
-.input-field {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    background: var(--color-main-background);
-    color: var(--color-main-text);
+    font-size: 13px;
     text-align: center;
 }
 
 /* Room for quarter hours ("7,75") next to the spin buttons. */
-.input-day {
+.input-field.input-day {
     width: 4.5rem;
 }
 
-.input-total {
+.input-field.input-total {
     width: 5rem;
 }
 
-.hint {
-    margin: -8px 0 12px 0;
-    font-size: 0.8em;
-    color: var(--color-text-maxcontrast);
+.input-field {
+    text-align: center;
 }
 
-.input-error {
-    border-color: var(--color-error, #dc2626) !important;
-    background-color: var(--color-error-element-light, #fef2f2) !important;
+.field-hint.day-hours-max {
+    margin-bottom: 16px;
 }
 </style>

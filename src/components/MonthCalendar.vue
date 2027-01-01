@@ -16,7 +16,7 @@
                 <div class="n">{{ cell.num }}</div>
                 <template v-if="cell.day">
                     <div v-if="cell.day.holiday" class="mi h">{{ shortName(cell.day.holiday.name) }}</div>
-                    <template v-else-if="cell.day.absence">
+                    <template v-if="cell.day.absence">
                         <div class="mi" :class="absMiClass(cell.day.absence.type)">
                             {{ cell.day.absence.typeName }}
                         </div>
@@ -148,7 +148,7 @@ this.t('worktime', 'Sa'),
 
 .cal-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 6px;
 }
 
@@ -237,6 +237,10 @@ this.t('worktime', 'Sa'),
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.cell .mi + .mi {
+    margin-top: 0;
 }
 
 .cell .mi.vacation {

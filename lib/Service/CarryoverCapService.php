@@ -81,7 +81,8 @@ class CarryoverCapService {
     // Re-read inside the transaction to narrow the window for a value saved meanwhile; the row itself is not locked.
     private function lockInTransaction(int $id, ?string $excess, bool $settles, bool $forfeitConfirmed, string $currentUserId): YearlyCarryover {
         $carryover = $this->carryovers->find($id);
-        if ($carryover->isLocked() || $carryover->isCancelled()) {
+        if ($carryover->isLocked() || $carryover->isCancelled()
+            || $this->carryovers->isReplacedByOpeningBalance($carryover->getEmployeeId(), $carryover->getYear())) {
             return $this->carryovers->lock($id, $currentUserId);
         }
         if ($settles && !$this->isLicensed()) {
@@ -94,7 +95,7 @@ class CarryoverCapService {
         }
         $overMinutes = $carryover->getOvertimeMinutes() - $cap;
         if ($excess === null) {
-            throw new \InvalidArgumentException($this->l->t('Der Übertrag liegt %s Std. über der Höchstgrenze. Bitte entscheide, ob der Überhang übertragen, ausgezahlt oder ausgebucht wird.', [self::formatMinutes($overMinutes)]));
+            throw new \InvalidArgumentException($this->l->t('Der Übertrag liegt %s h über der Höchstgrenze. Bitte entscheide, ob der Überhang übertragen, ausgezahlt oder ausgebucht wird.', [self::formatMinutes($overMinutes)]));
         }
         $forfeit = $excess === self::EXCESS_FORFEIT;
         if ($forfeit && !$forfeitConfirmed) {
@@ -115,7 +116,7 @@ class CarryoverCapService {
                 $forfeit ? OvertimePayout::KIND_FORFEIT : OvertimePayout::KIND_PAYOUT,
             );
         } catch (\InvalidArgumentException) {
-            throw new \InvalidArgumentException($this->l->t('Der Überhang von %s Std. übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.', [self::formatMinutes($overMinutes)]));
+            throw new \InvalidArgumentException($this->l->t('Der Überhang von %s h übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.', [self::formatMinutes($overMinutes)]));
         }
         $capped = $this->carryovers->upsert(
             $carryover->getEmployeeId(),

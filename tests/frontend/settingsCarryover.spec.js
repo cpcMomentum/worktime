@@ -3,7 +3,11 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 const calls = vi.hoisted(() => [])
-const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null }))
+const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null, saveError: null }))
+const saveOnce = vi.hoisted(() => (name) => (...args) => {
+	calls.push([name, ...args])
+	return data.saveError ? Promise.reject(new Error(data.saveError)) : Promise.resolve({})
+})
 
 const { nullStub, slotStub } = vi.hoisted(() => ({
 	nullStub: () => ({ default: { render: () => null } }),
@@ -88,6 +92,7 @@ const proxyService = (impl) => ({
 })
 vi.mock('../../src/services/YearlyCarryoverService.js', () => proxyService({
 	getByYear: () => Promise.resolve(data.carryovers),
+	cancel: saveOnce('cancel'),
 	upsert: (...args) => { calls.push(['upsert', ...args]); data.onUpsert?.(); return Promise.resolve({ id: 76 + args[0], overtimeMinutes: args[2], vacationDays: args[3], note: args[4] }) },
 	lock: (...args) => {
 		calls.push(['lock', ...args])
@@ -113,8 +118,8 @@ vi.mock('../../src/services/api.js', () => {
 	const respond = () => Promise.resolve({ data: [] })
 	return { default: { get: respond, post: respond, put: respond, delete: respond }, handleApiError: (e) => { throw e } }
 })
-vi.mock('../../src/services/HolidayService.js', () => proxyService({}))
-vi.mock('../../src/services/OvertimePayoutService.js', () => proxyService({}))
+vi.mock('../../src/services/HolidayService.js', () => proxyService({ create: saveOnce('holiday') }))
+vi.mock('../../src/services/OvertimePayoutService.js', () => proxyService({ create: saveOnce('payout') }))
 vi.mock('../../src/services/TimeEntryService.js', () => proxyService({}))
 
 const { default: SettingsView } = await import('../../src/views/SettingsView.vue')
@@ -186,10 +191,10 @@ describe('SettingsView carryover dialog', () => {
 		expect(emp.overtimeHours).toBe(14)
 		expect(emp.vacationDays).toBe(12.5)
 		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
-		expect(cells[0].text()).toBe('+14,00')
+		expect(cells[0].text()).toBe('+14:00')
 		expect(cells[1].text()).toBe('12,5')
 		const inputs = wrapper.findAll('table.carryover-table input.carryover-input')
-		expect(inputs[0].element.value).toBe('14')
+		expect(inputs[0].element.value).toBe('+14:00')
 		expect(inputs[1].element.value).toBe('12.5')
 	})
 
@@ -201,6 +206,34 @@ describe('SettingsView carryover dialog', () => {
 		const emp = wrapper.vm.carryoverEmployees[0]
 		expect(emp.overtimeHours).toBe(3)
 		expect(emp.vacationDays).toBe(4)
+	})
+
+	it('locks the hours where the opening balance counts, keeps vacation editable and never prefills hours', async () => {
+		const year = new Date().getFullYear()
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test', timeBalanceStartDate: `${year}-01-01` }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+
+		const inputs = wrapper.findAll('table.carryover-table input.carryover-input')
+		expect(inputs).toHaveLength(1)
+		expect(wrapper.get('.carryover-opening').text()).toContain(`01.01.${year}`)
+		await inputs[0].setValue('5')
+		await inputs[0].trigger('change')
+		await flushPromises()
+		expect(calls.at(-1)).toEqual(['upsert', 1, year, 0, 5, null])
+	})
+
+	it('names the opening balance in the breakdown of the start year', async () => {
+		const year = new Date().getFullYear()
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test', timeBalanceStartDate: `${year - 1}-09-01` }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await wrapper.get('.carryover-toggle').trigger('click')
+
+		expect(wrapper.findAll('table.carryover-table input.carryover-input')).toHaveLength(2)
+		expect(wrapper.get('.carryover-breakdown').text()).toContain(`Anfangsbestand ab 01.09.${year - 1}`)
 	})
 
 	it('saves a prefilled unsaved row before locking it', async () => {
@@ -225,7 +258,7 @@ describe('SettingsView carryover dialog', () => {
 		await wrapper.vm.loadCarryovers()
 		await flushPromises()
 		const cells = wrapper.findAll('table.carryover-table tbody tr td.carryover-actual')
-		expect(cells[0].text()).toBe('+19,00')
+		expect(cells[0].text()).toBe('+19:00')
 		expect(cells[0].text()).not.toContain('–')
 		expect(cells[1].text()).not.toContain('–')
 	})
@@ -281,9 +314,9 @@ describe('SettingsView carryover dialog', () => {
 		expect(toggle.attributes('aria-expanded')).toBe('true')
 		const text = wrapper.get('.carryover-breakdown').text()
 		expect(text).toContain('Erarbeitet')
-		expect(text).toContain('+16,00')
-		expect(text).toContain('+3,00')
-		expect(text).toContain('-5,00')
+		expect(text).toContain('+16:00')
+		expect(text).toContain('+3:00')
+		expect(text).toContain('−5:00')
 		expect(text).toContain('30')
 		expect(text).toContain('19,5')
 	})
@@ -593,14 +626,14 @@ describe('SettingsView carryover cap (WerkPlus)', () => {
 
 	it('asks about the excess above the cap and blocks the row until HR decides', async () => {
 		const wrapper = await mountCapped()
-		expect(excessRow(wrapper).text()).toContain('4,00 Std.')
-		expect(excessRow(wrapper).text()).toContain('10,00 Std.')
+		expect(excessRow(wrapper).text()).toContain('4:00 h')
+		expect(excessRow(wrapper).text()).toContain('10:00 h')
 		expect(rowCheckboxes(wrapper)[0].attributes('disabled')).toBeDefined()
 		expect(bulkButton(wrapper).attributes('disabled')).toBeDefined()
 
 		await choose(wrapper, 'payout')
 		expect(rowCheckboxes(wrapper)[0].attributes('disabled')).toBeUndefined()
-		expect(wrapper.find('.carryover-capped').text()).toBe('+10,00')
+		expect(wrapper.find('.carryover-capped').text()).toBe('+10:00')
 	})
 
 	it('pays out the excess through the lock and names it in the confirmation', async () => {
@@ -608,7 +641,7 @@ describe('SettingsView carryover cap (WerkPlus)', () => {
 		await choose(wrapper, 'payout')
 		await selectRow(wrapper, 0)
 		await bulkButton(wrapper).trigger('click')
-		expect(wrapper.get('.dialog-stub').text()).toContain('Lea Test: Überhang 4,00 Std. wird ausgezahlt')
+		expect(wrapper.get('.dialog-stub').text()).toContain('Lea Test: Überhang 4:00 h wird ausgezahlt')
 		expect(wrapper.find('.carryover-forfeit-confirm').exists()).toBe(false)
 
 		const confirm = wrapper.get('.dialog-stub').findAll('button').find(b => b.text() === 'Übertragen')
@@ -676,7 +709,7 @@ describe('SettingsView carryover cap (WerkPlus)', () => {
 		const wrapper = await mountCapped({ cap: '' })
 		await wrapper.get('button.carryover-toggle').trigger('click')
 		expect(wrapper.get('.carryover-breakdown').text()).toContain('Ausgebucht')
-		expect(wrapper.get('.carryover-breakdown').text()).toContain('-1,50')
+		expect(wrapper.get('.carryover-breakdown').text()).toContain('−1:30')
 	})
 
 	it('asks again after the value was changed', async () => {
@@ -703,5 +736,72 @@ describe('SettingsView carryover cap (WerkPlus)', () => {
 		expect(confirmations[0][0]).toContain('Diese Ausbuchung löschen?')
 		expect(confirmations[0][1]).toBe('Ausbuchung löschen')
 		expect(confirmations[1][0]).toContain('Diese Auszahlung löschen?')
+	})
+})
+
+describe('SettingsView input dialogs', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		usePermissionsStore().permissions.canManageEmployees = true
+		calls.length = 0
+		data.saveError = null
+		dialogs.showError = vi.fn()
+		dialogs.showSuccess = vi.fn()
+		data.teamYear = [row]
+		data.carryovers = []
+		data.employees = [{ id: 1, firstName: 'Lea', lastName: 'Test' }]
+	})
+
+	const DIALOGS = [
+		['payout', 'showPayoutModal', 'submitPayout', (vm) => {
+			vm.openPayoutModal({ employeeId: 1, saldoMinutes: 600 })
+			vm.payoutForm.hours = '2:30'
+			vm.payoutForm.note = 'Auszahlung mit dem Gehalt'
+		}],
+		['cancel', 'showCancelModal', 'submitCancel', (vm) => {
+			vm.openCancelModal({ carryoverId: 7, overtimeHours: 12.5, vacationDays: 3 })
+			vm.cancelForm.reason = 'Zahlendreher'
+		}],
+		['holiday', 'showHolidayForm', 'saveHoliday', (vm) => {
+			vm.openHolidayForm(null)
+			vm.holidayFormData.date = new Date(2026, 5, 5)
+			vm.holidayFormData.name = 'Brückentag'
+		}],
+	]
+
+	it.each(DIALOGS)('saves %s once on a double click', async (name, flag, submit, fill) => {
+		const { vm } = await mountView()
+		fill(vm)
+		vm[submit]()
+		vm[submit]()
+		await flushPromises()
+		expect(calls.filter(([call]) => call === name)).toHaveLength(1)
+		expect(vm[flag]).toBe(false)
+		expect(vm.dialogSaving).toBe(false)
+	})
+
+	it.each(DIALOGS)('keeps the %s dialog open with the reason when saving fails', async (name, flag, submit, fill) => {
+		data.saveError = 'Der Monat ist abgeschlossen.'
+		const { vm } = await mountView()
+		fill(vm)
+		await vm[submit]()
+		expect(vm[flag]).toBe(true)
+		expect(vm.dialogError).toBe('Der Monat ist abgeschlossen.')
+		expect(vm.dialogSaving).toBe(false)
+	})
+
+	it('does not replace a carryover while the hours are unreadable', async () => {
+		const { vm } = await mountView()
+		vm.openCancelModal({ carryoverId: 7, overtimeHours: -12.5, vacationDays: 3 })
+		expect(vm.cancelForm.overtime).toBe('−12:30')
+		vm.cancelForm.reason = 'Zahlendreher'
+		vm.cancelForm.overtime = '12:75'
+		await vm.submitCancel()
+		expect(calls.filter(([call]) => call === 'cancel')).toEqual([])
+		expect(vm.dialogError).toBe('Bitte gültige Stunden eingeben.')
+
+		vm.cancelForm.overtime = '−8:20'
+		await vm.submitCancel()
+		expect(calls.find(([call]) => call === 'cancel')).toEqual(['cancel', 7, -500, 3, 'Zahlendreher'])
 	})
 })

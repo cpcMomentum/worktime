@@ -409,6 +409,10 @@ class WorkScheduleServiceTest extends TestCase {
         $mapper->method('findForDate')->willReturn($schedule);
 
         $this->assertSame(0, $service->getTodayTargetMinutes(1));
+
+        $schedule->setWedHours('8.00');
+        $this->assertSame(480, $service->getTodayTargetMinutes(1, new DateTime('2026-09-23')));
+        $this->assertSame(0, $service->getTodayTargetMinutes(1, new DateTime('2026-09-24')));
     }
 
     // ---------------------------------------------------------------------

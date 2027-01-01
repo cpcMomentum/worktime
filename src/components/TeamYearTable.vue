@@ -9,7 +9,8 @@
                     :display-name="member.employee.fullName"
                     :size="44" />
                 <span class="member-card__name">{{ member.employee.fullName }}</span>
-                <span class="member-card__hours">{{ member.employee.weeklyHours }} {{ t('worktime', 'Std./Woche') }}</span>
+                <span class="member-card__hours">{{ formatContractHours(member.employee.weeklyHours) }} {{ t('worktime', 'h/Woche') }}</span>
+                <span v-if="member.timeBalanceStartDate" class="member-card__hours">{{ t('worktime', 'Stundenkonto ab {date}', { date: formatDate(member.timeBalanceStartDate) }) }}</span>
             </div>
 
             <!-- Data table -->
@@ -44,8 +45,8 @@
                         <td v-for="m in member.months"
                             :key="m.month"
                             class="col-month"
-                            :class="overtimeClass(m.overtimeMinutes)">
-                            <span v-if="m.overtimeMinutes !== null">{{ formatOvertimeShort(m.overtimeMinutes) }}</span>
+                            :class="m.beforeTimeBalance ? '' : overtimeClass(m.overtimeMinutes)">
+                            <span v-if="m.overtimeMinutes !== null && !m.beforeTimeBalance">{{ formatOvertimeShort(m.overtimeMinutes) }}</span>
                         </td>
                         <td class="col-total" :class="overtimeClass(member.totalOvertimeMinutes)">
                             <strong>{{ formatOvertimeShort(member.totalOvertimeMinutes) }}</strong>
@@ -83,8 +84,9 @@ import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import CheckCircleIcon from 'vue-material-design-icons/CheckCircle.vue'
 import ClockOutlineIcon from 'vue-material-design-icons/ClockOutline.vue'
 import CloseCircleIcon from 'vue-material-design-icons/CloseCircle.vue'
-import { getMonthNameShort } from '../utils/dateUtils.js'
-import { formatMinutes } from '../utils/timeUtils.js'
+import { formatDate, getMonthNameShort } from '../utils/dateUtils.js'
+import { formatSignedDuration } from '../utils/duration.js'
+import { formatContractHours } from '../utils/timeUtils.js'
 
 export default {
     name: 'TeamYearTable',
@@ -105,11 +107,12 @@ export default {
         },
     },
     methods: {
+        formatDate,
+        formatContractHours,
         getMonthNameShort,
         formatOvertimeShort(minutes) {
             if (minutes === null || minutes === undefined) return '--'
-            const sign = minutes >= 0 ? '+' : ''
-            return sign + formatMinutes(minutes)
+            return formatSignedDuration(minutes)
         },
         overtimeClass(minutes) {
             if (minutes === null || minutes === undefined) return ''
@@ -145,7 +148,7 @@ export default {
 }
 
 .member-card__name {
-    font-size: 15px;
+    font-size: var(--default-font-size);
     font-weight: 600;
     color: var(--color-main-text);
 }
@@ -187,7 +190,7 @@ table {
     text-align: center;
     min-width: 44px;
     padding: 9px 3px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -196,7 +199,7 @@ table {
     text-align: center;
     min-width: 62px;
     padding: 9px 4px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     border-left: 1px solid var(--color-border);

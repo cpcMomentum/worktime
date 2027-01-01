@@ -4,19 +4,19 @@
         <template v-if="mode === 'view'">
             <td>{{ formatDateRange }}</td>
             <td class="type-cell">
-                <span class="type-dot" :class="'type-' + absence.type"></span>
-                {{ translatedTypeName }}
+                <span class="type-label"><span class="type-dot" :class="'type-' + absence.type"></span><span>{{ translatedTypeName }}</span></span>
+                <div v-if="absence.note" class="note-inline">{{ absence.note }}</div>
             </td>
-            <td>{{ absence.type === 'paid_release' && absence.absenceMinutes ? t('worktime', '{duration} Std.', { duration: formatDuration(absence.absenceMinutes) }) : absence.days }}</td>
-            <td class="note-cell"><span class="note-text">{{ absence.note || '-' }}</span></td>
+            <td class="days-cell" :data-label="t('worktime', 'Tage')">{{ absence.type === 'paid_release' && absence.absenceMinutes ? formatHours(absence.absenceMinutes) : absence.days }}</td>
+            <td class="note-cell" :data-label="t('worktime', 'Bemerkung')"><span class="note-text">{{ absence.note || '-' }}</span></td>
             <td>
-                <span class="status-badge" :class="absence.status">
+                <span class="wt-badge" :class="'wt-badge--' + statusTone">
                     {{ getStatusLabel(absence.status) }}
                 </span>
             </td>
-            <td v-if="!readonly" class="actions">
+            <td v-if="!readonly" class="actions wt-fit-actions">
                 <span v-if="centralLocked" class="central-hint">{{ t('worktime', 'Zentral eingetragen') }}</span>
-                <span v-else-if="startedLocked" class="central-hint">{{ t('worktime', 'Änderung nur durch HR') }}</span>
+                <span v-else-if="approvedLocked" class="central-hint">{{ t('worktime', 'Änderung nur durch HR') }}</span>
                 <div v-else-if="canEdit || canRemove" class="actions-buttons">
                     <NcButton v-if="canEdit"
                         variant="tertiary"
@@ -49,6 +49,7 @@
                     <div class="edit-fields">
                         <div class="field date-cells">
                             <div class="date-row">
+                                <span class="date-label">{{ t('worktime', 'Von') }}</span>
                                 <NcDateTimePicker
                                     v-model="form.startDate"
                                     :aria-label="t('worktime', 'Von')"
@@ -57,6 +58,7 @@
                                     class="inline-picker"
                                     @update:model-value="onStartDateChange" />
                                 <span class="date-separator">-</span>
+                                <span class="date-label">{{ t('worktime', 'Bis') }}</span>
                                 <NcDateTimePicker
                                     v-model="form.endDate"
                                     :aria-label="t('worktime', 'Bis')"
@@ -78,31 +80,18 @@
                         </div>
                         <div class="field days-cell">
                             <div class="scope-row">
-                                <template v-if="showHourlySick">
+                                <template v-if="showHourlySick || showReleaseDuration">
                                     <input
-                                        v-model.number="form.absenceHours"
-                                        type="number"
-                                        min="0"
-                                        max="24"
-                                        step="0.25"
-                                        class="inline-input hours-input"
-                                        :placeholder="t('worktime', 'Std.')"
-                                        :title="t('worktime', 'Krank-Stunden für diesen Tag (leer = ganzer Tag)')">
-                                    <span class="days-value">{{ t('worktime', 'Std. krank') }}</span>
-                                </template>
-                                <template v-else-if="showReleaseDuration">
-                                    <input
-                                        v-model="form.releaseDuration"
+                                        v-model="form.duration"
                                         type="text"
-                                        inputmode="numeric"
                                         class="inline-input duration-input"
                                         :class="{ 'duration-input--invalid': !durationValid }"
                                         :placeholder="t('worktime', 'h:mm')"
-                                        :title="t('worktime', 'Dauer der Freistellung, z. B. 2:15 (leer = ganzer Tag)')">
-                                    <span class="days-value">{{ t('worktime', 'Std. frei') }}</span>
+                                        :title="showHourlySick ? t('worktime', 'Krank-Stunden für diesen Tag, z. B. 2:15 (leer = ganzer Tag)') : t('worktime', 'Dauer der Freistellung, z. B. 2:15 (leer = ganzer Tag)')">
+                                    <span class="days-value">{{ showHourlySick ? t('worktime', 'h krank') : t('worktime', 'h frei') }}</span>
                                 </template>
                                 <span v-else-if="keepsStoredSickHours" class="days-value">
-                                    {{ t('worktime', '{hours} Std. krank', { hours: storedSickHours }) }}
+                                    {{ t('worktime', '{hours} h krank', { hours: storedSickHours }) }}
                                 </span>
                                 <template v-else>
                                     <NcSelect label-outside
@@ -127,18 +116,18 @@
                             <div class="actions-buttons">
                                 <NcButton variant="primary"
                                     :disabled="!isValid"
-                                    :aria-label="t('worktime', 'Speichern')"
                                     @click="save">
                                     <template #icon>
                                         <ContentSaveIcon :size="20" />
                                     </template>
+                                    {{ t('worktime', 'Speichern') }}
                                 </NcButton>
                                 <NcButton variant="tertiary"
-                                    :aria-label="t('worktime', 'Abbrechen')"
                                     @click="$emit('cancel')">
                                     <template #icon>
                                         <CloseIcon :size="20" />
                                     </template>
+                                    {{ t('worktime', 'Abbrechen') }}
                                 </NcButton>
                             </div>
                         </div>
@@ -169,6 +158,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import ContentSaveIcon from 'vue-material-design-icons/ContentSave.vue'
 import { formatDateISO, getLocale, getToday, parseISODate } from '../utils/dateUtils.js'
 import { formatDuration, parseDuration } from '../utils/duration.js'
+import { formatHours } from '../utils/timeUtils.js'
 import { formatDateWithWeekday, formatDaysLabel, getAbsenceTypeLabel, getStatusLabel } from '../utils/formatters.js'
 import AbsenceService from '../services/AbsenceService.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
@@ -234,9 +224,8 @@ export default {
                 endDate: parseISODate(getToday()),
                 note: '',
                 scope: 1.0,
-                // #625: krank-Stunden fuer einen Einzeltag (null = ganzer Tag).
-                absenceHours: null,
-                releaseDuration: '',
+                // Stunden an einem Einzeltag, leer = ganzer Tag
+                duration: '',
             },
             // Tracks whether the user deliberately picked an end date. While false,
             // the end date follows the start date (single day is the default outcome).
@@ -252,15 +241,19 @@ export default {
         }
     },
     computed: {
-        ...mapState(usePermissionsStore, ['canManageEmployees']),
+        statusTone() {
+            return { pending: 'warning', approved: 'success', rejected: 'error' }[this.absence?.status] ?? 'neutral'
+        },
+        ...mapState(usePermissionsStore, ['canManageEmployees', 'approvedAbsencesHrOnly']),
         centralLocked() {
             return !!this.absence?.isCentral && this.absence.status !== 'cancelled' && !this.canManageEmployees
         },
-        startedLocked() {
+        approvedLocked() {
             return this.absence?.status === 'approved'
                 && !this.canManageEmployees
                 && !['sick', 'child_sick'].includes(this.absence.type)
-                && String(this.absence.originalStart || this.absence.startDate).slice(0, 10) <= getToday()
+                && (this.approvedAbsencesHrOnly
+                    || String(this.absence.originalStart || this.absence.startDate).slice(0, 10) <= getToday())
         },
         rowClasses() {
             return {
@@ -322,7 +315,7 @@ export default {
             return this.form.type === 'paid_release' && this.isSingleDay
         },
         durationValid() {
-            return !this.form.releaseDuration.trim() || parseDuration(this.form.releaseDuration) !== null
+            return !this.form.duration.trim() || parseDuration(this.form.duration) !== null
         },
         // Feature aus: das Backend behält beim Bearbeiten die gespeicherten Krank-Stunden
         keepsStoredSickHours() {
@@ -331,7 +324,7 @@ export default {
                 && this.form.type === 'sick' && this.isSingleDay
         },
         storedSickHours() {
-            return this.formatDays((this.absence?.absenceMinutes || 0) / 60)
+            return formatDuration(this.absence?.absenceMinutes || 0)
         },
         // Der Server rechnet wie beim Speichern: Feiertage, Sondertage, Arbeitszeitmodell
         previewKey() {
@@ -372,19 +365,19 @@ export default {
         },
         isValid() {
             if (!this.form.type || !this.form.startDate || !this.form.endDate) return false
-            if (this.showReleaseDuration && !this.durationValid) return false
+            if ((this.showHourlySick || this.showReleaseDuration) && !this.durationValid) return false
             // Der Resturlaub-Hinweis blockiert nicht; die Quote prüft das Backend
             return formatDateISO(this.form.startDate) <= formatDateISO(this.form.endDate)
         },
         canEdit() {
             // Auch genehmigte Abwesenheiten können bearbeitet werden
             // (Backend validiert welche Tage geändert werden dürfen)
-            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.startedLocked
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.approvedLocked
         },
         canRemove() {
             // Ein einziger "Weg damit"-Button: alle aktiven Abwesenheiten
             // (Backend entscheidet intern, ob echtes Delete oder Cancel mit Audit-Trail)
-            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.startedLocked
+            return this.absence && this.absence.status !== 'cancelled' && !this.centralLocked && !this.approvedLocked
                 && (!this.absence.hrOnly || this.canManageEmployees)
         },
         removeLabel() {
@@ -438,7 +431,7 @@ export default {
     },
     methods: {
         getStatusLabel,
-        formatDuration,
+        formatHours,
         isDirectlyApprovedType(type) {
             return type === 'sick' || type === 'child_sick' || type === 'paid_release'
         },
@@ -484,9 +477,7 @@ export default {
                 endDate: parseISODate(absence.endDate),
                 note: absence.note || '',
                 scope: absence.scope ?? 1.0,
-                // #625: bestehende stundenweise Krank -> Stunden aus Minuten.
-                absenceHours: absence.absenceMinutes ? absence.absenceMinutes / 60 : null,
-                releaseDuration: absence.type === 'paid_release' && absence.absenceMinutes ? formatDuration(absence.absenceMinutes) : '',
+                duration: absence.absenceMinutes ? formatDuration(absence.absenceMinutes) : '',
             }
             // Existing absence already has an explicit end date -> don't auto-clobber it.
             this.endTouched = true
@@ -498,8 +489,7 @@ export default {
                 endDate: parseISODate(getToday()),
                 note: '',
                 scope: 1.0,
-                absenceHours: null,
-                releaseDuration: '',
+                duration: '',
             }
             // Fresh form: end date follows the start until the user picks one.
             this.endTouched = false
@@ -546,17 +536,10 @@ export default {
                 scope: this.form.scope,
             }
 
-            // #625: stundenweise Krank -> Minuten mitsenden; scope bleibt 1.0.
-            // Der Server ist Autoritaet (Gate, Typ, Einzeltag, Deckelung auf Tagessoll).
-            if (this.showHourlySick && this.form.absenceHours > 0) {
-                data.absenceMinutes = Math.round(this.form.absenceHours * 60)
-                data.scope = 1.0
-            }
-
-            // Bezahlte Freistellung: Dauer als Minuten, leer = ganzer Tag. Der Server deckelt auf das Tagessoll.
-            const releaseMinutes = this.showReleaseDuration ? parseDuration(this.form.releaseDuration) : null
-            if (releaseMinutes !== null) {
-                data.absenceMinutes = releaseMinutes
+            // Stundenweise krank oder freigestellt: leer = ganzer Tag. Der Server prüft und deckelt auf das Tagessoll.
+            const minutes = this.showHourlySick || this.showReleaseDuration ? parseDuration(this.form.duration) : null
+            if (minutes !== null) {
+                data.absenceMinutes = minutes
                 data.scope = 1.0
             }
 
@@ -571,13 +554,16 @@ export default {
 </script>
 
 <style scoped>
+.days-cell {
+    white-space: nowrap;
+}
+
 tr {
     border-bottom: 1px solid var(--color-border);
 }
 
 tr td {
-    padding: 14px 12px;
-    font-size: 16px;
+    padding: 14px 10px;
     border-bottom: 1px solid var(--color-border);
     /* Alle Zelltexte oben ausrichten — bei hohen Zeilen (lange Bemerkung) bleibt
        so alles bündig oben statt vertikal zentriert. */
@@ -666,7 +652,11 @@ tr.creating {
 }
 
 .inline-picker {
-    width: 8rem;
+    width: 10rem;
+}
+
+.date-label {
+    display: none;
 }
 
 .inline-picker--locked {
@@ -695,7 +685,6 @@ tr.creating {
     min-width: 7rem;
 }
 
-.hours-input,
 .duration-input {
     width: 5rem;
 }
@@ -744,44 +733,17 @@ tr.creating {
     }
 }
 
-.status-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.pending {
-    background: var(--color-warning-hover);
-    color: var(--color-warning-text);
-}
-
-.status-badge.approved {
-    background: var(--color-success-hover);
-    color: var(--color-success-text);
-}
-
-.status-badge.rejected {
-    background: var(--color-error-hover);
-    color: var(--color-error-text);
-}
-
-.status-badge.cancelled {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
-}
-
 /* Hinweise unter der Edit-Zeile: volle Breite, vollständig umgebrochen (#361). */
 .edit-hint {
     margin: 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-main-text);
     font-style: italic;
 }
 
 .quota-hint {
     margin: 0;
-    font-size: 0.85em;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
     font-weight: 500;
     overflow-wrap: anywhere;
@@ -790,8 +752,10 @@ tr.creating {
 /* KEIN display:flex auf dem <td>: eine Flex-Zelle ist nur so hoch wie ihr Text,
    wodurch der border-bottom in hohen Zeilen mittig zeichnet (Linie unter
    "Krankheit"). Normale Tabellenzelle + Dot inline. */
-.type-cell {
-    overflow-wrap: anywhere;
+.type-label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
 }
 
 .type-dot {
@@ -800,8 +764,6 @@ tr.creating {
     height: 10px;
     min-width: 10px;
     border-radius: 50%;
-    margin-right: 8px;
-    vertical-align: middle;
 }
 
 .type-dot.type-vacation { background-color: #0082c9; }
@@ -814,5 +776,79 @@ tr.creating {
 .type-dot.type-company_closure { background-color: #4a7dbd; }
 .type-dot.type-paid_release { background-color: #5a6fc0; }
 
+.note-inline {
+    display: none;
+    color: var(--color-text-maxcontrast);
+    overflow-wrap: anywhere;
+}
+
+@container wt-fit (min-width: 540px) and (max-width: 719px) {
+    tr td:not(.edit-cell) {
+        padding-inline: 6px;
+    }
+
+    tr td.note-cell {
+        display: none;
+    }
+
+    .note-inline {
+        display: block;
+    }
+
+    tr td:first-child:not(.edit-cell) {
+        min-width: 9rem;
+    }
+}
+
+@container wt-fit (max-width: 539px) {
+    .wt-fit .wt-fit-table tbody td.edit-cell {
+        padding: 12px;
+    }
+
+    .scope-row .scope-select.v-select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .days-value {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .edit-fields .field {
+        flex: 1 1 100%;
+    }
+
+    .date-row {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+    }
+
+    .date-separator {
+        display: none;
+    }
+
+    .date-label {
+        display: inline;
+    }
+
+    .date-cells,
+    .inline-select {
+        min-width: 0;
+    }
+
+    .inline-picker,
+    .inline-select {
+        width: 100%;
+    }
+
+    .edit-fields .actions-buttons {
+        display: flex;
+    }
+
+    .edit-fields .actions-buttons > * {
+        flex: 1;
+    }
+}
 </style>
 

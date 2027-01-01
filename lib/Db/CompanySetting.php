@@ -48,6 +48,8 @@ class CompanySetting extends Entity implements JsonSerializable {
     public const KEY_HOURLY_SICK_ENABLED = 'hourly_sick_enabled';
     public const KEY_EMERGENCY_WORK_ENABLED = 'emergency_work_enabled';
     public const KEY_EMERGENCY_WORK_REQUIRES_APPROVAL = 'emergency_work_requires_approval';
+    // Off = only HR/Admin may change or cancel an approved absence; sick notes stay open to the employee.
+    public const KEY_APPROVED_ABSENCE_SELF_CHANGE = 'approved_absence_self_change';
     // Leer = automatisch (default_timezone des Servers, sonst Europe/Berlin)
     public const KEY_TIMEZONE = 'timezone';
     public const KEY_PUNCH_ONLY = 'punch_only';
@@ -88,6 +90,7 @@ class CompanySetting extends Entity implements JsonSerializable {
         self::KEY_HOURLY_SICK_ENABLED => '0',
         self::KEY_EMERGENCY_WORK_ENABLED => '0',
         self::KEY_EMERGENCY_WORK_REQUIRES_APPROVAL => '0',
+        self::KEY_APPROVED_ABSENCE_SELF_CHANGE => '1',
         self::KEY_TIMEZONE => '',
         self::KEY_PUNCH_ONLY => '0',
         self::KEY_MONTH_SELF_CLOSE => '0',

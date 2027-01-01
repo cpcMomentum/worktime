@@ -10,15 +10,13 @@
                 class="dept-filter-select" />
         </div>
 
-        <table v-if="employees.length > 0" class="employees-table">
+        <div v-if="employees.length > 0" class="wt-fit">
+        <table class="employees-table wt-fit-table">
             <thead>
                 <tr>
                     <th>{{ t('worktime', 'Name') }}</th>
-                    <th>{{ t('worktime', 'Personalnr.') }}</th>
                     <th class="text-right">{{ t('worktime', 'Wochenstd.') }}</th>
                     <th class="text-right">{{ t('worktime', 'Urlaubstage') }}</th>
-                    <th>{{ t('worktime', 'Bundesland') }}</th>
-                    <th v-if="hasDepartments">{{ t('worktime', 'Abteilung') }}</th>
                     <th>{{ t('worktime', 'Status') }}</th>
                     <th class="actions-col">{{ t('worktime', 'Aktionen') }}</th>
                 </tr>
@@ -27,22 +25,20 @@
                 <tr v-for="employee in filteredEmployees" :key="employee.id">
                     <td>
                         <strong>{{ employee.fullName }}</strong>
-                        <div v-if="employee.email" class="employee-email">{{ employee.email }}</div>
+                        <div v-if="employee.email" class="employee-details">{{ employee.email }}</div>
+                        <div class="employee-details">{{ employeeDetails(employee) }}</div>
                     </td>
-                    <td>{{ employee.personnelNumber || '-' }}</td>
-                    <td class="text-right">{{ employee.weeklyHours }}</td>
-                    <td class="text-right">{{ employee.vacationDays }}</td>
-                    <td>{{ employee.federalStateName }}</td>
-                    <td v-if="hasDepartments">{{ departmentName(employee.departmentId) }}</td>
+                    <td class="text-right" :data-label="t('worktime', 'Wochenstd.')">{{ formatContractHours(employee.weeklyHours) }}</td>
+                    <td class="text-right" :data-label="t('worktime', 'Urlaubstage')">{{ employee.vacationDays }}</td>
                     <td>
-                        <span :class="['status-badge', employee.isActive ? 'active' : 'inactive']">
+                        <span :class="['wt-badge', employee.isActive ? 'wt-badge--success' : 'wt-badge--neutral']">
                             {{ employee.isActive ? t('worktime', 'Aktiv') : t('worktime', 'Ruhend') }}
                         </span>
                         <div v-if="!employee.isActive && employee.lockedReason" class="locked-reason">
                             {{ employee.lockedReason }}
                         </div>
                     </td>
-                    <td class="actions-col">
+                    <td class="actions-col wt-fit-actions">
                         <NcButton variant="tertiary"
                             :aria-label="t('worktime', 'Korrigieren')"
                             :title="t('worktime', 'Zeiten/Abwesenheiten dieses Mitarbeiters korrigieren')"
@@ -78,6 +74,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
 
         <p v-if="employees.length > 0 && filteredEmployees.length === 0" class="no-filter-match">
             {{ t('worktime', 'Keine Mitarbeitenden in dieser Abteilung.') }}
@@ -91,23 +88,31 @@
             </template>
         </NcEmptyContent>
 
-        <NcDialog v-if="showRestingDialog"
-            :name="t('worktime', 'Mitarbeiter ruhend setzen?')"
-            @update:open="closeRestingDialog">
-            <p>
+        <FormDialog v-if="showRestingDialog"
+            label-id="wt-resting-title"
+            :title="t('worktime', 'Mitarbeiter ruhend setzen?')"
+            :error="dialogError"
+            :saving="dialogSaving"
+            @close="closeRestingDialog">
+            <p class="wt-dialog__hint">
                 {{ t('worktime', '"{name}" kann dann keine Zeiten und Abwesenheiten mehr erfassen. Bestehende Daten bleiben einsehbar und exportierbar.', { name: employeeToRest?.fullName }) }}
                 <InfoIcon>{{ t('worktime', 'Gedacht für Elternzeit, Mutterschutz, Langzeiterkrankung oder Ausscheiden. Der Mitarbeiter bleibt in der Verwaltung sichtbar und sieht seine eigenen Daten weiterhin, kann aber nichts mehr erfassen. Personalverwaltung und Administration können zurückliegende Einträge weiterhin korrigieren. Jederzeit umkehrbar.') }}</InfoIcon>
             </p>
 
-            <NcTextField v-model="restingReason"
-                maxlength="500"
-                :label="t('worktime', 'Grund (optional)')"
-                :placeholder="t('worktime', 'z. B. Elternzeit, Langzeiterkrankung, ausgeschieden')" />
+            <div class="form-group">
+                <label for="resting-reason">{{ t('worktime', 'Grund (optional)') }}</label>
+                <input id="resting-reason"
+                    v-model="restingReason"
+                    type="text"
+                    maxlength="500"
+                    class="input-field"
+                    :placeholder="t('worktime', 'z. B. Elternzeit, Langzeiterkrankung, ausgeschieden')">
+            </div>
 
-            <div class="resting-from">
+            <div class="form-group">
                 <label for="resting-from">{{ t('worktime', 'Ruhend ab') }}</label>
-                <input id="resting-from" v-model="restingFrom" type="date" class="resting-from__input">
-                <p class="resting-from__hint">{{ t('worktime', 'Ab diesem Tag fällt kein Sollstunden-Zuwachs mehr an. Standard: heute.') }}</p>
+                <DateField id="resting-from" v-model="restingFrom" :label="t('worktime', 'Ruhend ab')" />
+                <p class="field-hint">{{ t('worktime', 'Ab diesem Tag fällt kein Sollstunden-Zuwachs mehr an. Standard: heute.') }}</p>
             </div>
 
             <p v-if="impactLoading" class="impact-loading">{{ t('worktime', 'Auswirkungen werden geprüft …') }}</p>
@@ -128,32 +133,35 @@
             </div>
 
             <template #actions>
-                <NcButton variant="tertiary" @click="closeRestingDialog">
+                <NcButton variant="tertiary" :disabled="dialogSaving" @click="closeRestingDialog">
                     {{ t('worktime', 'Abbrechen') }}
                 </NcButton>
-                <NcButton variant="primary" @click="restingConfirmed">
+                <NcButton variant="primary" :disabled="dialogSaving" @click="restingConfirmed">
                     {{ t('worktime', 'Ruhend setzen') }}
                 </NcButton>
             </template>
-        </NcDialog>
+        </FormDialog>
 
-        <NcDialog v-if="employeeToReactivate"
-            :name="t('worktime', 'Mitarbeiter reaktivieren?')"
-            @update:open="closeReactivateDialog">
-            <div class="resting-from">
+        <FormDialog v-if="employeeToReactivate"
+            label-id="wt-reactivate-title"
+            :title="t('worktime', 'Mitarbeiter reaktivieren?')"
+            :error="dialogError"
+            :saving="dialogSaving"
+            @close="closeReactivateDialog">
+            <div class="form-group">
                 <label for="resting-until">{{ t('worktime', 'Ruhend bis einschließlich') }}</label>
-                <input id="resting-until" v-model="restingUntil" name="restingUntil" type="date" class="resting-from__input">
-                <p class="resting-from__hint">{{ t('worktime', 'Bis zu diesem Tag zählt kein Soll, danach gilt wieder das Arbeitszeitprofil. Standard: heute.') }}</p>
+                <DateField id="resting-until" v-model="restingUntil" :label="t('worktime', 'Ruhend bis einschließlich')" />
+                <p class="field-hint">{{ t('worktime', 'Bis zu diesem Tag zählt kein Soll, danach gilt wieder das Arbeitszeitprofil. Standard: heute.') }}</p>
             </div>
             <template #actions>
-                <NcButton variant="tertiary" @click="closeReactivateDialog">
+                <NcButton variant="tertiary" :disabled="dialogSaving" @click="closeReactivateDialog">
                     {{ t('worktime', 'Abbrechen') }}
                 </NcButton>
-                <NcButton variant="primary" @click="reactivateConfirmed">
+                <NcButton variant="primary" :disabled="dialogSaving" @click="reactivateConfirmed">
                     {{ t('worktime', 'Reaktivieren') }}
                 </NcButton>
             </template>
-        </NcDialog>
+        </FormDialog>
 
         <NcDialog v-if="showDeleteDialog"
             :name="t('worktime', 'Mitarbeiter löschen?')"
@@ -216,10 +224,11 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { mapState } from 'pinia'
 import { useDepartmentsStore } from '../stores/departments.ts'
+import DateField from './DateField.vue'
+import FormDialog from './FormDialog.vue'
 import InfoIcon from './InfoIcon.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -228,6 +237,7 @@ import Wrench from 'vue-material-design-icons/Wrench.vue'
 import SleepIcon from 'vue-material-design-icons/Sleep.vue'
 import SleepOffIcon from 'vue-material-design-icons/SleepOff.vue'
 import EmployeeService from '../services/EmployeeService.js'
+import { formatContractHours } from '../utils/timeUtils.js'
 
 export default {
     name: 'EmployeeList',
@@ -237,7 +247,8 @@ export default {
         NcEmptyContent,
         NcDialog,
         NcNoteCard,
-        NcTextField,
+        DateField,
+        FormDialog,
         NcSelect,
         InfoIcon,
         Pencil,
@@ -259,6 +270,8 @@ export default {
             employeeToDelete: null,
             deleteImpact: null,
             deleteImpactLoading: false,
+            dialogError: '',
+            dialogSaving: false,
             showRestingDialog: false,
             employeeToRest: null,
             restingReason: '',
@@ -346,14 +359,17 @@ export default {
         }
     },
     methods: {
-        departmentName(departmentId) {
-            if (departmentId == null) {
-                return '–'
-            }
-            return this.departmentsById[departmentId]?.name || '–'
+        formatContractHours,
+        employeeDetails(employee) {
+            return [
+                employee.federalStateName,
+                this.departmentsById[employee.departmentId]?.name,
+                employee.personnelNumber && this.t('worktime', 'Personalnr. {number}', { number: employee.personnelNumber }),
+            ].filter(Boolean).join(' · ')
         },
         async confirmResting(employee) {
             this.employeeToRest = employee
+            this.dialogError = ''
             this.restingReason = ''
             // #497: default the resting start to today (local), editable by the admin.
             this.restingFrom = new Date().toLocaleDateString('en-CA')
@@ -386,11 +402,25 @@ export default {
             this.impact = null
         },
         restingConfirmed() {
-            this.$emit('rest', { employee: this.employeeToRest, reason: this.restingReason, restingFrom: this.restingFrom || null })
-            this.closeRestingDialog()
+            this.submitDialog('rest', { employee: this.employeeToRest, reason: this.restingReason, restingFrom: this.restingFrom || null }, this.closeRestingDialog)
+        },
+        // The parent saves and reports back, so a failure keeps the dialog and its input.
+        submitDialog(event, payload, close) {
+            if (this.dialogSaving) return
+            this.dialogError = ''
+            this.dialogSaving = true
+            this.$emit(event, {
+                ...payload,
+                done: (error = '') => {
+                    this.dialogSaving = false
+                    this.dialogError = error
+                    if (!error) close()
+                },
+            })
         },
         confirmReactivate(employee) {
             this.employeeToReactivate = employee
+            this.dialogError = ''
             this.restingUntil = new Date().toLocaleDateString('en-CA')
         },
         closeReactivateDialog() {
@@ -398,8 +428,7 @@ export default {
             this.restingUntil = ''
         },
         reactivateConfirmed() {
-            this.$emit('reactivate', { employee: this.employeeToReactivate, restingUntil: this.restingUntil || null })
-            this.closeReactivateDialog()
+            this.submitDialog('reactivate', { employee: this.employeeToReactivate, restingUntil: this.restingUntil || null }, this.closeReactivateDialog)
         },
         async confirmDelete(employee) {
             this.employeeToDelete = employee
@@ -441,6 +470,7 @@ export default {
 <style scoped>
 .list-filter {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-top: 16px;
@@ -462,20 +492,17 @@ export default {
 
 .employee-list {
     margin-top: 16px;
-    /* Die vierte Aktion (#486) sprengt bei schmalem Fenster die Breite —
-       die Tabelle scrollt in sich statt die Seite zu verschieben. */
-    overflow-x: auto;
 }
 
 .employees-table {
     width: 100%;
-    min-width: 56rem;
     border-collapse: collapse;
 }
 
 .employees-table th,
 .employees-table td {
-    padding: 12px 16px;
+    padding: 12px 8px;
+    overflow-wrap: anywhere;
     text-align: left;
     border-bottom: 1px solid var(--color-border);
 }
@@ -483,7 +510,7 @@ export default {
 .employees-table th {
     font-weight: 600;
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     border-bottom: 2px solid var(--color-border-dark, var(--color-border));
 }
 
@@ -491,8 +518,9 @@ export default {
     background: var(--color-background-hover);
 }
 
-.employee-email {
-    font-size: 0.85em;
+.employee-details {
+    overflow-wrap: anywhere;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
 }
 
@@ -500,58 +528,37 @@ export default {
     text-align: right;
 }
 
+.employees-table th:not(:first-child) {
+    width: 1%;
+    white-space: nowrap;
+}
+
 th.actions-col {
-    width: 9rem;
     text-align: center;
 }
 
 td.actions-col {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+    text-align: center;
+    white-space: nowrap;
 }
 
-.status-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.85em;
-}
-
-.status-badge.active {
-    background: var(--wt-vacation, #4a9d63);
-    color: white;
-}
-
-.status-badge.inactive {
-    background: var(--color-background-dark);
-    color: var(--color-text-maxcontrast);
+/* A flex cell would be lower than its row and break the row line. */
+td.actions-col > * {
+    display: inline-flex;
+    margin-inline: 1px;
+    vertical-align: middle;
 }
 
 .locked-reason {
-    font-size: 0.85em;
+    overflow-wrap: break-word;
+    font-size: 13px;
     color: var(--color-text-maxcontrast);
-    margin-top: 2px;
-}
-
-.resting-from {
-    margin-top: 12px;
-}
-
-.resting-from__input {
-    display: block;
-    margin-top: 4px;
-}
-
-.resting-from__hint {
-    color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
     margin-top: 2px;
 }
 
 .impact-loading {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
 }
 
 .impact-block {

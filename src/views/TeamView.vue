@@ -190,12 +190,13 @@ export default {
 
 .dept-filter label {
     color: var(--color-text-maxcontrast);
-    font-size: 0.85em;
+    font-size: 13px;
     font-weight: 500;
 }
 
-.dept-filter-select {
-    min-width: 220px;
+.dept-filter-select.v-select {
+    width: 220px;
+    min-width: 0;
 }
 
 .view-header__nav {

@@ -139,7 +139,7 @@ class PdfService {
         $this->addSummary($pdf, $employee, $statistics, $workingDaysLabel, $isRange);
 
         if (($statistics['surcharges'] ?? []) !== []) {
-            $this->addSurcharges($pdf, $statistics['surcharges'], (int)($statistics['surchargeCreditedMinutes'] ?? 0) > 0);
+            $this->addSurcharges($pdf, $statistics['surcharges'], $this->surchargeNote($statistics));
         }
 
         if (isset($statistics['vacationBalance']['year'])) {
@@ -877,6 +877,28 @@ class PdfService {
         $this->renderNoteCell($pdf, $noteWidth, $rowHeight, $note, $fill);
     }
 
+    /** @return array{0: string, 1: string, 2: string}|null label, hours and explanation when part of the period lies before the time balance start */
+    private function beforeTimeBalanceLines(array $statistics): ?array {
+        $start = $statistics['timeBalanceStartDate'] ?? null;
+        $minutes = (int)($statistics['minutesBeforeTimeBalance'] ?? 0);
+        if ($start === null || ($minutes === 0 && empty($statistics['beforeTimeBalance']) && empty($statistics['startsWithinPeriod']))) {
+            return null;
+        }
+        return [
+            $this->l->t('Erfasst vor Beginn des Stundenkontos:'),
+            $this->formatMinutes($minutes),
+            $this->l->t('Das Stundenkonto beginnt am %s. Soll, Ist und Überstunden zählen erst ab diesem Tag.', [$this->fmt->date(new DateTime($start))]),
+        ];
+    }
+
+    private function surchargeNote(array $statistics): ?string {
+        $credited = (int)($statistics['surchargeCreditedMinutes'] ?? 0);
+        if ((int)($statistics['surchargeMinutesBeforeTimeBalance'] ?? 0) > 0) {
+            return $this->l->t('Das Stundenkonto beginnt am %s. Zuschläge davor werden nicht gutgeschrieben.', [$this->fmt->date(new DateTime($statistics['timeBalanceStartDate']))]);
+        }
+        return $credited > 0 ? null : $this->l->t('Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.');
+    }
+
     /**
      * Add summary section
      */
@@ -884,7 +906,8 @@ class PdfService {
         // Keep the whole summary block on one page.
         $included = (int)($statistics['includedOvertimeMinutes'] ?? 0);
         $credited = (int)($statistics['surchargeCreditedMinutes'] ?? 0);
-        $this->ensureSpace($pdf, 54 + ($included > 0 ? 14 : 0) + ($credited > 0 ? 6 : 0));
+        $beforeBalance = $this->beforeTimeBalanceLines($statistics);
+        $this->ensureSpace($pdf, 54 + ($included > 0 ? 14 : 0) + ($credited > 0 ? 6 : 0) + ($beforeBalance !== null ? 14 : 0));
 
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 8, $this->l->t('Zusammenfassung'), 0, 1);
@@ -914,6 +937,14 @@ class PdfService {
         $pdf->Cell(50, 6, $this->l->t('Ist-Arbeitszeit:'), 0, 0);
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
         $pdf->Cell(0, 6, $this->formatMinutes($statistics['actualMinutes']), 0, 1);
+
+        if ($beforeBalance !== null) {
+            $pdf->Cell(max(50, $pdf->GetStringWidth($beforeBalance[0]) + 3), 6, $beforeBalance[0], 0, 0);
+            $pdf->Cell(0, 6, $beforeBalance[1], 0, 1);
+            $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
+            $pdf->MultiCell(0, 5, $beforeBalance[2], 0, 'L');
+            $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
+        }
 
         $allowance = $this->expenseAllowanceLine($statistics);
         if ($allowance !== null) {
@@ -986,7 +1017,7 @@ class PdfService {
     }
 
     /** @param list<array{category: string, workedMinutes: int, surchargeMinutes: int, percent: ?float}> $surcharges */
-    private function addSurcharges(ReportPdf $pdf, array $surcharges, bool $credited): void {
+    private function addSurcharges(ReportPdf $pdf, array $surcharges, ?string $note): void {
         $this->ensureSpace($pdf, 24 + 6 * count($surcharges));
         $labels = [
             'holiday' => $this->l->t('Feiertag'),
@@ -1016,9 +1047,9 @@ class PdfService {
         $pdf->SetFont(self::FONT_FAMILY, 'B', self::FONT_SIZE_SMALL);
         $pdf->Cell(135, 6, $this->l->t('Summe'), 'T', 0);
         $pdf->Cell(30, 6, $this->formatMinutes($total), 'T', 1, 'R');
-        if (!$credited) {
+        if ($note !== null) {
             $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_SMALL);
-            $pdf->Cell(0, 6, $this->l->t('Zuschläge nicht gutgeschrieben, nur für die Lohnabrechnung.'), 0, 1);
+            $pdf->Cell(0, 6, $note, 0, 1);
         }
         $pdf->SetFont(self::FONT_FAMILY, '', self::FONT_SIZE_NORMAL);
         $pdf->Ln(4);

@@ -12,12 +12,12 @@ const { usePermissionsStore } = await import('../../src/stores/permissions.ts')
 
 const TYPES = { vacation: 'Urlaub', sick: 'Krank', paid_release: 'Bezahlte Freistellung', company_closure: 'Betriebsschließung' }
 
-function render({ canManageEmployees, mode = 'create', absence = null }) {
+function render({ canManageEmployees, mode = 'create', absence = null, hourlySickEnabled = false }) {
 	setActivePinia(createPinia())
 	const store = usePermissionsStore()
 	store.permissions = { ...store.permissions, canManageEmployees }
 	return mount(AbsenceRow, {
-		props: { absence, mode, absenceTypes: TYPES, employeeId: 1 },
+		props: { absence, mode, absenceTypes: TYPES, employeeId: 1, hourlySickEnabled },
 		global: {
 			config: { globalProperties: { t: (app, s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s) } },
 			stubs: {
@@ -74,5 +74,21 @@ describe('AbsenceRow Bezahlte Freistellung', () => {
 		await wrapper.find('button.nc-button').trigger('click')
 		const [payload] = wrapper.emitted('save')[0]
 		expect(payload.data.absenceMinutes).toBeUndefined()
+	})
+
+	it.each([['2:15', 135], ['2,25', 135], ['', undefined]])('sendet Krank-Stunden %s als Minuten', async (text, minutes) => {
+		const wrapper = render({
+			canManageEmployees: true,
+			hourlySickEnabled: true,
+			mode: 'edit',
+			absence: { id: 1, type: 'sick', status: 'approved', startDate: '2026-12-22', endDate: '2026-12-22', days: 1, absenceMinutes: 90, note: '', scope: 1 },
+		})
+		const input = wrapper.find('input.duration-input')
+		expect(input.element.value).toBe('1:30')
+		// The numeric keypad of iPhones has neither a colon nor a comma.
+		expect(input.attributes('inputmode')).toBeUndefined()
+		await input.setValue(text)
+		await wrapper.find('button.nc-button').trigger('click')
+		expect(wrapper.emitted('save')[0][0].data.absenceMinutes).toBe(minutes)
 	})
 })

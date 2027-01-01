@@ -8,7 +8,7 @@
             <CalendarStarIcon :size="18" />
             {{ t('worktime', 'Feiertag') }}: {{ day.holiday.name }}
         </div>
-        <template v-else-if="day.absence">
+        <template v-if="day.absence">
             <div class="dp-note" :class="absenceColorClass(day.absence.type)">
                 {{ day.absence.typeName }}<span v-if="absenceDetail"> ({{ absenceDetail }})</span>
             </div>
@@ -40,7 +40,7 @@
                     <div class="dp-entry-main">
                         <div class="dp-entry-time">
                             {{ entry.startTime }} – {{ entry.endTime }}
-                            <span v-if="entry.isEmergency" class="dp-emergency-badge">
+                            <span v-if="entry.isEmergency" class="wt-badge wt-badge--warning">
                                 {{ t('worktime', 'Notarbeit') }}<template v-if="!entry.emergencyApproved"> · {{ t('worktime', 'wartet auf Freigabe') }}</template>
                             </span>
                         </div>
@@ -105,7 +105,7 @@ import { useTimeEntriesStore } from '../stores/timeEntries.ts'
 import TimeEntryForm from './TimeEntryForm.vue'
 import CorrectionReasonModal from './CorrectionReasonModal.vue'
 import { formatDateWithWeekday, getToday } from '../utils/dateUtils.js'
-import { followUpEndTime, formatMinutes, getCurrentTime } from '../utils/timeUtils.js'
+import { followUpEndTime, formatHours, getCurrentTime } from '../utils/timeUtils.js'
 import { getAbsenceColorClass } from '../utils/formatters.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
 
@@ -243,7 +243,7 @@ export default {
     methods: {
         ...mapActions(useTimeEntriesStore, ['deleteTimeEntry']),
         hoursLabel(minutes) {
-            return `${formatMinutes(minutes)} h`
+            return formatHours(minutes)
         },
         projectName(entry) {
             if (!entry || !entry.projectId) return ''
@@ -316,7 +316,7 @@ export default {
 }
 
 .dp-title {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
     margin: 0;
 }
@@ -398,18 +398,6 @@ export default {
     font-variant-numeric: tabular-nums;
 }
 
-.dp-emergency-badge {
-    display: inline-block;
-    margin-left: 8px;
-    padding: 1px 8px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 600;
-    background: var(--color-warning, #e9a13b);
-    color: var(--color-main-background, #fff);
-    vertical-align: middle;
-}
-
 .dp-entry-meta {
     color: var(--color-main-text);
     font-size: 13px;
@@ -421,7 +409,7 @@ export default {
 }
 
 .dp-entry-desc {
-    font-size: 12.5px;
+    font-size: 13px;
     margin-top: 3px;
     color: var(--color-main-text);
 }

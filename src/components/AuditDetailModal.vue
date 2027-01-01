@@ -1,7 +1,9 @@
 <template>
     <NcModal label-id="wt-audit-detail-title" @close="$emit('close')">
-        <div class="audit-detail">
-            <h3 id="wt-audit-detail-title">{{ t('worktime', 'Audit-Eintrag') }}</h3>
+        <div class="wt-dialog wt-form">
+            <div class="wt-dialog__head">
+                <h3 id="wt-audit-detail-title">{{ t('worktime', 'Audit-Eintrag') }}</h3>
+            </div>
 
             <!-- Metadaten -->
             <div class="audit-detail__card">
@@ -17,7 +19,7 @@
                     <div class="meta-row">
                         <dt>{{ t('worktime', 'Aktion') }}</dt>
                         <dd>
-                            <span class="action-badge" :class="'action-' + entry.action">{{ actionLabel }}</span>
+                            <span class="wt-badge" :class="'wt-badge--' + actionTone">{{ actionLabel }}</span>
                         </dd>
                     </div>
                     <div class="meta-row">
@@ -32,8 +34,8 @@
             </div>
 
             <!-- Vollständige Änderung -->
-            <h4 class="audit-detail__subhead">{{ t('worktime', 'Änderung') }}</h4>
-
+            <section class="wt-dialog__section">
+            <h4>{{ t('worktime', 'Änderung') }}</h4>
             <div class="audit-detail__card">
                 <table v-if="entry.action === 'update' && diffRows.length" class="audit-detail__changes">
                     <thead>
@@ -45,7 +47,7 @@
                     </thead>
                     <tbody>
                         <tr v-for="d in diffRows" :key="d.key">
-                            <td class="change-key">{{ d.key }}</td>
+                            <td class="change-key">{{ d.label }}</td>
                             <td class="change-old">{{ d.old }}</td>
                             <td class="change-new">{{ d.new }}</td>
                         </tr>
@@ -54,7 +56,7 @@
 
                 <dl v-else-if="valueRows.length" class="audit-detail__values">
                     <div v-for="v in valueRows" :key="v.key" class="value-row">
-                        <dt>{{ v.key }}</dt>
+                        <dt>{{ v.label }}</dt>
                         <dd>{{ v.value }}</dd>
                     </div>
                 </dl>
@@ -62,7 +64,9 @@
                 <p v-else class="audit-detail__empty">{{ t('worktime', 'Keine Detaildaten vorhanden.') }}</p>
             </div>
 
-            <div class="audit-detail__actions">
+            </section>
+
+            <div class="form-actions">
                 <NcButton variant="primary" @click="$emit('close')">
                     {{ t('worktime', 'Schließen') }}
                 </NcButton>
@@ -74,14 +78,8 @@
 <script>
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { getLocale } from '../utils/dateUtils.js'
-
-// ISO-Zeitstempel mit Uhrzeit, z.B. 2026-06-19T20:48:02+00:00 (reine Datumswerte wie
-// 2026-04-17 bleiben unangetastet).
-const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
-
-// Interne/technische Felder, die für den Anwender kein Signal tragen.
-const SKIP_KEYS = new Set(['id', 'employeeId', 'createdAt', 'updatedAt', 'userId'])
+import { auditActionTone } from '../utils/auditActions.js'
+import { auditChanges, auditValues } from '../utils/auditFields.js'
 
 export default {
     name: 'AuditDetailModal',
@@ -109,60 +107,21 @@ export default {
     },
     emits: ['close'],
     computed: {
-        // Vollständiger Vorher/Nachher-Vergleich (ungekürzt), wie in der Tabelle,
-        // aber ohne Abschneiden langer Werte.
+        actionTone() {
+            return auditActionTone(this.entry.action)
+        },
         diffRows() {
-            const old = this.entry.oldValues || {}
-            const neu = this.entry.newValues || {}
-            const allKeys = [...new Set([...Object.keys(old), ...Object.keys(neu)])]
-                .filter(k => !SKIP_KEYS.has(k))
-            return allKeys
-                .filter(k => String(old[k] ?? '') !== String(neu[k] ?? ''))
-                .map(k => ({ key: k, old: this.display(old[k]), new: this.display(neu[k]) }))
+            return auditChanges(this.entry, this.t)
         },
         // Für create (newValues) bzw. delete (oldValues): vollständige Werteliste.
         valueRows() {
-            const values = this.entry.action === 'delete'
-                ? this.entry.oldValues
-                : this.entry.newValues
-            if (!values || typeof values !== 'object') return []
-            return Object.entries(values)
-                .filter(([k, v]) => !SKIP_KEYS.has(k) && v !== null && v !== '')
-                .map(([k, v]) => ({ key: k, value: this.display(v) }))
-        },
-    },
-    methods: {
-        display(value) {
-            if (value === null || value === undefined || value === '') return '—'
-            if (typeof value === 'object') return JSON.stringify(value, null, 2)
-            const str = String(value)
-            if (ISO_DATETIME.test(str)) {
-                const d = new Date(str)
-                if (!isNaN(d.getTime())) {
-                    return d.toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' })
-                }
-            }
-            return str
+            return auditValues(this.entry.action === 'delete' ? this.entry.oldValues : this.entry.newValues, this.t)
         },
     },
 }
 </script>
 
 <style scoped>
-.audit-detail {
-    padding: 20px 24px 24px;
-}
-
-.audit-detail h3 {
-    margin: 0 0 16px;
-}
-
-.audit-detail__subhead {
-    margin: 20px 0 8px;
-    font-size: 15px;
-    font-weight: 600;
-}
-
 /* Card-Optik wie in den Views (.audit-card etc.) */
 .audit-detail__card {
     background: var(--color-main-background);
@@ -202,26 +161,6 @@ export default {
     overflow-wrap: anywhere;
 }
 
-.action-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 0.82em;
-    font-weight: 500;
-}
-
-.action-create { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-update { background: var(--color-primary-element, #2563eb); color: #fff; }
-.action-delete { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-submit { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-approve { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-reject { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-close_month { background: var(--wt-vacation, #4a9d63); color: #fff; }
-.action-reopen_month { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-reopen { background: var(--wt-holiday, #c98b3a); color: #fff; }
-.action-cancel { background: var(--wt-sick, #cc4b42); color: #fff; }
-.action-approve_emergency { background: var(--wt-vacation, #4a9d63); color: #fff; }
-
 .audit-detail__changes {
     width: 100%;
     border-collapse: collapse;
@@ -256,6 +195,11 @@ export default {
     color: var(--color-text-maxcontrast);
 }
 
+.audit-detail__changes .change-old,
+.audit-detail__changes .change-new {
+    overflow-wrap: break-word;
+}
+
 .change-old {
     color: var(--color-error-text);
 }
@@ -283,6 +227,7 @@ export default {
 }
 
 .value-row dt {
+    white-space: normal;
     font-weight: 500;
     color: var(--color-text-maxcontrast);
     overflow-wrap: anywhere;
@@ -299,11 +244,5 @@ export default {
 
 .audit-detail__empty {
     color: var(--color-text-maxcontrast);
-}
-
-.audit-detail__actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 24px;
 }
 </style>

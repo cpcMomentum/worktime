@@ -100,6 +100,62 @@ class NotificationServiceTest extends TestCase {
 		$this->service->notifyAbsenceSubmitted($absence);
 	}
 
+	/** @dataProvider resubmissions */
+	public function testResubmissionReachesTheSupervisorOnlyFromTheEmployee(string $actor, int $notices): void {
+		$this->stubEmployeeAndSupervisor();
+		$this->notificationManager->expects($this->exactly($notices))->method('notify');
+		$absence = new Absence();
+		$absence->setId(99);
+		$absence->setEmployeeId(1);
+		$absence->setType(Absence::TYPE_VACATION);
+		$absence->setStartDate(new \DateTime('2026-08-01'));
+		$absence->setEndDate(new \DateTime('2026-08-05'));
+
+		$this->service->notifyAbsenceResubmitted($absence, $actor);
+	}
+
+	/** @return array<string, array{string, int}> */
+	public static function resubmissions(): array {
+		return ['employee, also when they are HR' => ['erika', 1], 'HR for somebody else' => ['hanna', 0]];
+	}
+
+	/** @dataProvider cancellations */
+	public function testCancellationTellsTheSupervisorWhoCancelled(string $actor, ?bool $byEmployee): void {
+		$this->stubEmployeeAndSupervisor();
+		$notification = $this->createMock(INotification::class);
+		$manager = $this->createMock(INotificationManager::class);
+		$manager->method('createNotification')->willReturn($notification);
+		foreach (['setApp', 'setUser', 'setDateTime', 'setObject'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$params = null;
+		$notification->method('setSubject')->willReturnCallback(static function (string $subject, array $p) use (&$params, $notification) {
+			$params = $p;
+			return $notification;
+		});
+		$manager->expects($this->exactly($byEmployee === null ? 0 : 1))->method('notify');
+		$service = new NotificationService($manager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup('admin'), $this->clock());
+
+		$absence = new Absence();
+		$absence->setId(99);
+		$absence->setEmployeeId(1);
+		$absence->setType(Absence::TYPE_VACATION);
+		$absence->setStartDate(new \DateTime('2026-08-01'));
+		$absence->setEndDate(new \DateTime('2026-08-05'));
+		$service->notifyAbsenceCancelled($absence, $actor);
+
+		$this->assertSame($byEmployee, $params['byEmployee'] ?? null);
+	}
+
+	/** @return array<string, array{string, ?bool}> */
+	public static function cancellations(): array {
+		return [
+			'employee' => ['erika', true],
+			'HR' => ['hanna', false],
+			'supervisor cancels, no notice to self' => ['boss', null],
+		];
+	}
+
 	public function testTimeEntriesSubmittedQueuesPushForSupervisor(): void {
 		$this->stubEmployeeAndSupervisor();
 		$this->notificationManager->expects($this->once())->method('notify');

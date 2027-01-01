@@ -226,7 +226,7 @@ export default {
         detailOptions() {
             return [
                 { id: 'hidden', label: this.t('worktime', 'Nur „Abwesend" anzeigen') },
-                { id: 'detailed', label: this.t('worktime', 'Grund anzeigen (Urlaub, Fortbildung, ...)') },
+                { id: 'detailed', label: this.t('worktime', 'Grund anzeigen (Urlaub, Fortbildung, …)') },
             ]
         },
         selectedVisibility: {
@@ -406,7 +406,8 @@ export default {
 
 .form-row {
     display: flex;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 0 24px;
     align-items: flex-end;
 }
 
@@ -441,7 +442,7 @@ export default {
 
 .hint {
     color: var(--color-text-maxcontrast);
-    font-size: 0.9em;
+    font-size: 13px;
     margin: 0 0 16px 0;
 }
 

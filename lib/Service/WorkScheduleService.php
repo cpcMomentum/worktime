@@ -523,7 +523,10 @@ class WorkScheduleService {
      * EmployeeController::me() as `todayTargetMinutes` so the mobile client no
      * longer has to (and must not) reconstruct the Soll itself.
      */
-    public function getTodayTargetMinutes(int $employeeId): int {
+    public function getTodayTargetMinutes(int $employeeId, ?DateTime $timeBalanceStart = null): int {
+        if ($timeBalanceStart !== null && $this->today() < $timeBalanceStart) {
+            return 0;
+        }
         return $this->getDailyMinutesForDate($employeeId, $this->today());
     }
 

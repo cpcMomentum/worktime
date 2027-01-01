@@ -34,6 +34,16 @@ class CompanySettingsServiceTest extends TestCase {
         );
     }
 
+    public function testApprovedAbsencesAreHrOnlyOnlyWhenEmployeesMayNotChangeThem(): void {
+        $this->settingMapper->method('getValueAsBool')
+            ->with(CompanySetting::KEY_APPROVED_ABSENCE_SELF_CHANGE)
+            ->willReturnOnConsecutiveCalls(true, false);
+
+        $this->assertSame('1', CompanySetting::DEFAULTS[CompanySetting::KEY_APPROVED_ABSENCE_SELF_CHANGE]);
+        $this->assertFalse($this->service->areApprovedAbsencesHrOnly());
+        $this->assertTrue($this->service->areApprovedAbsencesHrOnly());
+    }
+
     /**
      * @return array<string, array{0: string, 1: string}>
      */
