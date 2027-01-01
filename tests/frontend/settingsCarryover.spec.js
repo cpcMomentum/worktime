@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 const calls = vi.hoisted(() => [])
-const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null, saveError: null, teamYearError: null }))
+const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null, saveError: null, teamYearError: null, pending: [], pendingError: null }))
 const saveOnce = vi.hoisted(() => (name) => (...args) => {
 	calls.push([name, ...args])
 	return data.saveError ? Promise.reject(new Error(data.saveError)) : Promise.resolve({})
@@ -118,6 +118,9 @@ vi.mock('../../src/services/api.js', () => {
 	const respond = () => Promise.resolve({ data: [] })
 	return { default: { get: respond, post: respond, put: respond, delete: respond }, handleApiError: (e) => { throw e } }
 })
+vi.mock('../../src/services/AbsenceService.js', () => proxyService({
+	getPending: () => (data.pendingError ? Promise.reject(new Error(data.pendingError)) : Promise.resolve(data.pending)),
+}))
 vi.mock('../../src/services/HolidayService.js', () => proxyService({ create: saveOnce('holiday') }))
 vi.mock('../../src/services/OvertimePayoutService.js', () => proxyService({ create: saveOnce('payout') }))
 vi.mock('../../src/services/TimeEntryService.js', () => proxyService({}))
@@ -175,6 +178,8 @@ describe('SettingsView carryover dialog', () => {
 		calls.length = 0
 		data.failLock = []
 		data.teamYearError = null
+		data.pending = []
+		data.pendingError = null
 		data.onUpsert = null
 		dialogs.showError = vi.fn()
 		dialogs.showSuccess = vi.fn()
@@ -235,6 +240,50 @@ describe('SettingsView carryover dialog', () => {
 
 		expect(wrapper.findAll('table.carryover-table input.carryover-input')).toHaveLength(2)
 		expect(wrapper.get('.carryover-breakdown').text()).toContain(`Anfangsbestand ab 01.09.${year - 1}`)
+	})
+
+	it('keeps people with open requests from the old year out of the transfer', async () => {
+		const year = new Date().getFullYear()
+		team()
+		data.pending = [
+			{ id: 1, employeeId: 1, type: 'vacation', startDate: `${year - 1}-12-28`, endDate: `${year}-01-04` },
+			{ id: 2, employeeId: 2, type: 'vacation', startDate: `${year}-01-02`, endDate: `${year}-01-04` },
+		]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+
+		expect(rowCheckboxes(wrapper).map(b => b.element.disabled)).toEqual([true, false])
+		expect(wrapper.findAll('.carryover-open-requests')).toHaveLength(1)
+		expect(wrapper.get('.carryover-open-requests').text()).toContain(`28.12.${year - 1} – 04.01.${year}`)
+		const editable = wrapper.findAll('table.carryover-table tbody tr.carryover-row').map(r => r.findAll('input.input-field:not(:disabled)').length)
+		expect(editable[0]).toBe(0)
+		expect(editable[1]).toBe(3)
+		await headerCheckbox(wrapper).setValue(true)
+		await transferSelected(wrapper)
+		expect(calls.filter(c => c[0] === 'lock')).toEqual([['lock', 78]])
+	})
+
+	it('saves nothing for a request that arrives while the page is open', async () => {
+		const year = new Date().getFullYear()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		data.pending = [{ id: 1, employeeId: 1, type: 'vacation', startDate: `${year - 1}-12-28`, endDate: `${year - 1}-12-28` }]
+		await transferSelected(wrapper)
+
+		expect(calls).toEqual([])
+		expect(dialogs.showError).toHaveBeenCalledWith('Nicht übertragen: Lea Test (Erst über offene Anträge entscheiden)')
+		expect(wrapper.findAll('.carryover-open-requests')).toHaveLength(1)
+	})
+
+	it('still shows the carryovers when the open requests cannot be loaded', async () => {
+		data.pendingError = 'offline'
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		expect(rowCheckboxes(wrapper)).toHaveLength(1)
 	})
 
 	it('saves a prefilled unsaved row before locking it', async () => {

@@ -48,6 +48,43 @@ class YearlyCarryoverServiceTest extends TestCase {
 		return $c;
 	}
 
+	/** @return array<string, array{0: string, 1: string, 2: ?int}> */
+	public static function bookedYearProvider(): array {
+		return [
+			'inside the booked source year' => ['2025-12-28', '2025-12-28', 2026],
+			'over the turn of the year' => ['2025-12-29', '2026-01-05', 2026],
+			'first day of the new year' => ['2026-01-01', '2026-01-02', null],
+			'the year before the source year' => ['2024-12-30', '2024-12-31', null],
+		];
+	}
+
+	/** @dataProvider bookedYearProvider */
+	public function testFindsTheBookedCarryoverARangeWouldChange(string $start, string $end, ?int $expected): void {
+		$this->mapper->method('findActiveByEmployeeAndYear')->willReturnCallback(
+			fn (int $employeeId, int $year): YearlyCarryover => $employeeId === 4 && $year === 2026
+				? $this->row(1, null, true)
+				: throw new DoesNotExistException('')
+		);
+
+		$this->assertSame($expected, $this->service->bookedCarryoverYear(4, new DateTime($start), new DateTime($end)));
+	}
+
+	public function testFindsACarryoverBookedForTheLastYearOfTheRange(): void {
+		$this->mapper->method('findActiveByEmployeeAndYear')->willReturnCallback(
+			fn (int $employeeId, int $year): YearlyCarryover => $year === 2027
+				? $this->row(1, null, true)
+				: throw new DoesNotExistException('')
+		);
+
+		$this->assertSame(2027, $this->service->bookedCarryoverYear(4, new DateTime('2025-12-29'), new DateTime('2026-01-05')));
+	}
+
+	public function testAnOpenCarryoverIsNotBooked(): void {
+		$this->mapper->method('findActiveByEmployeeAndYear')->willReturn($this->row(1));
+
+		$this->assertNull($this->service->bookedCarryoverYear(4, new DateTime('2025-12-28'), new DateTime('2025-12-28')));
+	}
+
 	public function testUpsertInsertsWhenNoActiveRowExists(): void {
 		$this->mapper->method('findActiveByEmployeeAndYear')->willThrowException(new DoesNotExistException(''));
 		$this->mapper->expects($this->once())->method('insert')

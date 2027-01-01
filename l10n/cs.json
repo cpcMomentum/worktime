@@ -1480,7 +1480,14 @@
 		"Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert": "Nepřítomnost zaměstnance %1$s (%2$s, %3$s - %4$s) byla zrušena",
 		"Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.": "Zaměstnanci pak už nemohou prosinec {year} sami měnit.",
 		"Der Stand hat sich geändert, bitte Stand und Übertrag prüfen": "Stav se změnil, zkontrolujte prosím stav i převod",
-		"Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen": "Byla pro vás zaznamenána výplata %1$s h přesčasů k datu %2$s"
+		"Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen": "Byla pro vás zaznamenána výplata %1$s h přesčasů k datu %2$s",
+		"Der Übertrag ins Jahr {year} ist schon durchgeführt.": "Převod do roku {year} už byl proveden.",
+		"Nach dem Genehmigen bitte unter Jahresübertrag die Werte korrigieren.": "Po schválení prosím opravte hodnoty v části Roční převod.",
+		"Genehmigen kann nur noch HR oder Admin.": "Schválit žádost teď může jen HR nebo administrátor.",
+		"Erst über offene Anträge entscheiden": "Nejprve rozhodněte o otevřených žádostech",
+		"Noch nicht entschieden: {requests}. Der Übertrag ist erst möglich, wenn unter Genehmigungen darüber entschieden ist.": "Zatím nerozhodnuto: {requests}. Převod bude možný, až se o tom rozhodne v části Schválení.",
+		"Der Übertrag ins Jahr %s ist schon durchgeführt. Genehmigen kann nur noch HR oder Admin.": "Převod do roku %s už byl proveden. Schválit žádost teď může jen HR nebo administrátor.",
+		"Aus dem Jahr %s ist noch ein Abwesenheitsantrag offen. Bitte entscheide ihn zuerst unter Genehmigungen.": "Z roku %s je ještě otevřená žádost o nepřítomnost. Nejprve o ní prosím rozhodněte v části Schválení."
 	},
 	"pluralForm": "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;"
 }

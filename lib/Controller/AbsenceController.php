@@ -257,7 +257,9 @@ class AbsenceController extends BaseController {
             $approverEmployee = $this->permissionService->getEmployeeForUser($this->userId);
             $approverEmployeeId = $approverEmployee?->getId();
 
-            $absence = $this->absenceService->approve($id, $approverEmployeeId, $this->userId);
+            $absence = $this->absenceService->approve(
+                $id, $approverEmployeeId, $this->userId, $this->permissionService->canManageEmployees($this->userId)
+            );
 
             return $this->successResponse($absence);
         } catch (\Exception $e) {
@@ -630,7 +632,13 @@ class AbsenceController extends BaseController {
             $absences = [];
         }
 
-        return $this->successResponse($this->enrichWithEmployeeData($absences));
+        $result = $this->enrichWithEmployeeData($absences);
+        foreach ($absences as $i => $absence) {
+            $result[$i]['bookedCarryoverYear'] = $this->carryoverService->bookedCarryoverYear(
+                $absence->getEmployeeId(), $absence->getStartDate(), $absence->getEndDate()
+            );
+        }
+        return $this->successResponse($result);
     }
 
     #[NoAdminRequired]
