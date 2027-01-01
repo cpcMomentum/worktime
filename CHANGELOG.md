@@ -19,6 +19,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Fixed
 - **Mitarbeiter löschen**: Eine laufende Stempeluhr und die für Push-Nachrichten angemeldeten Handys der Person blieben bisher in der Datenbank zurück. Jetzt werden sie mitgelöscht.
+- **Jahresübertrag**: Wer in der Auswahl das Jahr wechselte und sofort in der Tabelle weiterschrieb, konnte die Werte des einen Jahres ins andere speichern, weil noch die alten Zeilen zu sehen waren. Die Tabelle ist jetzt leer, bis die Werte des gewählten Jahres geladen sind, und speichert immer in das Jahr, zu dem die Zeilen gehören.
+- **Schnelles Blättern**: Klickte man zügig durch Jahre oder Monate, konnten unter der richtigen Überschrift die Zahlen des vorherigen Zeitraums stehen bleiben. Das betraf Zeiterfassung, Abwesenheiten, Team, Auswertung, Monatsabschluss und die Feiertage. Jetzt zählt immer die zuletzt gewählte Auswahl. Dasselbe gilt für die Projektsuche und für den Wechsel der Person. Lässt sich die Auswertung nicht laden, bleibt die Tabelle leer, statt die Zahlen des vorherigen Zeitraums zu zeigen.
+- **Export der Auswertung**: War eine Abteilung gewählt und gab es für sie im Zeitraum keine Buchungen, enthielt die Datei alle Abteilungen. Der Export ist in diesem Fall jetzt gesperrt, und die Auswahl zeigt weiterhin die gewählte Abteilung statt „Alle Abteilungen“.
+- **Stempeluhr**: Wer sofort nach dem Öffnen der Seite einstempelte, konnte kurz darauf wieder „nicht eingestempelt“ sehen, obwohl die Uhr lief.
 
 ## [0.32.0] - 2027-01-01
 

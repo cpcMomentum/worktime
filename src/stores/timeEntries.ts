@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import TimeEntryService from '../services/TimeEntryService.js'
 import { usePermissionsStore } from './permissions.ts'
 import { errorMessage, replaceById, splitDeletePayload, type DeletePayload, type SelectedMonth, type TimeEntry } from './types.ts'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export const useTimeEntriesStore = defineStore('timeEntries', () => {
 	const timeEntries = ref<TimeEntry[]>([])
@@ -40,15 +41,17 @@ export const useTimeEntriesStore = defineStore('timeEntries', () => {
 		if (!employeeId) {
 			return
 		}
+		const isNewest = startRequest(timeEntries, 'timeEntries')
 		loading.value = true
 		error.value = null
 		try {
 			const { year, month } = selectedMonth.value
-			timeEntries.value = await TimeEntryService.getByEmployee(employeeId, year, month)
+			const entries = await TimeEntryService.getByEmployee(employeeId, year, month)
+			if (isNewest()) timeEntries.value = entries
 		} catch (e) {
-			error.value = errorMessage(e)
+			if (isNewest()) error.value = errorMessage(e)
 		} finally {
-			loading.value = false
+			if (isNewest()) loading.value = false
 		}
 	}
 

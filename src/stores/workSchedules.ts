@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import WorkScheduleService from '../services/WorkScheduleService.js'
 import { errorMessage, replaceById, type WorkSchedule } from './types.ts'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export const useWorkSchedulesStore = defineStore('workSchedules', () => {
 	const schedules = ref<WorkSchedule[]>([])
@@ -9,14 +10,16 @@ export const useWorkSchedulesStore = defineStore('workSchedules', () => {
 	const error = ref<string | null>(null)
 
 	async function fetchSchedules(employeeId: number): Promise<void> {
+		const isNewest = startRequest(schedules, 'schedules')
 		loading.value = true
 		error.value = null
 		try {
-			schedules.value = await WorkScheduleService.getAll(employeeId)
+			const loaded = await WorkScheduleService.getAll(employeeId)
+			if (isNewest()) schedules.value = loaded
 		} catch (e) {
-			error.value = errorMessage(e)
+			if (isNewest()) error.value = errorMessage(e)
 		} finally {
-			loading.value = false
+			if (isNewest()) loading.value = false
 		}
 	}
 

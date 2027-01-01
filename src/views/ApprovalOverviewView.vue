@@ -445,6 +445,7 @@ import MonthApprovalModal from '../components/MonthApprovalModal.vue'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
 import { confirmAction } from '../utils/errorHandler.js'
 import { buildApprovedItems, filterApprovedItems } from '../utils/approvedItems.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 function previousMonth() {
     const d = new Date()
@@ -801,16 +802,20 @@ t('worktime', 'Dezember'),
             this.loadMonthClose()
         },
         async loadMonthClose() {
+            const isNewest = startRequest(this, 'monthClose')
             this.closeLoading = true
             try {
                 const overview = await MonthCloseService.getOverview(this.closeMonth.year, this.closeMonth.month)
+                if (!isNewest()) return
                 this.closeRows = overview?.employees || []
                 this.closeCanReopen = !!overview?.canReopen
             } catch (e) {
                 console.error('Failed to load month close overview:', e)
+                if (!isNewest()) return
+                this.closeRows = []
                 showError(t('worktime', 'Fehler beim Laden des Monatsabschlusses'))
             } finally {
-                this.closeLoading = false
+                if (isNewest()) this.closeLoading = false
             }
         },
         closeStatusLabel(row) {
