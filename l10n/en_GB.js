@@ -1442,6 +1442,8 @@ OC.L10N.register(
     "Mitarbeitende dürfen genehmigte Abwesenheiten selbst ändern und stornieren" : "Employees may change and cancel approved absences themselves",
     "Betrifft Urlaub und andere genehmigte Abwesenheiten, die noch nicht begonnen haben. Wenn deaktiviert, können das nur HR und Admins. Offene Anträge und Krankmeldungen bleiben für Mitarbeitende änderbar." : "Applies to vacation and other approved absences that have not started yet. When disabled, only HR and admins can do this. Pending requests and sick notes remain editable for employees.",
     "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Only HR can change or cancel approved absences.",
-    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "The absence of %1$s (%2$s, %3$s - %4$s) has been cancelled"
+    "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "The absence of %1$s (%2$s, %3$s - %4$s) has been cancelled",
+    "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern." : "Employees can no longer change December {year} themselves after that.",
+    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "The balance has changed, please check balance and carryover"
 },
 "nplurals=2; plural=(n != 1);");

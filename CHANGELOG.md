@@ -7,6 +7,10 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+- **Jahreswechsel**: Mitarbeitende können Zeiten und Abwesenheiten im Dezember jetzt noch bis zum 31. Januar selbst eintragen, ändern und löschen. Bisher war der Dezember ab dem 1. Januar für sie gesperrt. Er bleibt zu, wenn er eingereicht, genehmigt oder abgeschlossen ist oder wenn HR den Übertrag der Person ins neue Jahr durchgeführt hat. Bereits begonnene genehmigte Abwesenheiten ändert weiterhin nur HR, Krankmeldungen ausgenommen. Für HR und Admins gilt der offene Dezember wie ein laufender Monat: Korrekturen brauchen keine Begründung, genehmigte und eingereichte Einträge lassen sich dort nicht direkt löschen.
+- **Jahresübertrag**: Hat sich der Stand einer Person geändert, seit die Seite geöffnet wurde, wird ihr Übertrag nicht gebucht. Die Seite zeigt dann den neuen Stand zur Prüfung. Der Dialog weist außerdem darauf hin, dass Mitarbeitende den Dezember nach dem Übertrag nicht mehr selbst ändern können.
+
 ## [0.32.0] - 2027-01-01
 
 ### Added

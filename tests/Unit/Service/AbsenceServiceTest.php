@@ -108,6 +108,7 @@ class AbsenceServiceTest extends TestCase {
             $monthClose,
             $this->createMock(\OCA\WorkTime\Service\ProjectBudgetService::class),
             $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
+            $this->createMock(\OCA\WorkTime\Db\YearlyCarryoverMapper::class),
         );
 
         $this->companySettingsService = $this->createMock(CompanySettingsService::class);

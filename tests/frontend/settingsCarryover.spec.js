@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 const calls = vi.hoisted(() => [])
-const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null, saveError: null }))
+const data = vi.hoisted(() => ({ teamYear: [], carryovers: [], employees: [], failLock: [], onUpsert: null, saveError: null, teamYearError: null }))
 const saveOnce = vi.hoisted(() => (name) => (...args) => {
 	calls.push([name, ...args])
 	return data.saveError ? Promise.reject(new Error(data.saveError)) : Promise.resolve({})
@@ -105,7 +105,7 @@ vi.mock('../../src/utils/errorHandler.js', async (importOriginal) => ({
 	confirmAction: (...args) => { confirmations.push(args); return Promise.resolve(false) },
 }))
 vi.mock('../../src/services/ReportService.js', () => proxyService({
-	getTeamYear: () => Promise.resolve(data.teamYear),
+	getTeamYear: () => (data.teamYearError ? Promise.reject(new Error(data.teamYearError)) : Promise.resolve(data.teamYear)),
 }))
 vi.mock('../../src/services/SettingsService.js', () => proxyService({
 	getSettings: () => Promise.resolve({}),
@@ -174,6 +174,7 @@ describe('SettingsView carryover dialog', () => {
 		usePermissionsStore().permissions.canManageEmployees = true
 		calls.length = 0
 		data.failLock = []
+		data.teamYearError = null
 		data.onUpsert = null
 		dialogs.showError = vi.fn()
 		dialogs.showSuccess = vi.fn()
@@ -445,6 +446,70 @@ describe('SettingsView carryover dialog', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('1 Übertrag durchgeführt')
 	})
 
+	it('skips a row whose balance changed since the page was loaded and shows the new one', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		await selectRow(wrapper, 1)
+		data.teamYear = data.teamYear.map(r => (r.employee.id === 1 ? { ...r, totalOvertimeMinutes: 900 } : r))
+		await transferSelected(wrapper)
+		expect(calls.filter(([name]) => name === 'lock').map(([, id]) => id)).toEqual([78])
+		expect(dialogs.showError).toHaveBeenCalledTimes(1)
+		expect(dialogs.showError.mock.calls[0][0]).toContain('Lea Test (Der Stand hat sich geändert')
+		expect(calls.some(([name, id]) => name === 'upsert' && id === 1)).toBe(false)
+		expect(wrapper.vm.carryoverEmployees[0].overtimeHours).toBe(15)
+	})
+
+	it('keeps the saved draft of a skipped row and shows the new balance next to it', async () => {
+		data.carryovers = [{ id: 5, employeeId: 1, overtimeHours: 14, overtimeMinutes: 840, vacationDays: 12.5, note: '', isLocked: false }]
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		data.teamYear = [{ ...row, totalOvertimeMinutes: 900 }]
+		await transferSelected(wrapper)
+		const [emp] = wrapper.vm.carryoverEmployees
+		expect([emp.overtimeHours, emp.actualOvertimeHours, emp.selected]).toEqual([14, 15, false])
+		expect(calls).toEqual([])
+		expect(wrapper.get('table.carryover-table').text()).toContain('ggü. Stand')
+	})
+
+	it('skips a row whose vacation balance changed', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		data.teamYear = data.teamYear.map(r => (r.employee.id === 1 ? { ...r, vacationStats: { ...r.vacationStats, remaining: 11.5 } } : r))
+		await transferSelected(wrapper)
+		expect(calls.filter(([name]) => name === 'lock')).toEqual([])
+		expect(wrapper.vm.carryoverEmployees[0].vacationDays).toBe(11.5)
+	})
+
+	it('transfers nothing when the current balances cannot be read', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		data.teamYearError = 'offline'
+		await transferSelected(wrapper)
+		expect(calls.filter(([name]) => name === 'lock')).toEqual([])
+		expect(dialogs.showError).toHaveBeenCalledWith('Nicht übertragen: offline')
+	})
+
+	it('tells HR that December is closed for employees after the transfer', async () => {
+		team()
+		const wrapper = await mountView()
+		await wrapper.vm.loadCarryovers()
+		await flushPromises()
+		await selectRow(wrapper, 0)
+		await bulkButton(wrapper).trigger('click')
+		expect(wrapper.get('.dialog-stub').text()).toContain(`Dezember ${new Date().getFullYear() - 1} danach nicht mehr selbst ändern`)
+	})
+
 	it('transfers nothing when the confirmation is cancelled', async () => {
 		team()
 		const wrapper = await mountView()
@@ -616,6 +681,7 @@ describe('SettingsView carryover cap (WerkPlus)', () => {
 		permissions.canManageSettings = true
 		calls.length = 0
 		data.failLock = []
+		data.teamYearError = null
 		data.onUpsert = null
 		dialogs.showError = vi.fn()
 		dialogs.showSuccess = vi.fn()

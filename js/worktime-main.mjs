@@ -31361,21 +31361,35 @@ var _G = [
 				return console.error("Failed to transfer carryover:", e), e.message || String(e);
 			}
 		},
+		async carryoversWithChangedBalance(e, n) {
+			let r = await C9.getTeamYear(n - 1), i = new Map((r || []).map((e) => [e.employee.id, cG(e)]));
+			return new Set(e.filter((e) => {
+				if (!e.wasActive) return !1;
+				let n = i.get(e.employeeId) || {};
+				return !e.openingBalanceCounts && (n.overtimeEndHours ?? null) !== e.actualOvertimeHours || (n.vacationEndDays ?? null) !== e.actualVacationRemaining;
+			}));
+		},
 		async transferSelectedCarryovers() {
 			if (this.transferringCarryovers) return;
 			this.transferringCarryovers = !0;
-			let e = this.transferQueue, n = e.some((e) => this.settlesExcess(e)), r = [];
+			let e = this.transferQueue, n = e.some((e) => this.settlesExcess(e)), r = [], i;
 			try {
+				i = await this.carryoversWithChangedBalance(e, this.transferYear);
 				for (let n of e) {
-					let e = await this.transferCarryover(n, this.transferYear);
+					let e = i.has(n) ? this.t("worktime", "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen") : await this.transferCarryover(n, this.transferYear);
 					e !== null && r.push(`${n.fullName} (${e})`);
 				}
+			} catch (e) {
+				s4(this.t("worktime", "Nicht übertragen: {names}", { names: e.message })), this.showTransferDialog = !1;
+				return;
 			} finally {
 				this.transferringCarryovers = !1;
 			}
 			this.showTransferDialog = !1;
-			let i = e.length - r.length;
-			i > 0 && o4(this.n("worktime", "{count} Übertrag durchgeführt", "{count} Überträge durchgeführt", i, { count: i })), r.length > 0 && s4(this.t("worktime", "Nicht übertragen: {names}", { names: r.join(", ") })), n && await Promise.all([this.loadCarryovers(), this.loadPayouts()]);
+			let a = e.length - r.length;
+			a > 0 && o4(this.n("worktime", "{count} Übertrag durchgeführt", "{count} Überträge durchgeführt", a, { count: a })), r.length > 0 && s4(this.t("worktime", "Nicht übertragen: {names}", { names: r.join(", ") })), i.forEach((e) => {
+				e.selected = !1;
+			}), n ? await Promise.all([this.loadCarryovers(), this.loadPayouts()]) : i.size > 0 && await this.loadCarryovers();
 		},
 		openCancelModal(e) {
 			this.cancellingEmployee = e, this.cancelForm = {
@@ -31634,7 +31648,7 @@ var _G = [
 	let s = p("NcLoadingIcon"), c = p("SettingsNav"), l = p("Plus"), u = p("NcButton"), d = p("EmployeeList"), f = p("EmployeeForm"), m = p("SettingsCard"), h = p("DepartmentList"), g = p("DepartmentForm"), _ = p("ProjectList"), v = p("ProjectForm"), b = p("InfoIcon"), x = p("AccountGroup"), S = p("Account"), C = p("NcSelect"), w = p("NcCheckboxRadioSwitch"), T = p("WerkPlusUnlockLink"), E = p("Folder"), ee = p("BetriebsferienSettings"), te = p("PaidReleaseSettings"), O = p("TimeSurchargeSettings"), ne = p("ChevronRight"), re = p("ChevronDown"), ie = p("Pencil"), k = p("Close"), ae = p("CalendarBlank"), oe = p("NcEmptyContent"), se = p("NcDateTimePicker"), ce = p("FormDialog"), le = p("HoursInput"), ue = p("LockOutline"), de = p("NcNoteCard"), fe = p("NcDialog"), pe = p("CashMultiple"), me = p("DateField"), he = p("WerkPlusSettings");
 	return j(), H("div", yG, [
 		F("div", bG, [F("h2", null, U(e.t("worktime", "Verwaltung")), 1)]),
-		n[325] ||= P(" ", -1),
+		n[326] ||= P(" ", -1),
 		a.loading ? (j(), W(s, {
 			key: 0,
 			size: 44
@@ -31648,7 +31662,7 @@ var _G = [
 				"active",
 				"onSelect"
 			]),
-			n[324] ||= P(" ", -1),
+			n[325] ||= P(" ", -1),
 			F("div", SG, [
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 0,
@@ -31700,7 +31714,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name"])), [[qn, a.activeSection === "sec-mitarbeiter"]]) : R("", !0),
-				n[307] ||= P(" ", -1),
+				n[308] ||= P(" ", -1),
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 1,
 					id: "sec-abteilungen",
@@ -31739,7 +31753,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name"])), [[qn, a.activeSection === "sec-abteilungen"]]) : R("", !0),
-				n[308] ||= P(" ", -1),
+				n[309] ||= P(" ", -1),
 				e.canManageProjects ? K((j(), W(m, {
 					key: 2,
 					id: "sec-projekte",
@@ -31778,7 +31792,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name"])), [[qn, a.activeSection === "sec-projekte"]]) : R("", !0),
-				n[309] ||= P(" ", -1),
+				n[310] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 3,
 					id: "sec-berechtigungen",
@@ -31824,7 +31838,7 @@ var _G = [
 					])]),
 					_: 1
 				}, 8, ["name"])), [[qn, a.activeSection === "sec-berechtigungen"]]) : R("", !0),
-				n[310] ||= P(" ", -1),
+				n[311] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 4,
 					id: "sec-firmendaten",
@@ -31999,7 +32013,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-firmendaten"]]) : R("", !0),
-				n[311] ||= P(" ", -1),
+				n[312] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 5,
 					id: "sec-arbeitszeit",
@@ -32145,7 +32159,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name"])), [[qn, a.activeSection === "sec-arbeitszeit"]]) : R("", !0),
-				n[312] ||= P(" ", -1),
+				n[313] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 6,
 					id: "sec-genehmigung",
@@ -32218,7 +32232,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-genehmigung"]]) : R("", !0),
-				n[313] ||= P(" ", -1),
+				n[314] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 7,
 					id: "sec-absenzen",
@@ -32262,7 +32276,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-absenzen"]]) : R("", !0),
-				n[314] ||= P(" ", -1),
+				n[315] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 8,
 					id: "sec-pausen",
@@ -32342,7 +32356,7 @@ var _G = [
 					])]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-pausen"]]) : R("", !0),
-				n[315] ||= P(" ", -1),
+				n[316] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 9,
 					id: "sec-pdf",
@@ -32438,7 +32452,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-pdf"]]) : R("", !0),
-				n[316] ||= P(" ", -1),
+				n[317] ||= P(" ", -1),
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 10,
 					id: "sec-betriebsferien",
@@ -32448,7 +32462,7 @@ var _G = [
 					default: A(() => [z(ee, { employees: e.employees }, null, 8, ["employees"])]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-betriebsferien"]]) : R("", !0),
-				n[317] ||= P(" ", -1),
+				n[318] ||= P(" ", -1),
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 11,
 					id: "sec-freistellung",
@@ -32458,7 +32472,7 @@ var _G = [
 					default: A(() => [z(te, { employees: e.employees }, null, 8, ["employees"])]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-freistellung"]]) : R("", !0),
-				n[318] ||= P(" ", -1),
+				n[319] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 12,
 					id: "sec-zeitzuschlaege",
@@ -32468,7 +32482,7 @@ var _G = [
 					default: A(() => [z(O)]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-zeitzuschlaege"]]) : R("", !0),
-				n[319] ||= P(" ", -1),
+				n[320] ||= P(" ", -1),
 				e.canManageSettings ? K((j(), W(m, {
 					key: 13,
 					id: "sec-sondertage",
@@ -32577,7 +32591,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-sondertage"]]) : R("", !0),
-				n[320] ||= P(" ", -1),
+				n[321] ||= P(" ", -1),
 				e.canManageHolidays ? K((j(), W(m, {
 					key: 14,
 					id: "sec-feiertage",
@@ -32839,7 +32853,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-feiertage"]]) : R("", !0),
-				n[321] ||= P(" ", -1),
+				n[322] ||= P(" ", -1),
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 15,
 					id: "sec-jahresuebertrag",
@@ -32870,7 +32884,7 @@ var _G = [
 							n[201] ||= P(" ", -1),
 							e.carryoverCapLicensed ? R("", !0) : (j(), H("p", lJ, [P(U(e.t("worktime", "Die Begrenzung beim Jahresübertrag ist Teil von WerkPlus")) + ".\n                        " + U(e.t("worktime", "Gespeicherte Werte bleiben erhalten.")) + " ", 1), z(T)]))
 						]),
-						n[274] ||= P(" ", -1),
+						n[275] ||= P(" ", -1),
 						F("div", uJ, [
 							F("div", dJ, [K(F("select", {
 								"onUpdate:modelValue": n[77] ||= (e) => a.carryoverYear = e,
@@ -32906,7 +32920,7 @@ var _G = [
 								}, 8, ["disabled", "onClick"])
 							])) : R("", !0)
 						]),
-						n[275] ||= P(" ", -1),
+						n[276] ||= P(" ", -1),
 						a.carryoverEmployees.length > 0 ? (j(), H("div", yJ, [F("table", bJ, [
 							F("thead", null, [
 								F("tr", xJ, [
@@ -33195,7 +33209,7 @@ var _G = [
 								}, 1024)])])) : R("", !0)
 							], 64))), 128))])
 						])])) : R("", !0),
-						n[276] ||= P(" ", -1),
+						n[277] ||= P(" ", -1),
 						a.showTransferDialog ? (j(), W(fe, {
 							key: 1,
 							name: e.n("worktime", "{count} Übertrag durchführen?", "{count} Überträge durchführen?", a.transferQueue.length, { count: a.transferQueue.length }),
@@ -33224,6 +33238,8 @@ var _G = [
 							default: A(() => [
 								F("p", null, U(e.t("worktime", "Die Werte werden ins Jahr {year} übernommen. Das ist verbindlich und lässt sich nur über „Korrektur“ ändern.", { year: a.carryoverYear })), 1),
 								n[261] ||= P(" ", -1),
+								F("p", null, U(e.t("worktime", "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.", { year: a.carryoverYear - 1 })), 1),
+								n[262] ||= P(" ", -1),
 								F("ul", RY, [(j(!0), H(N, null, G(a.transferQueue, (n) => (j(), H("li", { key: n.employeeId }, [o.settlesExcess(n) && n.excess === "payout" ? (j(), H(N, { key: 0 }, [P(U(e.t("worktime", "{name}: Überhang {hours} h wird ausgezahlt", {
 									name: n.fullName,
 									hours: o.excessLabel(n)
@@ -33231,7 +33247,7 @@ var _G = [
 									name: n.fullName,
 									hours: o.excessLabel(n)
 								})), 1)], 64)) : (j(), H(N, { key: 2 }, [P(U(n.fullName), 1)], 64))]))), 128))]),
-								n[262] ||= P(" ", -1),
+								n[263] ||= P(" ", -1),
 								a.transferQueue.some((e) => o.settlesExcess(e) && e.excess === "forfeit") ? (j(), W(de, {
 									key: 0,
 									type: "warning",
@@ -33240,7 +33256,7 @@ var _G = [
 									default: A(() => [P(U(e.t("worktime", "Du buchst Überstunden aus. Das ist nur zulässig, wenn Arbeitsvertrag, Tarifvertrag oder eine Betriebs- oder Dienstvereinbarung den Verfall vorsieht. Mit „Übertragen“ bestätigst du das.")), 1)]),
 									_: 1
 								})) : R("", !0),
-								n[263] ||= P(" ", -1),
+								n[264] ||= P(" ", -1),
 								o.transferForfeits.length > 0 ? (j(), W(de, {
 									key: 1,
 									type: "warning"
@@ -33251,7 +33267,7 @@ var _G = [
 									})), 1))), 128))]),
 									_: 1
 								})) : R("", !0),
-								n[264] ||= P(" ", -1)
+								n[265] ||= P(" ", -1)
 							]),
 							_: 1
 						}, 8, [
@@ -33259,7 +33275,7 @@ var _G = [
 							"no-close",
 							"onUpdate:open"
 						])) : R("", !0),
-						n[277] ||= P(" ", -1),
+						n[278] ||= P(" ", -1),
 						a.showCancelModal ? (j(), W(ce, {
 							key: 2,
 							"label-id": "wt-carryover-cancel-title",
@@ -33278,7 +33294,7 @@ var _G = [
 									default: A(() => [P(U(e.t("worktime", "Abbrechen")), 1)]),
 									_: 1
 								}, 8, ["disabled", "onClick"]),
-								n[270] ||= P(" ", -1),
+								n[271] ||= P(" ", -1),
 								z(u, {
 									variant: "primary",
 									disabled: !a.cancelForm.reason.trim() || a.dialogSaving,
@@ -33290,24 +33306,24 @@ var _G = [
 							]),
 							default: A(() => [
 								a.cancellingEmployee?.openingBalanceCounts ? (j(), H("p", zY, U(e.t("worktime", "Für dieses Jahr gilt der Anfangsbestand des Stundenkontos. Überstunden lassen sich hier nicht ändern.")), 1)) : R("", !0),
-								n[271] ||= P(" ", -1),
+								n[272] ||= P(" ", -1),
 								F("div", eX, [
 									a.cancellingEmployee?.openingBalanceCounts ? R("", !0) : (j(), H("div", tX, [
 										F("label", nX, U(e.t("worktime", "Neue Überstunden (h)")), 1),
-										n[265] ||= P(" ", -1),
+										n[266] ||= P(" ", -1),
 										K(F("input", {
 											id: "cancel-overtime",
 											"onUpdate:modelValue": n[79] ||= (e) => a.cancelForm.overtime = e,
 											type: "text",
 											class: "input-field"
 										}, null, 512), [[D, a.cancelForm.overtime]]),
-										n[266] ||= P(" ", -1),
+										n[267] ||= P(" ", -1),
 										F("p", rX, U(e.t("worktime", "z. B. 12:30 oder -8")), 1)
 									])),
-									n[268] ||= P(" ", -1),
+									n[269] ||= P(" ", -1),
 									F("div", iX, [
 										F("label", aX, U(e.t("worktime", "Neuer Resturlaub (Tage)")), 1),
-										n[267] ||= P(" ", -1),
+										n[268] ||= P(" ", -1),
 										K(F("input", {
 											id: "cancel-vacation",
 											"onUpdate:modelValue": n[80] ||= (e) => a.cancelForm.vacationDays = e,
@@ -33323,10 +33339,10 @@ var _G = [
 										]])
 									])
 								]),
-								n[272] ||= P(" ", -1),
+								n[273] ||= P(" ", -1),
 								F("div", oX, [
 									F("label", sX, U(e.t("worktime", "Begründung (Pflicht)")), 1),
-									n[269] ||= P(" ", -1),
+									n[270] ||= P(" ", -1),
 									K(F("input", {
 										id: "cancel-reason",
 										"onUpdate:modelValue": n[81] ||= (e) => a.cancelForm.reason = e,
@@ -33336,7 +33352,7 @@ var _G = [
 										required: ""
 									}, null, 8, cX), [[D, a.cancelForm.reason]])
 								]),
-								n[273] ||= P(" ", -1)
+								n[274] ||= P(" ", -1)
 							]),
 							_: 1
 						}, 8, [
@@ -33349,7 +33365,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-jahresuebertrag"]]) : R("", !0),
-				n[322] ||= P(" ", -1),
+				n[323] ||= P(" ", -1),
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 16,
 					id: "sec-ueberstunden-auszahlung",
@@ -33360,27 +33376,27 @@ var _G = [
 						a.payoutEmployees.length > 0 ? (j(), H("div", lX, [F("table", uX, [
 							F("thead", null, [F("tr", null, [
 								F("th", null, U(e.t("worktime", "Mitarbeiter")), 1),
-								n[278] ||= P(" ", -1),
-								F("th", dX, U(e.t("worktime", "Saldo aktuell")), 1),
 								n[279] ||= P(" ", -1),
-								F("th", fX, U(e.t("worktime", "Ausgezahlt {year}", { year: a.payoutYear })), 1),
+								F("th", dX, U(e.t("worktime", "Saldo aktuell")), 1),
 								n[280] ||= P(" ", -1),
-								n[281] ||= F("th", null, null, -1)
+								F("th", fX, U(e.t("worktime", "Ausgezahlt {year}", { year: a.payoutYear })), 1),
+								n[281] ||= P(" ", -1),
+								n[282] ||= F("th", null, null, -1)
 							])]),
-							n[285] ||= P(" ", -1),
+							n[286] ||= P(" ", -1),
 							F("tbody", null, [(j(!0), H(N, null, G(a.payoutEmployees, (r) => (j(), H("tr", { key: r.employeeId }, [
 								F("td", null, U(r.fullName), 1),
-								n[282] ||= P(" ", -1),
+								n[283] ||= P(" ", -1),
 								F("td", {
 									"data-label": e.t("worktime", "Saldo aktuell"),
 									class: "text-right"
 								}, [F("span", { class: L(["payout-hours", r.saldoMinutes >= 0 ? "value-positive" : "value-negative"]) }, U(o.formatSignedHours(r.saldoMinutes)), 3)], 8, pX),
-								n[283] ||= P(" ", -1),
+								n[284] ||= P(" ", -1),
 								F("td", {
 									"data-label": e.t("worktime", "Ausgezahlt {year}", { year: a.payoutYear }),
 									class: "text-right"
 								}, [r.paidOutMinutes > 0 ? (j(), H("span", hX, U(o.formatHours(r.paidOutMinutes)), 1)) : (j(), H("span", gX, "–"))], 8, mX),
-								n[284] ||= P(" ", -1),
+								n[285] ||= P(" ", -1),
 								F("td", _X, [z(u, {
 									variant: "secondary",
 									disabled: r.saldoMinutes <= 0,
@@ -33392,39 +33408,39 @@ var _G = [
 								}, 8, ["disabled", "onClick"])])
 							]))), 128))])
 						])])) : R("", !0),
-						n[304] ||= P(" ", -1),
-						F("h3", vX, U(e.t("worktime", "Auszahlungs-Historie {year}", { year: a.payoutYear })), 1),
 						n[305] ||= P(" ", -1),
+						F("h3", vX, U(e.t("worktime", "Auszahlungs-Historie {year}", { year: a.payoutYear })), 1),
+						n[306] ||= P(" ", -1),
 						a.payoutHistory.length > 0 ? (j(), H("div", yX, [F("table", bX, [
 							F("thead", null, [F("tr", null, [
 								F("th", null, U(e.t("worktime", "Datum")), 1),
-								n[286] ||= P(" ", -1),
-								F("th", null, U(e.t("worktime", "Mitarbeiter")), 1),
 								n[287] ||= P(" ", -1),
-								F("th", xX, U(e.t("worktime", "Stunden")), 1),
+								F("th", null, U(e.t("worktime", "Mitarbeiter")), 1),
 								n[288] ||= P(" ", -1),
-								F("th", null, U(e.t("worktime", "Notiz")), 1),
+								F("th", xX, U(e.t("worktime", "Stunden")), 1),
 								n[289] ||= P(" ", -1),
-								n[290] ||= F("th", null, null, -1)
+								F("th", null, U(e.t("worktime", "Notiz")), 1),
+								n[290] ||= P(" ", -1),
+								n[291] ||= F("th", null, null, -1)
 							])]),
-							n[296] ||= P(" ", -1),
+							n[297] ||= P(" ", -1),
 							F("tbody", null, [(j(!0), H(N, null, G(a.payoutHistory, (r) => (j(), H("tr", { key: r.id }, [
 								F("td", null, U(o.formatDateDisplay(r.payoutDate)), 1),
-								n[292] ||= P(" ", -1),
-								F("td", null, U(r.employeeName), 1),
 								n[293] ||= P(" ", -1),
+								F("td", null, U(r.employeeName), 1),
+								n[294] ||= P(" ", -1),
 								F("td", {
 									"data-label": e.t("worktime", "Stunden"),
 									class: "text-right payout-hours"
 								}, U(o.formatHours(r.minutes)), 9, SX),
-								n[294] ||= P(" ", -1),
+								n[295] ||= P(" ", -1),
 								F("td", CX, [
 									r.kind === "forfeit" ? (j(), H("span", wX, U(e.t("worktime", "Ausgebucht")), 1)) : R("", !0),
-									n[291] ||= P(" ", -1),
+									n[292] ||= P(" ", -1),
 									r.beforeTimeBalance ? (j(), H("span", TX, U(e.t("worktime", "Zählt nicht, vor Beginn des Stundenkontos")), 1)) : R("", !0),
 									P(" " + U(r.note), 1)
 								]),
-								n[295] ||= P(" ", -1),
+								n[296] ||= P(" ", -1),
 								F("td", EX, [z(u, {
 									variant: "tertiary",
 									"aria-label": r.kind === "forfeit" ? e.t("worktime", "Ausbuchung löschen") : e.t("worktime", "Auszahlung löschen"),
@@ -33435,7 +33451,7 @@ var _G = [
 								}, 8, ["aria-label", "onClick"])])
 							]))), 128))])
 						])])) : (j(), H("p", DX, U(e.t("worktime", "Noch keine Auszahlungen erfasst.")), 1)),
-						n[306] ||= P(" ", -1),
+						n[307] ||= P(" ", -1),
 						a.showPayoutModal ? (j(), W(ce, {
 							key: 3,
 							"label-id": "wt-payout-title",
@@ -33454,7 +33470,7 @@ var _G = [
 									default: A(() => [P(U(e.t("worktime", "Abbrechen")), 1)]),
 									_: 1
 								}, 8, ["disabled", "onClick"]),
-								n[301] ||= P(" ", -1),
+								n[302] ||= P(" ", -1),
 								z(u, {
 									variant: "primary",
 									disabled: !a.payoutForm.date || a.dialogSaving,
@@ -33468,7 +33484,7 @@ var _G = [
 								F("div", OX, [
 									F("div", kX, [
 										F("label", AX, U(e.t("worktime", "Auszuzahlende Stunden")), 1),
-										n[297] ||= P(" ", -1),
+										n[298] ||= P(" ", -1),
 										K(F("input", {
 											id: "payout-hours",
 											"onUpdate:modelValue": n[82] ||= (e) => a.payoutForm.hours = e,
@@ -33477,10 +33493,10 @@ var _G = [
 											class: "input-field"
 										}, null, 8, jX), [[D, a.payoutForm.hours]])
 									]),
-									n[299] ||= P(" ", -1),
+									n[300] ||= P(" ", -1),
 									F("div", MX, [
 										F("label", NX, U(e.t("worktime", "Datum")), 1),
-										n[298] ||= P(" ", -1),
+										n[299] ||= P(" ", -1),
 										z(me, {
 											id: "payout-date",
 											modelValue: a.payoutForm.date,
@@ -33489,10 +33505,10 @@ var _G = [
 										}, null, 8, ["modelValue", "label"])
 									])
 								]),
-								n[302] ||= P(" ", -1),
+								n[303] ||= P(" ", -1),
 								F("div", PX, [
 									F("label", FX, U(e.t("worktime", "Notiz / Grund (Pflicht)")), 1),
-									n[300] ||= P(" ", -1),
+									n[301] ||= P(" ", -1),
 									K(F("input", {
 										id: "payout-note",
 										"onUpdate:modelValue": n[84] ||= (e) => a.payoutForm.note = e,
@@ -33501,7 +33517,7 @@ var _G = [
 										class: "input-field"
 									}, null, 8, IX), [[D, a.payoutForm.note]])
 								]),
-								n[303] ||= P(" ", -1)
+								n[304] ||= P(" ", -1)
 							]),
 							_: 1
 						}, 8, [
@@ -33514,7 +33530,7 @@ var _G = [
 					]),
 					_: 1
 				}, 8, ["name", "description"])), [[qn, a.activeSection === "sec-ueberstunden-auszahlung"]]) : R("", !0),
-				n[323] ||= P(" ", -1),
+				n[324] ||= P(" ", -1),
 				e.canManageEmployees ? K((j(), W(m, {
 					key: 17,
 					id: "sec-werkplus",
@@ -33526,7 +33542,7 @@ var _G = [
 			])
 		]))
 	]);
-}], ["__scopeId", "data-v-81a20b8d"]]), 
+}], ["__scopeId", "data-v-af3bf231"]]), 
 // src/services/AuditService.js
 RX = { async getFiltered({ action: e = "", entityType: n = "", from: r = "", to: i = "", limit: a = 200, offset: o = 0, userId: s = "", employeeId: c = 0, entityId: l = 0 } = {}) {
 	try {

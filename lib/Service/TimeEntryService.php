@@ -17,6 +17,7 @@ use OCA\WorkTime\Db\CompanySetting;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Db\TimeEntryMapper;
+use OCA\WorkTime\Db\YearlyCarryoverMapper;
 use OCA\WorkTime\Notification\NotificationService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -44,6 +45,7 @@ class TimeEntryService {
         private MonthCloseService $monthCloseService,
         private ProjectBudgetService $projectBudgetService,
         private ExpenseAllowanceService $expenseAllowanceService,
+        private YearlyCarryoverMapper $carryoverMapper,
     ) {
     }
 
@@ -1319,19 +1321,32 @@ class TimeEntryService {
     /**
      * Whether a month is locked for employee self-service (#148): a month is
      * locked when it is fully approved, closed by the employee, or when it
-     * lies in a past calendar year (regardless of approval status). HR/Admin can still correct it via the
+     * lies in a past calendar year (regardless of approval status), except for
+     * December during the following January. HR/Admin can still correct it via the
      * HR correction flow (reason + month reopening).
      */
     public function isMonthLocked(int $employeeId, int $year, int $month): bool {
         // #716: das laufende Jahr in der Nutzer-Zeitzone bestimmen (Silvester/Neujahr).
-        $currentYear = (int)$this->today()->format('Y');
-        if ($year < $currentYear) {
+        $today = $this->today();
+        if ($year < (int)$today->format('Y') && !$this->isDecemberStillOpen($employeeId, $year, $month, $today)) {
             return true;
         }
         if ($this->monthCloseService->isClosed($employeeId, $year, $month)) {
             return true;
         }
         return $this->isMonthApproved($employeeId, $year, $month);
+    }
+
+    /** A locked carryover is a booked figure: later December hours would not reach the new year. */
+    private function isDecemberStillOpen(int $employeeId, int $year, int $month, DateTime $today): bool {
+        if ($month !== 12 || $today->format('Y-n') !== ($year + 1) . '-1') {
+            return false;
+        }
+        try {
+            return !$this->carryoverMapper->findActiveByEmployeeAndYear($employeeId, $year + 1)->isLocked();
+        } catch (DoesNotExistException) {
+            return true;
+        }
     }
 
     /**
