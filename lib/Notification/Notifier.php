@@ -31,6 +31,7 @@ class Notifier implements INotifier {
 
 	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
 	public const OBJECT_WERKPLUS_END = 'werkplus_end';
+	public const SUBJECT_OVERTIME_PAYOUT = 'overtime_payout';
 	public const SUBJECT_TRIAL = 'werkplus_trial';
 	public const OBJECT_TRIAL = 'werkplus_trial';
 
@@ -227,6 +228,18 @@ class Notifier implements INotifier {
 						)
 					);
 				}
+				break;
+
+			case self::SUBJECT_OVERTIME_PAYOUT:
+				// A calendar day without a time: format it in the zone it is parsed in.
+				$utc = new \DateTimeZone('UTC');
+				$minutes = (int)$params['minutes'];
+				$notification->setParsedSubject(
+					$l->t('Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen', [
+						sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60),
+						$this->dateTimeFormatter->formatDate(new \DateTime((string)$params['date'], $utc), 'long', $utc, $l),
+					])
+				);
 				break;
 
 			case 'archive_failed':

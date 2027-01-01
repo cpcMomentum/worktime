@@ -13,6 +13,7 @@ use OCA\WorkTime\Service\OvertimePayoutService;
 use OCP\DB\IResult;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCA\WorkTime\Notification\NotificationService;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,8 @@ class OvertimePayoutServiceTest extends TestCase {
     private IDBConnection $db;
     private OvertimePayoutService $service;
 
+    private NotificationService $notifications;
+
     protected function setUp(): void {
         $this->mapper = $this->createMock(OvertimePayoutMapper::class);
         $this->auditLogService = $this->createMock(AuditLogService::class);
@@ -34,6 +37,7 @@ class OvertimePayoutServiceTest extends TestCase {
         // (#426) does not interfere with the other creation-path assertions.
         $this->overtimeCalc->method('getNetOvertimeMinutes')->willReturn(100000);
         $this->db = $this->createMock(IDBConnection::class);
+        $this->notifications = $this->createMock(NotificationService::class);
         $this->service = $this->makeService($this->overtimeCalc, $this->db);
     }
 
@@ -42,7 +46,7 @@ class OvertimePayoutServiceTest extends TestCase {
      * instance exposes $lockCalls / $lockedIds for assertions.
      */
     private function makeService(OvertimeCalculationService $calc, IDBConnection $db): OvertimePayoutService {
-        return new class($this->mapper, $this->auditLogService, $calc, $db, $this->l10nStub()) extends OvertimePayoutService {
+        return new class($this->mapper, $this->auditLogService, $calc, $this->notifications, $db, $this->l10nStub()) extends OvertimePayoutService {
             public int $lockCalls = 0;
             /** @var int[] */
             public array $lockedIds = [];
@@ -120,6 +124,35 @@ class OvertimePayoutServiceTest extends TestCase {
         $this->assertSame(OvertimePayout::KIND_PAYOUT, $payout->getKind());
         $this->assertSame(OvertimePayout::KIND_FORFEIT, $forfeit->getKind());
         $this->assertSame('forfeit', $forfeit->jsonSerialize()['kind']);
+    }
+
+    public function testOnlyAStoredPayoutIsAnnouncedToTheEmployee(): void {
+        $this->mapper->method('insert')->willReturnArgument(0);
+        $announced = [];
+        $this->notifications->method('notifyOvertimePayout')->willReturnCallback(
+            static function (OvertimePayout $payout) use (&$announced): void {
+                $announced[] = $payout->getMinutes();
+            }
+        );
+
+        $this->service->create(1, new DateTime('2026-12-31'), 60, 'Auszahlung mit Dezember-Gehalt', 'admin');
+        $this->service->create(1, new DateTime('2026-12-31'), 90, 'Überhang über der Höchstgrenze', 'admin', OvertimePayout::KIND_FORFEIT);
+        $this->service->create(1, new DateTime('2026-12-31'), 120, 'Überhang wird später gemeldet', 'admin', OvertimePayout::KIND_PAYOUT, false);
+        try {
+            $this->service->create(1, new DateTime('2026-12-31'), 200000, 'Mehr als der Saldo hergibt', 'admin');
+        } catch (\InvalidArgumentException) {
+        }
+
+        $this->assertSame([60], $announced);
+    }
+
+    public function testDeletingAPayoutWithdrawsItsMessage(): void {
+        $payout = new OvertimePayout();
+        $payout->setId(5);
+        $this->mapper->method('find')->willReturn($payout);
+        $this->notifications->expects($this->once())->method('withdrawOvertimePayout')->with(5);
+
+        $this->service->delete(5, 'admin');
     }
 
     public function testCreateRejectsAnUnknownKind(): void {
@@ -201,7 +234,7 @@ class OvertimePayoutServiceTest extends TestCase {
         $db->expects($this->never())->method('rollBack');
         $this->mapper->expects($this->once())->method('insert')->willReturnArgument(0);
 
-        $service = new OvertimePayoutService($this->mapper, $this->auditLogService, $this->overtimeCalc, $db, $this->l10nStub());
+        $service = new OvertimePayoutService($this->mapper, $this->auditLogService, $this->overtimeCalc, $this->notifications, $db, $this->l10nStub());
         $service->create(7, new DateTime('2025-12-31'), 600, 'Auszahlung zum Jahresende', 'admin');
     }
 
@@ -223,7 +256,7 @@ class OvertimePayoutServiceTest extends TestCase {
         $db->expects($this->once())->method('getQueryBuilder')->willReturn($qb);
         $this->mapper->method('insert')->willReturnArgument(0);
 
-        $service = new OvertimePayoutService($this->mapper, $this->auditLogService, $this->overtimeCalc, $db, $this->l10nStub());
+        $service = new OvertimePayoutService($this->mapper, $this->auditLogService, $this->overtimeCalc, $this->notifications, $db, $this->l10nStub());
         $service->create(7, new DateTime('2025-12-31'), 600, 'Auszahlung zum Jahresende', 'admin');
     }
 

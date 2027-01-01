@@ -1444,6 +1444,7 @@ OC.L10N.register(
     "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Schválené nepřítomnosti může měnit nebo rušit pouze HR.",
     "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Nepřítomnost zaměstnance %1$s (%2$s, %3$s - %4$s) byla zrušena",
     "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern." : "Zaměstnanci pak už nemohou prosinec {year} sami měnit.",
-    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "Stav se změnil, zkontrolujte prosím stav i převod"
+    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "Stav se změnil, zkontrolujte prosím stav i převod",
+    "Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen" : "Byla pro vás zaznamenána výplata %1$s h přesčasů k datu %2$s"
 },
 "nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;");

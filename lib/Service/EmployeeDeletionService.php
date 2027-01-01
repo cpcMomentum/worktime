@@ -25,6 +25,7 @@ use OCA\WorkTime\Db\ProjectEmployeeMapper;
 use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Db\WorkScheduleMapper;
 use OCA\WorkTime\Db\YearlyCarryoverMapper;
+use OCA\WorkTime\Notification\NotificationService;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
@@ -63,6 +64,7 @@ class EmployeeDeletionService {
         private ProjectRateMapper $projectRateMapper,
         private ProjectLeadMapper $projectLeadMapper,
         private ProjectBudgetService $projectBudgetService,
+        private NotificationService $notifications,
     ) {
     }
 
@@ -193,6 +195,9 @@ class EmployeeDeletionService {
             throw $e;
         }
 
+        foreach ($childIds[AuditLog::ENTITY_OVERTIME_PAYOUT] as $payoutId) {
+            $this->notifications->withdrawOvertimePayout($payoutId);
+        }
         foreach ($bookedProjectIds as $projectId) {
             $this->projectBudgetService->projectChanged($projectId);
         }

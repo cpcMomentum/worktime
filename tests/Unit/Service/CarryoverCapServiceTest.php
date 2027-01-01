@@ -251,6 +251,32 @@ class CarryoverCapServiceTest extends TestCase {
 		$this->assertSame(['beginTransaction', 'find', 'payout', 'rollBack'], $this->calls);
 	}
 
+	public function testThePayoutIsAnnouncedOnlyOnceEverythingIsStored(): void {
+		$this->given($this->row(43 * 60));
+		$this->carryovers->method('upsert')->willReturn($this->row(2400));
+		$payout = new OvertimePayout();
+		$this->payouts->expects($this->once())->method('create')
+			->with(4, $this->anything(), 180, $this->anything(), 'hr', OvertimePayout::KIND_PAYOUT, false)
+			->willReturn($payout);
+		$this->payouts->expects($this->once())->method('announce')->with($payout)->willReturnCallback(function (): void {
+			$this->calls[] = 'announce';
+		});
+
+		$this->service()->lock(9, 'payout', false, 'hr');
+
+		$this->assertSame(['commit', 'announce'], array_slice($this->calls, -2));
+	}
+
+	public function testARolledBackPayoutIsNotAnnounced(): void {
+		$this->given($this->row(43 * 60));
+		$this->carryovers->method('upsert')->willThrowException(new \RuntimeException('locked meanwhile'));
+		$this->payouts->method('create')->willReturn(new OvertimePayout());
+		$this->payouts->expects($this->never())->method('announce');
+
+		$this->expectException(\RuntimeException::class);
+		$this->service()->lock(9, 'payout', false, 'hr');
+	}
+
 	public function testTheExcessIsNamedInHoursAndMinutes(): void {
 		$this->given($this->row(43 * 60 + 30));
 		try {

@@ -46,6 +46,7 @@ class EmployeeDeletionServiceTest extends TestCase {
     private AuditLogMapper $auditLogMapper;
     private AuditLogService $auditLogService;
     private IDBConnection $db;
+    private \OCA\WorkTime\Notification\NotificationService $notifications;
 
     protected function setUp(): void {
         $this->monthCloseMapper = $this->createMock(MonthCloseMapper::class);
@@ -64,6 +65,7 @@ class EmployeeDeletionServiceTest extends TestCase {
         $this->auditLogMapper = $this->createMock(AuditLogMapper::class);
         $this->auditLogService = $this->createMock(AuditLogService::class);
         $this->db = $this->createMock(IDBConnection::class);
+        $this->notifications = $this->createMock(\OCA\WorkTime\Notification\NotificationService::class);
     }
 
     /**
@@ -111,6 +113,7 @@ class EmployeeDeletionServiceTest extends TestCase {
             $this->projectRateMapper,
             $this->projectLeadMapper,
             $this->projectBudget,
+            $this->notifications,
         );
     }
 
@@ -141,6 +144,8 @@ class EmployeeDeletionServiceTest extends TestCase {
         $this->workScheduleMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(2);
         $this->yearlyCarryoverMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(3);
         $this->overtimePayoutMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(1);
+        $this->overtimePayoutMapper->method('findIdsByEmployeeId')->willReturn([31]);
+        $this->notifications->expects($this->once())->method('withdrawOvertimePayout')->with(31);
         $this->projectEmployeeMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(5);
         $this->archiveQueueMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(0);
         $this->monthCloseMapper->expects($this->once())->method('deleteByEmployeeId')->with(7)->willReturn(4);

@@ -1444,6 +1444,7 @@ OC.L10N.register(
     "Genehmigte Abwesenheiten kann nur HR ändern oder stornieren." : "Only HR can change or cancel approved absences.",
     "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "The absence of %1$s (%2$s, %3$s - %4$s) has been cancelled",
     "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern." : "Employees can no longer change December {year} themselves after that.",
-    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "The balance has changed, please check balance and carryover"
+    "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "The balance has changed, please check balance and carryover",
+    "Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen" : "A payout of %1$s h overtime dated %2$s has been recorded for you"
 },
 "nplurals=2; plural=(n != 1);");

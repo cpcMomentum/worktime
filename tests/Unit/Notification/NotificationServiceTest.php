@@ -8,6 +8,7 @@ use OCA\WorkTime\BackgroundJob\PushNotificationJob;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\Employee;
+use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Notification\NotificationService;
 use OCA\WorkTime\Notification\Notifier;
@@ -98,6 +99,66 @@ class NotificationServiceTest extends TestCase {
 		$absence->setEndDate(new \DateTime('2026-08-05'));
 
 		$this->service->notifyAbsenceSubmitted($absence);
+	}
+
+	public function testOvertimePayoutReachesTheEmployeeWithoutTheNote(): void {
+		$this->stubEmployeeAndSupervisor();
+		$notification = $this->createMock(INotification::class);
+		$notification->expects($this->once())->method('setUser')->with('erika');
+		$notification->expects($this->once())->method('setObject')->with('overtime_payout', '5');
+		$notification->expects($this->once())->method('setSubject')
+			->with('overtime_payout', ['minutes' => 600, 'date' => '2026-12-31']);
+		$manager = $this->createMock(INotificationManager::class);
+		$manager->method('createNotification')->willReturn($notification);
+		$manager->expects($this->once())->method('notify')->with($notification);
+		$service = new NotificationService(
+			$manager,
+			$this->employeeMapper,
+			$this->createMock(LoggerInterface::class),
+			$this->jobList,
+			$this->adminGroup('admin'),
+			$this->clock(),
+		);
+
+		$payout = new OvertimePayout();
+		$payout->setId(5);
+		$payout->setEmployeeId(1);
+		$payout->setMinutes(600);
+		$payout->setPayoutDate(new \DateTime('2026-12-31'));
+		$payout->setNote('Interner Vermerk von HR');
+		$service->notifyOvertimePayout($payout);
+	}
+
+	public function testWithdrawsTheMessageOfADeletedPayout(): void {
+		$notification = $this->createMock(INotification::class);
+		$notification->expects($this->once())->method('setApp')->with('worktime')->willReturnSelf();
+		$notification->expects($this->once())->method('setObject')->with('overtime_payout', '5')->willReturnSelf();
+		$manager = $this->createMock(INotificationManager::class);
+		$manager->method('createNotification')->willReturn($notification);
+		$manager->expects($this->once())->method('markProcessed')->with($notification);
+
+		(new NotificationService(
+			$manager,
+			$this->employeeMapper,
+			$this->createMock(LoggerInterface::class),
+			$this->jobList,
+			$this->adminGroup('admin'),
+			$this->clock(),
+		))->withdrawOvertimePayout(5);
+	}
+
+	public function testAFailingMessageDoesNotStopThePayout(): void {
+		$this->stubEmployeeAndSupervisor();
+		$this->notificationManager->method('notify')->willThrowException(new \RuntimeException('down'));
+		$this->notificationManager->method('markProcessed')->willThrowException(new \RuntimeException('down'));
+		$payout = new OvertimePayout();
+		$payout->setId(5);
+		$payout->setEmployeeId(1);
+		$payout->setPayoutDate(new \DateTime('2026-12-31'));
+
+		$this->service->notifyOvertimePayout($payout);
+		$this->service->withdrawOvertimePayout(5);
+		$this->addToAssertionCount(1);
 	}
 
 	/** @dataProvider resubmissions */

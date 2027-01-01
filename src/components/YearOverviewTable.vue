@@ -85,7 +85,10 @@
                     </td>
                 </tr>
                 <tr v-if="paidOutMinutes > 0" class="payout-row">
-                    <td>{{ t('worktime', 'Ausgezahlt') }}</td>
+                    <td>
+                        {{ t('worktime', 'Ausgezahlt') }}
+                        <div v-for="(line, i) in deductionLines('payout')" :key="i" class="deduction-line">{{ line }}</div>
+                    </td>
                     <td></td>
                     <td></td>
                     <td v-if="hasBefore"></td>
@@ -98,7 +101,10 @@
                     </td>
                 </tr>
                 <tr v-if="forfeitedMinutes > 0" class="forfeit-row">
-                    <td>{{ t('worktime', 'Ausgebucht') }}</td>
+                    <td>
+                        {{ t('worktime', 'Ausgebucht') }}
+                        <div v-for="(line, i) in deductionLines('forfeit')" :key="i" class="deduction-line">{{ line }}</div>
+                    </td>
                     <td></td>
                     <td></td>
                     <td v-if="hasBefore"></td>
@@ -136,6 +142,7 @@
 
 <script>
 import { formatDate, getMonthName, getCurrentYear, getCurrentMonth } from '../utils/dateUtils.js'
+import { deductionLines } from '../utils/deductions.js'
 import { formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import InfoIcon from '../components/InfoIcon.vue'
 
@@ -173,6 +180,10 @@ export default {
             type: Number,
             default: 0,
         },
+        deductions: {
+            type: Array,
+            default: () => [],
+        },
         totalOvertimeMinutes: {
             type: Number,
             default: null,
@@ -195,7 +206,7 @@ export default {
             return result
         },
         isEmpty() {
-            if (this.year >= this.currentYear) return false
+            if (this.year >= this.currentYear || this.deductions.length > 0) return false
             return this.months.every(m => !m.actualMinutes && !m.minutesBeforeTimeBalance)
         },
         pastMonths() {
@@ -249,6 +260,9 @@ export default {
         },
         counts(m) {
             return !this.isFutureMonth(m.month) && !m.beforeTimeBalance
+        },
+        deductionLines(kind) {
+            return deductionLines(this.deductions, kind)
         },
         onMonthClick(month) {
             if (this.isFutureMonth(month)) return
@@ -380,6 +394,11 @@ export default {
     color: var(--color-text-maxcontrast);
     background: var(--color-main-background);
     border-top: 1px solid var(--color-border-light, var(--color-border));
+}
+
+.deduction-line {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
 }
 
 .positive {

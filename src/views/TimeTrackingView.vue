@@ -150,6 +150,7 @@
             :time-balance-start-date="timeBalanceStartDate"
             :paid-out-minutes="paidOutMinutes"
             :forfeited-minutes="forfeitedMinutes"
+            :deductions="deductions"
             :total-overtime-minutes="totalOvertimeMinutes"
             @select-month="selectMonth" />
 
@@ -335,6 +336,7 @@ export default {
             timeBalanceStartDate: null,
             paidOutMinutes: 0,
             forfeitedMinutes: 0,
+            deductions: [],
             // #358: kumulierter Überstunden-Kontostand (bis heute + Übertrag), wie in der Abwesenheiten-Card.
             totalOvertimeMinutes: null,
             overviewYear: getCurrentYear(),
@@ -706,6 +708,7 @@ export default {
                 this.timeBalanceStartDate = overtime?.timeBalanceStartDate ?? null
                 this.paidOutMinutes = overtime?.paidOutMinutes || 0
                 this.forfeitedMinutes = overtime?.forfeitedMinutes || 0
+                this.deductions = overtime?.deductions || []
                 this.totalOvertimeMinutes = overtime?.totalOvertimeMinutes ?? null
             } catch (error) {
                 console.error('Failed to load yearly overview:', error)
