@@ -539,20 +539,6 @@ class EmployeeService {
     }
 
     /**
-     * Delete an employee and every record attached to them (#424).
-     *
-     * The cleanup itself lives in {@see EmployeeDeletionService}: it is the one
-     * place that has to know all employee-scoped tables, and keeping it there
-     * means a new table gets one obvious home instead of being forgotten.
-     *
-     * @throws NotFoundException
-     * @return array<string, int> Rows actually removed, per table.
-     */
-    public function delete(int $id, string $currentUserId = ''): array {
-        return $this->deletionService->delete($this->find($id), $currentUserId);
-    }
-
-    /**
      * @return array<string, string[]>
      */
     private function validate(string $userId, string $firstName, string $lastName, string $federalState): array {

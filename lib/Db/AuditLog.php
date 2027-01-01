@@ -44,7 +44,11 @@ class AuditLog extends Entity implements JsonSerializable {
 
     public const ENTITY_TIME_ENTRY = 'time_entry';
     public const ENTITY_ABSENCE = 'absence';
+    public const SYSTEM_USER = 'system';
+
     public const ENTITY_EMPLOYEE = 'employee';
+    /** The protocol entry that stays behind; never carries whose data it was. */
+    public const ENTITY_EMPLOYEE_DELETION = 'employee_deletion';
     public const ENTITY_PROJECT = 'project';
     public const ENTITY_HOLIDAY = 'holiday';
     public const ENTITY_SETTING = 'setting';

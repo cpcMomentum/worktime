@@ -75,8 +75,9 @@ class AuditLogService {
             $auditLog->setNewValuesArray($newValues);
         }
 
-        // Get IP address from request
-        if ($this->request) {
+        // With web cron, the request may come from the very person whose data is deleted.
+        $anonymous = $userId === AuditLog::SYSTEM_USER && $entityType === AuditLog::ENTITY_EMPLOYEE_DELETION;
+        if ($this->request && !$anonymous) {
             $auditLog->setIpAddress($this->request->getRemoteAddress());
         }
 

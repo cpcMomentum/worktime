@@ -56,6 +56,35 @@ class NotificationServiceTest extends TestCase {
 		);
 	}
 
+	public function testEmployeeDeletionReachesEveryManagerWithoutStoringTheName(): void {
+		$request = new \OCA\WorkTime\Db\DeletionRequest();
+		$request->setId(3);
+		$request->setEmployeeId(7);
+		$request->setDueAt(100);
+		$notification = $this->createMock(INotification::class);
+		$users = [];
+		$notification->method('setUser')->willReturnCallback(function (string $u) use (&$users, $notification) {
+			$users[] = $u;
+			return $notification;
+		});
+		$notification->expects($this->exactly(2))->method('setSubject')->with('employee_deletion_reminder', ['employeeId' => 7, 'dueAt' => 100, 'requestedByName' => 'Hanna'])->willReturnSelf();
+		$manager = $this->createMock(INotificationManager::class);
+		$manager->method('createNotification')->willReturn($notification);
+		// One account that cannot be reached must not keep the others uninformed.
+		$calls = 0;
+		$manager->expects($this->exactly(2))->method('notify')->willReturnCallback(static function () use (&$calls): void {
+			if ($calls++ === 0) {
+				throw new \RuntimeException('x');
+			}
+		});
+		$manager->expects($this->once())->method('markProcessed');
+		$service = new NotificationService($manager, $this->employeeMapper, $this->createMock(LoggerInterface::class), $this->jobList, $this->adminGroup(), $this->clock());
+
+		$this->assertSame(1, $service->notifyEmployeeDeletion($request, ['admin', 'hr'], true, 'Hanna'));
+		$this->assertSame(['admin', 'hr'], $users);
+		$service->withdrawEmployeeDeletion(3);
+	}
+
 	private function stubEmployeeAndSupervisor(): void {
 		$employee = new Employee();
 		$employee->setId(1);

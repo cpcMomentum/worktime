@@ -69,4 +69,12 @@ class PushTokenMapper extends QBMapper {
 
 		return $qb->executeStatement();
 	}
+
+	public function deleteByUserId(string $userId): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete($this->getTableName())
+			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
+
+		return $qb->executeStatement();
+	}
 }

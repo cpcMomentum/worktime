@@ -129,6 +129,24 @@ class YearlyCarryoverMapper extends QBMapper {
         return $qb->executeStatement();
     }
 
+    /** @return array<int, int> number of records per calendar year */
+    public function countPerYear(int $employeeId): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('year')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('employee_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)));
+
+        $result = $qb->executeQuery();
+        $years = [];
+        while ($row = $result->fetch()) {
+            $year = (int)substr((string)$row['year'], 0, 4);
+            $years[$year] = ($years[$year] ?? 0) + 1;
+        }
+        $result->closeCursor();
+
+        return $years;
+    }
+
     public function countByEmployeeId(int $employeeId): int {
         $qb = $this->db->getQueryBuilder();
         $qb->select($qb->func()->count('id'))

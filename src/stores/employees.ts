@@ -5,6 +5,7 @@ import { errorMessage, replaceById, type Entity } from './types.ts'
 
 export const useEmployeesStore = defineStore('employees', () => {
 	const employees = ref<Entity[]>([])
+	const deletionRequests = ref<Entity[]>([])
 	const currentEmployee = ref<Entity | null>(null)
 	const federalStates = ref<Record<string, string>>({})
 	const availableUsers = ref<unknown[]>([])
@@ -70,9 +71,38 @@ export const useEmployeesStore = defineStore('employees', () => {
 		return employee
 	}
 
-	async function deleteEmployee(id: number): Promise<void> {
-		await EmployeeService.delete(id)
+	function forgetEmployee(id: number): void {
 		employees.value = employees.value.filter((e) => e.id !== id)
+		deletionRequests.value = deletionRequests.value.filter((r) => r.employeeId !== id)
+	}
+
+	async function fetchDeletionRequests(): Promise<void> {
+		try {
+			deletionRequests.value = await EmployeeService.getDeletionRequests()
+		} catch (e) {
+			console.error('Failed to fetch deletion requests:', e)
+		}
+	}
+
+	/** Returns the open request, or null when the person was deleted at once. */
+	async function deleteEmployee(id: number, reason: string | null): Promise<Entity | null> {
+		const result = await EmployeeService.delete(id, reason)
+		if (result.status === 'deleted') {
+			forgetEmployee(id)
+			return null
+		}
+		deletionRequests.value.push(result.request)
+		return result.request
+	}
+
+	async function confirmDeletion(request: Entity): Promise<void> {
+		await EmployeeService.confirmDeletion(request.id)
+		forgetEmployee(request.employeeId as number)
+	}
+
+	async function withdrawDeletion(request: Entity): Promise<void> {
+		await EmployeeService.withdrawDeletion(request.id)
+		deletionRequests.value = deletionRequests.value.filter((r) => r.id !== request.id)
 	}
 
 	async function updateMyDefaults(data: unknown): Promise<Entity> {
@@ -89,6 +119,7 @@ export const useEmployeesStore = defineStore('employees', () => {
 
 	return {
 		employees,
+		deletionRequests,
 		currentEmployee,
 		federalStates,
 		availableUsers,
@@ -102,6 +133,9 @@ export const useEmployeesStore = defineStore('employees', () => {
 		createEmployee,
 		updateEmployee,
 		deleteEmployee,
+		fetchDeletionRequests,
+		confirmDeletion,
+		withdrawDeletion,
 		updateMyDefaults,
 		updateMyDeputy,
 	}

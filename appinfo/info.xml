@@ -83,6 +83,7 @@ Behalten Sie den Überblick über Arbeitszeiten, Überstunden und Urlaub.
         <job>OCA\WorkTime\BackgroundJob\ArchivePdfJob</job>
         <job>OCA\WorkTime\BackgroundJob\PunchReminderJob</job>
         <job>OCA\WorkTime\BackgroundJob\EntitlementRefreshJob</job>
+        <job>OCA\WorkTime\BackgroundJob\EmployeeDeletionJob</job>
     </background-jobs>
 
     <repair-steps>
