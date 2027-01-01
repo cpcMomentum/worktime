@@ -494,7 +494,12 @@ class ReportControllerTest extends TestCase {
             $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class),
         );
 
+        $deductions = [['date' => '2025-06-30', 'minutes' => 300, 'kind' => 'payout']];
+        $calc->method('listDeductions')->with($employee, 2025)->willReturn($deductions);
+
         $data = $controller->overtime(1, 2025)->getData();
+
+        $this->assertSame($deductions, $data['deductions']);
 
         $this->assertCount(12, $data['monthly']);
         $this->assertSame(120, $data['carryoverMinutes']);

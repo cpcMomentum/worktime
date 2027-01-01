@@ -13,6 +13,7 @@ use DateTime;
 use OCA\WorkTime\Db\AuditLog;
 use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
+use OCA\WorkTime\Notification\NotificationService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -24,6 +25,7 @@ class OvertimePayoutService {
         private OvertimePayoutMapper $mapper,
         private AuditLogService $auditLogService,
         private OvertimeCalculationService $overtimeCalc,
+        private NotificationService $notifications,
         private IDBConnection $db,
         private IL10N $l,
     ) {
@@ -60,6 +62,7 @@ class OvertimePayoutService {
         string $note,
         string $currentUserId,
         string $kind = OvertimePayout::KIND_PAYOUT,
+        bool $announce = true,
     ): OvertimePayout {
         if (!in_array($kind, OvertimePayout::KINDS, true)) {
             throw new \InvalidArgumentException('Unknown deduction kind.');
@@ -115,7 +118,18 @@ class OvertimePayoutService {
             throw $e;
         }
 
+        if ($announce) {
+            $this->announce($result);
+        }
+
         return $result;
+    }
+
+    // Separate for callers with an outer transaction: a message cannot be rolled back.
+    public function announce(OvertimePayout $payout): void {
+        if ($payout->getKind() === OvertimePayout::KIND_PAYOUT) {
+            $this->notifications->notifyOvertimePayout($payout);
+        }
     }
 
     protected function lockEmployeeRow(int $employeeId): void {
@@ -144,6 +158,7 @@ class OvertimePayoutService {
         $this->auditLogService->logDelete(
             $currentUserId, AuditLog::ENTITY_OVERTIME_PAYOUT, $id, $oldValues
         );
+        $this->notifications->withdrawOvertimePayout($id);
     }
 
     public function deleteByEmployeeId(int $employeeId): void {

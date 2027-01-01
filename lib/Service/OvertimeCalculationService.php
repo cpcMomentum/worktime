@@ -124,6 +124,20 @@ class OvertimeCalculationService {
         ];
     }
 
+    // The note stays out: it is written for HR.
+    /** @return list<array{date: string, minutes: int, kind: string}> */
+    public function listDeductions(Employee $employee, int $year): array {
+        $firstDay = $employee->getTimeBalanceStartDate()?->format('Y-m-d') ?? '';
+        $result = [];
+        foreach ($this->payoutMapper->findByEmployeeAndYear($employee->getId(), $year) as $deduction) {
+            $date = $deduction->getPayoutDate()->format('Y-m-d');
+            if ($date >= $firstDay) {
+                $result[] = ['date' => $date, 'minutes' => $deduction->getMinutes(), 'kind' => $deduction->getKind()];
+            }
+        }
+        return $result;
+    }
+
     /**
      * @return array{totalWorkMinutes:int, totalWorkHours:float, entryCount:int}
      */

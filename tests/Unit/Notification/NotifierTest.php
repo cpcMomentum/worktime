@@ -86,6 +86,34 @@ class NotifierTest extends TestCase {
         return $punch;
     }
 
+    public function testOvertimePayoutNamesHoursAndTheStoredDay(): void {
+        $l10n = $this->createMock(IL10N::class);
+        $l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
+        $factory = $this->createMock(IFactory::class);
+        $factory->method('get')->willReturn($l10n);
+        $formatter = $this->createMock(IDateTimeFormatter::class);
+        $formatter->method('formatDate')->willReturnCallback(
+            static fn (\DateTime $day, string $format, ?\DateTimeZone $zone): string => $day->setTimezone($zone)->format('d.m.Y')
+        );
+        $notifier = new Notifier(
+            $this->createMock(IURLGenerator::class),
+            $factory,
+            $this->activePunchMapper,
+            $this->createMock(EntitlementService::class),
+            $formatter,
+            $this->createMock(UserTimeZone::class),
+            $this->createMock(ITimeFactory::class),
+        );
+        $notification = $this->createMock(INotification::class);
+        $notification->method('getApp')->willReturn(Application::APP_ID);
+        $notification->method('getSubject')->willReturn('overtime_payout');
+        $notification->method('getSubjectParameters')->willReturn(['minutes' => 630, 'date' => '2026-12-31']);
+        $notification->expects($this->once())->method('setParsedSubject')
+            ->with('Für dich wurde eine Auszahlung von 10:30 h Überstunden zum 31.12.2026 eingetragen')->willReturnSelf();
+
+        $notifier->prepare($notification, 'de');
+    }
+
     public function testPunchPauseReminderIsPreparedWhileStillPaused(): void {
         $this->activePunchMapper->method('findByIdOrNull')->with(1)->willReturn($this->pausedPunch());
 

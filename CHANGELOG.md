@@ -7,6 +7,9 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Ausgezahlte Überstunden (#806, #1010)**: Mitarbeitende sehen jetzt jede Auszahlung mit Datum und Stunden, in der Zeiterfassung unter „Jahr“ und bei den Abwesenheiten im Kasten „Überstunden“, nicht nur die Summe. Ausgebuchte Stunden stehen dort ebenso einzeln. Trägt HR eine Auszahlung ein, bekommt die Person eine Nachricht. Wird die Auszahlung gelöscht, verschwindet die Nachricht wieder. Die Bemerkung zur Auszahlung sehen weiterhin nur HR und Admins.
+
 ### Changed
 - **Jahreswechsel**: Mitarbeitende können Zeiten und Abwesenheiten im Dezember jetzt noch bis zum 31. Januar selbst eintragen, ändern und löschen. Bisher war der Dezember ab dem 1. Januar für sie gesperrt. Er bleibt zu, wenn er eingereicht, genehmigt oder abgeschlossen ist oder wenn HR den Übertrag der Person ins neue Jahr durchgeführt hat. Bereits begonnene genehmigte Abwesenheiten ändert weiterhin nur HR, Krankmeldungen ausgenommen. Für HR und Admins gilt der offene Dezember wie ein laufender Monat: Korrekturen brauchen keine Begründung, genehmigte und eingereichte Einträge lassen sich dort nicht direkt löschen.
 - **Jahresübertrag**: Hat sich der Stand einer Person geändert, seit die Seite geöffnet wurde, wird ihr Übertrag nicht gebucht. Die Seite zeigt dann den neuen Stand zur Prüfung. Der Dialog weist außerdem darauf hin, dass Mitarbeitende den Dezember nach dem Übertrag nicht mehr selbst ändern können.

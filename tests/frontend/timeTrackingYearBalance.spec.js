@@ -78,6 +78,18 @@ describe('TimeTrackingView year balance', () => {
 		}
 	})
 
+	it('shows the single payouts from the server in the year view', async () => {
+		overtime.value.deductions = [{ date: '2025-03-15', minutes: 300, kind: 'payout' }]
+		const wrapper = mount(TimeTrackingView, {
+			global: { config: { globalProperties: { t, n: t } } },
+		})
+		wrapper.vm.overviewYear = 2025
+		await wrapper.vm.loadOvertime()
+		await flushPromises()
+
+		expect(wrapper.get('.deduction-line').text()).toContain('5:00 h')
+	})
+
 	it('takes the year balance for the KPI and the total row from the server, not from the browser sum', async () => {
 		const wrapper = mount(TimeTrackingView, {
 			global: { config: { globalProperties: { t, n: t } } },

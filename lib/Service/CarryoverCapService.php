@@ -70,19 +70,23 @@ class CarryoverCapService {
             throw new \InvalidArgumentException($this->l->t('Unbekannte Entscheidung über den Überhang.'));
         }
 
+        $settlement = null;
         $this->db->beginTransaction();
         try {
-            $result = $this->lockInTransaction($id, $excess, $settles, $forfeitConfirmed, $currentUserId);
+            $result = $this->lockInTransaction($id, $excess, $settles, $forfeitConfirmed, $currentUserId, $settlement);
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
+        if ($settlement !== null) {
+            $this->payouts->announce($settlement);
+        }
         return $result;
     }
 
     // Re-read inside the transaction to narrow the window for a value saved meanwhile; the row itself is not locked.
-    private function lockInTransaction(int $id, ?string $excess, bool $settles, bool $forfeitConfirmed, string $currentUserId): YearlyCarryover {
+    private function lockInTransaction(int $id, ?string $excess, bool $settles, bool $forfeitConfirmed, string $currentUserId, ?OvertimePayout &$settlement): YearlyCarryover {
         $carryover = $this->carryovers->find($id);
         if ($carryover->isLocked() || $carryover->isCancelled()) {
             return $this->carryovers->lock($id, $currentUserId);
@@ -113,13 +117,14 @@ class CarryoverCapService {
             $note .= ' ' . $this->l->t('(Hinweis zur Rechtsgrundlage bestätigt)');
         }
         try {
-            $this->payouts->create(
+            $settlement = $this->payouts->create(
                 $carryover->getEmployeeId(),
                 new DateTime(sprintf('%04d-12-31', $carryover->getYear() - 1)),
                 $overMinutes,
                 $note,
                 $currentUserId,
                 $forfeit ? OvertimePayout::KIND_FORFEIT : OvertimePayout::KIND_PAYOUT,
+                false,
             );
         } catch (\InvalidArgumentException) {
             throw new \InvalidArgumentException($this->l->t('Der Überhang von %s h übersteigt den verfügbaren Saldo. Bitte prüfe den Übertrag.', [self::formatMinutes($overMinutes)]));

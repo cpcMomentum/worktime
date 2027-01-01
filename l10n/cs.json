@@ -1480,6 +1480,7 @@
 		"Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert": "Nepřítomnost zaměstnance %1$s (%2$s, %3$s - %4$s) byla zrušena",
 		"Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.": "Zaměstnanci pak už nemohou prosinec {year} sami měnit.",
 		"Der Stand hat sich geändert, bitte Stand und Übertrag prüfen": "Stav se změnil, zkontrolujte prosím stav i převod",
+		"Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen": "Byla pro vás zaznamenána výplata %1$s h přesčasů k datu %2$s",
 		"Der Übertrag ins Jahr {year} ist schon durchgeführt.": "Převod do roku {year} už byl proveden.",
 		"Nach dem Genehmigen bitte unter Jahresübertrag die Werte korrigieren.": "Po schválení prosím opravte hodnoty v části Roční převod.",
 		"Genehmigen kann nur noch HR oder Admin.": "Schválit žádost teď může jen HR nebo administrátor.",

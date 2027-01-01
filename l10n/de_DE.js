@@ -1445,6 +1445,7 @@ OC.L10N.register(
     "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert" : "Die Abwesenheit von %1$s (%2$s, %3$s - %4$s) wurde storniert",
     "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern." : "Mitarbeitende können den Dezember {year} danach nicht mehr selbst ändern.",
     "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen" : "Der Stand hat sich geändert, bitte Stand und Übertrag prüfen",
+    "Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen" : "Für Sie wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen",
     "Der Übertrag ins Jahr {year} ist schon durchgeführt." : "Der Übertrag ins Jahr {year} ist schon durchgeführt.",
     "Nach dem Genehmigen bitte unter Jahresübertrag die Werte korrigieren." : "Nach dem Genehmigen bitte unter Jahresübertrag die Werte korrigieren.",
     "Genehmigen kann nur noch HR oder Admin." : "Genehmigen kann nur noch HR oder Admin.",

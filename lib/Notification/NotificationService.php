@@ -14,6 +14,7 @@ use OCA\WorkTime\BackgroundJob\PushNotificationJob;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\EmployeeMapper;
+use OCA\WorkTime\Db\OvertimePayout;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
@@ -206,6 +207,35 @@ class NotificationService {
 
 	public function notifyTimeEntriesReopened(int $employeeId, int $year, int $month, string $reason = ''): void {
 		$this->sendTimeEntryDecisionNotification($employeeId, $year, $month, 'time_entries_reopened', $reason);
+	}
+
+	public function notifyOvertimePayout(OvertimePayout $payout): void {
+		try {
+			$userId = $this->getEmployeeUserId($payout->getEmployeeId());
+			if ($userId === null) {
+				return;
+			}
+			$notification = $this->createNotification(Notifier::SUBJECT_OVERTIME_PAYOUT, $userId, [
+				'minutes' => $payout->getMinutes(),
+				'date' => $payout->getPayoutDate()->format('Y-m-d'),
+			]);
+			$notification->setObject(Notifier::SUBJECT_OVERTIME_PAYOUT, (string)$payout->getId());
+			$this->notificationManager->notify($notification);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to send overtime_payout notification', ['exception' => $e, 'payoutId' => $payout->getId()]);
+		}
+	}
+
+	/** A deleted payout must not stay announced. */
+	public function withdrawOvertimePayout(int $payoutId): void {
+		try {
+			$notification = $this->notificationManager->createNotification();
+			$notification->setApp(Application::APP_ID);
+			$notification->setObject(Notifier::SUBJECT_OVERTIME_PAYOUT, (string)$payoutId);
+			$this->notificationManager->markProcessed($notification);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to withdraw overtime_payout notification', ['exception' => $e, 'payoutId' => $payoutId]);
+		}
 	}
 
 	/**

@@ -1105,6 +1105,7 @@ class ReportController extends BaseController {
                 'timeBalanceStartDate' => $employee->getTimeBalanceStartDate()?->format('Y-m-d'),
                 'paidOutMinutes' => $balance['paidOutMinutes'],
                 'forfeitedMinutes' => $balance['forfeitedMinutes'],
+                'deductions' => $this->overtimeCalc->listDeductions($employee, $year),
                 'totalOvertimeMinutes' => $netOvertime,
                 'totalOvertimeHours' => round($netOvertime / 60, 2),
                 // Average daily target (weekly hours / working days per week),
