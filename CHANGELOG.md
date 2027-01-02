@@ -7,6 +7,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.32.1] - 2027-01-02
+
 ### Added
 - **Ausgezahlte Überstunden (#806, #1010)**: Mitarbeitende sehen jetzt jede Auszahlung mit Datum und Stunden, in der Zeiterfassung unter „Jahr“ und bei den Abwesenheiten im Kasten „Überstunden“, nicht nur die Summe. Ausgebuchte Stunden stehen dort ebenso einzeln. Trägt HR eine Auszahlung ein, bekommt die Person eine Nachricht. Wird die Auszahlung gelöscht, verschwindet die Nachricht wieder. Die Bemerkung zur Auszahlung sehen weiterhin nur HR und Admins.
 

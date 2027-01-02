@@ -46,6 +46,45 @@
 					"en": "Yearly carryover with a cap of 40 hours: for a person with 52.50 hours, “Pay out” is selected and 40 hours are carried over."
 				}
 			}
+		},
+		{
+			"id": "beginn-stundenkonto",
+			"version": "0.32.0",
+			"plus": false,
+			"title": {
+				"de": "Mit dem Stundenkonto neu anfangen",
+				"en": "A fresh start for the hours account"
+			},
+			"text": {
+				"de": "Wer schon lange im Betrieb ist und die Zeiten erst seit Kurzem erfasst, startet sonst mit hohen Minusstunden. Sie legen für jede Person fest, ab welchem Tag die Stunden zählen und mit welchem Stand es losgeht.",
+				"en": "People who have been with the company for a long time but only recently started recording their hours would otherwise begin with a large negative balance. For each person, you set the day from which hours count and the balance to start with."
+			}
+		},
+		{
+			"id": "loeschen-auf-antrag",
+			"version": "0.32.1",
+			"plus": false,
+			"title": {
+				"de": "Mitarbeiterdaten nicht mehr aus Versehen löschen",
+				"en": "No more deleting employee data by accident"
+			},
+			"text": {
+				"de": "Wer eine Person löscht, löscht auch deren Zeiten und Abwesenheiten. Damit das nicht versehentlich passiert, wird die Löschung jetzt beantragt und von einer zweiten Person bestätigt. Ohne Bestätigung wird nach 30 Tagen gelöscht, bis dahin lässt sich der Antrag zurücknehmen.",
+				"en": "Deleting a person also deletes their times and absences. To keep this from happening by accident, deletion is now requested and confirmed by a second person. Without a confirmation, the data is deleted after 30 days. Until then the request can be withdrawn."
+			}
+		},
+		{
+			"id": "dezember-nachtragen",
+			"version": "0.32.1",
+			"plus": false,
+			"title": {
+				"de": "Den Dezember in Ruhe nachtragen",
+				"en": "Take your time to complete December"
+			},
+			"text": {
+				"de": "Nach den Feiertagen fehlen oft noch Stunden aus dem alten Jahr. Mitarbeitende können den Dezember jetzt bis Ende Januar selbst nachtragen und korrigieren, solange der Monat nicht eingereicht, genehmigt oder abgeschlossen ist und der Jahresübertrag noch aussteht.",
+				"en": "After the holidays, hours from the old year are often still missing. Employees can now complete and correct December themselves until the end of January, as long as the month has not been submitted, approved or closed and the yearly carryover has not been done yet."
+			}
 		}
 	]
 }
