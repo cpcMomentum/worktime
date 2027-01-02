@@ -98,6 +98,16 @@ class YearlyCarryoverService {
         return $carryover ? $carryover->getVacationDaysFloat() : 0.0;
     }
 
+    /** First year whose booked carryover contains days of the range, null when none does. */
+    public function bookedCarryoverYear(int $employeeId, DateTime $start, DateTime $end): ?int {
+        for ($year = (int)$start->format('Y') + 1; $year <= (int)$end->format('Y') + 1; $year++) {
+            if ($this->findActiveByEmployeeAndYear($employeeId, $year)?->isLocked()) {
+                return $year;
+            }
+        }
+        return null;
+    }
+
     /**
      * Create or update a carryover (auto-save). Locked records cannot be modified.
      */

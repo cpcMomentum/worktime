@@ -310,9 +310,28 @@ class AuditLogMapper extends QBMapper {
         return $total;
     }
 
+    /** Entries that would go with the person; the protocol of deletions stays. */
+    public function hasEntriesBy(string $userId): bool {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('id')
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->neq('entity_type', $qb->createNamedParameter(AuditLog::ENTITY_EMPLOYEE_DELETION)))
+            ->setMaxResults(1);
+        $result = $qb->executeQuery();
+        $found = $result->fetchOne() !== false;
+        $result->closeCursor();
+
+        return $found;
+    }
+
     private function belongsToEmployee(IQueryBuilder $qb, string $userId, int $employeeId): ICompositeExpression {
         return $qb->expr()->orX(
-            $qb->expr()->eq('user_id', $qb->createNamedParameter($userId)),
+            // Deletions this person carried out stay on record, otherwise deleting them would erase the protocol.
+            $qb->expr()->andX(
+                $qb->expr()->eq('user_id', $qb->createNamedParameter($userId)),
+                $qb->expr()->neq('entity_type', $qb->createNamedParameter(AuditLog::ENTITY_EMPLOYEE_DELETION)),
+            ),
             $qb->expr()->andX(
                 $qb->expr()->eq('entity_type', $qb->createNamedParameter('employee')),
                 $qb->expr()->eq('entity_id', $qb->createNamedParameter($employeeId, IQueryBuilder::PARAM_INT)),

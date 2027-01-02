@@ -86,11 +86,16 @@
                                 <div v-if="item.note" class="note-line">
                                     <span class="note-label">{{ t('worktime', 'Bemerkung') }}:</span> {{ item.note }}
                                 </div>
+                                <div v-if="item.bookedCarryoverYear" class="carryover-line">
+                                    {{ t('worktime', 'Der Übertrag ins Jahr {year} ist schon durchgeführt.', { year: item.bookedCarryoverYear }) }}
+                                    {{ canManageEmployees ? t('worktime', 'Nach dem Genehmigen bitte unter Jahresübertrag die Werte korrigieren.') : t('worktime', 'Genehmigen kann nur noch HR oder Admin.') }}
+                                </div>
                             </td>
                             <td class="actions-col wt-fit-actions">
                                 <div class="actions" @click.stop>
                                     <template v-if="item.kind === 'absence'">
-                                        <NcButton variant="primary"
+                                        <NcButton v-if="canManageEmployees || !item.bookedCarryoverYear"
+                                            variant="primary"
                                             :disabled="processingAbsence === item.id"
                                             @click="approveAbsence(item.id)">
                                             <template #icon><CheckIcon :size="18" /></template>
@@ -440,6 +445,7 @@ import MonthApprovalModal from '../components/MonthApprovalModal.vue'
 import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
 import { confirmAction } from '../utils/errorHandler.js'
 import { buildApprovedItems, filterApprovedItems } from '../utils/approvedItems.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 function previousMonth() {
     const d = new Date()
@@ -580,6 +586,7 @@ export default {
                 typeLabel: getAbsenceTypeLabel(a.type),
                 detail: `${formatDate(a.startDate)} – ${formatDate(a.endDate)} · ${formatDaysLabel(a.days)}`,
                 note: a.note || '',
+                bookedCarryoverYear: a.bookedCarryoverYear ?? null,
                 waitingSince: (a.createdAt || a.startDate || '').slice(0, 10),
             }))
         },
@@ -795,16 +802,20 @@ t('worktime', 'Dezember'),
             this.loadMonthClose()
         },
         async loadMonthClose() {
+            const isNewest = startRequest(this, 'monthClose')
             this.closeLoading = true
             try {
                 const overview = await MonthCloseService.getOverview(this.closeMonth.year, this.closeMonth.month)
+                if (!isNewest()) return
                 this.closeRows = overview?.employees || []
                 this.closeCanReopen = !!overview?.canReopen
             } catch (e) {
                 console.error('Failed to load month close overview:', e)
+                if (!isNewest()) return
+                this.closeRows = []
                 showError(t('worktime', 'Fehler beim Laden des Monatsabschlusses'))
             } finally {
-                this.closeLoading = false
+                if (isNewest()) this.closeLoading = false
             }
         },
         closeStatusLabel(row) {
@@ -1161,6 +1172,12 @@ t('worktime', 'Dezember'),
     font-size: 13px;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+.carryover-line {
+    margin-top: 2px;
+    font-size: 13px;
+    white-space: normal;
 }
 
 .note-line .note-label {

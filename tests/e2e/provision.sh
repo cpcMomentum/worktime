@@ -24,6 +24,8 @@ anlegen wt-e2e-admin 'E2E Admin'
 anlegen wt-e2e-hr 'E2E Personal'
 anlegen wt-e2e-chef 'E2E Vorgesetzter'
 anlegen wt-e2e-ma 'E2E Mitarbeiterin'
+# Ohne Mitarbeiterprofil, für den Test der Löschung.
+anlegen wt-e2e-frei 'E2E Frei'
 
 $OCC app:disable firstrunwizard >/dev/null 2>&1 || true
 $OCC group:adduser admin wt-e2e-admin >/dev/null 2>&1 || true

@@ -46,9 +46,41 @@ export default {
         }
     },
 
-    async delete(id) {
+    /**
+     * Resolves to { status: 'deleted' } or, when there is recorded data, { status: 'requested', request }.
+     *
+     * @param {number} id
+     * @param {string|null} reason
+     */
+    async delete(id, reason = null) {
         try {
-            await api.delete(`/employees/${id}`)
+            const response = await api.delete(`/employees/${id}`, { data: { reason } })
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
+    async getDeletionRequests() {
+        try {
+            const response = await api.get('/employees/deletion-requests')
+            return response.data
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
+    async confirmDeletion(requestId) {
+        try {
+            await api.post(`/employees/deletion-requests/${requestId}/confirm`)
+        } catch (error) {
+            handleApiError(error)
+        }
+    },
+
+    async withdrawDeletion(requestId) {
+        try {
+            await api.delete(`/employees/deletion-requests/${requestId}`)
         } catch (error) {
             handleApiError(error)
         }

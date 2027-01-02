@@ -13,6 +13,8 @@ use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\Db\TimeEntry;
 use OCA\WorkTime\Db\TimeEntryMapper;
+use OCA\WorkTime\Db\YearlyCarryover;
+use OCA\WorkTime\Db\YearlyCarryoverMapper;
 use OCA\WorkTime\Notification\NotificationService;
 use OCA\WorkTime\Service\AuditLogService;
 use OCA\WorkTime\Service\ProjectService;
@@ -23,6 +25,7 @@ use OCA\WorkTime\Service\ForbiddenException;
 use OCA\WorkTime\Service\MonthCloseService;
 use OCA\WorkTime\Service\ProjectBudgetService;
 use OCA\WorkTime\Service\UserTimeZone;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -51,6 +54,8 @@ class TimeEntryServiceTest extends TestCase {
     private MonthCloseService $monthClose;
     private ProjectBudgetService&\PHPUnit\Framework\MockObject\MockObject $projectBudget;
     private \OCA\WorkTime\Service\ExpenseAllowanceService&\PHPUnit\Framework\MockObject\MockObject $expenseAllowance;
+    private YearlyCarryoverMapper&\PHPUnit\Framework\MockObject\MockObject $carryovers;
+    private ?YearlyCarryover $carryover = null;
 
     protected function setUp(): void {
         $this->timeEntryMapper = $this->createMock(TimeEntryMapper::class);
@@ -74,6 +79,12 @@ class TimeEntryServiceTest extends TestCase {
         $this->monthClose = $this->createMock(MonthCloseService::class);
         $this->projectBudget = $this->createMock(ProjectBudgetService::class);
         $this->expenseAllowance = $this->createMock(\OCA\WorkTime\Service\ExpenseAllowanceService::class);
+        $this->carryovers = $this->createMock(YearlyCarryoverMapper::class);
+        $this->carryovers->method('findActiveByEmployeeAndYear')->willReturnCallback(
+            fn (int $id, int $year): YearlyCarryover => $id === 1 && $this->carryover?->getYear() === $year
+                ? $this->carryover
+                : throw new DoesNotExistException('')
+        );
 
         // Default settings
         $this->settingsMapper->method('getValueAsInt')
@@ -114,6 +125,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->monthClose,
             $this->projectBudget,
             $this->expenseAllowance,
+            $this->carryovers,
         );
     }
 
@@ -512,13 +524,7 @@ class TimeEntryServiceTest extends TestCase {
         $this->assertFalse($this->service->isMonthLocked(1, $year, 3));
     }
 
-    /**
-     * #716: "current year" for the past-year lock is taken from *today* in the
-     * user's timezone. Pinned to local New Year's Day, the previous December is
-     * locked (past year) while the pinned year's own month is not — before the
-     * fix the UTC calendar day could still name the old year around midnight.
-     */
-    public function testIsMonthLockedUsesLocalYearBoundary(): void {
+    private function serviceOn(string $today): TimeEntryService {
         $service = new class(
             $this->timeEntryMapper,
             $this->settingsMapper,
@@ -533,20 +539,79 @@ class TimeEntryServiceTest extends TestCase {
             $this->monthClose,
             $this->projectBudget,
             $this->expenseAllowance,
+            $this->carryovers,
         ) extends TimeEntryService {
+            public string $today = '';
+
             protected function today(): DateTime {
-                return new DateTime('2027-01-01');
+                return new DateTime($this->today);
             }
         };
+        $service->today = $today;
+        return $service;
+    }
 
-        // December of the previous year → locked purely by the year rule.
-        $this->assertTrue($service->isMonthLocked(1, 2026, 12));
-
-        // A month in the pinned current year is not auto-locked by year; with no
-        // approvals it stays open.
+    private function monthStatus(int $draft, int $approved): void {
         $this->timeEntryMapper->method('getMonthlyStatusSummary')
-            ->willReturn(['draft' => 1, 'submitted' => 0, 'approved' => 0, 'rejected' => 0]);
-        $this->assertFalse($service->isMonthLocked(1, 2027, 1));
+            ->willReturn(['draft' => $draft, 'submitted' => 0, 'approved' => $approved, 'rejected' => 0]);
+    }
+
+    private function carryoverFor(int $year, bool $locked): void {
+        $this->carryover = new YearlyCarryover();
+        $this->carryover->setYear($year);
+        if ($locked) {
+            $this->carryover->setLockedAt(new DateTime('2027-01-08'));
+        }
+    }
+
+    /** @return array<string, array{string, int, int, bool}> */
+    public static function yearBoundaryProvider(): array {
+        return [
+            'last day of the year: December is a running month' => ['2026-12-31', 2026, 12, false],
+            'New Year: December still open' => ['2027-01-01', 2026, 12, false],
+            '31 January: December still open' => ['2027-01-31', 2026, 12, false],
+            '1 February: December locked' => ['2027-02-01', 2026, 12, true],
+            'December a year later' => ['2027-12-31', 2026, 12, true],
+            'January: November locked' => ['2027-01-15', 2026, 11, true],
+            'January: December two years back locked' => ['2027-01-15', 2025, 12, true],
+            'January: the new month itself is open' => ['2027-01-01', 2027, 1, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('yearBoundaryProvider')]
+    public function testMonthLockAroundTheYearBoundary(string $today, int $year, int $month, bool $locked): void {
+        $this->monthStatus(1, 0);
+        $this->assertSame($locked, $this->serviceOn($today)->isMonthLocked(1, $year, $month));
+    }
+
+    public function testApprovedDecemberStaysLockedInJanuary(): void {
+        $this->monthStatus(0, 3);
+        $this->assertTrue($this->serviceOn('2027-01-10')->isMonthLocked(1, 2026, 12));
+    }
+
+    public function testClosedDecemberStaysLockedInJanuary(): void {
+        $this->monthStatus(1, 0);
+        $this->monthClose->method('isClosed')->with(1, 2026, 12)->willReturn(true);
+        $this->assertTrue($this->serviceOn('2027-01-10')->isMonthLocked(1, 2026, 12));
+    }
+
+    /** The carryover is a booked figure: December hours added afterwards would be lost. */
+    public function testLockedCarryoverLocksDecemberInJanuary(): void {
+        $this->monthStatus(1, 0);
+        $this->carryoverFor(2027, true);
+        $this->assertTrue($this->serviceOn('2027-01-10')->isMonthLocked(1, 2026, 12));
+    }
+
+    public function testUnlockedCarryoverKeepsDecemberOpenInJanuary(): void {
+        $this->monthStatus(1, 0);
+        $this->carryoverFor(2027, false);
+        $this->assertFalse($this->serviceOn('2027-01-10')->isMonthLocked(1, 2026, 12));
+    }
+
+    public function testCarryoverIntoTheOldYearDoesNotLockDecember(): void {
+        $this->monthStatus(1, 0);
+        $this->carryoverFor(2026, true);
+        $this->assertFalse($this->serviceOn('2027-01-10')->isMonthLocked(1, 2026, 12));
     }
 
     public function testRequireReasonReturnsNullWhenNoLockedMonths(): void {
@@ -678,6 +743,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->monthClose,
             $this->projectBudget,
             $this->expenseAllowance,
+            $this->carryovers,
         );
         // No overlapping entries and no absence on that day.
         $this->timeEntryMapper->method('findByEmployeeAndDate')->willReturn([]);
@@ -715,6 +781,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->monthClose,
             $this->projectBudget,
             $this->expenseAllowance,
+            $this->carryovers,
         ) extends TimeEntryService {
             protected function today(): DateTime {
                 return new DateTime('2026-09-18');
@@ -1158,6 +1225,7 @@ class TimeEntryServiceTest extends TestCase {
             $this->monthClose,
             $this->projectBudget,
             $this->expenseAllowance,
+            $this->carryovers,
         );
     }
 
@@ -2028,6 +2096,7 @@ class TimeEntryServiceTest extends TestCase {
             $monthClose,
             $this->projectBudget,
             $this->expenseAllowance,
+            $this->carryovers,
         );
     }
 

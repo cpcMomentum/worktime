@@ -245,11 +245,11 @@
                         <WerkPlusUnlockLink />
                     </p>
                 </div>
-                <NcButton variant="secondary" @click="exportData('csv')">
+                <NcButton :disabled="nothingToExport" variant="secondary" @click="exportData('csv')">
                     <template #icon><DownloadIcon :size="18" /></template>
                     {{ t('worktime', 'CSV') }}
                 </NcButton>
-                <NcButton variant="secondary" @click="exportData('pdf')">
+                <NcButton :disabled="nothingToExport" variant="secondary" @click="exportData('pdf')">
                     <template #icon><DownloadIcon :size="18" /></template>
                     {{ t('worktime', 'PDF') }}
                 </NcButton>
@@ -376,7 +376,8 @@ import { formatDaysLabel } from '../utils/formatters.js'
 import { formatDate as formatDateUtil, getMonthName } from '../utils/dateUtils.js'
 import { textColorOn } from '../utils/colorUtils.js'
 import { showErrorMessage } from '../utils/errorHandler.js'
-import { departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
+import { NO_DEPARTMENT, departmentFilterOptions, matchesDepartment } from '../utils/departmentFilter.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export default {
     name: 'EvaluationView',
@@ -504,7 +505,10 @@ export default {
         },
         selectedProjectDepartment: {
             get() {
-                return this.projectDepartmentOptions.find(o => o.id === this.projectFilterDepartmentId) || null
+                const id = this.projectFilterDepartmentId
+                if (id === null) return null
+                return this.projectDepartmentOptions.find(o => o.id === id)
+                    || { id, label: id === NO_DEPARTMENT ? this.t('worktime', 'Ohne Abteilung') : this.departmentName(id) }
             },
             set(value) {
                 this.projectFilterDepartmentId = value ? value.id : null
@@ -604,6 +608,10 @@ export default {
         },
         visibleEmployees() {
             return this.buildChips(this.employeeChips, this.selectedEmployees, this.employeeSearch, this.employeesExpanded, this.employeeMinutes)
+        },
+        nothingToExport() {
+            // The server reads an empty employee list as everyone.
+            return this.projectFilterDepartmentId !== null && (this.loading || this.filteredRows.length === 0)
         },
         filteredRows() {
             return this.rows.filter(r =>
@@ -710,14 +718,16 @@ export default {
             }
         },
         async loadTeamReport() {
+            const isNewest = startRequest(this, 'teamReport')
             this.teamLoading = true
             try {
-                this.teamReport = await ReportService.getTeamYear(this.teamYear) || []
+                const report = await ReportService.getTeamYear(this.teamYear) || []
+                if (isNewest()) this.teamReport = report
             } catch (error) {
                 console.error('Failed to load team report:', error)
-                this.teamReport = []
+                if (isNewest()) this.teamReport = []
             } finally {
-                this.teamLoading = false
+                if (isNewest()) this.teamLoading = false
             }
         },
         onTeamYearChange(year) {
@@ -826,6 +836,7 @@ export default {
         },
         periodKey() { return `${this.year}-${this.month}-${this.period}` },
         async load() {
+            const isNewest = startRequest(this, 'evaluation')
             this.loading = true
             try {
                 const data = await ReportService.getProjectEvaluation({
@@ -833,15 +844,19 @@ export default {
 month: this.month,
 period: this.period,
                 })
-                this.rows = data?.rows || []
+                if (isNewest()) this.rows = data?.rows || []
             } catch (error) {
+                if (!isNewest()) return
+                this.rows = []
                 showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden der Auswertung'))
             } finally {
-                this.loading = false
+                if (isNewest()) this.loading = false
             }
         },
         async ensureEntries() {
-            if (this.entriesLoadedKey === this.periodKey()) return
+            const key = this.periodKey()
+            if (this.entriesLoadedKey === key) return
+            const isNewest = startRequest(this, 'entries')
             this.entriesLoading = true
             try {
                 const data = await ReportService.getProjectEntries({
@@ -849,15 +864,17 @@ period: this.period,
 month: this.month,
 period: this.period,
                 })
+                if (!isNewest() || key !== this.periodKey()) return
                 this.entries = data?.entries || []
-                this.entriesLoadedKey = this.periodKey()
+                this.entriesLoadedKey = key
             } catch (error) {
-                showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden der Auswertung'))
+                if (isNewest() && key === this.periodKey()) showErrorMessage(error.message || this.t('worktime', 'Fehler beim Laden der Auswertung'))
             } finally {
-                this.entriesLoading = false
+                if (isNewest()) this.entriesLoading = false
             }
         },
         exportData(format) {
+            if (this.nothingToExport) return
             ReportService.downloadProjectExport(format, {
                 year: this.year,
                 month: this.month,

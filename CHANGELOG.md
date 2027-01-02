@@ -7,6 +7,25 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.32.1] - 2027-01-02
+
+### Added
+- **Ausgezahlte Überstunden (#806, #1010)**: Mitarbeitende sehen jetzt jede Auszahlung mit Datum und Stunden, in der Zeiterfassung unter „Jahr“ und bei den Abwesenheiten im Kasten „Überstunden“, nicht nur die Summe. Ausgebuchte Stunden stehen dort ebenso einzeln. Trägt HR eine Auszahlung ein, bekommt die Person eine Nachricht. Wird die Auszahlung gelöscht, verschwindet die Nachricht wieder. Die Bemerkung zur Auszahlung sehen weiterhin nur HR und Admins.
+
+### Changed
+- **Mitarbeiter löschen (#424)**: Sind zu einer Person Zeiten, Abwesenheiten, Überträge, Auszahlungen oder eine laufende Stempeluhr erfasst, löscht WorkTime nicht mehr sofort. HR oder Admin beantragt die Löschung mit einem Grund. Bestätigt eine zweite Person mit HR- oder Adminrecht, wird sofort gelöscht, sonst nach 30 Tagen. Bis dahin lässt sich der Antrag widerrufen. Alle mit HR- oder Adminrecht bekommen beim Antrag und noch einmal mindestens sieben Tage vor der Löschung eine Nachricht. Der Dialog zeigt, was gelöscht wird und wie viele Datensätze jünger als acht Jahre sind. Die acht Jahre sind ein Vorschlag, die Frist legt die Firma fest. Personen ohne solche Daten lassen sich weiterhin sofort löschen, außer sie haben HR- oder Adminrechte oder in WorkTime schon selbst etwas eingetragen, geändert oder genehmigt. Der Aufruf `DELETE /api/employees/{id}` verlangt in diesen Fällen jetzt einen Grund (`reason`) und legt einen Antrag an.
+- **Protokoll der Löschung (#424)**: Im Audit-Log steht nach einer Löschung, wer sie beantragt und bestätigt hat, der Grund und die Zahl der gelöschten Datensätze, aber nicht mehr, um wen es ging. Einträge ab dieser Version bleiben auch stehen, wenn später die Person gelöscht wird, die sie ausgelöst hat.
+- **Jahreswechsel**: Mitarbeitende können Zeiten und Abwesenheiten im Dezember jetzt noch bis zum 31. Januar selbst eintragen, ändern und löschen. Bisher war der Dezember ab dem 1. Januar für sie gesperrt. Er bleibt zu, wenn er eingereicht, genehmigt oder abgeschlossen ist oder wenn HR den Übertrag der Person ins neue Jahr durchgeführt hat. Bereits begonnene genehmigte Abwesenheiten ändert weiterhin nur HR, Krankmeldungen ausgenommen. Für HR und Admins gilt der offene Dezember wie ein laufender Monat: Korrekturen brauchen keine Begründung, genehmigte und eingereichte Einträge lassen sich dort nicht direkt löschen.
+- **Jahresübertrag**: Hat sich der Stand einer Person geändert, seit die Seite geöffnet wurde, wird ihr Übertrag nicht gebucht. Die Seite zeigt dann den neuen Stand zur Prüfung. Der Dialog weist außerdem darauf hin, dass Mitarbeitende den Dezember nach dem Übertrag nicht mehr selbst ändern können.
+- **Offene Anträge beim Jahresübertrag**: Hat jemand im alten Jahr noch einen Abwesenheitsantrag offen, zeigt die Seite ihn an und der Übertrag dieser Person wartet, bis darüber entschieden ist. Bisher ließ sich ein Urlaub aus dem alten Jahr auch nach dem Übertrag noch genehmigen, und der übertragene Resturlaub war dann zu hoch. Gibt es nach einem Übertrag noch offene Anträge aus dem alten Jahr, kann sie nur HR oder Admin genehmigen. Ein Hinweis erinnert daran, den Übertrag danach zu korrigieren.
+
+### Fixed
+- **Mitarbeiter löschen**: Eine laufende Stempeluhr und die für Push-Nachrichten angemeldeten Handys der Person blieben bisher in der Datenbank zurück. Jetzt werden sie mitgelöscht.
+- **Jahresübertrag**: Wer in der Auswahl das Jahr wechselte und sofort in der Tabelle weiterschrieb, konnte die Werte des einen Jahres ins andere speichern, weil noch die alten Zeilen zu sehen waren. Die Tabelle ist jetzt leer, bis die Werte des gewählten Jahres geladen sind, und speichert immer in das Jahr, zu dem die Zeilen gehören.
+- **Schnelles Blättern**: Klickte man zügig durch Jahre oder Monate, konnten unter der richtigen Überschrift die Zahlen des vorherigen Zeitraums stehen bleiben. Das betraf Zeiterfassung, Abwesenheiten, Team, Auswertung, Monatsabschluss und die Feiertage. Jetzt zählt immer die zuletzt gewählte Auswahl. Dasselbe gilt für die Projektsuche und für den Wechsel der Person. Lässt sich die Auswertung nicht laden, bleibt die Tabelle leer, statt die Zahlen des vorherigen Zeitraums zu zeigen.
+- **Export der Auswertung**: War eine Abteilung gewählt und gab es für sie im Zeitraum keine Buchungen, enthielt die Datei alle Abteilungen. Der Export ist in diesem Fall jetzt gesperrt, und die Auswahl zeigt weiterhin die gewählte Abteilung statt „Alle Abteilungen“.
+- **Stempeluhr**: Wer sofort nach dem Öffnen der Seite einstempelte, konnte kurz darauf wieder „nicht eingestempelt“ sehen, obwohl die Uhr lief.
+
 ## [0.32.0] - 2027-01-01
 
 ### Added

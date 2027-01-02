@@ -7,6 +7,7 @@ namespace OCA\WorkTime\Tests\Unit\Notification;
 use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\Db\ActivePunch;
 use OCA\WorkTime\Db\ActivePunchMapper;
+use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\Notification\Notifier;
 use OCA\WorkTime\Service\UserTimeZone;
@@ -52,6 +53,7 @@ class NotifierTest extends TestCase {
             $this->createMock(IDateTimeFormatter::class),
             $this->createMock(UserTimeZone::class),
             $this->createMock(ITimeFactory::class),
+            $this->createMock(EmployeeMapper::class),
         );
         $this->formatMonthYear = new ReflectionMethod(Notifier::class, 'formatMonthYear');
         $this->formatMonthYear->setAccessible(true);
@@ -84,6 +86,71 @@ class NotifierTest extends TestCase {
         $punch->setId(1);
         $punch->setPausedAt(new \DateTime('2026-01-01 10:00:00'));
         return $punch;
+    }
+
+    public function testOvertimePayoutNamesHoursAndTheStoredDay(): void {
+        $l10n = $this->createMock(IL10N::class);
+        $l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
+        $factory = $this->createMock(IFactory::class);
+        $factory->method('get')->willReturn($l10n);
+        $formatter = $this->createMock(IDateTimeFormatter::class);
+        $formatter->method('formatDate')->willReturnCallback(
+            static fn (\DateTime $day, string $format, ?\DateTimeZone $zone): string => $day->setTimezone($zone)->format('d.m.Y')
+        );
+        $notifier = new Notifier(
+            $this->createMock(IURLGenerator::class),
+            $factory,
+            $this->activePunchMapper,
+            $this->createMock(EntitlementService::class),
+            $formatter,
+            $this->createMock(UserTimeZone::class),
+            $this->createMock(ITimeFactory::class),
+            $this->createMock(EmployeeMapper::class),
+        );
+        $notification = $this->createMock(INotification::class);
+        $notification->method('getApp')->willReturn(Application::APP_ID);
+        $notification->method('getSubject')->willReturn('overtime_payout');
+        $notification->method('getSubjectParameters')->willReturn(['minutes' => 630, 'date' => '2026-12-31']);
+        $notification->expects($this->once())->method('setParsedSubject')
+            ->with('Für dich wurde eine Auszahlung von 10:30 h Überstunden zum 31.12.2026 eingetragen')->willReturnSelf();
+
+        $notifier->prepare($notification, 'de');
+    }
+
+    /** @dataProvider deletionSubjects */
+    public function testEmployeeDeletionLooksTheNameUpAndDisappearsWithThePerson(string $subject, string $expected): void {
+        $l10n = $this->createMock(IL10N::class);
+        $l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
+        $factory = $this->createMock(IFactory::class);
+        $factory->method('get')->willReturn($l10n);
+        $formatter = $this->createMock(IDateTimeFormatter::class);
+        $formatter->method('formatDate')->willReturn('31. Januar 2027');
+        $employee = new \OCA\WorkTime\Db\Employee();
+        $employee->setFirstName('Jane');
+        $employee->setLastName('Doe');
+        $gone = false;
+        $employees = $this->createMock(EmployeeMapper::class);
+        $employees->method('find')->with(7)->willReturnCallback(static function () use (&$gone, $employee) {
+            return $gone ? throw new \OCP\AppFramework\Db\DoesNotExistException('') : $employee;
+        });
+        $notifier = new Notifier($this->createMock(IURLGenerator::class), $factory, $this->activePunchMapper, $this->createMock(EntitlementService::class), $formatter, $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class), $employees);
+        $notification = $this->createMock(INotification::class);
+        $notification->method('getApp')->willReturn(Application::APP_ID);
+        $notification->method('getSubject')->willReturn($subject);
+        $notification->method('getSubjectParameters')->willReturn(['employeeId' => 7, 'dueAt' => 1, 'requestedByName' => 'Hanna']);
+        $notification->expects($this->once())->method('setParsedSubject')->with($expected)->willReturnSelf();
+        $notifier->prepare($notification, 'de');
+
+        $gone = true;
+        $this->expectException(\OCP\Notification\AlreadyProcessedException::class);
+        $notifier->prepare($notification, 'de');
+    }
+
+    public static function deletionSubjects(): array {
+        return [
+            ['employee_deletion_requested', 'Hanna hat die Löschung von Jane Doe beantragt'],
+            ['employee_deletion_reminder', 'Die Daten von Jane Doe werden am 31. Januar 2027 gelöscht'],
+        ];
     }
 
     public function testPunchPauseReminderIsPreparedWhileStillPaused(): void {
@@ -180,7 +247,7 @@ class NotifierTest extends TestCase {
         $l10nFactory = $this->createMock(IFactory::class);
         $l10nFactory->method('get')->willReturn($l10n);
 
-        $notifier = new Notifier($urlGenerator, $l10nFactory, $this->createMock(ActivePunchMapper::class), $this->createMock(EntitlementService::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class));
+        $notifier = new Notifier($urlGenerator, $l10nFactory, $this->createMock(ActivePunchMapper::class), $this->createMock(EntitlementService::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class), $this->createMock(EmployeeMapper::class));
 
         $notification = $this->createMock(INotification::class);
         $notification->method('getApp')->willReturn(Application::APP_ID);
@@ -260,7 +327,7 @@ class NotifierTest extends TestCase {
         );
         $l10nFactory = $this->createMock(IFactory::class);
         $l10nFactory->method('get')->willReturn($l10n);
-        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper, $this->createMock(EntitlementService::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class));
+        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper, $this->createMock(EntitlementService::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class), $this->createMock(EmployeeMapper::class));
 
         $subject = null;
         $notification = $this->createMock(INotification::class);
@@ -303,7 +370,7 @@ class NotifierTest extends TestCase {
         );
         $l10nFactory = $this->createMock(IFactory::class);
         $l10nFactory->method('get')->willReturn($l10n);
-        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper, $this->createMock(EntitlementService::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class));
+        $notifier = new Notifier($this->createMock(IURLGenerator::class), $l10nFactory, $this->activePunchMapper, $this->createMock(EntitlementService::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class), $this->createMock(EmployeeMapper::class));
 
         $rendered = null;
         $notification = $this->createMock(INotification::class);
@@ -358,7 +425,7 @@ class NotifierTest extends TestCase {
         $urls->method('imagePath')->willReturn('/apps/worktime/img/app-dark.svg');
         $entitlement = $this->createMock(EntitlementService::class);
         $entitlement->method('tier')->willReturn($tier);
-        return new Notifier($urls, $l10nFactory, $this->activePunchMapper, $entitlement, $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class));
+        return new Notifier($urls, $l10nFactory, $this->activePunchMapper, $entitlement, $this->createMock(IDateTimeFormatter::class), $this->createMock(UserTimeZone::class), $this->createMock(ITimeFactory::class), $this->createMock(EmployeeMapper::class));
     }
 
     public function testWerkPlusEndNamesTheGatedFeaturesAndOffersRenewal(): void {
@@ -431,7 +498,7 @@ class NotifierTest extends TestCase {
         });
         $time = $this->createMock(ITimeFactory::class);
         $time->method('getTime')->willReturn($now);
-        return new Notifier($urls, $l10nFactory, $this->activePunchMapper, $entitlement, $dates, $zones, $time);
+        return new Notifier($urls, $l10nFactory, $this->activePunchMapper, $entitlement, $dates, $zones, $time, $this->createMock(EmployeeMapper::class));
     }
 
     private function trialNotification(string $stage, ?string $subject = null, ?string $message = null): INotification {

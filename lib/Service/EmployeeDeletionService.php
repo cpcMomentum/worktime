@@ -11,9 +11,13 @@ namespace OCA\WorkTime\Service;
 
 use DateTime;
 use OCA\WorkTime\Db\AbsenceMapper;
+use OCA\WorkTime\Db\ActivePunchMapper;
 use OCA\WorkTime\Db\ArchiveQueueMapper;
 use OCA\WorkTime\Db\AuditLog;
 use OCA\WorkTime\Db\AuditLogMapper;
+use OCA\WorkTime\Db\CompanySetting;
+use OCA\WorkTime\Db\CompanySettingMapper;
+use OCA\WorkTime\Db\DeletionRequestMapper;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\EmployeeFavoriteProjectMapper;
 use OCA\WorkTime\Db\EmployeeMapper;
@@ -22,9 +26,12 @@ use OCA\WorkTime\Db\ProjectLeadMapper;
 use OCA\WorkTime\Db\ProjectRateMapper;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Db\ProjectEmployeeMapper;
+use OCA\WorkTime\Db\PushTokenMapper;
 use OCA\WorkTime\Db\TimeEntryMapper;
 use OCA\WorkTime\Db\WorkScheduleMapper;
 use OCA\WorkTime\Db\YearlyCarryoverMapper;
+use OCA\WorkTime\Notification\NotificationService;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
@@ -38,12 +45,13 @@ use Psr\Log\LoggerInterface;
  *
  * Scope decision from #424: WorkTime does not anonymise (what is technically
  * achievable is pseudonymisation and stays fully personal data) and never
- * deletes on a timer (retention periods depend on the operator's trade and
- * audit cycle, which this app cannot know). Deletion is therefore always an
- * explicit administrator action, and the everyday path for someone who leaves
- * is the resting state from #486.
+ * picks anyone for deletion itself. The everyday path for someone who leaves is
+ * the resting state.
  */
 class EmployeeDeletionService {
+
+    /** A suggestion shown in the dialog, not a legal statement: the company decides. */
+    private const SUGGESTED_RETENTION_YEARS = 8;
 
     public function __construct(
         private EmployeeMapper $employeeMapper,
@@ -63,7 +71,49 @@ class EmployeeDeletionService {
         private ProjectRateMapper $projectRateMapper,
         private ProjectLeadMapper $projectLeadMapper,
         private ProjectBudgetService $projectBudgetService,
+        private NotificationService $notifications,
+        private ActivePunchMapper $activePunchMapper,
+        private PushTokenMapper $pushTokenMapper,
+        private DeletionRequestMapper $deletionRequestMapper,
+        private CompanySettingMapper $settings,
+        private ITimeFactory $time,
+        private PermissionService $permissionService,
     ) {
+    }
+
+    /** Only someone without data goes at once. What a person did is purged from the audit log with them, so others must know. */
+    public function needsRequest(Employee $employee): bool {
+        $id = $employee->getId();
+        return $this->permissionService->canManageEmployees($employee->getUserId())
+            || $this->auditLogMapper->hasEntriesBy($employee->getUserId())
+            || $this->timeEntryMapper->countByEmployeeId($id) > 0
+            || $this->absenceMapper->countByEmployeeId($id) > 0
+            || $this->yearlyCarryoverMapper->countByEmployeeId($id) > 0
+            || $this->overtimePayoutMapper->countByEmployeeId($id) > 0
+            || $this->activePunchMapper->countByEmployeeId($id) > 0;
+    }
+
+    /**
+     * Records younger than the suggested period, which starts at the end of their year.
+     *
+     * @return list<array{year: int, count: int}> newest first
+     */
+    private function recentYears(int $employeeId): array {
+        $years = [];
+        foreach ([$this->timeEntryMapper, $this->absenceMapper, $this->yearlyCarryoverMapper, $this->overtimePayoutMapper] as $mapper) {
+            foreach ($mapper->countPerYear($employeeId) as $year => $count) {
+                $years[$year] = ($years[$year] ?? 0) + $count;
+            }
+        }
+        krsort($years);
+        $recent = [];
+        foreach ($years as $year => $count) {
+            // tz-ok: only the year, for a suggestion
+            if ($year + self::SUGGESTED_RETENTION_YEARS >= (int)gmdate('Y', $this->time->getTime())) {
+                $recent[] = ['year' => $year, 'count' => $count];
+            }
+        }
+        return $recent;
     }
 
     /**
@@ -77,7 +127,11 @@ class EmployeeDeletionService {
      * @return array{
      *     counts: array<string, int>,
      *     deputyFor: list<array{id: int, fullName: string}>,
-     *     supervisorOf: list<array{id: int, fullName: string}>
+     *     supervisorOf: list<array{id: int, fullName: string}>,
+     *     immediate: bool,
+     *     recentYears: list<array{year: int, count: int}>,
+     *     suggestedYears: int,
+     *     archivePath: string|null
      * }
      */
     public function getImpact(Employee $employee): array {
@@ -102,6 +156,12 @@ class EmployeeDeletionService {
             ],
             'deputyFor' => array_values(array_map($toName, $this->employeeMapper->findAllByDeputy($id))),
             'supervisorOf' => array_values(array_map($toName, $this->employeeMapper->findBySupervisor($id))),
+            'immediate' => !$this->needsRequest($employee),
+            'recentYears' => $this->recentYears($id),
+            'suggestedYears' => self::SUGGESTED_RETENTION_YEARS,
+            // Archived PDFs are files in someone's folder and stay there.
+            'archivePath' => $this->settings->getValue(CompanySetting::KEY_PDF_ARCHIVE_USER)
+                ? $this->settings->getValue(CompanySetting::KEY_PDF_ARCHIVE_PATH) : null,
         ];
     }
 
@@ -138,18 +198,23 @@ class EmployeeDeletionService {
      * 1. References from colleagues are cleared *first*, while the employee
      *    still exists, so each change can be audited against a resolvable id.
      * 2. The audit trail of the deleted person is purged *before* the closing
-     *    record is written. The other way round the service would delete its
-     *    own entry, because that entry carries entity_type=employee and the
-     *    same entity_id.
+     *    record is written, so the purge can never touch it.
      *
+     * @param array<string, string|bool|null> $protocol who asked, who confirmed and why
      * @return array<string, int> Rows actually removed, per table.
+     * @throws NotFoundException when the request no longer exists
      */
-    public function delete(Employee $employee, string $currentUserId = ''): array {
+    public function delete(Employee $employee, string $currentUserId = '', array $protocol = [], ?int $requestId = null): array {
         $id = $employee->getId();
         $userId = $employee->getUserId();
 
         $this->db->beginTransaction();
         try {
+            if ($requestId !== null && $this->deletionRequestMapper->deleteById($requestId) !== 1) {
+                throw new NotFoundException('Deletion request no longer exists');
+            }
+            $this->deletionRequestMapper->deleteByEmployeeId($id);
+
             // Collected before the rows go: afterwards there is no way left to
             // tell which log entries described this employee's records.
             $childIds = $this->childEntityIds($id);
@@ -169,6 +234,8 @@ class EmployeeDeletionService {
                 'monthCloses' => $this->monthCloseMapper->deleteByEmployeeId($id),
                 'projectRates' => $this->projectRateMapper->deleteByEmployeeId($id),
                 'projectLeads' => $this->projectLeadMapper->deleteByEmployeeId($id),
+                'activePunches' => $this->activePunchMapper->deleteByEmployeeId($id),
+                'pushTokens' => $this->pushTokenMapper->deleteByUserId($userId),
                 'auditLogs' => $this->auditLogMapper->deleteForEmployee($userId, $id),
             ];
 
@@ -181,9 +248,9 @@ class EmployeeDeletionService {
             if ($currentUserId) {
                 $this->auditLogService->logDelete(
                     $currentUserId,
-                    AuditLog::ENTITY_EMPLOYEE,
-                    $id,
-                    $this->closingRecord($id, $removed),
+                    AuditLog::ENTITY_EMPLOYEE_DELETION,
+                    null,
+                    $this->closingRecord($removed) + $protocol,
                 );
             }
 
@@ -193,6 +260,9 @@ class EmployeeDeletionService {
             throw $e;
         }
 
+        foreach ($childIds[AuditLog::ENTITY_OVERTIME_PAYOUT] as $payoutId) {
+            $this->notifications->withdrawOvertimePayout($payoutId);
+        }
         foreach ($bookedProjectIds as $projectId) {
             $this->projectBudgetService->projectChanged($projectId);
         }
@@ -212,15 +282,14 @@ class EmployeeDeletionService {
      * Writing the full record into old_values — as the previous implementation
      * did — would delete the data and keep a complete copy of it in the same
      * breath, which defeats the deletion. What remains provable is *that* an
-     * administrator deleted employee X at a point in time, and how much went
-     * with it.
+     * administrator deleted someone at a point in time, why, who agreed, and
+     * how much went with it. Not whose data it was.
      *
      * @param array<string, int> $removed
      * @return array<string, mixed>
      */
-    private function closingRecord(int $id, array $removed): array {
+    private function closingRecord(array $removed): array {
         return [
-            'employeeId' => $id,
             'deletedAt' => (new DateTime())->format('c'),
             'removedRecords' => $removed,
             'note' => 'Personal data removed on deletion; this record is kept without personal reference (#424).',

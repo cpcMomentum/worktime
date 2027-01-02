@@ -12,10 +12,12 @@ namespace OCA\WorkTime\Notification;
 use OCA\WorkTime\AppInfo\Application;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\ActivePunchMapper;
+use OCA\WorkTime\Db\EmployeeMapper;
 use OCA\WorkTime\License\EntitlementService;
 use OCA\WorkTime\License\TrialNoticeService;
 use OCA\WorkTime\License\WerkPlusLinks;
 use OCA\WorkTime\Service\UserTimeZone;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDateTimeFormatter;
 use OCP\IL10N;
@@ -31,6 +33,10 @@ class Notifier implements INotifier {
 
 	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
 	public const OBJECT_WERKPLUS_END = 'werkplus_end';
+	public const SUBJECT_OVERTIME_PAYOUT = 'overtime_payout';
+	public const SUBJECT_DELETION_REQUESTED = 'employee_deletion_requested';
+	public const SUBJECT_DELETION_REMINDER = 'employee_deletion_reminder';
+	public const OBJECT_DELETION = 'employee_deletion';
 	public const SUBJECT_TRIAL = 'werkplus_trial';
 	public const OBJECT_TRIAL = 'werkplus_trial';
 
@@ -42,6 +48,7 @@ class Notifier implements INotifier {
 		private IDateTimeFormatter $dateTimeFormatter,
 		private UserTimeZone $userTimeZone,
 		private ITimeFactory $timeFactory,
+		private EmployeeMapper $employeeMapper,
 	) {
 	}
 
@@ -92,6 +99,8 @@ class Notifier implements INotifier {
 		// Older notifications only stored the German name, newer ones the type.
 		$typeName = isset($params['absenceType']) ? Absence::typeLabel($l, (string)$params['absenceType']) : (string)($params['typeName'] ?? '');
 		$monthYear = $this->formatMonthYear($params, $languageCode);
+
+		$page = '';
 
 		switch ($notification->getSubject()) {
 			case 'absence_submitted':
@@ -229,6 +238,37 @@ class Notifier implements INotifier {
 				}
 				break;
 
+			case self::SUBJECT_OVERTIME_PAYOUT:
+				// A calendar day without a time: format it in the zone it is parsed in.
+				$utc = new \DateTimeZone('UTC');
+				$minutes = (int)$params['minutes'];
+				$notification->setParsedSubject(
+					$l->t('Für dich wurde eine Auszahlung von %1$s h Überstunden zum %2$s eingetragen', [
+						sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60),
+						$this->dateTimeFormatter->formatDate(new \DateTime((string)$params['date'], $utc), 'long', $utc, $l),
+					])
+				);
+				break;
+
+			case self::SUBJECT_DELETION_REQUESTED:
+			case self::SUBJECT_DELETION_REMINDER:
+				try {
+					$name = $this->employeeMapper->find((int)$params['employeeId'])->getFullName();
+				} catch (DoesNotExistException) {
+					throw new AlreadyProcessedException();
+				}
+				$dueAt = (int)$params['dueAt'];
+				$date = $this->dateTimeFormatter->formatDate($dueAt, 'long', $this->userTimeZone->getTimeZone($dueAt, $notification->getUser()), $l);
+				if ($notification->getSubject() === self::SUBJECT_DELETION_REQUESTED) {
+					$notification->setParsedSubject($l->t('%1$s hat die Löschung von %2$s beantragt', [$params['requestedByName'], $name]));
+					$notification->setParsedMessage($l->t('Bestätigt eine zweite Person, wird sofort gelöscht, sonst am %s. Bis dahin lässt sich der Antrag widerrufen.', [$date]));
+				} else {
+					$notification->setParsedSubject($l->t('Die Daten von %1$s werden am %2$s gelöscht', [$name, $date]));
+					$notification->setParsedMessage($l->t('Bis dahin lässt sich der Antrag in der Verwaltung unter Mitarbeiter widerrufen.'));
+				}
+				$page = '#/settings?sec=sec-mitarbeiter';
+				break;
+
 			case 'archive_failed':
 				$notification->setParsedSubject(
 					$l->t(
@@ -291,7 +331,7 @@ class Notifier implements INotifier {
 			)
 		);
 		$notification->setLink(
-			$this->urlGenerator->linkToRouteAbsolute('worktime.page.index')
+			$this->urlGenerator->linkToRouteAbsolute('worktime.page.index') . $page
 		);
 
 		return $notification;

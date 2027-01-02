@@ -8,6 +8,7 @@ use DateTime;
 use OCA\WorkTime\Db\Absence;
 use OCA\WorkTime\Db\Employee;
 use OCA\WorkTime\Db\Holiday;
+use OCA\WorkTime\Db\OvertimePayout;
 use OCA\WorkTime\Db\OvertimePayoutMapper;
 use OCA\WorkTime\Service\AbsenceService;
 use OCA\WorkTime\Service\EmployeeService;
@@ -130,6 +131,28 @@ class OvertimeCalculationServiceTest extends TestCase {
 
         $this->assertSame(1300, $service->calculateYear($changed, 2026)['totalOvertimeMinutes']);
         $this->assertSame(350, $service->getNetOvertimeMinutes(1, 2026));
+    }
+
+    public function testListsSingleDeductionsFromTheTimeBalanceStartWithoutTheNote(): void {
+        $service = $this->makeService(perMonthOvertime: 0, today: '2026-12-15');
+        $rows = [];
+        foreach ([['2026-11-30', 90, 'forfeit'], ['2026-09-01', 600, null], ['2026-08-31', 300, null]] as [$day, $minutes, $kind]) {
+            $row = new OvertimePayout();
+            $row->setPayoutDate(new DateTime($day));
+            $row->setMinutes($minutes);
+            $row->setKind($kind);
+            $row->setNote('Interner Vermerk von HR');
+            $rows[] = $row;
+        }
+        $this->payoutMapper->method('findByEmployeeAndYear')->with(1, 2026)->willReturn($rows);
+        $employee = $this->employeeWithId(1);
+
+        $this->assertCount(3, $service->listDeductions($employee, 2026));
+        $employee->setTimeBalanceStartDate(new DateTime('2026-09-01'));
+        $this->assertSame([
+            ['date' => '2026-11-30', 'minutes' => 90, 'kind' => 'forfeit'],
+            ['date' => '2026-09-01', 'minutes' => 600, 'kind' => 'payout'],
+        ], $service->listDeductions($employee, 2026));
     }
 
     public function testFutureMonthsAreExcludedFromBalance(): void {

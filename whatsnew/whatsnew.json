@@ -1,4 +1,86 @@
 {
+	"0.32.1": [
+		{
+			"title": {
+				"de": "Mitarbeiter löschen nur auf Antrag",
+				"en": "Deleting employees needs a request",
+				"cs": "Smazání zaměstnance jen na žádost"
+			},
+			"text": {
+				"de": "Für HR und Admins: Sind zu einer Person schon Daten erfasst, wird die Löschung beantragt. Bestätigt eine zweite Person mit HR- oder Adminrecht, wird sofort gelöscht, sonst nach 30 Tagen. Bis dahin lässt sich der Antrag widerrufen.",
+				"en": "For HR and admins: If records already exist for a person, deletion has to be requested. If a second person with HR or admin rights confirms, the data is deleted immediately, otherwise after 30 days. Until then the request can be withdrawn.",
+				"cs": "Pro HR a administrátory: Pokud už jsou k osobě evidována data, o smazání se žádá. Potvrdí-li to druhá osoba s právy HR nebo administrátora, smaže se ihned, jinak po 30 dnech. Do té doby lze žádost odvolat."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Verwaltung › Mitarbeiter",
+				"en": "Management › Employee",
+				"cs": "Správa › Zaměstnanec"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Dezember bis 31. Januar offen",
+				"en": "December stays open until 31 January",
+				"cs": "Prosinec otevřený do 31. ledna"
+			},
+			"text": {
+				"de": "Zeiten und Abwesenheiten im Dezember kannst du noch bis Ende Januar selbst eintragen und ändern. Das gilt nicht, wenn der Monat schon eingereicht, genehmigt oder abgeschlossen ist oder HR deinen Jahresübertrag gemacht hat. Genehmigte Abwesenheiten, die schon begonnen haben, ändert weiterhin nur HR, Krankmeldungen ausgenommen.",
+				"en": "You can enter and change times and absences in December yourself until the end of January. This does not apply if the month is already submitted, approved or closed, or if HR has done your yearly carryover. Approved absences that have already started can still only be changed by HR, except sick notes.",
+				"cs": "Časy a nepřítomnosti v prosinci můžeš sám zadávat a měnit ještě do konce ledna. Neplatí to, pokud je měsíc už odeslaný, schválený nebo uzavřený nebo pokud HR provedlo tvůj roční převod. Schválené nepřítomnosti, které už začaly, může nadále měnit jen HR, s výjimkou nemocenských."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Zeiterfassung",
+				"en": "Time Tracking",
+				"cs": "Evidence pracovní doby"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Ausgezahlte Überstunden einzeln",
+				"en": "Overtime payouts listed one by one",
+				"cs": "Proplacené přesčasy jednotlivě"
+			},
+			"text": {
+				"de": "Du siehst jede Auszahlung mit Datum und Stunden und bekommst eine Nachricht, wenn HR eine einträgt.",
+				"en": "You see every payout with its date and hours, and you are notified when HR enters one.",
+				"cs": "Vidíš každé proplacení s datem a hodinami a dostaneš oznámení, když je HR zadá."
+			},
+			"icon": "counter",
+			"where": {
+				"de": "Zeiterfassung › Jahr",
+				"en": "Time Tracking › Year",
+				"cs": "Evidence pracovní doby › Rok"
+			},
+			"plus": false,
+			"adminOnly": false
+		},
+		{
+			"title": {
+				"de": "Jahresübertrag wartet auf offene Anträge",
+				"en": "Yearly carryover waits for open requests",
+				"cs": "Roční převod čeká na otevřené žádosti"
+			},
+			"text": {
+				"de": "Für HR und Admins: Hat jemand im alten Jahr noch einen Abwesenheitsantrag offen, wartet der Übertrag dieser Person, bis darüber entschieden ist. So stimmt der übertragene Resturlaub.",
+				"en": "For HR and admins: If someone still has an open absence request in the old year, that person's carryover waits until it is decided. This keeps the carried-over vacation correct.",
+				"cs": "Pro HR a administrátory: Má-li někdo ve starém roce ještě otevřenou žádost o nepřítomnost, převod této osoby počká, dokud se o ní nerozhodne. Převedená zbývající dovolená tak souhlasí."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › Jahresübertrag",
+				"en": "Management › Yearly Carryover",
+				"cs": "Správa › Roční převod"
+			},
+			"plus": false,
+			"adminOnly": false
+		}
+	],
 	"0.32.0": [
 		{
 			"title": {

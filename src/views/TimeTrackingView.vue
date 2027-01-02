@@ -150,6 +150,7 @@
             :time-balance-start-date="timeBalanceStartDate"
             :paid-out-minutes="paidOutMinutes"
             :forfeited-minutes="forfeitedMinutes"
+            :deductions="deductions"
             :total-overtime-minutes="totalOvertimeMinutes"
             @select-month="selectMonth" />
 
@@ -291,6 +292,7 @@ import ReportService from '../services/ReportService.js'
 import AbsenceService from '../services/AbsenceService.js'
 import TimeEntryService from '../services/TimeEntryService.js'
 import MonthCloseService from '../services/MonthCloseService.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export default {
     name: 'TimeTrackingView',
@@ -335,6 +337,7 @@ export default {
             timeBalanceStartDate: null,
             paidOutMinutes: 0,
             forfeitedMinutes: 0,
+            deductions: [],
             // #358: kumulierter Überstunden-Kontostand (bis heute + Übertrag), wie in der Abwesenheiten-Card.
             totalOvertimeMinutes: null,
             overviewYear: getCurrentYear(),
@@ -643,10 +646,11 @@ export default {
         },
         async loadMonthClose() {
             if (!this.monthCloseActive || !this.activeEmployeeId) return
+            const isNewest = startRequest(this, 'monthClose')
             this.monthClose = { closed: false, monthEnded: false, canClose: false, canReopen: false }
             try {
                 const status = await MonthCloseService.getStatus(this.activeEmployeeId, this.selectedMonth.year, this.selectedMonth.month)
-                if (status) this.monthClose = status
+                if (status && isNewest()) this.monthClose = status
             } catch (error) {
                 console.error('Failed to load month close status:', error)
             }
@@ -698,14 +702,17 @@ export default {
         },
         async loadOvertime() {
             if (!this.activeEmployeeId) return
+            const isNewest = startRequest(this, 'overtime')
             try {
                 const overtime = await ReportService.getOvertime(this.activeEmployeeId, this.overviewYear)
+                if (!isNewest()) return
                 this.yearlyMonths = overtime?.monthly || []
                 this.carryoverMinutes = overtime?.carryoverMinutes || 0
                 this.carryoverIsOpeningBalance = overtime?.carryoverIsOpeningBalance ?? false
                 this.timeBalanceStartDate = overtime?.timeBalanceStartDate ?? null
                 this.paidOutMinutes = overtime?.paidOutMinutes || 0
                 this.forfeitedMinutes = overtime?.forfeitedMinutes || 0
+                this.deductions = overtime?.deductions || []
                 this.totalOvertimeMinutes = overtime?.totalOvertimeMinutes ?? null
             } catch (error) {
                 console.error('Failed to load yearly overview:', error)
@@ -713,12 +720,14 @@ export default {
         },
         async loadStatistics() {
             if (!this.activeEmployeeId) return
+            const isNewest = startRequest(this, 'statistics')
             try {
                 const report = await ReportService.getMonthly(
                     this.activeEmployeeId,
                     this.selectedMonth.year,
                     this.selectedMonth.month
                 )
+                if (!isNewest()) return
                 this.statistics = report.statistics
                 this.reportAbsences = (report.absences || []).filter(a => a.status === 'approved')
                 this.reportHolidays = report.holidays || []
@@ -729,8 +738,10 @@ export default {
         },
         async loadVacationStats() {
             if (!this.activeEmployeeId) return
+            const isNewest = startRequest(this, 'vacationStats')
             try {
                 const stats = await AbsenceService.getVacationStats(this.activeEmployeeId, this.selectedMonth.year)
+                if (!isNewest()) return
                 this.vacationRemaining = stats?.available ?? stats?.remaining ?? null
                 // #525: Übertrag exakt anzeigen (halbe Tage), damit diese
                 // Anzeige mit Urlaubsübersicht und Verrechnung deckungsgleich ist.

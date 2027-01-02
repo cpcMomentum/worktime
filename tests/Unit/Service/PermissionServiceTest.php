@@ -553,8 +553,13 @@ class PermissionServiceTest extends TestCase {
         $anna->method('getUID')->willReturn('anna');
         $group = $this->createMock(\OCP\IGroup::class);
         $group->method('getUsers')->willReturn([$ben, $anna]);
-        $this->groupManager->method('get')->willReturnCallback(fn (string $gid) => $gid === 'hr' ? $group : null);
+        $admins = $this->createMock(\OCP\IGroup::class);
+        $root = $this->createMock(\OCP\IUser::class);
+        $root->method('getUID')->willReturn('root');
+        $admins->method('getUsers')->willReturn([$root, $ben]);
+        $this->groupManager->method('get')->willReturnCallback(fn (string $gid) => ['hr' => $group, 'admin' => $admins][$gid] ?? null);
 
         $this->assertSame(['anna', 'ben'], $this->service->getHrManagerUserIds());
+        $this->assertSame(['root', 'ben', 'anna'], $this->service->getEmployeeManagerUserIds());
     }
 }

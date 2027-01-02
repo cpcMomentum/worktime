@@ -449,7 +449,9 @@ export default {
                     this.otherYearStats = stats || null
                 }
             } catch {
-                this.otherYearStats = null
+                if (key === this.otherStatsKey) {
+                    this.otherYearStats = null
+                }
             }
         },
         async fetchPreviewDays() {

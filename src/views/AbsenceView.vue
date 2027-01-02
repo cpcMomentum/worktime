@@ -68,10 +68,12 @@
                     <div v-if="overtimePaidOutMin > 0" class="substat">
                         <span class="substat__l">{{ t('worktime', 'Ausgezahlt {year}', { year: currentYear }) }}</span>
                         <span class="substat__v">{{ signedHours(-overtimePaidOutMin) }}</span>
+                        <span v-for="(line, i) in deductionLines(overtime.deductions, 'payout')" :key="i" class="deduction-line">{{ line }}</span>
                     </div>
                     <div v-if="overtimeForfeitedMin > 0" class="substat">
                         <span class="substat__l">{{ t('worktime', 'Ausgebucht {year}', { year: currentYear }) }}</span>
                         <span class="substat__v">{{ signedHours(-overtimeForfeitedMin) }}</span>
+                        <span v-for="(line, i) in deductionLines(overtime.deductions, 'forfeit')" :key="i" class="deduction-line">{{ line }}</span>
                     </div>
                     <div class="substat">
                         <span class="substat__l">{{ overtime.carryoverIsOpeningBalance ? t('worktime', 'Anfangsbestand ab {date}', { date: formatDate(overtime.timeBalanceStartDate) }) : t('worktime', 'Übertrag Vorjahr') }}</span>
@@ -264,11 +266,13 @@ import CorrectionReasonModal from '../components/CorrectionReasonModal.vue'
 import YearPicker from '../components/YearPicker.vue'
 import InfoIcon from '../components/InfoIcon.vue'
 import { formatDate, getCurrentYear } from '../utils/dateUtils.js'
+import { deductionLines } from '../utils/deductions.js'
 import { formatHours, formatSignedHours } from '../utils/timeUtils.js'
 import { formatDaysLabel } from '../utils/formatters.js'
 import { quotaAvailableDays } from '../utils/vacationQuota.js'
 import { confirmAction, showErrorMessage, showSuccessMessage } from '../utils/errorHandler.js'
 import ReportService from '../services/ReportService.js'
+import { startRequest } from '../utils/latestRequest.ts'
 
 export default {
     name: 'AbsenceView',
@@ -384,6 +388,7 @@ export default {
         },
     },
     methods: {
+        deductionLines,
         formatDate,
         formatDaysLabel,
         ...mapActions(useAbsencesStore, [
@@ -407,8 +412,10 @@ export default {
         },
         async loadOvertime() {
             if (!this.activeEmployeeId) return
+            const isNewest = startRequest(this, 'overtime')
             try {
-                this.overtime = await ReportService.getOvertime(this.activeEmployeeId, this.currentYear)
+                const overtime = await ReportService.getOvertime(this.activeEmployeeId, this.currentYear)
+                if (isNewest()) this.overtime = overtime
             } catch (error) {
                 console.error('Failed to load overtime stats:', error)
             }
@@ -673,6 +680,13 @@ export default {
 .substat__v small {
     font-size: 13px;
     font-weight: 400;
+    color: var(--color-text-maxcontrast);
+}
+
+.deduction-line {
+    display: block;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
     color: var(--color-text-maxcontrast);
 }
 

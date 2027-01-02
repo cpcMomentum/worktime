@@ -5,6 +5,7 @@ const LABELS = {
     time_entry: (t) => t('worktime', 'Zeiteintrag'),
     absence: (t) => t('worktime', 'Abwesenheit'),
     employee: (t) => t('worktime', 'Mitarbeiter'),
+    employee_deletion: (t) => t('worktime', 'Löschung einer Person'),
     project: (t) => t('worktime', 'Projekt'),
     setting: (t) => t('worktime', 'Einstellung'),
     yearly_carryover: (t) => t('worktime', 'Jahresübertrag'),

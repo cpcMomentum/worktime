@@ -40,6 +40,31 @@ describe('YearOverviewTable total row', () => {
 		expect(wrapper.get('tr.payout-row').text()).toContain('5:00')
 	})
 
+	it('lists the single payouts and forfeits with their day', () => {
+		const wrapper = render({
+			paidOutMinutes: 900,
+			forfeitedMinutes: 90,
+			deductions: [
+				{ date: '2025-11-30', minutes: 300, kind: 'payout' },
+				{ date: '2025-12-31', minutes: 90, kind: 'forfeit' },
+				{ date: '2025-03-15', minutes: 600, kind: 'payout' },
+			],
+		})
+		const lines = (row) => wrapper.findAll(`tr.${row} .deduction-line`).map(l => l.text())
+		expect(lines('payout-row')).toEqual([expect.stringContaining('5:00 h'), expect.stringContaining('10:00 h')])
+		expect(lines('payout-row')[1]).toMatch(/15.*2025/)
+		expect(lines('forfeit-row')).toEqual([expect.stringContaining('1:30 h')])
+	})
+
+	it('shows the payouts of a past year without recorded time', () => {
+		const wrapper = render({
+			months: [],
+			paidOutMinutes: 300,
+			deductions: [{ date: '2025-03-15', minutes: 300, kind: 'payout' }],
+		})
+		expect(wrapper.findAll('.deduction-line')).toHaveLength(1)
+	})
+
 	it('has no forfeit row without forfeited hours', () => {
 		const wrapper = render({ carryoverMinutes: 0, paidOutMinutes: 300, totalOvertimeMinutes: 180 })
 		expect(wrapper.find('tr.forfeit-row').exists()).toBe(false)
